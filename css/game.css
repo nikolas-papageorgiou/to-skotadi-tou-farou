@@ -477,6 +477,49 @@ body:has(.ov.show) .wh{opacity:0;transition:none}
 .cu-wall .wl0{animation:wlB 2.4s steps(1) infinite}.cu-wall .wl1{animation:wlB 3.6s steps(1) infinite .7s}.cu-wall .wl2{animation:wlB 1.2s steps(1) infinite .3s}
 @keyframes wlB{0%{opacity:1}86%{opacity:.12}100%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.stage.cu-push #cv,.stage.cu-push #gl,.stage.cu-push #sv{transform:none}.cu-art{transform:none}.cu-wheel .dg,.cu-wall [class^=wl],.cu-lock .aeye{animation:none!important}.cu-lock .shk,.cu-lock .chain,.cu-lock .lkb{transition:none}.cu-scr.m-dead .ln.gh{opacity:.6}}
+/* Ε2 — the lamp room's lens (js/closeup.js 'lens'): eight shutter levers, the crank, ΑΡΓΟΣ's pin; the drum turning, the flashes */
+.cu-lv,.cu-crank,.cu-pin{position:absolute;padding:0;border:0;background:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}
+.cu-lv{border-radius:10%}
+.cu-lv svg{width:100%;height:100%;display:block;overflow:visible}
+.cu-lv::before{content:"";position:absolute;inset:-2% -4%}
+.cu-lv .kn,.cu-lv .pc{transform-box:view-box;transition:transform .3s cubic-bezier(.3,1.4,.5,1),opacity .25s}
+.cu-lv .pc{transform:translateY(-58px);opacity:0}
+.cu-lv:not(.on) .pc{transform:none;opacity:1}
+.cu-lv:not(.on) .kn{transform:translateY(36px)}
+.cu-lv:hover svg{filter:brightness(1.12)}
+.cu-crank{border-radius:50%}
+.cu-crank:hover~.cu-fx .gear,.cu-crank:hover{filter:brightness(1.08)}
+.cu-pin{border-radius:50%}
+.cu-pin::after{content:"";position:absolute;inset:-28%}
+.cu-lv:focus-visible,.cu-crank:focus-visible,.cu-pin:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.cu[data-cu=lens] .cu-sub{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.15}
+.cu[data-cu=lens] .cu-sub.hint{color:var(--gold);font-style:italic}
+.cu-lens .fm{opacity:.07;transition:opacity .25s}
+.cu-lens .fm.on{opacity:.75}
+.cu-lens .gear,.cu-lens .crk{transform-box:view-box;transform-origin:712px 214px}
+.cu-lens .crk{transform:rotate(calc(var(--wind,0)*120deg));transition:transform .55s cubic-bezier(.3,1.3,.5,1)}
+.cu-lens .gear{transform:rotate(calc(var(--wind,0)*-40deg));transition:transform .55s cubic-bezier(.3,1.3,.5,1)}
+.cu-lens .wl{fill:#1a1208;transition:fill .3s}
+.cu-lens.w1 .wl0,.cu-lens.w2 .wl0,.cu-lens.w2 .wl1,.cu-lens.w3 .wl{fill:#ffd37a}
+.cu-lens .pin{transform-box:view-box;transform-origin:664px 420px;transition:transform .55s cubic-bezier(.3,1.5,.5,1)}
+.cu-lens.pinout .pin{transform:translate(-14px,34px) rotate(52deg)}
+.cu-lens .aeye{animation:ledR 3.2s ease-in-out infinite}
+.cu-lens.pinout .aeye{animation-duration:.7s}
+.cu-lens .ph{opacity:0;transform-box:view-box}
+.cu-lens.turn .ph{animation:lensPh 3.2s linear infinite}
+@keyframes lensPh{0%{opacity:.85;transform:none}100%{opacity:.85;transform:translateX(512px)}}
+.cu-lens.turn .fm.on{animation:lensFm 3.2s linear infinite;animation-delay:calc(.2s + var(--i)*.4s)}
+@keyframes lensFm{0%,6%{opacity:1;filter:drop-shadow(0 0 6px #ffe6a8)}22%,100%{opacity:.45}}
+.cu-lens .shine{transform-box:view-box}
+.cu-lens.turn .shine{animation:lensShine 1.1s linear infinite}
+@keyframes lensShine{0%{opacity:0;transform:none}15%{opacity:.18}85%{opacity:.18}100%{opacity:0;transform:translateX(1160px)}}
+.cu-lens.turn .gear{transition:none;animation:lensGear 3.2s linear infinite}
+@keyframes lensGear{to{transform:rotate(-360deg)}}
+.cu-lens .glow,.cu-lens .core{transition:opacity 1.2s}
+.cu-lens.ok .glow{opacity:.22}.cu-lens.ok .core{opacity:.8}
+.cu-lens.bad{animation:cuShake .42s cubic-bezier(.36,.07,.19,.97)}
+.cu-lens.ok .cu-lv,.cu-lens.ok .cu-crank,.cu-lens.ok .cu-pin{pointer-events:none}
+@media (prefers-reduced-motion:reduce){.cu-lens .aeye,.cu-lens.turn .ph,.cu-lens.turn .fm.on,.cu-lens.turn .shine,.cu-lens.turn .gear{animation:none!important}.cu-lens .crk,.cu-lens .gear,.cu-lens .pin,.cu-lv .kn,.cu-lv .pc{transition:none}}
 /* B5 fix 9: while ARGOS waits for an answer the close-up cannot be dismissed — «Πίσω» dims */
 .cu.lock .cu-back{opacity:.3!important;pointer-events:none}
 

@@ -8,6 +8,7 @@
            argos — the ARGOS console: CRT screen, red eye, log lines typed and purged in step with the dialogue (passive)
            lock  — Ε1: the store's four-wheel padlock (interactive: [data-w] wheels, [data-wu]/[data-wd] arrows, [data-pull])
            wall  — Ε1: Markos's notes above the racks, lit red from below (passive)
+           lens  — Ε2: the lamp room's lens and its 1931 mechanism (interactive: [data-sh] shutters, [data-pin], [data-crank])
    Interactive close-ups wait for the player; passive ones run beside the dialogue in #dlg and close themselves when
    the dialogue goes idle (engine idle()). Close: «Πίσω» (#cuBack), Esc, right click, a click on the letterbox bars
    (or, in an interactive one, on the background outside the device). Walking, clock and whispers stand still while
@@ -19,9 +20,9 @@ const CU=(()=>{
  const el=$('#cu'),art=$('#cuArt'),ttl=$('#cuT'),sub=$('#cuSub'),back=$('#cuBack');
  const RMQ=matchMedia('(prefers-reduced-motion: reduce)');
  let kind=null,tok=0,typeQ=[],typing=0,scrMode='',lastTouch=-1e9,retFocus=null,pend=null,amode='';
- const ACT={pad:1,sw:1,lock:1};
- const HS={pad:['tower','door'],sw:['inside','box'],argos:['inside','argos'],stone:['harbor','plaque'],lock:['tower','shed'],wall:['store','wall']};
- const TTL={pad:'Η κλειδαριά της πόρτας',sw:'Ο ηλεκτρικός πίνακας',stone:'Το μνημείο των πνιγμένων',argos:'ΑΡΓΟΣ',lock:'Το λουκέτο της αποθήκης',wall:'Ο τοίχος του Μάρκου'};
+ const ACT={pad:1,sw:1,lock:1,lens:1};
+ const HS={pad:['tower','door'],sw:['inside','box'],argos:['inside','argos'],stone:['harbor','plaque'],lock:['tower','shed'],wall:['store','wall'],lens:['lamp','mech']};
+ const TTL={pad:'Η κλειδαριά της πόρτας',sw:'Ο ηλεκτρικός πίνακας',stone:'Το μνημείο των πνιγμένων',argos:'ΑΡΓΟΣ',lock:'Το λουκέτο της αποθήκης',wall:'Ο τοίχος του Μάρκου',lens:'Ο φακός και ο μηχανισμός'};
  const P=(x,y,w,h)=>`left:${(x/8).toFixed(3)}%;top:${(y/5).toFixed(3)}%;width:${(w/8).toFixed(3)}%;height:${(h/5).toFixed(3)}%`;
  /* deterministic noise for specks, so a close-up looks the same every time */
  const mb=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -448,7 +449,8 @@ const CU=(()=>{
  el.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const h=el.getBoundingClientRect().height,step=Math.max(10,h*.032),dy=e.clientY-drag.y;
   if(Math.abs(dy)>=step){const d=dy<0?1:-1;drag.y=e.clientY;drag.n++;dragged=1;if(typeof lockStep==='function')lockStep(drag.i,d)}});
  ['pointerup','pointercancel'].forEach(k=>el.addEventListener(k,e=>{if(drag&&e.pointerId===drag.id){if(drag.n)setTimeout(()=>{dragged=0},0);drag=null}}));
- el.addEventListener('focusin',e=>{const w=e.target.closest&&e.target.closest('[data-w]');if(w&&kind==='lock'&&typeof lockSel!=='undefined')lockSel=+w.dataset.w});
+ el.addEventListener('focusin',e=>{const w=e.target.closest&&e.target.closest('[data-w]');if(w&&kind==='lock'&&typeof lockSel!=='undefined')lockSel=+w.dataset.w;
+  const l=e.target.closest&&e.target.closest('[data-sh]');if(l&&kind==='lens'&&typeof lensSel!=='undefined')lensSel=+l.dataset.sh});
 
  /* ================= 6. Ε1 Markos's wall in the store (passive: it runs beside the dialogue) =================
     plywood, a crowd of notes in one hurried hand, matte oxblood pins and thread; the racks' red breath from below, a little moon.
@@ -494,8 +496,112 @@ const CU=(()=>{
   return svg('cu-bg',body,defs)+svg('cu-fx',fx);
  }
 
+ /* ================= 7. Ε2 the lens and its 1931 mechanism (the lamp room; the logic lives in js/story.js) =================
+    Above, the lower belt of the Fresnel lens fills the frame (prism rings, a bull's eye holding the moon). Below it the bronze
+    control plate of the mechanism: eight shutter levers ([data-sh], one per panel of the drum; a little window above each shows its
+    bull's eye or its lowered curtain; under each, the second its panel faces the sea in one 32″ turn), the indicator window
+    «ΑΠΟ ΤΗ ΘΑΛΑΣΣΑ» (the flashes those shutters let out along one turn), the winding crank and its three weight lamps
+    ([data-crank]) and, bolted crooked over the plate's corner, ΑΡΓΟΣ's grey electromagnetic brake with its red LED and the
+    maintenance pin ([data-pin]). Keyboard: 1–8 open/close a shutter, ←/→ move along the levers, P pulls the pin, K (or Enter
+    away from a button) winds the crank; Space/Enter on a focused lever works it. */
+ const LVX=i=>98+i*64,LVY=158,LVW=60,LVH=150;
+ function leverCap(i){
+  return `<svg viewBox="0 0 60 150" aria-hidden="true"><defs><clipPath id="cuLvW${i}"><rect x="6" y="6" width="48" height="56" rx="3"/></clipPath></defs>
+  <rect x="2" y="2" width="56" height="64" rx="6" fill="#140d04"/><rect x="2" y="2" width="56" height="64" rx="6" fill="none" stroke="#e8cf8a" stroke-width="1" opacity=".3"/>
+  <g clip-path="url(#cuLvW${i})"><rect x="6" y="6" width="48" height="56" fill="url(#cuLvG)"/>
+   ${[6,11,16,21].map(r=>`<circle cx="30" cy="34" r="${r}" fill="none" stroke="#cfe2e8" stroke-width="1.1" opacity="${(.14+r*.012).toFixed(2)}"/>`).join('')}
+   <path d="M15 25A17 17 0 0 1 27 17" stroke="#f4f6f2" stroke-width="1.6" fill="none" opacity=".45"/>
+   <g class="pc"><rect x="6" y="6" width="48" height="56" fill="url(#cuLvC)"/>${[13,21,29,37,45].map(x=>`<path d="M${x} 6V62" stroke="#1a1004" stroke-width="1.4" opacity=".6"/><path d="M${x+1.6} 6V62" stroke="#e8cf8a" stroke-width=".6" opacity=".25"/>`).join('')}<path d="M6 60H54" stroke="#000" stroke-width="3" opacity=".5"/></g></g>
+  <text x="30" y="80" font-size="13" text-anchor="middle" font-family="Advent Pro,Noto Sans,sans-serif" font-weight="700" fill="#2a1a08">${i+1}</text>
+  <rect x="15" y="86" width="30" height="62" rx="15" fill="#0b0803"/><rect x="26" y="91" width="8" height="52" rx="4" fill="#000"/>
+  <g class="kn"><circle cx="31.5" cy="103" r="11" fill="#000" opacity=".5"/><circle cx="30" cy="101" r="11" fill="url(#cuScrew)"/><circle cx="30" cy="101" r="4.6" fill="none" stroke="#1a1208" stroke-width="1.4" opacity=".6"/><path d="M22.6 95A10 10 0 0 1 32 91" stroke="#fff4cc" stroke-width="1.4" fill="none" opacity=".55"/></g></svg>`;
+ }
+ function lensArt(){
+  const R=mb(1931);
+  let rings='';for(let i=0;i<9;i++){const y=-8+i*15,b=22-i*1.2;rings+=`<path d="M-20 ${y}Q400 ${y+b} 820 ${y}" stroke="#000" stroke-width="5" fill="none" opacity=".6"/><path d="M-20 ${y-2}Q400 ${y+b-2} 820 ${y-2}" stroke="#cfe2e8" stroke-width="1.2" fill="none" opacity="${(.1+R()*.14).toFixed(2)}" stroke-dasharray="${(120+R()*200).toFixed(0)} ${(60+R()*160).toFixed(0)}"/>`}
+  let eye='';for(let j=1;j<=7;j++)eye+=`<circle cx="400" cy="64" r="${j*13}" fill="none" stroke="#000" stroke-width="2.4" opacity=".55"/><path d="M${400-j*13*.72} ${(64-j*13*.69).toFixed(1)}A${j*13} ${j*13} 0 0 1 400 ${64-j*13}" stroke="#cfe2e8" stroke-width="1.3" fill="none" opacity="${(.12+j*.04).toFixed(2)}"/>`;
+  let teeth='';for(let x=40;x<780;x+=9)teeth+=`<rect x="${x}" y="128" width="4" height="9" fill="#0a0602"/>`;
+  let ticks='';for(let i=0;i<=8;i++){const x=LVX(i)+LVW/2;ticks+=`<path d="M${x} 342V${i%2?350:354}" stroke="#d8bd78" stroke-width="1" opacity=".35"/>`}
+  const times=[0,1,2,3,4,5,6,7].map(i=>engr(LVX(i)+LVW/2,332,i*4+'″',17,'middle',0)).join('');
+  const defs=commonDefs+flake('cuVerdN','.05',41,'8','-5.2')+grain('cuGritN','.85',.14)+
+   `<linearGradient id="cuLb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d6b46a"/><stop offset=".4" stop-color="#a7843f"/><stop offset=".8" stop-color="#6e5526"/><stop offset="1" stop-color="#3a2a10"/></linearGradient>
+   <linearGradient id="cuLvG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1f414b"/><stop offset="1" stop-color="#040607"/></linearGradient>
+   <linearGradient id="cuLvC" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3a2a10"/><stop offset=".5" stop-color="#7c602c"/><stop offset="1" stop-color="#2a1c08"/></linearGradient>
+   <linearGradient id="cuLnG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1c22"/><stop offset=".7" stop-color="#071114"/><stop offset="1" stop-color="#030405"/></linearGradient>
+   <linearGradient id="cuGrey" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4c5356"/><stop offset="1" stop-color="#1c2224"/></linearGradient>
+   <radialGradient id="cuMoonN" cx=".12" cy="0" r=".95"><stop offset="0" stop-color="${PAL.moon}" stop-opacity=".3"/><stop offset=".55" stop-color="${PAL.moonDk}" stop-opacity=".06"/><stop offset="1" stop-color="${PAL.moonDk}" stop-opacity="0"/></radialGradient>
+   <radialGradient id="cuCoreN"><stop offset="0" stop-color="#fff6d8"/><stop offset=".3" stop-color="#ffe6a8" stop-opacity=".75"/><stop offset=".7" stop-color="#ffd37a" stop-opacity=".18"/><stop offset="1" stop-color="#ffd37a" stop-opacity="0"/></radialGradient>
+   <radialGradient id="cuVigN" cx=".5" cy=".5" r=".66"><stop offset=".45" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".85"/></radialGradient>`;
+  const body=`<g class="dev"><rect width="800" height="500" fill="#05080a"/>
+  <g class="lnz"><rect x="0" y="-10" width="800" height="134" fill="url(#cuLnG)"/>${rings}${eye}
+   <path d="M150 -10L172 124M650 -10L628 124" stroke="#000" stroke-width="9"/><path d="M152 -10L174 124M648 -10L626 124" stroke="#7c602c" stroke-width="2.4"/>
+   <rect class="shine" x="-200" y="-10" width="140" height="134" fill="#ffe6a8" opacity="0"/>
+   <circle class="core" cx="400" cy="64" r="120" fill="url(#cuCoreN)" opacity="0"/></g>
+  <rect x="0" y="122" width="800" height="18" fill="#3a2a10"/>${teeth}<path d="M0 122H800" stroke="#e8cf8a" stroke-width="1.4" opacity=".45"/>
+  
+  <rect x="36" y="140" width="596" height="292" rx="16" fill="#000" opacity=".6" transform="translate(6 8)"/>
+  <rect x="36" y="140" width="596" height="292" rx="16" fill="url(#cuLb)"/>
+  <rect x="36" y="140" width="596" height="292" rx="16" fill="#2a5a4c" filter="url(#cuVerdN)" opacity=".55"/>
+  <rect x="36" y="140" width="596" height="292" rx="16" fill="#000" filter="url(#cuGritN)" opacity=".45"/>
+  <rect x="38" y="142" width="592" height="288" rx="15" fill="none" stroke="#fff4cc" stroke-width="2" opacity=".35"/>
+  ${engr(334,154,'ΠΑΡΑΠΕΤΑΣΜΑΤΑ ΦΑΚΟΥ · 8 ΦΑΤΝΩΜΑΤΑ',12,'middle',3)}
+  ${times}
+  <rect x="80" y="340" width="508" height="58" rx="6" fill="#050403"/><rect x="80" y="340" width="508" height="58" rx="6" fill="none" stroke="#1a1004" stroke-width="3"/>
+  <path d="M92 386H578" stroke="#d8bd78" stroke-width="1" opacity=".25"/>${ticks}
+  ${engr(334,416,'ΑΠΟ ΤΗ ΘΑΛΑΣΣΑ · ΕΝΑΣ ΓΥΡΟΣ: 32″',12,'middle',2.5)}
+  ${screw(56,156,6,20)}${screw(612,156,6,-40)}${screw(56,414,6,70)}${screw(612,414,6,10)}
+  <rect x="640" y="142" width="150" height="290" rx="10" fill="#0b0f10"/>
+  <circle cx="712" cy="214" r="64" fill="#000" opacity=".55" transform="translate(4 6)"/>
+  ${engr(712,308,'ΚΟΥΡΔΙΣΜΑ',12,'middle',2.5,'#7c602c','#000')}
+  <g transform="translate(0 -50) rotate(-4 716 420)"><rect x="652" y="372" width="134" height="96" rx="4" fill="#000" opacity=".6" transform="translate(3 5)"/>
+   <rect x="652" y="372" width="134" height="96" rx="4" fill="url(#cuGrey)"/><rect x="654" y="374" width="130" height="92" rx="3" fill="none" stroke="#9fb8c0" stroke-width="1" opacity=".25"/>
+   ${[[660,380],[778,380],[660,460],[778,460]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3.4" fill="#b9b5a8"/><path d="M${x-2.4} ${y}H${x+2.4}" stroke="#2a2420" stroke-width="1"/>`).join('')}
+   <rect x="690" y="430" width="88" height="26" fill="#d9cfb6" opacity=".55"/>
+   <text x="734" y="441" font-size="8.4" text-anchor="middle" font-family="DejaVu Sans Mono,monospace" fill="#2a2219" textLength="80" lengthAdjust="spacingAndGlyphs">ΗΛΕΚΤΡ. ΦΡΕΝΟ</text>
+   <text x="734" y="452" font-size="8.4" text-anchor="middle" font-family="DejaVu Sans Mono,monospace" fill="#2a2219" textLength="80" lengthAdjust="spacingAndGlyphs">ΧΕΙΡΙΣΜΟΣ: ΑΡΓΟΣ</text>
+   <circle cx="770" cy="392" r="7" fill="#0a0303"/><circle cx="770" cy="392" r="4.4" fill="#2a0a07"/></g>
+  <path d="M786 390Q800 396 812 420" stroke="#000" stroke-width="7" fill="none"/>
+  </g>
+  <rect width="800" height="500" fill="url(#cuMoonN)" style="mix-blend-mode:screen" pointer-events="none"/>
+  <rect width="800" height="500" fill="url(#cuVigN)" pointer-events="none"/>`;
+  let gear='';for(let i=0;i<24;i++)gear+=`<rect x="708" y="150" width="8" height="12" rx="1.4" fill="#7c602c" transform="rotate(${i*15} 712 214)"/>`;
+  const marks=[0,1,2,3,4,5,6,7].map(i=>`<rect class="fm" data-i="${i}" style="--i:${i}" x="${LVX(i)+LVW/2-3.5}" y="348" width="7" height="32" rx="2" fill="#ffe6a8"/>`).join('');
+  const fx=`<defs><radialGradient id="cuLnE"><stop offset="0" stop-color="#ff5a40"/><stop offset="1" stop-color="#ff2a10" stop-opacity="0"/></radialGradient><radialGradient id="cuHub" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#f0d690"/><stop offset=".5" stop-color="#a7843f"/><stop offset="1" stop-color="#3a2a10"/></radialGradient></defs>
+   ${marks}<rect class="ph" x="92" y="344" width="3" height="50" fill="#fff6d8"/>
+   <g class="gear">${gear}<circle cx="712" cy="214" r="54" fill="url(#cuHub)"/><circle cx="712" cy="214" r="54" fill="none" stroke="#1a1004" stroke-width="2"/>
+    ${[0,1,2,3,4,5].map(i=>`<path d="M712 214L${(712+45*Math.cos(i*1.047)).toFixed(1)} ${(214+45*Math.sin(i*1.047)).toFixed(1)}" stroke="#3a2a10" stroke-width="7" opacity=".7"/>`).join('')}<circle cx="712" cy="214" r="41" fill="none" stroke="#3a2a10" stroke-width="4" opacity=".6"/></g>
+   <g class="crk"><rect x="706" y="160" width="12" height="56" rx="5" fill="#3a2a10"/><rect x="708" y="160" width="4" height="54" fill="#e8cf8a" opacity=".55"/><circle cx="712" cy="166" r="13" fill="#2a1c08"/><circle cx="712" cy="166" r="9" fill="url(#cuHub)"/><circle cx="712" cy="214" r="12" fill="url(#cuScrew)"/></g>
+   ${[0,1,2].map(i=>`<circle class="wl wl${i}" cx="${684+i*28}" cy="290" r="7"/><circle cx="${684+i*28}" cy="290" r="7" fill="none" stroke="#000" stroke-width="2"/>`).join('')}
+   <g transform="translate(0 -50) rotate(-4 716 420)"><g class="pin"><path d="M664 420H690" stroke="#9fb8c0" stroke-width="5" stroke-linecap="round"/><circle cx="664" cy="420" r="11" fill="none" stroke="#cfe2e8" stroke-width="3.6"/><circle cx="664" cy="420" r="11" fill="none" stroke="#2a3134" stroke-width="1" opacity=".6"/>
+    <rect x="652" y="438" width="34" height="14" rx="2" fill="#d9cfb6" opacity=".85" transform="rotate(8 669 445)"/><text x="669" y="448" font-size="6.4" text-anchor="middle" font-family="Advent Pro,Noto Sans,sans-serif" font-weight="700" fill="#2a2219" transform="rotate(8 669 445)">ΣΥΝΤΗΡΗΣΗ</text></g>
+    <g class="aeye"><circle cx="770" cy="392" r="22" fill="url(#cuLnE)"/><circle cx="770" cy="392" r="4.2" fill="#ff4a30"/></g></g>
+   <rect class="glow" x="0" y="0" width="800" height="134" fill="#ffd37a" opacity="0"/>`;
+  const btn=(attr,x,y,w,h,inner,lab,cls)=>`<button class="${cls}" ${attr} style="${P(x,y,w,h)}" aria-label="${lab}">${inner}</button>`;
+  const levers=[0,1,2,3,4,5,6,7].map(i=>btn(`data-sh="${i}" aria-pressed="true"`,LVX(i),LVY,LVW,LVH,leverCap(i),`Φάτνωμα ${i+1} (${i*4}″): ανοιχτό`,'cu-lv on')).join('');
+  return svg('cu-bg',body,defs)+svg('cu-fx',fx)+`<div class="dev cu-levers">${levers}</div>`
+   +btn('data-crank="1"',648,152,128,124,'','Μανιβέλα: κούρδισε το βαρίδι (0 από 3)','dev cu-crank')
+   +btn('data-pin="1"',638,344,52,52,'','Πείρος απασφάλισης του φρένου: τράβηξέ τον','dev cu-pin')
+   +`<div class="cu-flash"></div>`;
+ }
+ function lens(st,o){ /* 'show' | 'toggle' ({i}) | 'pin' | 'stuck' | 'wind' ({wind}) | 'turn' | 'stop' | 'ok' — o: {sh, pin, wind, say} */
+  if(kind!=='lens')return;o=o||{};
+  if(o.sh)o.sh.forEach((v,i)=>{const b=art.querySelector(`[data-sh="${i}"]`);if(b){b.classList.toggle('on',!!v);b.setAttribute('aria-pressed',String(!!v));b.setAttribute('aria-label',`Φάτνωμα ${i+1} (${i*4}″): ${v?'ανοιχτό':'κλειστό'}`)}
+   const m=art.querySelector(`.fm[data-i="${i}"]`);if(m)m.classList.toggle('on',!!v)});
+  if('pin' in o)art.classList.toggle('pinout',!!o.pin);
+  if('wind' in o){const w=Math.max(0,Math.min(3,+o.wind||0));art.classList.remove('w0','w1','w2','w3');art.classList.add('w'+w);art.style.setProperty('--wind',w);
+   const c=art.querySelector('[data-crank]');if(c)c.setAttribute('aria-label',w<3?`Μανιβέλα: κούρδισε το βαρίδι (${w} από 3)`:'Μανιβέλα: άφησε το βαρίδι να γυρίσει τον φακό')}
+  if(st==='toggle')sfx('louvre',{x:LVX(o.i)+LVW/2});
+  if(st==='pin')sfx('pin',{x:664});
+  if(st==='wind')sfx('crank',{x:712});
+  if(st==='stuck'||st==='stop'){art.classList.remove('turn','bad');void art.offsetWidth;art.classList.add('bad');sfx('clunk',{x:712})}
+  if(st==='turn'){art.classList.add('turn');el.classList.remove('ready');sfx('lensgo',{x:400})}
+  if(st==='stop')el.classList.add('ready');
+  if(st==='ok'){art.classList.add('ok')}
+  if(o.say!=null){sub.textContent=o.say;sub.classList.toggle('hint',st==='stuck'||st==='stop')}
+ }
+
  /* ---------- open / close ---------- */
- const BUILD={pad:padArt,sw:swArt,stone:stoneArt,argos:()=>argosArt(amode),lock:lockArt,wall:wallArt}; /* the ARGOS mode is read once, when the console opens */
+ const BUILD={pad:padArt,sw:swArt,stone:stoneArt,argos:()=>argosArt(amode),lock:lockArt,wall:wallArt,lens:lensArt}; /* the ARGOS mode is read once, when the console opens */
  function origin(k){
   const [sc,id]=HS[k];let cx=50,cy=50;
   if(S&&S.scene===sc){const h=SC[sc].hs().find(o=>o.id===id);if(h){cx=(h.r[0]+h.r[2]/2)/8;cy=(h.r[1]+h.r[3]/2)/5}}
@@ -508,7 +614,7 @@ const CU=(()=>{
   if(!cross)retFocus=document.activeElement;
   pend=null;amode=k==='argos'?argosMode():'';if(k==='argos'&&amode!=='dead'&&!RMQ.matches)pend=[];
   art.className='cu-art cu-'+k;art.innerHTML=BUILD[k](o||{});
-  el.dataset.cu=k;ttl.textContent=TTL[k];sub.classList.remove('hint');sub.setAttribute('aria-live',k==='lock'?'polite':'off');
+  el.dataset.cu=k;ttl.textContent=TTL[k];sub.classList.remove('hint');sub.setAttribute('aria-live',k==='lock'||k==='lens'?'polite':'off');
   sub.innerHTML=k==='sw'?'<span id="swm" aria-live="polite"></span>':'';
   if(k==='pad')sub.textContent='Τέσσερα ψηφία. Το πληκτρολόγιο είναι παλιό και σκουριασμένο.';
   if(k==='sw')$('#swm').textContent='Τρεις διακόπτες. Με τη σωστή σειρά — αλλιώς ο πίνακας «πέφτει».';
@@ -516,6 +622,7 @@ const CU=(()=>{
   if(k==='argos')sub.textContent='';
   if(k==='lock')sub.textContent='Τέσσερις ροδέλες. Γύρισέ τες (πάτα, σύρε ή βέλη) και τράβα τον κρίκο.';
   if(k==='wall')sub.textContent='Το ίδιο βιαστικό γράψιμο σε όλα. Υπογραφή: Μ.Α.';
+  if(k==='lens')sub.textContent='Οκτώ φατνώματα, ένα παραπέτασμα στο καθένα. Πάτα έναν μοχλό για να το ανοίξεις ή να το κλείσεις· μετά κούρδισε το βαρίδι.';
   el.setAttribute('aria-hidden','false');
   if(!cross){origin(k);stage.classList.add('cu-cam');void stage.offsetWidth;stage.classList.add('cu-push');el.classList.add('on');sfx('whoosh')}
   else origin(k);
@@ -565,6 +672,15 @@ const CU=(()=>{
    else if(e.key==='Enter')lockPull();else done=false;
    if(done){e.preventDefault();return}
   }
+  if(kind==='lens'&&el.classList.contains('ready')&&typeof lensToggle==='function'){ /* Ε2: the lens's levers, pin and crank from the keyboard */
+   const k=e.key,onBtn=!!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#cu button'));let done=true;
+   if(/^[1-8]$/.test(k)){lensToggle(+k-1);lensFocus(+k-1)}
+   else if(k==='ArrowLeft'||k==='ArrowRight')lensFocus((typeof lensSel==='number'?lensSel:0)+(k==='ArrowLeft'?-1:1));
+   else if(k==='p'||k==='P'||k==='π'||k==='Π')lensPin();
+   else if(k==='k'||k==='K'||k==='κ'||k==='Κ'||(k==='Enter'&&!onBtn))lensCrank();
+   else done=false;
+   if(done){e.preventDefault();return}
+  }
   if(e.key==='Tab'){ /* keep the keyboard inside the close-up */
    const F=[...el.querySelectorAll('button')].filter(b=>b.offsetParent);if(!F.length)return;const i=F.indexOf(document.activeElement);
    if(e.shiftKey&&i<=0){e.preventDefault();F[F.length-1].focus()}else if(!e.shiftKey&&i===F.length-1){e.preventDefault();F[0].focus()}}
@@ -591,7 +707,7 @@ const CU=(()=>{
   if(st==='reset')sfx('drop');
   if(st==='hum'){art.classList.add('hum');el.classList.remove('ready');sfx('hum')} /* the lamp is coming: no more input */
  }
- return {open,close,is:()=>!!kind,kind:()=>kind,line,cue,pad,sw,lock,dragged:()=>!!dragged,act:()=>!!(kind&&ACT[kind])};
+ return {open,close,is:()=>!!kind,kind:()=>kind,line,cue,pad,sw,lock,lens,dragged:()=>!!dragged,act:()=>!!(kind&&ACT[kind])};
 })();
 const cuOpen=(k,o)=>CU.open(k,o),cuClose=now=>CU.close(now),cuIsOpen=()=>CU.is(),cuKind=()=>CU.kind();
 const cuLine=(w,t,c)=>CU.line(w,t,c);

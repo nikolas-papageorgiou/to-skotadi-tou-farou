@@ -980,6 +980,38 @@ const RND=(()=>{
   ctx.beginPath();ctx.moveTo(W[0][0],W[0][1]);for(let i=1;i<W.length;i++)ctx.lineTo(W[i][0],W[i][1]);ctx.closePath();ctx.fill();
   ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
  }
+ /* ---------- Ε2 the lamp room (sc.lens, sc.ship) ----------
+    lensLive: the burner inside the Fresnel lens — dead; an ember that flickers once the board gives power (S.f.power); lit, its
+    core breathing and the bull's eye that throws the beam travelling round the drum (8 s a turn, the same angle as beam(): at
+    x = cx + r·cos θ, foreshortened by sin θ, bright on the near side, a faint ghost seen through the glass on the far side).
+    shipLive (before the room is drawn: it is out on the sea): the next boat's masthead (white-gold) and starboard (green) lights,
+    rising over the horizon from Q.t0 and coming in until 03:40; none once it is too late. ~10 fills, no allocation per frame. */
+ const LNS={core:0,glint:0,gx:0,ember:0,ship:0,sx:0};
+ function lensLive(t,Q){
+  const lt=lit(),pw=lt||!!S.f.power,tt=RMQ.matches?0:t;LNS.core=LNS.glint=LNS.ember=0;
+  ctx.globalCompositeOperation='lighter';
+  if(lt){const th=t*.785,c=Math.cos(th),sn=Math.sin(th),x=Q.x+Q.r*c,w=Math.max(.08,Math.abs(sn));
+   const br=.82+.18*Math.sin(tt*2.1);LNS.core=br;
+   ctx.globalAlpha=.5*br;ctx.save();ctx.translate(Q.x,Q.y);ctx.scale(46,58);ctx.fillStyle=T.glow;ctx.fillRect(-1,-1,2,2);ctx.restore();
+   const g=sn>0?.35+.65*sn:.12*(-sn);LNS.glint=g;LNS.gx=x;
+   ctx.globalAlpha=g;ctx.save();ctx.translate(x,Q.y);ctx.scale(Q.pr*w*1.3,Q.pr*1.3);ctx.fillStyle=T.flare;ctx.fillRect(-1,-1,2,2);ctx.restore();
+   ctx.globalAlpha=g*.7;ctx.strokeStyle=PAL.lampHi;ctx.lineWidth=1;
+   for(let j=1;j<=4;j++){ctx.beginPath();ctx.ellipse(x,Q.y,Q.pr*w*j/4.4,Q.pr*j/4.4,0,0,6.283);ctx.stroke()}}
+  else if(pw){const f=.5+.5*Math.sin(tt*23.3)*Math.sin(tt*7.1+1),a=.1+.22*f*f;LNS.ember=a;
+   ctx.globalAlpha=a;ctx.save();ctx.translate(Q.x,Q.y);ctx.scale(12,12);ctx.fillStyle=T.warm;ctx.fillRect(-1,-1,2,2);ctx.restore()}
+  ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
+ }
+ function shipLive(t,Q){
+  LNS.ship=0;if(S.f.late===1||S.f.late===2||S.t<Q.t0)return;
+  const p=Math.max(0,Math.min(1,(S.t-Q.t0)/(Q.t1-Q.t0))),tt=RMQ.matches?0:t,x=Q.x0+(Q.x1-Q.x0)*p+(PX.far||0),y=Q.y+p*4+Math.sin(tt*1.3)*.8;
+  const a=Math.min(1,.35+p*.8)*(.85+.15*Math.sin(tt*5.1));LNS.ship=a;LNS.sx=x;
+  ctx.globalCompositeOperation='lighter';
+  ctx.globalAlpha=a*.35;ctx.save();ctx.translate(x,y-3);ctx.scale(7,7);ctx.fillStyle=T.warm;ctx.fillRect(-1,-1,2,2);ctx.restore();
+  ctx.globalAlpha=a;ctx.fillStyle=PAL.lampHi;ctx.fillRect(x-.8,y-4,1.6,1.6);
+  ctx.globalAlpha=a*.8;ctx.fillStyle=PAL.argosAdv;ctx.fillRect(x+1.2,y-.6,1.4,1.2);
+  ctx.globalAlpha=a*.25;ctx.fillStyle=PAL.lampHi;for(let i=0;i<4;i++)ctx.fillRect(x-1+Math.sin(tt*2+i)*1.2,y+3+i*3,2,1);
+  ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
+ }
  /* ---------- Γ3γ the sea cave: the lantern is the one light ----------
     Per frame, into one small composite (DKC, 400x250 logical/2 — the darkness is soft, it needs no more): the baked darkness
     sheet centred on the lantern (one drawImage, 'copy'), then the shadows (SHC): each caster's alpha, baked once as a blurred
@@ -1163,11 +1195,13 @@ const RND=(()=>{
   const E=atmoEnv(t,dt,sc,LT,bm,ox);if(HASA)ATMO.update(E);
   if(sc.sea){reflections(t,sc,sc.sea[0],sc.sea[1]);if(LT)beamGlint(bm,sc.lamp,ox,sc.sea[0],sc.sea[1],t);sea(t,sc.sea[0],sc.sea[1]);if(sc.moon||sc.refl)troughs(t,sc.sea[0],sc.sea[1]);if(HASA)ATMO.sea(E)}
   if(sc.ghosts)ghosts(t,sc.ghosts,true);
+  if(sc.ship)shipLive(t,sc.ship);   // Ε2: the next boat, out beyond the lamp room's glass
   if(sc.mouth){mouthLive(t,sc.mouth);if(HASA)ATMO.mouth(E)}   // Γ3γ: the sea seen through the cave's mouth (behind the rock of the front layer)
   if(cur.front&&cur.front.ok)ctx.drawImage(cur.front.c,0,0,800,500);
   if(sc.drips){const D=dripsLive(t,sc.drips);if(sc.pool)poolLive(t,sc.pool,D)}
   if(sc.shore)shore(t,sc,sc.shore,bm,sc.lamp,ox);
   if(sc.warm)warm(t,sc.warm);
+  if(sc.lens)lensLive(t,sc.lens);   // Ε2: the burner in the lens (an ember, or the lit core and its travelling bull's eye)
   for(const o of cur.touch)if(!o.occ)touchDraw(o);
   if(sc.ghosts)ghosts(t,sc.ghosts,false);
   if(sc.fog)fog(t,sc.fog);
@@ -1225,7 +1259,8 @@ const RND=(()=>{
   par:()=>({...PX}),moonLight:()=>ML,moonGlow:()=>MG,
   spill:()=>({...SP}),
   motes:()=>({...SW}),
-  leds:()=>({...LED}),   // Ε1 tests: LEDs lit in the last frame (n of total) and a signature of which (it changes as they blink)
+  leds:()=>({...LED}),
+  lens:()=>({...LNS}),   // Ε2 tests: the burner (core, ember), the travelling bull's eye (glint, gx), the next boat's lights (ship, sx)   // Ε1 tests: LEDs lit in the last frame (n of total) and a signature of which (it changes as they blink)
   shore:()=>({...SWH}),
   rig:()=>{const R=RIG,P=R.P||{};return JSON.parse(JSON.stringify({ph:R.ph,amp:R.amp,run:R.run,vf:R.vf,face:R.face,glance:R.glance,dist:R.dist,hemX:R.hemX,lit:R.lit,
    hand:P.hand,neck:P.neck,head:P.head,feet:P.feet,knees:P.knees,lantern:[lx,ly],cost:R.nc?R.cost/R.nc:0,frames:R.nc}))},   // Γ4α tests: gait phase / blend (amp, run), visual facing, glance, lights on him, joints in world px, ms per hero draw

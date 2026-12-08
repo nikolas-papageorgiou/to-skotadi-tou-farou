@@ -50,7 +50,7 @@ const SND=(()=>{
  }
  /* ---------- Δ2: the island, scene by scene (everything here lands on the amb bus) ----------
    Graph:  bed layers → bed.out (crossfade) → N.ambIn (the judgement draws the world back) → bus amb → duck → master…
-   One bed per place: title | harbor | tower | inside | beach | cave | end. SND.scene(id) names the game's place; the bed that sounds
+   One bed per place: title | harbor | tower | inside | store | lamp | beach | cave | end (Ε2 lamp: wind on the glass, the sea far below, iron creaks, the clockwork while lit). SND.scene(id) names the game's place; the bed that sounds
    is that place, or the title while #start shows, or the dawn/night of the verdict while #end shows. A change crossfades the beds
    over XF s (setTargetAtTime both ways ≈ equal power at the crossing); the old bed's nodes are stopped and disconnected after it.
    Sea (§5.7): a sub-120 Hz swell of brown noise that surges with each wave, and waves as filtered-noise swells scheduled
@@ -168,6 +168,16 @@ const SND=(()=>{
  function under(B,dest){const x=layer(B,'under',1,dest),r=B.r;B.under=x;
   B.ev.push({next:AC.currentTime+between(r,28,45),fn(t){if(sndOn)breathAt(t,x,.03);return t+between(r,70,130)}})}
 
+ /* Ε2 the lamp room: the iron lantern working in the wind — long creaks of the frame, a dry tick of metal cooling (sparse) */
+ function metal(B,dest){const r=B.r;B.ev.push({next:AC.currentTime+between(r,1.5,4),fn(t){if(sndOn){const p=pan(between(r,-.8,.8));p.connect(dest);
+   if(r()<.55)burst(t,between(r,.5,1.1),{type:'bandpass',f:between(r,700,1300),f2:between(r,480,800),q:9,g:between(r,.03,.05),shape:'creak'},p);
+   else{burst(t,.03,{type:'highpass',f:between(r,2600,3800),q:.8,g:.06,shape:'hit'},p);tone(t,between(r,1800,2600),.25,.012,'triangle',0,false,0,p)}
+   setTimeout(()=>{try{p.disconnect()}catch(e){}},(t-AC.currentTime+2.5)*1000);A_.events++}
+   return t+between(r,3,9)}})}
+ /* Ε2: the 1931 clockwork while the lens turns (S.f.lit): the escapement's tick every half second, a gear's groan every 8 s */
+ function clockwork(B,dest){let k=0;B.ev.push({next:AC.currentTime+.2,fn(t){if(sndOn&&A_.lit){burst(t,.012,{type:'highpass',f:k%2?2900:2300,q:.9,g:.05,shape:'hit'},dest);
+   if(k%16===0)burst(t,.3,{type:'bandpass',f:240,f2:200,q:4,g:.05,shape:'creak'},dest);k++;A_.events++}return t+.5}})}
+
  /* the places */
  const BEDS={
   harbor(B){swell(B,B.out,.055,110);const sea=layer(B,'sea',1);
@@ -188,6 +198,11 @@ const SND=(()=>{
    waves(B,sea,r=>{const[a,b]=side(r);return {dur:between(r,6,9),att:between(r,1.5,2.4),g:between(r,.06,.09),f0:110,f1:between(r,320,420),pan0:a*.5,pan1:b*.5,s:[3,5],l:[7,12]}});
    wind(B,B.out,{g:.014,broad:560,whistle:[1240,1870],q:20,wh:.55});   // through the gaps between the boards
    fans(B,B.out,.05);mains(B,B.out,.022);relays(B,B.out);under(B,B.out);hum(B,B.out,.25);rain(B,B.out,'glass',.04)},
+  lamp(B){const far=AC.createBiquadFilter();far.type='lowpass';far.frequency.value=520;far.connect(B.out);B.nodes.push(far);   // Ε2: the sea a hundred feet below, through glass
+   swell(B,far,.05,90);const sea=layer(B,'sea',1,far);
+   waves(B,sea,r=>{const[a,b]=side(r);return {dur:between(r,7,11),att:between(r,1.5,2.6),g:between(r,.06,.1),q:.6,f0:150,f1:between(r,500,800),hiss:1500,hissG:.01,pan0:a,pan1:b,s:[3,5],l:[7,12]}});
+   wind(B,B.out,{g:.04,broad:620,whistle:[1180,1760,2350],q:18,wh:1.1});   // the wind whistling on the panes and the bronze astragals
+   metal(B,layer(B,'metal',1));clockwork(B,layer(B,'clock',1));hum(B,B.out,1.2);rain(B,B.out,'glass',.075)},
   beach(B){swell(B,B.out,.07,110);const sea=layer(B,'sea',1);
    waves(B,sea,r=>{const[a,b]=side(r);return {dur:between(r,7,11),att:between(r,1,2),g:between(r,.08,.12),f0:220,f1:between(r,1100,1700),hiss:3200,hissG:between(r,.035,.06),pan0:a,pan1:b,s:[3,5],l:[7,12]}});   // wash on sand, the long hiss back
    wind(B,B.out,{g:.028,broad:360});rain(B,B.out,'out',.08)},
@@ -203,7 +218,7 @@ const SND=(()=>{
    waves(B,sea,r=>{const[a,b]=side(r);return {dur:between(r,8,12),att:between(r,1.5,2.5),g:between(r,.05,.08),f0:200,f1:between(r,700,1100),hiss:2600,hissG:.025,pan0:a,pan1:b,s:[4,6],l:[8,13]}});
    wind(B,B.out,{g:.014,broad:340});rain(B,B.out,'out',v==='lost'?.07:.02)}   // dawn after the storm; for «lost», still night and rain
  };
- const TRIM={harbor:2.2,inside:1.5,cave:3.5,title:1.2,end:1.3,store:1.4};   // bed loudness, matched by ear-ish (RMS on the amb bus ≈ −27…−30 dBFS, peaks under the limiter)
+ const TRIM={harbor:2.2,inside:1.5,cave:3.5,title:1.2,end:1.3,store:1.4,lamp:1.5};   // bed loudness, matched by ear-ish (RMS on the amb bus ≈ −27…−30 dBFS, peaks under the limiter)
  const PLACES=Object.keys(BEDS);
  function wantAmb(){if(document.querySelector('#start.show'))return 'title';if(document.querySelector('#end.show'))return 'end';
   const id=st.scene||(typeof S!=='undefined'&&S&&S.scene);return BEDS[id]?id:'harbor'}
@@ -433,7 +448,7 @@ const SND=(()=>{
    every node is disconnected (F.live counts the voices alive). Footsteps: one per heel strike of the rig (js/render.js), the
    surface from the place (harbor/tower stone, beach sand, inside wood, cave water), a seeded variation per step (pitch, filter,
    level, timing) and a run variant (harder, shorter, brighter); in the cave ~35% of each step also goes into the cave's convolver. */
- const PAN_MAX=.6,SURF={harbor:'stone',tower:'stone',beach:'sand',inside:'wood',cave:'water',store:'wood'};
+ const PAN_MAX=.6,SURF={harbor:'stone',tower:'stone',beach:'sand',inside:'wood',cave:'water',store:'wood',lamp:'iron'};
  const F={count:{},steps:0,bySurf:{},last:null,live:0,made:0,rev:0,crackle:null,r:null};
  const panOf=x=>typeof x==='number'&&isFinite(x)?Math.round(Math.max(-PAN_MAX,Math.min(PAN_MAX,(x-400)/400*PAN_MAX))*1000)/1000:0;
  function fBufs(){if(F.crackle)return;noiseBufs();F.r=rng(hash('foley')+((Date.now()/1000)|0));
@@ -479,9 +494,12 @@ const SND=(()=>{
   water(V,t,v,R){const k=R?.75:1;grain(V,t,{type:'lowpass',f:v(1800,2600)*(R?1.2:1),f2:v(420,560),q:1,g:R?.55:.42,a:.002,len:.09*k});   // the wet slap
    grain(V,t+.006,{f:v(1100,1900),q:.8,g:R?.2:.13,a:.02,len:v(.18,.26)*k,shape:'swell'});   // the splash
    const n=v(0,1)<.5?1:2;for(let i=0;i<n;i++){const f=v(900,1800);ping(V,t+v(.07,.2),{f,f2:f*.6,g:v(.012,.024),len:.06})}   // drops falling back
-   return .35}
+   return .35},
+  /* Ε2: the lamp room's chequer plate — a hollow iron note with a short ring, the heel's thud under it */
+  iron(V,t,v,R){const k=R?.8:1,f=v(480,620);grain(V,t,{f,q:9,g:R?1:.8,a:.001,len:.14*k});ping(V,t,{f:f*1.62,f2:f*1.5,g:R?.05:.035,len:.18*k,type:'triangle'});
+   grain(V,t,{type:'lowpass',f:v(150,200),q:1,g:.4,a:.002,len:.05*k});grain(V,t+v(.04,.07),{buf:'c',type:'highpass',f:3600,q:.7,g:.06,a:.005,len:.05});return 0}
  };
- const STRIM={stone:2.2,sand:2.4,wood:2,water:.65};   // the four surfaces matched by peak (headless measurement: walk ≈ −27…−24 dB on the sfx bus, the run ≈ 3 dB more)
+ const STRIM={stone:2.2,sand:2.4,wood:2,water:.65,iron:1.7};   // the four surfaces matched by peak (headless measurement: walk ≈ −27…−24 dB on the sfx bus, the run ≈ 3 dB more)
  function step(surface,o){o=o||{};const sf=STEP[surface]?surface:'stone';
   F.steps++;F.bySurf[sf]=(F.bySurf[sf]||0)+1;F.last={surface:sf,pan:panOf(o.x),x:typeof o.x==='number'?Math.round(o.x):null,run:!!o.run,rev:0,played:false};
   if(!ready())return false;fBufs();const r=F.r,v=(a,b)=>a+r()*(b-a),R=o.run?1:0;
@@ -527,11 +545,27 @@ const SND=(()=>{
   vibrate(V,t,o){const n=Math.max(1,Math.min(5,+(o&&o.n)||2));
    for(let i=0;i<n;i++){const t0=t+i*.75;ping(V,t0,{f:162+i,g:.07,len:.42,type:'square',lp:780,a:.02,hold:1});ping(V,t0,{f:326,g:.03,len:.42,type:'sawtooth',lp:1300,a:.02,hold:1});
     grain(V,t0,{f:1100,q:3,g:.05,a:.03,len:.42,shape:'swell'})}},
+  /* Ε2 the lamp room. pin: ΑΡΓΟΣ's maintenance pin drawn out of his brake — steel on steel, a click, the brake's coil letting go */
+  pin(V,t){grain(V,t,{buf:'c',f:3200,f2:2400,q:1.4,g:.22,a:.06,len:.28,shape:'swell'});grain(V,t+.3,{type:'highpass',f:2600,q:.8,g:.32,a:.001,len:.02});ping(V,t+.3,{f:2900,g:.035,len:.1,type:'triangle'});
+   grain(V,t+.42,{type:'lowpass',f:180,q:1,g:.55,a:.002,len:.09});ping(V,t+.42,{f:50,g:.05,len:.25,type:'sawtooth',lp:300})},
+  /* a bronze shutter sliding in its rails round the lens, and stopping */
+  louvre(V,t){grain(V,t,{buf:'c',f:1500,f2:900,q:2.5,g:.2,a:.03,len:.22,shape:'swell',rate:.7});grain(V,t,{f:640,f2:420,q:6,g:.12,a:.04,len:.2,shape:'swell'});
+   grain(V,t+.22,{type:'lowpass',f:260,q:1,g:.4,a:.002,len:.07});ping(V,t+.22,{f:1180,g:.022,len:.16,type:'triangle'})},
+  /* one turn of the winding crank: the pawl ticking over the ratchet, the gear train's groan, the weight's chain */
+  crank(V,t){for(let i=0;i<6;i++){const d=i*.11;grain(V,t+d,{type:'highpass',f:2400+i*60,q:.9,g:.14,a:.001,len:.015});ping(V,t+d,{f:1900-i*40,g:.012,len:.04,type:'triangle'})}
+   grain(V,t,{buf:'c',f:320,f2:240,q:8,g:.3,a:.2,len:.7,shape:'swell',rate:.5});grain(V,t+.1,{type:'lowpass',f:150,q:1.2,g:.2,a:.1,len:.6,shape:'swell'})},
+  /* the lens starts: the weight takes the load, the rollers rumble under a tonne of glass, a long rising groan */
+  lensgo(V,t){grain(V,t,{type:'lowpass',f:90,f2:160,q:1,g:.7,a:.4,len:2.4,shape:'swell'});grain(V,t+.1,{buf:'c',f:260,f2:420,q:7,g:.25,a:.6,len:1.8,shape:'swell',rate:.45});
+   ping(V,t+.2,{f:46,f2:58,g:.06,len:2,type:'sawtooth',lp:240,a:.5,hold:1});for(let i=0;i<8;i++)grain(V,t+.4+i*.23,{type:'highpass',f:2000,q:.8,g:.05,a:.001,len:.02})},
+  /* refused: iron against a held axle — a dull thud and a short rattle */
+  clunk(V,t){grain(V,t,{type:'lowpass',f:150,q:1.2,g:.7,a:.002,len:.14});grain(V,t,{f:700,q:5,g:.12,a:.002,len:.12});[.08,.13,.19].forEach((d,i)=>grain(V,t+d,{type:'highpass',f:2600+i*300,q:.8,g:.08,a:.001,len:.02}))},
+  /* the iron spiral stair between the lighthouse room and the lamp: a run of hollow treads */
+  stairs(V,t){for(let i=0;i<7;i++){const d=i*.17+(i%2)*.02,f=520+((i*137)%180);grain(V,t+d,{f,q:7,g:.32,a:.001,len:.12});ping(V,t+d,{f:f*1.9,g:.02,len:.09,type:'triangle'});grain(V,t+d,{type:'lowpass',f:160,q:1,g:.25,a:.002,len:.05})}},
   /* the phone's camera: a quiet focus chirp, then the electronic shutter (a two-part «ka-chk») */
   photo(V,t){ping(V,t,{f:2900,g:.008,len:.04});grain(V,t+.05,{type:'highpass',f:3000,q:.7,g:.28,a:.001,len:.022});grain(V,t+.052,{type:'lowpass',f:700,q:.8,g:.18,a:.002,len:.03});
    grain(V,t+.11,{type:'highpass',f:2400,q:.7,g:.2,a:.001,len:.025})}
  };
- const FGAIN={fuse:1.6,rattle:.35,photo:.5,print:.75,dial:.8,chain:.7};   // matched to the old foley (key, paper, lever: peaks ≈ −22…−15 dB on the sfx bus)
+ const FGAIN={fuse:1.6,rattle:.35,photo:.5,print:.75,dial:.8,chain:.7,pin:.9,louvre:1,crank:.9,lensgo:1.1,clunk:.8,stairs:.7};   // matched to the old foley (key, paper, lever: peaks ≈ −22…−15 dB on the sfx bus)
  function foley(k,o){if(!FOLEY[k])return false;F.count[k]=(F.count[k]||0)+1;if(!ready())return false;fBufs();
   const V=voice({x:o&&o.x,g:FGAIN[k]||1});try{FOLEY[k](V,AC.currentTime+.01,o||{})}catch(e){}if(!V.src)vEnd(Object.assign(V,{src:1}));return true}
  function foleyStats(){return {count:Object.assign({},F.count),steps:F.steps,bySurf:Object.assign({},F.bySurf),last:F.last?Object.assign({},F.last):null,

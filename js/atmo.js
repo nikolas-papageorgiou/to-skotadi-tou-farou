@@ -115,6 +115,7 @@ const ATMO=(()=>{
  }
  // rain rings on the sea — before the front layer
  function sea(E){
+  if(E.sc.glass)return glassView(E);   // Ε2: the lamp room — the weather is beyond the glass
   if(!ST.out||!E.sc.sea||!DBG.rain)return;const [y0,y1]=E.sc.sea,c=E.ctx,n=Math.round(RING.length*ST.rain*ST.q),tt=E.tt;if(!n)return;
   c.lineWidth=.7;
   for(let i=0;i<n;i++){const r=RING[i],age=((tt/r.T+r.ph)%1+1)%1;if(age>.6)continue;const k=age/.6;
@@ -169,8 +170,27 @@ const ATMO=(()=>{
    c.globalAlpha=.28+.25*E.sweep;c.fillRect(x,y,b.s,b.s*1.4);if(run>0){c.globalAlpha=.12;c.fillRect(x+.2,y-run*16,.6,run*16)}ST.win++}
   c.restore();c.globalAlpha=1;
  }
+ /* Ε2: the lamp room (sc.glass: the panes' outline and box). Before the room is drawn: far and mid rain and the horizon's fog, only
+    inside the panes (the room's frame then covers its own outline); after it: beads waiting and running on the glass. */
+ let GP=null,GPs='';
+ function glassPath(G){if(GPs!==G.ap){GPs=G.ap;GP=new Path2D(G.ap)}return GP}
+ function glassView(E){
+  const G=E.sc.glass,c=E.ctx;c.save();c.clip(glassPath(G));
+  if(DBG.rain)rain(E,[1,1,0],[E.sc.sea[0]+40,E.sc.sea[1],0]);
+  if(DBG.fog){const F=ST.fog*(.55+.45*E.mg),hz=Math.max(0,ST.hz);band(E,E.sc.sea[0]+6+hz*4,52+hz*26,(.15+.06*hz)*F,2.5,'far');ST.cut=1}
+  c.restore();c.globalAlpha=1;
+ }
+ function glassBeads(E){
+  const G=E.sc.glass;if(!DBG.rain)return;const c=E.ctx,tt=E.tt,[X,Y,W,H]=G.box,nb=Math.max(5,Math.round(BEAD.length*3*ST.rain*ST.q));
+  c.save();c.clip(glassPath(G));c.fillStyle=E.LT&&E.bm&&E.bm.s>.2?PAL.lampHi:PAL.moon;
+  for(let i=0;i<nb;i++){const b=BEAD[i%BEAD.length],j=Math.floor(i/BEAD.length),u=((tt/b.T+b.ph+j*.37)%1+1)%1,run=u<.7?0:(u-.7)/.3,
+    x=X+10+((b.u+j*.31)%1)*(W-20)+run*1.5,y=Y+16+run*run*(H-30)+((b.u*7+j*.43)%1)*60*(1-run);
+   c.globalAlpha=.24;c.fillRect(x,y,b.s,b.s*1.4);if(run>0){c.globalAlpha=.1;c.fillRect(x+.2,y-run*18,.6,run*18)}ST.win++}
+  c.restore();c.globalAlpha=1;
+ }
  function back(E){
   if(ST.out){rain(E,[1,1,0],[E.sc.sea[1]-(E.sc.sea[1]-E.sc.sea[0])*.3,E.sc.w[2]+14,0]);splashes(E);fogBack(E);spray(E)}
+  else if(E.sc.glass)glassBeads(E);
   else if(E.sc.shaft)windowRain(E);
   E.ctx.globalAlpha=1;
  }

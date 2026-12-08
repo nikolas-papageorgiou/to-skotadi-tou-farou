@@ -80,6 +80,14 @@ battery cabinet occludes Aris, the cable drum always in front), Markos's wall (p
 the hatch (S.f.hatch, the breath under the floor), the shed as an exit afterwards, save/load, an old save without the new flags,
 the lit beam through the door; then a 390x844 touch phone opens the padlock by taps. The clean path opens it by mouse, the dark
 path by keyboard after a wrong 1887; shots lock-*.png, wall-*.png, *-store-*.png. Run alone: --only store
+check_lamp (Ε2): the switchboard gives power, not light (S.f.power; the stair becomes an exit), the lamp room at the top (painted,
+the darkness rule, the crate of spare lamps occluding Aris, the stair's handrail always in front, the plaque / views / brake), the
+lens close-up (the crank held by ΑΡΓΟΣ's brake until the pin is pulled, shutters by mouse and keyboard digits, three turns of the
+crank, ΑΡΓΟΣ's own setting read back as «one flash every 4″», a wrong setting stopped with a hint, Esc keeps the state; every other
+panel open lights the lamp), the descent to the console for ΑΡΓΟΣ's offer, the lit room (the burner's core, the bull's eye
+travelling round the drum, the beam), save/load inside the lamp room and old saves (lit without S.f.power: the stair is open;
+only the fuse in: it is not); then a 390x844 touch phone climbs and solves it by taps. The paths: clean by mouse, dark by keyboard
+after ΑΡΓΟΣ's own setting is tried, late by mouse; shots lamp-*.png, lens-*.png. Run alone: --only lamp
 
 Usage (from any directory):
     python3 tests/playthrough.py            # all paths against ./index.html
@@ -162,7 +170,7 @@ STATE_JS = """() => {
   if (ov) return 'ov:' + ov.id;
   const cu = document.querySelector('#cu.on');  // B5 close-up: null while the camera moves; the keypad/switches wait for input
   if (cu && !cu.classList.contains('ready')) return null;
-  if (cu && (cu.dataset.cu === 'pad' || cu.dataset.cu === 'sw' || cu.dataset.cu === 'lock')) return 'cu:' + cu.dataset.cu;
+  if (cu && (cu.dataset.cu === 'pad' || cu.dataset.cu === 'sw' || cu.dataset.cu === 'lock' || cu.dataset.cu === 'lens')) return 'cu:' + cu.dataset.cu;
   if (document.querySelectorAll('#opts .opt').length) return 'opts';
   if (!document.querySelector('#more').hidden) return 'more';
   if (document.querySelector('#dlg.idle')) return 'idle';
@@ -186,7 +194,7 @@ CANVAS_JS = """() => {
   }
   return cols.size >= 6 && lit >= 5 ? {scene: S.scene, colours: cols.size, lit: lit} : null;
 }"""
-ALL_SCENES = {"harbor", "tower", "inside", "beach", "cave", "store"}
+ALL_SCENES = {"harbor", "tower", "inside", "beach", "cave", "store", "lamp"}
 
 # Pixel occlusion test: puts the (idle) hero at (x, y), waits two frames and
 # returns the mean RGB of a logical rectangle [rx, ry, rw, rh] of #cv.
@@ -470,6 +478,60 @@ class Game:
                 raise TestFailure(f"padlock: wheel {i} never reached {d}")
         pg.click('#cu [data-pull]')
 
+    def lens(self, keys=False, argos_first=False):
+        """Ε2: in the lens close-up — pull ΑΡΓΟΣ's pin, (optionally first wind and start the lens on ΑΡΓΟΣ's own setting: every
+        shutter open), set every other panel open (1 3 5 7), wind the crank three times; by mouse or by the keyboard."""
+        pg = self.page
+        pg.wait_for_selector('#cu.ready[data-cu="lens"]')
+        def press(k, sel):
+            if keys:
+                pg.keyboard.press(k)
+            else:
+                pg.click(sel)
+        if keys:
+            pg.focus('#cu [data-sh="0"]')
+        if not pg.evaluate("() => S.f.lensPin"):
+            press("p", "#cu [data-pin]")
+            pg.wait_for_function("() => S.f.lensPin === 1")
+        if argos_first:
+            pg.evaluate("() => { S.f.lsh = [1, 1, 1, 1, 1, 1, 1, 1]; lensShow(); }")
+            for _ in range(max(1, 3 - pg.evaluate("() => S.f.wind || 0"))):
+                press("k", "#cu [data-crank]")
+                pg.wait_for_timeout(60)
+            pg.wait_for_function("() => document.getElementById('cuSub').textContent.includes('4″')", timeout=STEP_TIMEOUT)
+            pg.wait_for_selector('#cu.ready[data-cu="lens"]')
+            if pg.evaluate("() => S.f.lit"):
+                raise TestFailure("lens: ΑΡΓΟΣ's own setting lit the lamp")
+        want = [1, 0, 1, 0, 1, 0, 1, 0]
+        for i, v in enumerate(want):
+            cur = pg.evaluate("i => S.f.lsh ? S.f.lsh[i] : 1", i)
+            if cur != v:
+                press(str(i + 1), f'#cu [data-sh="{i}"]')
+        if pg.evaluate("() => S.f.lsh") != want:
+            raise TestFailure(f"lens: shutters {pg.evaluate('() => S.f.lsh')} (want {want})")
+        if pg.evaluate("() => S.f.wind || 0") >= 3:
+            press("k", "#cu [data-crank]")
+        else:
+            for _ in range(3 - pg.evaluate("() => S.f.wind || 0")):
+                press("k", "#cu [data-crank]")
+                pg.wait_for_timeout(60)
+
+    def climb_and_light(self, keys=False, argos_first=False, shots=False, plate=True):
+        """Ε2: after the switches — power, not yet light; up the stair to the lamp room; the plaque; the lens close-up; lit."""
+        self.expect("idle")
+        if not self.page.evaluate("() => S.f.power === 1 && !S.f.lit"):
+            raise TestFailure("switches: the right order should give power (S.f.power) but not light the lamp yet")
+        self.go("stairs", "Η λυχνία")
+        if shots and self.path == "clean":
+            self.shoot("lamp")
+        if plate:
+            self.hit("plate")      # the clue (the dark path does not read it: it is a minute it does not have)
+        self.hit("mech", expect="cu:lens")
+        self.lens(keys=keys, argos_first=argos_first)
+        self.expect("opts")
+        if not self.page.evaluate("() => S.f.lit === 1 && S.scene === 'inside' && cuKind() === 'argos'"):
+            raise TestFailure(f"lens: not lit / not back at the console ({self.page.evaluate('() => [S.f.lit, S.scene, cuKind()]')})")
+
     def switches(self, order):
         self.page.wait_for_selector('#cu.ready[data-cu="sw"]')
         for s in order:
@@ -647,7 +709,7 @@ def path_clean(g, shots, late=False):
     g.choose(OPT["lureRefuse"], expect="opts")
     g.choose(OPT["defy"], expect="cu:sw")
     g.switches(["Β", "Γ", "Α"])
-    g.expect("opts")
+    g.climb_and_light(shots=shots)   # Ε2: power, the stair, the lens by mouse
     g.choose(OPT["advisor"], expect="opts")
     g.choose(OPT["bribeNo"], expect="opts")
     if g.painted != ALL_SCENES:
@@ -685,7 +747,7 @@ def path_dark(g, shots):
     g.choose(OPT["lureRun"], expect="opts")
     g.choose(OPT["defy"], expect="cu:sw")
     g.switches(["Β", "Γ", "Α"])
-    g.expect("opts")
+    g.climb_and_light(keys=True, argos_first=True, plate=False)   # Ε2: the keyboard, ΑΡΓΟΣ's own setting tried first
     g.choose(OPT["restore"], expect="opts")
     g.choose(OPT["bribeYes"], expect="opts")
     g.choose(OPT["repWeather"], expect=None)
@@ -744,7 +806,7 @@ def check_nav(g):
     if missing:
         raise TestFailure(f"nav: no spawn point found for scenes {sorted(missing)}")
     problems = []
-    for sc in ["harbor", "tower", "inside", "beach", "cave", "store"]:
+    for sc in ["harbor", "tower", "inside", "beach", "cave", "store", "lamp"]:
         first = spawns[sc][0]
         g.page.evaluate("([sc, x, y]) => { busy = false; goto(sc, x, y); }", [sc, first[0], first[1]])
         g.check_canvas()
@@ -2280,6 +2342,253 @@ def run_store(browser, base_url, page_path, label):
     r = _run_simple(browser, base_url, page_path, label, "store", check_store)
     if r["ok"]:
         t = _run_simple(browser, base_url, page_path, label, "store", check_store_touch, ctx_opts=TOUCH_CTX)
+        r["ok"] = t["ok"]; r["errors"] += t["errors"]; r["secs"] += t["secs"]
+        if t.get("fail"):
+            r["fail"] = "touch: " + t["fail"]
+    return r
+
+
+def check_lamp(g):
+    """Ε2: power not light, the stair, the lamp room, the lens close-up (pin, shutters, crank, ΑΡΓΟΣ's setting, hints, Esc),
+    lit by every other panel, the console downstairs, the lit room, save/load and old saves. Shots lamp-*.png, lens-*.png."""
+    pg = g.page
+    pg.click("#bNew")
+    pg.wait_for_selector("#start", state="hidden")
+    g.expect("idle")
+    k2 = lambda: pg.evaluate("() => { const h = document.querySelector('#hs [data-h=\"stairs\"]'); return h ? [h.dataset.k2, h.dataset.sc] : null; }")
+    # 1. the board gives power, not light; the stair becomes the way up
+    pg.evaluate("() => { busy = false; S.f.unlocked = 1; S.f.fuseIn = 1; S.f.box = 1; goto('inside', 410, 440); }")
+    g.expect("idle")
+    if k2() != ["look", "0"]:
+        raise TestFailure(f"lamp: before the power the stair should only be looked at ({k2()})")
+    g.hit("stairs")
+    if g.scene() != "Μέσα στον φάρο":
+        raise TestFailure("lamp: the stair took Aris up without power")
+    g.hit("box", expect="cu:sw")
+    g.switches(["Β", "Γ", "Α"])
+    txt = ""
+    for _ in range(12):
+        s0 = g.state()
+        txt += g.dlg_text()
+        if s0 != "more":
+            break
+        pg.click("#dlg")
+    g.expect("idle")
+    if pg.evaluate("() => [S.f.power, !!S.f.lit]") != [1, False] or "ΑΡΓΟΣ" not in txt or "φως" not in txt:
+        raise TestFailure(f"lamp: the switches should give power and ΑΡΓΟΣ should keep the lens ({pg.evaluate('() => [S.f.power, S.f.lit]')}, {txt[-160:]!r})")
+    if k2() != ["exit", "1"] or "λυχνία" not in pg.inner_text("#txt"):
+        raise TestFailure(f"lamp: with power the stair should be an exit and the goal should name the lamp ({k2()}, {pg.inner_text('#txt')!r})")
+    g.hit("box")   # the board after the power: one line, no close-up
+    if pg.evaluate("() => cuIsOpen()"):
+        raise TestFailure("lamp: the board reopened the switches after the power")
+    # 2. up: the lamp room
+    f0 = pg.evaluate("() => SND.foleyStats().count.stairs || 0")
+    g.go("stairs", "Η λυχνία")
+    if pg.evaluate("() => SND.foleyStats().count.stairs || 0") != f0 + 1:
+        raise TestFailure("lamp: the iron stair made no sound")
+    if not pg.evaluate("() => S.f.lampIn === 1 && S.notes.some(n => n.includes('φρένο'))"):
+        raise TestFailure("lamp: the first visit did not set S.f.lampIn / its note")
+    pg.wait_for_function("() => RND.ready()")
+    pg.evaluate("() => { moving = false; hx = 210; hy = 466; place(); }")
+    pg.wait_for_timeout(600)
+    dk = pg.evaluate(DARK_JS)
+    if dk["dark"] < .70:
+        raise TestFailure(f"lamp darkness rule: only {dk['dark']:.0%} of the frame is dark (L*<33)")
+    em = max(pg.evaluate("() => new Promise(r => requestAnimationFrame(() => r(RND.lens().ember)))") for _ in range(6))
+    if em <= 0 or pg.evaluate("() => RND.lens().core") != 0:
+        raise TestFailure(f"lamp: with power and no light the burner should only glow as an ember ({pg.evaluate('() => RND.lens()')})")
+    print(f"  [lamp] darkness {dk['dark']:.0%}, ember {em:.2f}")
+    g.check_depth("spare", 440, 466)
+    if pg.evaluate("() => RND.order(489).slice(-1)[0]") != "rail":
+        raise TestFailure(f"lamp: the stair's handrail is not in front of Aris ({pg.evaluate('() => RND.order(489)')})")
+    g.path = "lamp"
+    g.check_occlusion("spare", [616, 426, 40, 22], away=(420, 446), behind=(640, 444), front=(640, 472))
+    if g.shots_on:
+        SHOTS.mkdir(exist_ok=True)
+        pg.evaluate("() => { hx = 236; hy = 452; face = 1; place(); }")
+        pg.wait_for_timeout(600)
+        pg.screenshot(path=str(SHOTS / "lamp-1280.png"))
+        pg.set_viewport_size({"width": 390, "height": 844}); pg.wait_for_timeout(500)
+        pg.screenshot(path=str(SHOTS / "lamp-390.png"))
+        pg.set_viewport_size({"width": 1280, "height": 800}); pg.wait_for_timeout(200)
+    # 3. the room: the plaque (the clue), the two views, ΑΡΓΟΣ's brake (described once, then the close-up)
+    g.hit("plate")
+    if not pg.evaluate("() => S.f.plate === 1 && S.notes.some(n => n.includes('8″'))"):
+        raise TestFailure("lamp: the plaque did not give its clue (S.f.plate, the note)")
+    g.hit("seaView")
+    g.hit("harborView")
+    g.hit("brake", expect="cu:lens")
+    if pg.inner_text("#cuT") != "Ο φακός και ο μηχανισμός" or pg.locator("#cu [data-sh]").count() != 8:
+        raise TestFailure("lens: title / eight shutter levers missing")
+    if g.shots_on:
+        pg.wait_for_timeout(400)
+        pg.screenshot(path=str(SHOTS / "lens-1280.png"))
+    cnt = lambda k: pg.evaluate(f"() => SND.foleyStats().count.{k} || 0")
+    # the crank is held until the pin is out
+    c0 = cnt("clunk")
+    pg.click("#cu [data-crank]")
+    if pg.evaluate("() => S.f.wind || 0") != 0 or cnt("clunk") != c0 + 1 or "πείρο" not in pg.inner_text("#cuSub"):
+        raise TestFailure(f"lens: the crank turned with ΑΡΓΟΣ's brake on ({pg.inner_text('#cuSub')!r})")
+    # shutters by mouse and by keyboard digits
+    l0 = cnt("louvre")
+    pg.click('#cu [data-sh="1"]')
+    if pg.evaluate("() => S.f.lsh[1]") != 0 or pg.get_attribute('#cu [data-sh="1"]', "aria-pressed") != "false" or cnt("louvre") != l0 + 1:
+        raise TestFailure("lens: a click on a lever did not close its shutter")
+    pg.focus('#cu [data-sh="0"]')
+    pg.keyboard.press("3")
+    if pg.evaluate("() => S.f.lsh") != [1, 0, 0, 1, 1, 1, 1, 1]:
+        raise TestFailure(f"lens: digit 3 did not work ({pg.evaluate('() => S.f.lsh')})")
+    pg.keyboard.press("ArrowRight")
+    if pg.evaluate("() => document.activeElement && document.activeElement.dataset.sh") != "3":
+        raise TestFailure("lens: ArrowRight did not move to the next lever")
+    # Esc keeps the state
+    pg.keyboard.press("Escape")
+    pg.wait_for_function("() => !cuIsOpen()", timeout=3000)
+    g.expect("idle")
+    g.hit("mech", expect="cu:lens")
+    if pg.get_attribute('#cu [data-sh="2"]', "aria-pressed") != "false" or pg.locator("#cu .fm.on").count() != 6:
+        raise TestFailure("lens: the shutters were not kept when the close-up closed")
+    # the pin (keyboard): ΑΡΓΟΣ answers
+    p0 = cnt("pin")
+    pg.focus('#cu [data-sh="0"]')
+    pg.keyboard.press("p")
+    pg.wait_for_function("() => S.f.lensPin === 1")
+    if "pinout" not in pg.get_attribute("#cuArt", "class") or cnt("pin") != p0 + 1 or "απασφάλιση" not in g.dlg_text():
+        raise TestFailure("lens: the pin did not come out (class / sound / ΑΡΓΟΣ's line)")
+    # ΑΡΓΟΣ's own setting: every shutter open — one flash every 4″, another light's signature
+    pg.evaluate("() => { S.f.lsh = [1, 1, 1, 1, 1, 1, 1, 1]; lensShow(); }")
+    k0 = cnt("crank")
+    pg.click("#cu [data-crank]"); pg.click("#cu [data-crank]")
+    if pg.evaluate("() => S.f.wind") != 2 or cnt("crank") != k0 + 2 or "w2" not in pg.get_attribute("#cuArt", "class"):
+        raise TestFailure("lens: two turns of the crank did not wind the weight")
+    pg.click("#cu [data-crank]")
+    pg.wait_for_selector("#cuArt.cu-lens.turn", timeout=3000)
+    pg.wait_for_function("() => document.getElementById('cuSub').textContent.includes('4″')", timeout=STEP_TIMEOUT)
+    pg.wait_for_selector('#cu.ready[data-cu="lens"]')
+    if pg.evaluate("() => S.f.lit"):
+        raise TestFailure("lens: ΑΡΓΟΣ's own setting lit the lamp")
+    if "λειτουργικό" not in g.dlg_text():
+        raise TestFailure(f"lens: ΑΡΓΟΣ does not defend his setting ({g.dlg_text()!r})")
+    if g.shots_on:
+        pg.screenshot(path=str(SHOTS / "lens-wrong-1280.png"))
+    # an irregular setting: the hint now points at the plaque (read)
+    pg.evaluate("() => { S.f.lsh = [1, 1, 0, 0, 0, 0, 0, 0]; lensShow(); }")
+    pg.click("#cu [data-crank]")
+    pg.wait_for_function("() => document.getElementById('cuSub').textContent.includes('ακανόνιστα')", timeout=STEP_TIMEOUT)
+    pg.wait_for_selector('#cu.ready[data-cu="lens"]')
+    if "πλάκα" not in pg.inner_text("#cuSub"):
+        raise TestFailure(f"lens: no hint after two wrong turns ({pg.inner_text('#cuSub')!r})")
+    # the right light by keyboard: every other panel open
+    pg.focus('#cu [data-sh="0"]')
+    for d in "2357":
+        pg.keyboard.press(d)
+    want = [1, 0, 1, 0, 1, 0, 1, 0]
+    if pg.evaluate("() => S.f.lsh") != want:
+        got = pg.evaluate("() => S.f.lsh")
+        raise TestFailure(f"lens: keyboard digits gave {got} (want {want})")
+    pg.keyboard.press("k")
+    pg.wait_for_selector("#cuArt.cu-lens.ok", timeout=STEP_TIMEOUT)
+    if g.shots_on:
+        pg.wait_for_timeout(500)
+        pg.screenshot(path=str(SHOTS / "lens-ok-1280.png"))
+    g.expect("opts")
+    if not pg.evaluate("() => S.f.lit === 1 && S.f.lensOk === 1 && S.scene === 'inside' && cuKind() === 'argos'"):
+        raise TestFailure(f"lens: lit / at the console {pg.evaluate('() => [S.f.lit, S.f.lensOk, S.scene, cuKind()]')}")
+    # 4. the lit room: the burner's core, the bull's eye travelling round the drum
+    pg.evaluate("() => { cuClose(1); opts.innerHTML = ''; busy = false; idle(); goto('lamp', 300, 470); }")
+    g.expect("idle")
+    try:
+        pg.wait_for_function("() => RND.lens().core > .5 && RND.lens().glint > .6", timeout=10000)
+    except Exception:
+        raise TestFailure(f"lamp lit: no core / travelling bull's eye ({pg.evaluate('() => RND.lens()')})")
+    xs = set()
+    for _ in range(6):
+        xs.add(round(pg.evaluate("() => RND.lens().gx")))
+        pg.wait_for_timeout(300)
+    if len(xs) < 4:
+        raise TestFailure(f"lamp lit: the bull's eye does not travel round the drum ({xs})")
+    if g.shots_on:
+        pg.evaluate("() => { hx = 236; hy = 452; face = 1; place(); }")
+        pg.wait_for_timeout(600)
+        g.shoot("lamp-lit")
+    # 5. save/load in the lamp room; old saves
+    pg.evaluate("() => save()")
+    pg.reload(); pg.wait_for_selector("#start.show"); pg.click("#bCont"); pg.wait_for_selector("#start", state="hidden")
+    g.expect("idle")
+    if g.scene() != "Η λυχνία":
+        raise TestFailure(f"lamp: «Συνέχεια» did not come back to the lamp room ({g.scene()!r})")
+    g.hit("mech")
+    if cuKind_open(pg):
+        raise TestFailure("lamp lit: the mechanism should not open the puzzle any more")
+    pg.evaluate("""() => { const s = JSON.parse(localStorage.getItem(KEY)); s.scene = 'inside'; s.x = 410; s.y = 440;
+        for (const k of ['power', 'lampIn', 'plate', 'lensPin', 'wind', 'lsh', 'lensOk', 'brake', 'argosLens']) delete s.f[k];
+        localStorage.setItem(KEY, JSON.stringify(s)); }""")
+    pg.reload(); pg.wait_for_selector("#start.show"); pg.click("#bCont"); pg.wait_for_selector("#start", state="hidden")
+    g.expect("idle")
+    if k2() != ["exit", "1"]:
+        raise TestFailure(f"lamp: an old lit save should find the stair open ({k2()})")
+    pg.evaluate("""() => { const s = JSON.parse(localStorage.getItem(KEY)); delete s.f.lit; s.f.fuseIn = 1;
+        localStorage.setItem(KEY, JSON.stringify(s)); }""")
+    pg.reload(); pg.wait_for_selector("#start.show"); pg.click("#bCont"); pg.wait_for_selector("#start", state="hidden")
+    g.expect("idle")
+    if k2() != ["look", "0"]:
+        raise TestFailure(f"lamp: an old save with only the fuse in should keep the stair shut ({k2()})")
+    g.hit("box", expect="cu:sw")
+    pg.keyboard.press("Escape")
+    pg.wait_for_function("() => !cuIsOpen()", timeout=3000)
+    print("  [lamp] power→stair; room: darkness, occlusion, rail; plaque/views/brake; lens: brake, pin, shutters (mouse/keys), "
+          "ΑΡΓΟΣ's 4″, hint, Esc keeps; lit → console; lit room core + travelling eye; save/load; old saves")
+
+
+def cuKind_open(pg):
+    pg.wait_for_timeout(500)
+    return pg.evaluate("() => cuIsOpen()")
+
+
+def check_lamp_touch(g):
+    """Ε2 on a phone with touch: a tap on the stair climbs, a tap on the mechanism opens the lens, taps pull the pin, close the
+    shutters 2 4 6 8 and wind the crank three times: lit."""
+    pg = g.page
+    pg.tap("#bNew")
+    pg.wait_for_selector("#start", state="hidden")
+    g.expect("idle")
+    pg.evaluate("() => { busy = false; S.f.unlocked = 1; S.f.fuseIn = 1; S.f.power = 1; S.f.lampIn = 1; goto('inside', 600, 446); }")
+    g.expect("idle")
+    pg.wait_for_timeout(900)
+    def tap_hs(h):
+        box = pg.locator(f'#hs [data-h="{h}"]').bounding_box()
+        pg.tap(f'#hs [data-h="{h}"]', position={"x": box["width"] / 2, "y": box["height"] / 2})
+    tap_hs("stairs")
+    g.expect("idle")
+    if g.scene() != "Η λυχνία":
+        raise TestFailure(f"lamp (touch): the stair did not take Aris up ({g.scene()!r})")
+    pg.wait_for_timeout(700)
+    tap_hs("mech")
+    pg.wait_for_selector('#cu.ready[data-cu="lens"]', timeout=STEP_TIMEOUT)
+    if g.shots_on:
+        pg.wait_for_timeout(300)
+        pg.screenshot(path=str(SHOTS / "lens-390.png"))
+    small = pg.evaluate("() => [...document.querySelectorAll('#cu [data-sh], #cu [data-crank], #cu [data-pin]')].map(b => Math.round(Math.min(b.offsetWidth, b.offsetHeight)))")
+    pg.tap("#cu [data-pin]")
+    pg.wait_for_function("() => S.f.lensPin === 1")
+    for i in (1, 3, 5, 7):
+        pg.tap(f'#cu [data-sh="{i}"]')
+        pg.wait_for_timeout(60)
+    if pg.evaluate("() => S.f.lsh") != [1, 0, 1, 0, 1, 0, 1, 0]:
+        raise TestFailure(f"lens (touch): shutters {pg.evaluate('() => S.f.lsh')}")
+    for _ in range(3):
+        pg.tap("#cu [data-crank]")
+        pg.wait_for_timeout(80)
+    g.expect("opts")
+    if not pg.evaluate("() => S.f.lit === 1"):
+        raise TestFailure("lens (touch): the lamp did not light")
+    print(f"  [lamp] touch: climbed, pin + shutters + crank by taps on a 390x844 phone (button sizes px {sorted(set(small))})")
+
+
+def run_lamp(browser, base_url, page_path, label):
+    r = _run_simple(browser, base_url, page_path, label, "lamp", check_lamp)
+    if r["ok"]:
+        t = _run_simple(browser, base_url, page_path, label, "lamp", check_lamp_touch, ctx_opts=TOUCH_CTX)
         r["ok"] = t["ok"]; r["errors"] += t["errors"]; r["secs"] += t["secs"]
         if t.get("fail"):
             r["fail"] = "touch: " + t["fail"]
@@ -4008,7 +4317,7 @@ def check_ambience(g):
     a = _amb(pg)
     if a["scene"] is not None or a["beds"]:
         raise TestFailure(f"ambience: a bed before any gesture ({a})")
-    if sorted(a["places"]) != sorted(["title", "harbor", "tower", "inside", "store", "beach", "cave", "end"]):
+    if sorted(a["places"]) != sorted(["title", "harbor", "tower", "inside", "store", "lamp", "beach", "cave", "end"]):
         raise TestFailure(f"ambience: places {a['places']}")
     pg.click("#bNew")
     pg.wait_for_selector("#start", state="hidden")
@@ -4187,6 +4496,7 @@ FOLEY_WALK = {   # place: (flags js, left point, right point)
     "beach": ("", (180, 446), (690, 458)),
     "cave": ("S.f.cave = 1; S.f.metN = 1;", (130, 474), (640, 470)),
     "store": ("S.f.storeOpen = 1;", (110, 470), (630, 466)),
+    "lamp": ("S.f.power = 1;", (200, 470), (580, 470)),
 }
 
 
@@ -4209,7 +4519,7 @@ def check_foley(g):
     the sfx bus; story moments (door, keypad) play theirs; voices freed after use; nothing while muted; ambience beds capped at 2."""
     pg = g.page
     st = pg.evaluate("() => SND.foleyStats()")
-    if st["surfaces"] != ["stone", "sand", "wood", "water"] or st["map"] != {"harbor": "stone", "tower": "stone", "beach": "sand", "inside": "wood", "cave": "water", "store": "wood"}:
+    if st["surfaces"] != ["stone", "sand", "wood", "water", "iron"] or st["map"] != {"harbor": "stone", "tower": "stone", "beach": "sand", "inside": "wood", "cave": "water", "store": "wood", "lamp": "iron"}:
         raise TestFailure(f"foley: surfaces / map ({st})")
     pg.click("#bNew")
     pg.wait_for_selector("#start", state="hidden")
@@ -4266,7 +4576,8 @@ def check_foley(g):
     # 4. every foley key once: sources made, on the sfx bus only, no throw
     pg.evaluate(AUDIO_SPY_JS)
     keys = pg.evaluate("() => SND.foleyKeys")
-    if sorted(keys) != sorted(["door", "rattle", "dial", "chain", "keypad", "fuse", "lantern", "paper", "book", "print", "vibrate", "photo"]):
+    if sorted(keys) != sorted(["door", "rattle", "dial", "chain", "keypad", "fuse", "lantern", "paper", "book", "print", "vibrate", "photo",
+                               "pin", "louvre", "crank", "lensgo", "clunk", "stairs"]):
         raise TestFailure(f"foley: keys {keys}")
     res = pg.evaluate("""(keys) => keys.map(k => { const n0 = __spy.n; __spy.hits = []; let ok;
         try { ok = sfx(k, {x: 200}); } catch (e) { return [k, 'threw ' + e, '']; }
@@ -4750,6 +5061,7 @@ def main():
             browser = pw.chromium.launch(headless=not args.headed)
             checks = [("nav", run_nav), ("cursor", run_cursor), ("touch", run_touch), ("satchel", run_satchel),
                       ("closeup", run_closeup), ("harbor", run_harbor), ("cape", run_cape), ("interior", run_interior), ("store", run_store),
+                      ("lamp", run_lamp),
                       ("beach", run_beach), ("cave", run_cave), ("rig", run_rig), ("npc", run_npc),
                       ("gl", run_gl), ("light", run_light), ("nogl", run_nogl), ("atmo", run_atmo),
                       ("title", run_title), ("endings", run_endings), ("audio", run_audio),

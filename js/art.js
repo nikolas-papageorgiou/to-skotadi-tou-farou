@@ -1118,6 +1118,175 @@ ST.drumM=(()=>{const cx=735,cy=474,R=80,r=rng(1931);
   +`<text x="${cx-8}" y="${cy+44}" font-size="7" font-family="${FONT}" font-weight="700" fill="${PAL.stone}" opacity=".2" letter-spacing="1" transform="rotate(-8 ${cx} ${cy})">ΝΗΡΕΥΣ</text>`;
  return s})();
 
+/* ---------- Ε2: the lamp room at the top of the tower ----------
+   A cylinder of glass seen from inside: the camera faces the open sea through the far side of the lantern. Every horizontal of
+   the room (cornice, astragal, sill, floor line) is a circle of the cylinder in perspective: x = 400 + 470·sin θ,
+   y = H + (Y − H)·K(θ), K(θ) = 1 + .6·(1 − cos θ) (nearer at the sides), H = 196 the eye line (the horizon). Bronze mullions every
+   15°, diagonal astragals between them (rhomb panes), a copper dome with its ribs and the lamp's chimney above, a riveted
+   cast-iron parapet and a chequer-plate floor below; in the middle the 1931 Fresnel lens (a beehive of prism rings round a belt of
+   bull's-eye panels) on its clockwork pedestal — and bolted onto it, crooked, ΑΡΓΟΣ's grey brake with its red LED.
+   Layers: sky + water | <!--far--> the far islands, the harbour shore with the village, the «Γαλήνη» on her rocks (parallax ±4) |
+   <!--mid--> the roof of the store at the foot of the tower, a red seam in it (±2) | live sea | <!--sea--> the room (fixed). */
+const LR={
+ H:196,GT:100,GM:200,GS:300,PF:384,
+ f:n=>n.toFixed(1),
+ X:t=>400+470*Math.sin(t),
+ K:t=>1+.6*(1-Math.cos(t)),
+ y(t,Y){return this.H+(Y-this.H)*this.K(t)},
+ MUL:[-4,-3,-2,-1,0,1,2,3,4].map(i=>i*Math.PI/12),
+ arc(Y,t0,t1,n){t0=t0==null?-1.08:t0;t1=t1==null?1.08:t1;n=n||32;const P=[];for(let i=0;i<=n;i++){const t=t0+(t1-t0)*i/n;P.push([this.X(t),this.y(t,Y)])}return P},
+ pl(P,cont){return P.map((q,i)=>(i||cont?'L':'M')+this.f(q[0])+' '+this.f(q[1])).join('')},
+ band(Y0,Y1,t0,t1){return this.pl(this.arc(Y0,t0,t1))+this.pl(this.arc(Y1,t0,t1).reverse(),1)+'Z'},
+ glassD(){return this._g||(this._g=this.band(this.GT,this.GS))},
+ floorY(x){const t=Math.asin(Math.max(-1,Math.min(1,(x-400)/470)));return this.y(t,this.PF)},
+ /* the lens: silhouette (also the beam's «tower»: the light pointing out to sea is behind the glass drum) */
+ lensD:'M366 114Q400 106 434 114Q470 128 496 170V252L474 298H326L304 252V170Q330 128 366 114Z',
+ lr(y){return y<170?34+62*Math.sin((y-114)/56*Math.PI/2):y<=252?96:96-22*(y-252)/46},
+ /* the view: far islands, the harbour on its headland (right), the village, the wreck on the rocks off the point */
+ far(){const r=rng(2210),f=this.f;let s='';
+  s+=`<path d="M40 197Q58 190 80 192Q98 186 116 190Q132 189 150 196Z" fill="${PAL.ink1}" opacity=".85"/><path d="M62 191Q86 189 100 186" stroke="${PAL.moonDk}" stroke-width=".6" fill="none" opacity=".4"/>`
+   +`<path d="M226 197Q240 193 258 194Q270 192 280 197Z" fill="${PAL.ink1}" opacity=".7"/>`;
+  const shore='M812 203Q770 197 724 203Q672 211 636 226Q600 241 580 258Q568 270 560 292L560 344H812Z';
+  s+=rim(shore,PAL.ink1,.24,1.1)+`<path d="${shore}" fill="url(#aH)" opacity=".55"/>`;
+  // the village: lime-washed cubes stepping down the headland to the quay, most of them asleep
+  for(let i=0;i<30;i++){const x=618+r()*180,yb=207+(812-x)*.0+((812-x)/194)*28+r()*12,w=6+r()*9,h=4+r()*7;
+   s+=`<rect x="${f(x)}" y="${f(yb-h)}" width="${f(w)}" height="${f(h)}" fill="${PAL.lime}" opacity="${(.07+r()*.09).toFixed(2)}"/>`}
+  s+=`<path d="M584 262Q612 252 650 248" stroke="${PAL.stoneDk}" stroke-width="1.6" fill="none" opacity=".5"/>`;   // the mole
+  for(const [x,y] of [[700,236],[742,226],[668,242],[778,220]])s+=`<rect x="${x-1.4}" y="${y-1}" width="2.8" height="2" fill="${PAL.lamp}" opacity=".75"/>`;   // windows (live flicker: sc.warm)
+  // the «Γαλήνη» heeled over on the rocks off the point
+  s+=`<g transform="translate(548 292) scale(1.55) translate(-548 -292)"><path d="M522 294Q534 282 552 284Q566 286 574 296Z" fill="${PAL.ink0}"/><path d="M526 290Q538 282 552 283" stroke="${PAL.moon}" stroke-width=".6" fill="none" opacity=".35"/>`
+   +`<g transform="rotate(17 548 282)"><path d="M532 282H566L561 288H537Z" fill="${PAL.ink2}"/><path d="M533 281.6H565" stroke="${PAL.moon}" stroke-width=".7" opacity=".5"/><path d="M549 282V268" stroke="${PAL.ink2}" stroke-width="1.2"/><path d="M549 268L556 275" stroke="${PAL.ink2}" stroke-width=".9"/></g></g>`;
+  return s},
+ /* the foot of the tower, far below: the store's roof at the right edge, a red seam of ΑΡΓΟΣ's light between its boards */
+ mid(){return `<path d="M-14 340Q200 322 400 330Q600 322 814 334V346H-14Z" fill="${PAL.ink0}"/>`
+   +`<path d="M686 326L712 300H812V320Z" fill="${PAL.ink1}"/><path d="M712 300H812" stroke="${PAL.moonDk}" stroke-width=".8" opacity=".35"/><path d="M686 326L712 300H812V320Z" fill="url(#aH)" opacity=".7"/>`
+   +`<path d="M716 303.4H808" stroke="${PAL.argos}" stroke-width=".8" opacity=".38" stroke-dasharray="14 4 30 6 22 5"/>`},
+ /* the panes: a faint teal sheen, the moon's long reflections, salt crust at their feet */
+ glass(){const r=rng(531);let s=`<path d="${this.glassD()}" fill="${PAL.sea2}" opacity=".06"/>`;
+  for(let i=0;i<7;i++){const x=40+r()*700,w=4+r()*10;s+=`<path d="M${this.f(x)} ${this.y(Math.asin((x-400)/470),this.GT)+4}l${this.f(28+r()*30)} ${this.f(150+r()*40)}l${this.f(w)} 0l${this.f(-(28+r()*30))} ${this.f(-(150+r()*40))}Z" fill="${PAL.moon}" opacity="${(.02+r()*.03).toFixed(3)}"/>`}
+  s+=`<path d="${this.band(this.GS-16,this.GS)}" fill="url(#aSaltDn)" filter="url(#aSalt)" opacity=".55"/>`;
+  return s},
+ /* the copper dome over the lantern: ribs running to its crown, the cornice ring, the lamp's chimney going up into the vent */
+ dome(){const f=this.f,TOP=86,VP=[400,-420];let s=`<path d="${this.pl(this.arc(TOP))}L814 -14L-14 -14Z" fill="${PAL.ink1}"/>`;
+  for(let i=-10;i<=10;i++){const t=i*Math.PI/24,x=this.X(t),y=this.y(t,TOP),k=this.K(t),u=(y+14)/(y-VP[1]),x2=x+(VP[0]-x)*u;
+   s+=`<path d="M${f(x)} ${f(y)}L${f(x2)} -14" stroke="${PAL.ink0}" stroke-width="${f((i%2?2:5)*k)}"/>`;
+   if(i%2===0)s+=`<path d="M${f(x-2*k)} ${f(y)}L${f(x2-2)} -14" stroke="${i<=0?PAL.moonDk:PAL.bronzeDk}" stroke-width=".7" opacity="${i<=0?.18:.22}"/>`}
+  s+=`<path d="${this.pl(this.arc(TOP))}L814 -14L-14 -14Z" fill="url(#aX)" opacity=".6"/>`;
+  s+=`<path d="${this.band(TOP-8,this.GT)}" fill="${PAL.bronzeDeep}"/><path d="${this.band(TOP-8,this.GT)}" fill="url(#aH)" opacity=".6"/>`
+   +`<path d="${this.pl(this.arc(TOP-8))}" stroke="${PAL.bronzeDk}" stroke-width="1" fill="none" opacity=".6"/><path d="${this.pl(this.arc(this.GT))}" stroke="${PAL.moon}" stroke-width="1" fill="none" opacity=".26"/>`;
+  // the chimney: a brass flue from the burner up through the vent at the crown
+  s+=`<path d="M392 -14H408L407 108H393Z" fill="${PAL.ink2}"/><path d="M392 -14H408L407 108H393Z" fill="url(#aH)" opacity=".7"/><path d="M393.4 -10V106" stroke="${PAL.moonDk}" stroke-width=".7" opacity=".35"/>`
+   +[18,52].map(y=>`<rect x="389" y="${y}" width="22" height="5" fill="${PAL.bronzeDeep}"/><path d="M389 ${y}h22" stroke="${PAL.bronzeDk}" stroke-width=".7" opacity=".6"/>`).join('');
+  return s},
+ /* the frame of the lantern: rhomb astragals, the middle ring, the mullions (bronze lambdas, thicker as they come nearer) */
+ frame(){const f=this.f,M=this.MUL;let s='';
+  for(let i=0;i<M.length-1;i++){const a=M[i],b=M[i+1],k=this.K((a+b)/2);
+   for(const [Y0,Y1] of [[this.GT,this.GM],[this.GM,this.GS]])for(const [p,q] of [[[a,Y0],[b,Y1]],[[b,Y0],[a,Y1]]]){
+    const d=`M${f(this.X(p[0]))} ${f(this.y(p[0],p[1]))}L${f(this.X(q[0]))} ${f(this.y(q[0],q[1]))}`;
+    s+=`<path d="${d}" stroke="${PAL.ink0}" stroke-width="${f(2.6*k)}"/><path d="${d}" stroke="${PAL.bronzeDk}" stroke-width="${f(.7*k)}" opacity=".5"/>`}}
+  s+=`<path d="${this.pl(this.arc(this.GM))}" stroke="${PAL.ink0}" stroke-width="4.4" fill="none"/><path d="${this.pl(this.arc(this.GM-1.5))}" stroke="${PAL.bronzeDk}" stroke-width="1" fill="none" opacity=".65"/>`;
+  for(const t of M){const x=this.X(t),k=this.K(t),y0=this.y(t,this.GT-4),y1=this.y(t,this.GS+2),w=6.4*k;
+   s+=`<rect x="${f(x-w/2)}" y="${f(y0)}" width="${f(w)}" height="${f(y1-y0)}" fill="${PAL.ink0}"/><rect x="${f(x-w*.16)}" y="${f(y0)}" width="${f(w*.32)}" height="${f(y1-y0)}" fill="${PAL.bronzeDeep}"/>`
+    +`<path d="M${f(x-w/2+.7)} ${f(y0)}V${f(y1)}" stroke="${PAL.moon}" stroke-width=".8" opacity="${t<.1?.3:.14}"/>`}
+  return s},
+ /* the sill, the riveted cast-iron parapet under it, and the bronze plaque with the light's «signature» */
+ parapet(){const f=this.f,M=this.MUL;let s=`<path d="${this.band(this.GS,this.GS+10)}" fill="${PAL.bronzeDk}"/><path d="${this.band(this.GS,this.GS+10)}" fill="url(#aH)" opacity=".55"/><path d="${this.pl(this.arc(this.GS))}" stroke="${PAL.moon}" stroke-width="1" fill="none" opacity=".32"/>`;
+  s+=`<path d="${this.band(this.GS+10,this.PF)}" fill="${PAL.ink2}"/><path d="${this.band(this.GS+10,this.PF)}" fill="url(#aH)" opacity=".7"/>`;
+  for(let i=0;i<M.length-1;i++){const t=(M[i]+M[i+1])/2,x=this.X(t);s+=`<path d="M${f(x)} ${f(this.y(t,this.GS+10))}V${f(this.y(t,this.PF))}" stroke="${PAL.ink0}" stroke-width="${f(2.2*this.K(t))}"/><path d="M${f(x+1.4)} ${f(this.y(t,this.GS+10))}V${f(this.y(t,this.PF))}" stroke="${PAL.slateVein}" stroke-width=".5" opacity=".25"/>`}
+  for(let t=-1.04;t<=1.04;t+=.055)for(const Y of [this.GS+15,this.PF-7])s+=`<circle cx="${f(this.X(t))}" cy="${f(this.y(t,Y))}" r="${f(1.1*this.K(t))}" fill="${PAL.slateVein}" opacity=".35"/>`;
+  s+=`<path d="${this.band(this.PF-14,this.PF)}" fill="${PAL.ink0}" opacity=".55"/>`;
+  // the plaque (1931): brass, salt-eaten edges, the characteristic engraved
+  s+=`<g transform="rotate(-1.5 226 346)"><rect x="188" y="326" width="76" height="42" rx="2" fill="${PAL.ink0}" transform="translate(1.5 2)"/><rect x="188" y="326" width="76" height="42" rx="2" fill="${PAL.bronzeDk}"/><rect x="188" y="326" width="76" height="42" rx="2" fill="${PAL.patinaDk}" filter="url(#aSalt)" opacity=".3"/><rect x="188" y="326" width="76" height="42" rx="2" fill="url(#aH)" opacity=".35"/>`
+   +`<rect x="190.5" y="328.5" width="71" height="37" rx="1.5" fill="none" stroke="${PAL.bronzeDeep}" stroke-width="1.2"/>`
+   +`<text x="226" y="338" font-size="6" font-family="GFS Didot, ${FONT}" text-anchor="middle" fill="${PAL.ink0}" opacity=".85" textLength="58" lengthAdjust="spacingAndGlyphs">ΦΑΡΟΣ ΑΛΚΥΟΝΗΣ · 1931</text>`
+   +`<text x="226" y="349" font-size="7.4" font-family="Advent Pro, ${FONT}" font-weight="700" text-anchor="middle" fill="${PAL.ink0}" opacity=".85" textLength="62" lengthAdjust="spacingAndGlyphs">ΑΝΑΛ. ΛΕΥΚΗ 8″</text>`
+   +`<text x="226" y="359" font-size="5" font-family="Advent Pro, ${FONT}" font-weight="700" text-anchor="middle" fill="${PAL.ink0}" opacity=".7" textLength="60" lengthAdjust="spacingAndGlyphs">8 ΦΑΤΝΩΜΑΤΑ · 1 ΓΥΡΟΣ 32″</text>`
+   +`<path d="M189 327H263" stroke="${PAL.lampHi}" stroke-width=".7" opacity=".3"/>${[[192,330],[260,330],[192,364],[260,364]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.2" fill="${PAL.bronzeDeep}"/>`).join('')}</g>`;
+  return s},
+ /* the floor: iron chequer plate in rings round the pedestal; the stairwell opening at the bottom left */
+ floor(){const f=this.f;const D=`${this.pl(this.arc(this.PF))}L814 512L-14 512Z`;
+  let s=`<clipPath id="lrFl"><path d="${D}"/></clipPath><pattern id="lrChq" width="9" height="5" patternUnits="userSpaceOnUse"><path d="M1 3.6l3 -1.8M5.5 1.6l3 1.8" stroke="${PAL.slateVein}" stroke-width=".6" opacity=".35"/></pattern>`;
+  s+=`<path d="${D}" fill="${PAL.slate}"/><path d="${D}" fill="url(#lrChq)"/><g clip-path="url(#lrFl)">`;
+  for(const [rx,ry] of [[150,22],[262,42],[390,68],[540,98]])s+=`<ellipse cx="400" cy="414" rx="${rx}" ry="${ry}" fill="none" stroke="${PAL.ink0}" stroke-width="1.6" opacity=".8"/><ellipse cx="400" cy="413" rx="${rx}" ry="${ry}" fill="none" stroke="${PAL.moonDk}" stroke-width=".5" opacity=".12"/>`;
+  for(let i=0;i<=12;i++){const a=Math.PI*i/12,c=Math.cos(a),sn=Math.sin(a);s+=`<path d="M${f(400+150*c)} ${f(414+22*sn)}L${f(400+700*c)} ${f(414+120*sn)}" stroke="${PAL.ink0}" stroke-width="1.3" opacity=".7"/>`}
+  s+=`</g><path d="${D}" fill="url(#aH)" opacity=".45"/>`
+   +`<linearGradient id="lrFg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${PAL.ink0}" stop-opacity=".1"/><stop offset="1" stop-color="${PAL.ink0}" stop-opacity=".75"/></linearGradient><path d="${D}" fill="url(#lrFg)"/>`;
+  // the stairwell: a black mouth in the floor, the top treads of the spiral turning down into it
+  const W='M-14 452Q42 446 98 458Q140 470 150 512H-14Z';
+  s+=`<path d="${W}" fill="${PAL.ink0}"/>`;
+  for(let i=0;i<4;i++){const y=470+i*11;s+=`<path d="M${-6+i*10} ${y}Q${50+i*6} ${y-8} ${112-i*12} ${y+6}" stroke="${PAL.ink3}" stroke-width="2.4" fill="none" opacity="${(.7-i*.15).toFixed(2)}"/>`}
+  s+=`<path d="M-12 452.6Q42 446.6 98 458.6Q140 470.6 149 510" stroke="${PAL.bronzeDk}" stroke-width="1.4" fill="none" opacity=".6"/>`;
+  return s},
+ /* the pedestal: a fluted cast-iron column, the roller ring the lens turns on, the clockwork box with its crank (left) */
+ ped(){const f=this.f;let s=`<ellipse cx="400" cy="415" rx="100" ry="13" fill="${PAL.ink0}"/><ellipse cx="400" cy="411" rx="95" ry="12" fill="${PAL.ink3}"/><ellipse cx="400" cy="411" rx="95" ry="12" fill="url(#aH)" opacity=".6"/><path d="M306 410A95 12 0 0 1 494 410" stroke="${PAL.moonDk}" stroke-width=".9" fill="none" opacity=".3"/>`;
+  s+=`<path d="M346 312H454L468 408H332Z" fill="${PAL.ink2}"/>`;
+  for(let i=1;i<9;i++){const u=i/9,x0=346+108*u,x1=332+136*u;s+=`<path d="M${f(x0)} 314L${f(x1)} 406" stroke="${PAL.ink0}" stroke-width="2" opacity=".75"/><path d="M${f(x0+1.4)} 314L${f(x1+1.6)} 406" stroke="${u<.5?PAL.moonDk:PAL.slateVein}" stroke-width=".5" opacity="${u<.5?.22:.12}"/>`}
+  s+=`<path d="M346 312H454L468 408H332Z" fill="url(#aH)" opacity=".55"/><path d="M347 313L333.5 407" stroke="${PAL.moon}" stroke-width="1" opacity=".3"/>`;
+  // the roller ring under the lens: bronze, toothed
+  s+=`<path d="M316 298H484V313H316Z" fill="${PAL.bronzeDeep}"/><path d="M316 298H484" stroke="${PAL.bronzeDk}" stroke-width="1.2" opacity=".8"/>`;
+  for(let x=318;x<484;x+=5.2)s+=`<rect x="${f(x)}" y="305" width="2.2" height="6" fill="${PAL.ink0}" opacity=".85"/>`;
+  // the clockwork box: brass door with a window on its great wheel, the crank on its axle
+  s+=`<rect x="290" y="326" width="60" height="64" rx="3" fill="${PAL.ink0}" transform="translate(2 2)"/><rect x="290" y="326" width="60" height="64" rx="3" fill="${PAL.bronzeDeep}"/><rect x="290" y="326" width="60" height="64" rx="3" fill="url(#aH)" opacity=".6"/>`
+   +`<circle cx="320" cy="354" r="20" fill="${PAL.ink0}"/>`;
+  for(let i=0;i<20;i++){const a=i*Math.PI/10;s+=`<rect x="318.6" y="335" width="2.8" height="4" fill="${PAL.bronzeDk}" transform="rotate(${(a*180/Math.PI).toFixed(1)} 320 354)"/>`}
+  s+=`<circle cx="320" cy="354" r="15" fill="none" stroke="${PAL.bronzeDk}" stroke-width="2.2"/><circle cx="320" cy="354" r="3.4" fill="${PAL.bronzeDk}"/>${[0,1,2,3,4,5].map(i=>`<path d="M320 354L${f(320+14*Math.cos(i*1.047+.3))} ${f(354+14*Math.sin(i*1.047+.3))}" stroke="${PAL.bronzeDk}" stroke-width="1.2"/>`).join('')}`
+   +`<path d="M291 327H349" stroke="${PAL.moon}" stroke-width=".8" opacity=".3"/><path d="M291 327V389" stroke="${PAL.moon}" stroke-width=".8" opacity=".25"/>`
+   +`<path d="M290 378H274L266 392" stroke="${PAL.ink0}" stroke-width="4.4" fill="none" stroke-linecap="round"/><path d="M290 377H274L266 391" stroke="${PAL.bronzeDk}" stroke-width="1.4" fill="none"/><rect x="261" y="389" width="9" height="13" rx="3" fill="${PAL.bronzeDeep}"/><path d="M262 390V401" stroke="${PAL.moon}" stroke-width=".7" opacity=".35"/>`
+   +`<text x="320" y="386" font-size="4.6" font-family="Advent Pro, ${FONT}" font-weight="700" text-anchor="middle" fill="${PAL.gold}" opacity=".35" letter-spacing=".6">1931</text>`;
+  return s},
+ /* ΑΡΓΟΣ's brake, bolted crooked onto the bronze: grey plastic, four new screws, a label, the LED socket, the maintenance pin */
+ brake(){const out=!!S.f.lensPin;let s=`<g transform="rotate(4 476 349)"><rect x="452" y="326" width="48" height="46" rx="2" fill="${PAL.ink0}" transform="translate(1.6 2)"/><rect x="452" y="326" width="48" height="46" rx="2" fill="${PAL.slate}"/><rect x="452" y="326" width="48" height="46" rx="2" fill="${PAL.stoneDk}" opacity=".35"/>`
+   +`<path d="M452.6 371V326.6H499" stroke="${PAL.moonDk}" stroke-width=".7" fill="none" opacity=".4"/>`
+   +[[455,329],[497,329],[455,369],[497,369]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.3" fill="${PAL.stone}" opacity=".6"/>`).join('')
+   +`<circle cx="488" cy="337" r="3.4" fill="${PAL.ink0}"/><circle cx="488" cy="337" r="2.1" fill="${PAL.argosDeep}"/>`
+   +`<rect x="455" y="346" width="42" height="11" fill="${PAL.paper}" opacity=".3"/><text x="476" y="350.8" font-size="3.6" font-family="DejaVu Sans Mono, monospace" text-anchor="middle" fill="${PAL.paperInk}" opacity=".85" textLength="38" lengthAdjust="spacingAndGlyphs">ΗΛΕΚΤΡ. ΦΡΕΝΟ</text><text x="476" y="355.4" font-size="3.6" font-family="DejaVu Sans Mono, monospace" text-anchor="middle" fill="${PAL.paperInk}" opacity=".85" textLength="38" lengthAdjust="spacingAndGlyphs">ΧΕΙΡΙΣΜΟΣ: ΑΡΓΟΣ</text>`
+   +(out?`<circle cx="459" cy="364" r="2" fill="${PAL.ink0}"/><path d="M459 364Q452 376 455 384" stroke="${PAL.stoneDk}" stroke-width=".8" fill="none"/><circle cx="455" cy="387" r="3.2" fill="none" stroke="${PAL.stone}" stroke-width="1.2" opacity=".7"/><path d="M455 384L452 398" stroke="${PAL.stone}" stroke-width="1.6" opacity=".7"/>`
+       :`<circle cx="459" cy="364" r="3.6" fill="none" stroke="${PAL.stone}" stroke-width="1.3" opacity=".75"/><path d="M462 364H468" stroke="${PAL.stone}" stroke-width="1.6" opacity=".7"/>`)
+   +`</g><path d="M478 372Q482 392 470 404Q520 414 560 410Q700 404 820 420" stroke="${PAL.ink0}" stroke-width="3.2" fill="none"/><path d="M478 372Q482 392 470 404" stroke="${PAL.slateVein}" stroke-width=".5" fill="none" opacity=".35"/>`;
+  return s},
+ /* the lens: thick glass over the view, prism rings above and below the belt, four bull's-eye panels facing us, the burner */
+ lens(){const f=this.f,lt=lit(),pw=lt||!!S.f.power,D=this.lensD,cx=400;let s='';
+  s+=`<path d="${D}" fill="${PAL.ink1}" opacity=".5"/><path d="${D}" fill="${PAL.sea2}" opacity=".16"/>`;
+  const ring=(y,up,a)=>{const r=this.lr(y),ry=Math.max(2,r*.085);return `<path d="M${f(cx-r)} ${f(y)}A${f(r)} ${f(ry)} 0 0 ${up?1:0} ${f(cx+r)} ${f(y)}" stroke="${PAL.ink0}" stroke-width="2" fill="none"/>`
+   +`<path d="M${f(cx-r)} ${f(y-1)}A${f(r)} ${f(ry)} 0 0 ${up?1:0} ${f(cx+r)} ${f(y-1)}" stroke="${lt?PAL.lampHi:PAL.moon}" stroke-width=".8" fill="none" opacity="${a}" stroke-dasharray="${f(r*.9)} ${f(r*3)}"/>`};
+  for(let i=0;i<9;i++){const y=118+i*6;s+=ring(y,1,lt?.55:(.22+.03*i).toFixed(2))}
+  for(let i=0;i<7;i++){const y=258+i*6;s+=ring(y,0,lt?.45:.2)}
+  // the belt: bronze frame rings and the panels' edges (8 panels, the lens at rest 22.5° off)
+  s+=`<path d="M304 170A96 8 0 0 1 496 170" stroke="${PAL.ink0}" stroke-width="4" fill="none"/><path d="M304 252A96 8 0 0 0 496 252" stroke="${PAL.ink0}" stroke-width="4" fill="none"/>`
+   +`<path d="M304 168.6A96 8 0 0 1 496 168.6" stroke="${PAL.bronzeDk}" stroke-width="1.2" fill="none" opacity=".7"/><path d="M304 250.6A96 8 0 0 0 496 250.6" stroke="${PAL.bronzeDk}" stroke-width="1.2" fill="none" opacity=".7"/>`;
+  for(const d of [-67.5,-22.5,22.5,67.5]){const a=d*Math.PI/180,x=cx+96*Math.sin(a),w=3.2*Math.cos(a)+1;s+=`<rect x="${f(x-w/2)}" y="172" width="${f(w)}" height="78" fill="${PAL.ink0}"/><rect x="${f(x-w*.15)}" y="172" width="${f(w*.3)}" height="78" fill="${PAL.bronzeDeep}"/>`}
+  for(const d of [-45,0,45]){const a=d*Math.PI/180,x=cx+96*Math.sin(a),kx=Math.cos(a);
+   for(let j=1;j<=6;j++){const rr=j*6;s+=`<ellipse cx="${f(x)}" cy="211" rx="${f(rr*kx)}" ry="${rr}" fill="none" stroke="${PAL.ink0}" stroke-width="1.1" opacity=".75"/>`
+    +`<path d="M${f(x-rr*kx*.7)} ${f(211-rr*.7)}A${f(rr*kx)} ${rr} 0 0 1 ${f(x)} ${211-rr}" stroke="${lt?PAL.lampHi:PAL.moon}" stroke-width=".7" fill="none" opacity="${lt?.6:(.12+.04*j).toFixed(2)}"/>`}}
+  // the burner inside (seen through the middle bull's eye): dead / an ember once the power is back / the core when lit
+  s+=`<rect x="396" y="214" width="8" height="40" fill="${PAL.ink0}" opacity=".7"/><circle cx="400" cy="211" r="6" fill="${PAL.ink0}" opacity=".8"/>`;
+  if(lt)s+=`<radialGradient id="lrCore"><stop offset="0" stop-color="${PAL.lampCore}"/><stop offset=".25" stop-color="${PAL.lampHi}" stop-opacity=".85"/><stop offset=".6" stop-color="${PAL.lamp}" stop-opacity=".25"/><stop offset="1" stop-color="${PAL.lamp}" stop-opacity="0"/></radialGradient><ellipse cx="400" cy="211" rx="70" ry="86" fill="url(#lrCore)"/>`;
+  else if(pw)s+=`<circle cx="400" cy="211" r="2.4" fill="${PAL.rust}" opacity=".9"/>`;
+  s+=`<path d="${D}" fill="none" stroke="${PAL.ink0}" stroke-width="2.4"/><path d="M366 114Q330 128 304 170V252" stroke="${PAL.moon}" stroke-width=".9" fill="none" opacity=".3" transform="translate(1.4 0)"/>`;
+  return s},
+ litWash(){return `<radialGradient id="lrLit" gradientUnits="userSpaceOnUse" cx="400" cy="211" r="460"><stop offset="0" stop-color="${PAL.lamp}" stop-opacity=".2"/><stop offset=".45" stop-color="${PAL.lamp}" stop-opacity=".07"/><stop offset="1" stop-color="${PAL.lamp}" stop-opacity="0"/></radialGradient><rect x="-10" y="-10" width="820" height="520" fill="url(#lrLit)"/>`},
+ /* front: the brass handrail round the stairwell (always in front of Aris) */
+ railM:'',
+ /* a crate of spare lamps (bulbs in straw) standing on the floor: Aris walks behind it */
+ spareM:''
+};
+LR.railM=(()=>{let s='';const posts=[[8,452],[44,455],[78,464],[104,478]];
+ for(const [x,y] of posts)s+=`<path d="M${x} ${y}V${y-36}" stroke="${PAL.ink0}" stroke-width="4.4"/><path d="M${x-.8} ${y}V${y-36}" stroke="${PAL.bronzeDk}" stroke-width="1.3"/>`;
+ const d='M-12 414Q8 414 44 419Q80 426 104 442L122 470';
+ s+=`<path d="${d}" stroke="${PAL.ink0}" stroke-width="6" fill="none" stroke-linecap="round"/><path d="${d}" stroke="${PAL.bronzeDk}" stroke-width="2.2" fill="none"/><path d="${d}" stroke="${PAL.moon}" stroke-width=".8" fill="none" opacity=".4" transform="translate(-.6 -1.4)"/>`
+  +`<path d="M-12 438Q20 438 52 444Q84 452 106 466" stroke="${PAL.ink0}" stroke-width="2.4" fill="none"/>`;
+ return s})();
+LR.spareM=(()=>{const x0=608,x1=670,y0=420,y1=452;let s=`<ellipse cx="${(x0+x1)/2}" cy="${y1+1}" rx="38" ry="4" fill="${PAL.ink0}" opacity=".6"/>`
+  +`<path d="M${x1} ${y0}L${x1+8} ${y0-5}V${y1-5}L${x1} ${y1}Z" fill="${PAL.ink1}"/><path d="M${x0} ${y0}L${x0+8} ${y0-5}H${x1+8}L${x1} ${y0}Z" fill="${PAL.bronzeDeep}"/>`
+  +`<rect x="${x0}" y="${y0}" width="${x1-x0}" height="${y1-y0}" fill="${PAL.bronzeDeep}"/><rect x="${x0}" y="${y0}" width="${x1-x0}" height="${y1-y0}" fill="url(#aH)" opacity=".7"/>`
+  +[8,18].map(d=>`<path d="M${x0} ${y0+d}H${x1}" stroke="${PAL.ink0}" stroke-width="1.2" opacity=".8"/>`).join('')
+  +`<path d="M${x0+.8} ${y1}V${y0+.8}H${x1}" stroke="${PAL.moon}" stroke-width=".8" fill="none" opacity=".35"/>`
+  +`<text x="${(x0+x1)/2}" y="${y0+15}" font-size="5.6" font-family="Advent Pro, ${FONT}" font-weight="700" text-anchor="middle" fill="${PAL.stone}" opacity=".35" textLength="48" lengthAdjust="spacingAndGlyphs">ΛΥΧΝΙΕΣ 1000W</text>`
+  +[0,1,2,3].map(i=>`<ellipse cx="${x0+14+i*12}" cy="${y0-3}" rx="4.4" ry="5" fill="${PAL.ink2}"/><path d="M${x0+11+i*12} ${y0-6}q2 -2 4 -1" stroke="${PAL.moon}" stroke-width=".7" fill="none" opacity=".45"/>`).join('')
+  +`<path d="M${x0+4} ${y0-1}q10 -5 20 -1q12 -5 22 0q8 -4 16 1" stroke="${PAL.sand}" stroke-width="1.2" fill="none" opacity=".6"/>`;
+ return s})();
+
+
 const SC={
 harbor:{name:'Το λιμάνι',w:[30,770,405,488],s:[.78,1.05],
  /* the quay (stone from y≈387): from the café corner to the signpost; Kyra-Maria, the crate and the small bollard block it */
@@ -1238,7 +1407,8 @@ inside:{name:'Μέσα στον φάρο',w:[40,640,412,488],s:[.92,1.1],
   {id:'bottle',k:'look',ex:S.f.bottle?'Το άδειο μπουκάλι, εκεί που το βρήκα. Δεν είναι δικό μου να το πετάξω.':'Κάτι γυαλίζει κάτω από το γραφείο. Κάποιος το έσπρωξε εκεί για να μη φαίνεται.',r:[206,362,50,44],n:'Κάτω από το γραφείο',at:[264,440],go:bottle},
   {id:'argos',k:'talk',ex:S.f.argos==='kill'?'Η οθόνη είναι μαύρη. Βλέπω μόνο το είδωλό μου. Δεν είμαι σίγουρος ότι είναι μόνο αυτό.':'Μια οθόνη με ένα όνομα: ΑΡΓΟΣ. Το λαμπάκι από κάτω δεν αναβοσβήνει. Κοιτάζει.',r:[246,188,92,76],n:'ΑΡΓΟΣ',at:[292,434],go:argosConsole},
   {id:'box',k:'use',ex:lit()?'Ο πίνακας βουίζει χαμηλά, σαν κάτι που κοιμάται ελαφριά.':'Ο ηλεκτρικός πίνακας. Μυρίζει καμένο πλαστικό, κι ο αέρας γύρω του είναι πιο κρύος.',r:[352,182,116,124],n:'Ηλεκτρικός πίνακας',at:[410,432],go:fusebox,use:{fuse:putFuse}},
-  {id:'stairs',k:'look',ex:'Σιδερένια σκάλα που χάνεται στο σκοτάδι. Κάθε σκαλί τρίζει μια στιγμή πριν το πατήσει κανείς.',r:[650,110,140,300],n:'Σκάλα προς τη λυχνία',at:[630,440],go:()=>say([[A,lit()?'Από πάνω ακούγεται ο μηχανισμός να γυρίζει. Όλα καλά.':'Η σκάλα ανεβαίνει στη λυχνία. Χωρίς ρεύμα, δεν έχει νόημα να ανέβω.']])},
+  /* Ε2: once the board gives power (S.f.power — or an old save already lit) the stair is the way up to the lamp room */
+  {id:'stairs',k:powered()?'exit':'look',sc:powered()?1:0,ex:powered()?(lit()?'Από πάνω ακούγεται ο μηχανισμός να χτυπάει σαν ρολόι. Εκατόν δεκαέξι σκαλιά ως το φως.':'Η σκάλα ανεβαίνει στο σκοτάδι. Από πάνω, ένα κόκκινο λαμπάκι — εκεί όπου έπρεπε να είναι το φως.'):'Σιδερένια σκάλα που χάνεται στο σκοτάδι. Κάθε σκαλί τρίζει μια στιγμή πριν το πατήσει κανείς.',r:[650,110,140,300],n:powered()?'Σκάλα (προς τη λυχνία)':'Σκάλα προς τη λυχνία',at:[630,440],go:stairsUp},
   {id:'win',k:'look',ex:lit()?'Έξω η δέσμη σαρώνει τα νερά. Μέσα, το τζάμι κρατάει το είδωλό μου λίγο περισσότερο απ\' όσο πρέπει.':'Το τζάμι είναι μαύρο σαν νερό. Αν κοιτάξω πολύ, κάτι θα κοιτάξει πίσω.',r:[548,124,86,120],n:'Παράθυρο',at:null,go:()=>say(lit()?[[A,'Η δέσμη σαρώνει τη θάλασσα.']]:[['','Στο τζάμι, το είδωλό σου. Γυρίζεις το κεφάλι.'],['','Το είδωλο γυρίζει μισό δευτερόλεπτο αργότερα.'],[A,'Κούραση. Μόνο κούραση.']])},
   {id:'out',k:'exit',sc:1,ex:'Η έξοδος. Ο αέρας απ\' έξω σπρώχνει την πόρτα, σαν να θέλει να μπει.',r:[0,420,80,70],n:'Έξοδος',at:[46,462],go:()=>goto('tower',462,446)}
  ]},
@@ -1277,6 +1447,47 @@ store:{name:'Η αποθήκη',w:[24,750,418,490],s:[.8,1.12],
   {id:'hatch',k:'use',ex:'Ατσάλινη καταπακτή στο πάτωμα. Χωρίς χερούλι, χωρίς κλειδαρότρυπα. Μόνο ένα κόκκινο λαμπάκι που δεν κλείνει ποτέ.',r:[580,314,156,118],n:'Καταπακτή',at:[600,458],go:storeHatch,use:{lantern:storeHatchLamp}},
   {id:'ups',k:'look',ex:'Ένα ντουλάπι με μπαταρίες. Ένας κόκκινος αριθμός μετράει ώρες, λεπτά, δευτερόλεπτα — προς τα πού;',r:[136,334,96,120],n:'Μπαταρίες',at:[186,472],go:storeUps},
   {id:'toCape',k:'exit',sc:1,ex:'Η πόρτα προς τον κάβο. Έξω, ο αέρας είναι κρύος και καθαρός. Εδώ μέσα, ο αέρας είναι ζεστός και κάποιος τον έχει ήδη αναπνεύσει.',r:[0,282,74,190],n:'Έξοδος',at:[40,468],go:()=>goto('tower',660,448)}
+ ]},
+lamp:{name:'Η λυχνία',w:[36,770,404,494],s:[.98,1.14],
+ /* Ε2: the lamp room. The floor round the lens's pedestal (its flange blocks the middle: Aris never goes behind the lens), cut at the
+    bottom left by the stairwell; the crate of spare lamps blocks its base at the right */
+ walk:[[36,452],[60,438],[110,422],[200,408],[276,404],[296,432],[504,432],[524,404],[600,408],[690,422],[740,438],[764,452],[770,494],[162,494],[148,474],[36,462]],
+ holes:[foot('spare',640,452,42,6)],
+ bg:()=>`${skyAt(200,196,112)}<rect y="196" width="800" height="150" fill="url(#gSea)"/>
+ <!--far-->${LR.far()}<!--mid-->${LR.mid()}<!--sea-->
+ ${LR.glass()}${LR.dome()}${LR.frame()}${LR.parapet()}${LR.floor()}${LR.ped()}${LR.lens()}${LR.brake()}${lit()?LR.litWash():''}
+ ${sign(178,404,'Κάτω',1)}`,
+ /* live layers (js/render.js). The view through the glass is an outdoor scene (sea, moon with its clouds, parallax far/mid, warm
+    windows of the village) cut by the room in the front layer. lamp: the lens itself is the light — its beam turns from the
+    burner (x,y) and, pointing out to sea, it is behind the glass drum (tower = the lens's outline); q/gy: its spill on the floor.
+    lens: the live burner (an ember once the power is back; lit, its core and the bull's eye that throws the beam travelling round
+    the drum, 8 s a turn); ship: the next boat's lights on the horizon, coming in from 03:00 (none once it is too late); glass: the
+    panes for js/atmo.js (rain beyond them before the room is drawn, beads on them after it); eye: ΑΡΓΟΣ's brake LED (breathes). */
+ sea:[196,336],moon:[196,112],
+ lamp:{x:400,y:211,r:760,w:46,k:1,par:null,q:.3,gy:446,tower:LR.lensD},
+ par:{far:{k:4,box:[-12,180,824,166]},mid:{k:2,box:[-14,290,828,58]}},
+ warm:[{x:700,y:236,r:10,a:.09,layer:'far'},{x:742,y:226,r:9,a:.07,layer:'far'},{x:668,y:242,r:8,a:.06,layer:'far'}],
+ lens:{x:400,y:211,r:92,pr:36},
+ ship:{x0:22,x1:262,y:199,t0:175,t1:220},
+ glass:{ap:LR.glassD(),box:[0,68,800,264]},
+ eye:[488,338,.5,1],red:[{x:488,y:340,r:34,a:.14,k:.9}],dark:()=>lit()?0:.03,
+ touch:()=>[
+  {id:'spare',occ:'spare',m:LR.spareM,box:[600,408,84,52],base:452}
+ ],
+ occ:()=>[
+  /* the crate of spare lamps: Aris walks behind it when his feet are above y=452 */
+  {id:'spare',base:452,box:[600,408,84,52],m:LR.spareM},
+  /* the brass handrail round the stairwell at the very front: always in front of Aris */
+  {id:'rail',base:520,box:[-14,404,146,80],m:LR.railM}
+ ],
+ hs:()=>[
+  {id:'lens',k:'look',ex:lit()?'Ο φακός γυρίζει. Κάθε οκτώ δευτερόλεπτα το φως του με περνάει, σαν να με μετράει.':'Ένα μελίσσι από γυάλινα δαχτυλίδια, ψηλότερο από άνθρωπο. Μέσα του, μια λυχνία όχι μεγαλύτερη από μια γροθιά.',r:[304,108,192,190],n:'Ο φακός',at:[456,442],go:lensLook},
+  {id:'mech',k:lit()?'look':'use',ex:lit()?'Ο μηχανισμός χτυπάει σαν ρολόι. Το βαρίδι κατεβαίνει αργά μέσα στον πύργο.':'Ο μηχανισμός του 1931: γρανάζια, μια μανιβέλα, ένα βαρίδι που κρέμεται μέσα στον πύργο. Και ένας φακός που δεν γυρίζει.',r:[258,312,98,96],n:'Ο μηχανισμός',at:[250,442],go:lensMech},
+  {id:'brake',k:lit()?'look':'use',ex:S.f.argos==='kill'?'Το γκρι κουτί είναι σκοτεινό. Ένα κουτί, τίποτα παραπάνω.':'Ένα γκρι πλαστικό κουτί, βιδωμένο στραβά πάνω στον ορείχαλκο. Το κόκκινο λαμπάκι του ανασαίνει.',r:[446,320,62,58],n:'Γκρι κουτί',at:[532,442],go:lensBrake},
+  {id:'plate',k:'look',ex:'Μια ορειχάλκινη πλάκα στο στηθαίο. Το αλάτι έφαγε τις άκρες της· τα γράμματα άντεξαν.',r:[184,320,84,52],n:'Ορειχάλκινη πλάκα',at:[220,432],go:lampPlate},
+  {id:'seaView',k:'look',ex:S.f.late?'Στα ανοιχτά δεν υπάρχει πια κανένα φως.':S.t>=180?'Δύο μικρά φώτα στα ανοιχτά, το ένα πάνω από το άλλο. Έρχονται.':'Μαύρη θάλασσα ως τον ορίζοντα. Η βροχή γράφει πλάγιες γραμμές στο τζάμι.',r:[20,104,270,190],n:'Τα ανοιχτά',at:null,go:lampSea},
+  {id:'harborView',k:'look',ex:'Το λιμάνι χωράει σε μια παλάμη από εδώ πάνω. Και η «Γαλήνη», σκυμμένη πάνω στα βράχια.',r:[540,104,252,196],n:'Το λιμάνι, από ψηλά',at:null,go:lampHarbor},
+  {id:'down',k:'exit',sc:1,ex:'Η σπειροειδής σκάλα κατεβαίνει στο σκοτάδι. Εκατόν δεκαέξι σκαλιά — τα μέτρησα ανεβαίνοντας.',r:[0,430,150,70],n:'Σκάλα (κάτω)',at:[162,466],go:()=>goto('inside',610,452)}
  ]},
 beach:{name:'Η παραλία',w:[150,780,398,488],s:[.8,1.05],
  /* the sand below the wet line, hugging the foot of the cliff (cave mouth) on the left; the keel-up rowboat blocks its base */
