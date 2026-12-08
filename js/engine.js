@@ -307,7 +307,8 @@ function say(lines,done){
 }
 function ask(w,t,list,pre){
  const go=()=>{busy=true;show(w,t);cuLine(w,t);glCue(w);voCue(w,t);more.hidden=true;next=null;
-  list.filter(o=>o.when===undefined||o.when).forEach(o=>{const b=document.createElement('button');b.className='opt';b.textContent=o.t;
+  list.filter(o=>o.when===undefined||o.when).forEach(o=>{const b=document.createElement('button');b.className='opt'+(o.c?' '+o.c:'');b.textContent=o.t;   // Ε3: o.c = 'seen' (a question already asked: faded, still clickable)
+   if(o.c==='seen')b.setAttribute('aria-description','ειπώθηκε ήδη');
    b.onclick=ev=>{ev.stopPropagation();busy=false;idle();o.fn();save()};opts.append(b)});
   dlgView()};
  pre?say(pre,go):go();
@@ -317,6 +318,13 @@ D.addEventListener('click',()=>{if(next)next()});
 const RM=matchMedia('(prefers-reduced-motion: reduce)');
 function dlgView(){requestAnimationFrame(()=>{const r=D.getBoundingClientRect();if(r.bottom>innerHeight-4||r.top<0)D.scrollIntoView({block:'nearest',behavior:RM.matches?'auto':'smooth'})})}
 D.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&next){e.preventDefault();next()}});
+/* Ε3: the digits 1–9 pick a choice — also while a close-up (ΑΡΓΟΣ's console) holds the keyboard; never inside the keypad, padlock or lens,
+   whose own digits come first (js/closeup.js listens in the capture phase), nor under an overlay */
+document.addEventListener('keydown',e=>{
+ if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||e.repeat||!/^[1-9]$/.test(e.key))return;
+ const k=typeof cuKind==='function'?cuKind():null;if(k==='pad'||k==='lock'||k==='lens'||document.querySelector('.ov.show'))return;
+ const b=opts.querySelectorAll('.opt')[+e.key-1];if(b){e.preventDefault();b.click()}
+});
 
 /* state helpers */
 const has=k=>S.inv.includes(k);

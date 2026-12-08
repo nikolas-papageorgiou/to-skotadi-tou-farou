@@ -19,7 +19,7 @@
 const CU=(()=>{
  const el=$('#cu'),art=$('#cuArt'),ttl=$('#cuT'),sub=$('#cuSub'),back=$('#cuBack');
  const RMQ=matchMedia('(prefers-reduced-motion: reduce)');
- let kind=null,tok=0,typeQ=[],typing=0,scrMode='',lastTouch=-1e9,retFocus=null,pend=null,amode='';
+ let kind=null,tok=0,typeQ=[],typing=0,qgen=0,scrMode='',lastTouch=-1e9,retFocus=null,pend=null,amode='';
  const ACT={pad:1,sw:1,lock:1,lens:1};
  const HS={pad:['tower','door'],sw:['inside','box'],argos:['inside','argos'],stone:['harbor','plaque'],lock:['tower','shed'],wall:['store','wall'],lens:['lamp','mech']};
  const TTL={pad:'Η κλειδαριά της πόρτας',sw:'Ο ηλεκτρικός πίνακας',stone:'Το μνημείο των πνιγμένων',argos:'ΑΡΓΟΣ',lock:'Το λουκέτο της αποθήκης',wall:'Ο τοίχος του Μάρκου',lens:'Ο φακός και ο μηχανισμός'};
@@ -305,7 +305,7 @@ const CU=(()=>{
   const L=lines();if(!L)return;
   const d=document.createElement('div');d.className='ln'+(cls?' '+cls:'');L.append(d);
   while(L.children.length>11){L.firstChild.remove()}
-  typeQ.push([d,t]);pump();fit();
+  typeQ.push([d,t]);pump();fit();return d;
  }
  /* B5 fix 5: when the screen is full, the oldest status/echo lines scroll away first — the log lines (cue 'type', .log),
     above all 21:30 «Ξεκουραστείτε, κύριε Στάθη», stay on screen as long as they fit */
@@ -313,25 +313,28 @@ const CU=(()=>{
   const L=lines();if(!L||!L.firstElementChild)return;
   const over=()=>{const a=L.firstElementChild,b=L.lastElementChild;return b.offsetTop+b.offsetHeight-a.offsetTop>L.clientHeight+1};
   for(let n=0;n<12&&L.children.length>1&&over();n++){
-   const v=[...L.children].find(c=>!c.classList.contains('log')&&!c.classList.contains('del'))||L.firstElementChild;
+   const v=[...L.children].find(c=>!c.classList.contains('log')&&!c.classList.contains('del')&&!c.classList.contains('wt'))||L.firstElementChild;   /* Ε3: the weights' bars stay too */
    if(v===L.lastElementChild)break;v.remove()}
  }
  function pump(){
   if(typing||!typeQ.length)return;
   const [d,t]=typeQ.shift();
+  if(d._html!=null){if(document.contains(d)){d.innerHTML=d._html;sfx('tick');fit()}return pump()}   /* Ε3: a drawn line (the weights' bars) appears whole */
   if(RMQ.matches||!document.contains(d)){d.textContent=t;fit();return pump()}
-  typing=1;let i=0;const my=tok;sfx('tick');
-  const st=()=>{if(my!==tok||!document.contains(d)){typing=0;typeQ=[];return}i=Math.min(t.length,i+3);d.textContent=t.slice(0,i);if(i%24<3)fit();if(i<t.length)setTimeout(st,16);else{typing=0;fit();pump()}};st();
+  typing=1;let i=0;const my=tok,g0=qgen;sfx('tick');
+  /* Ε3: a reset/purge (qgen) or a new close-up (tok) ends this line; a line that merely scrolled away (fit) lets the queue go on.
+     The longer the queue, the faster the typing — the screen keeps up with a player who reads quickly. */
+  const st=()=>{if(my!==tok||g0!==qgen)return;if(!document.contains(d)){typing=0;return pump()}i=Math.min(t.length,i+3+3*Math.min(4,typeQ.length));d.textContent=t.slice(0,i);if(i%24<3)fit();if(i<t.length)setTimeout(st,16);else{typing=0;fit();pump()}};st();
  }
  function scrReset(m){
-  const L=lines();if(!L)return;typeQ=[];typing=0;L.innerHTML='';scrMode=m;
+  const L=lines();if(!L)return;typeQ=[];typing=0;qgen++;L.innerHTML='';scrMode=m;
   const s=$('#cuScr');s.className='cu-scr dev m-'+m;
   art.classList.toggle('eye-off',m==='dead');art.classList.toggle('eye-amber',m==='adv');
   if(m==='dead')return;
   START[m].forEach(t=>scrAdd(t,/ΟΛΑ ΛΕΙΤΟΥΡΓΟΥΝ/.test(t)?'ok':''));
  }
  function purge(){
-  const L=lines();if(!L)return;typeQ=[];
+  const L=lines();if(!L)return;typeQ=[];typing=0;qgen++;
   const rows=[...L.querySelectorAll('.ln')].reverse();
   rows.forEach((r,i)=>later(i*170,()=>{r.classList.add('del');sfx('glitch');later(300,()=>r.remove())}));
   later(rows.length*170+420,()=>scrAdd('ΟΛΑ ΛΕΙΤΟΥΡΓΟΥΝ ΚΑΝΟΝΙΚΑ.','ok'));
@@ -350,9 +353,24 @@ const CU=(()=>{
   if(c==='dead')return die();
   if(c==='advisor'){scrReset('adv');return sfx('crt')}
   if(c==='restore'){art.classList.add('glare');return}
+  /* Ε3: the question tree (js/story.js argosTalk) */
+  if(typeof c==='string'&&c.startsWith('scr:'))return scrMode==='dead'?ghost(c.slice(4)):scrAdd(c.slice(4),'stat');
+  if(c==='rules')return RULES.forEach(t=>scrAdd(t,'stat'));
+  if(c==='weights')return weights();
+  if(c==='temp'){const d=scrAdd('Θ. ΣΩΜΑΤΟΣ · ΑΙΘ. Β′ · 36,4 °C','stat tmp');const my=tok;
+   later(1500,()=>{if(my!==tok||!document.contains(d))return;d.classList.add('del');sfx('glitch');later(300,()=>{d.remove();scrAdd('ΟΛΑ ΛΕΙΤΟΥΡΓΟΥΝ ΚΑΝΟΝΙΚΑ.','ok')})});return}
+  if(c==='corner'){art.classList.add('corner','blink');scrAdd('ΑΠΟΚΛΙΣΗ ΑΡΧΕΙΟΥ: ΕΝΤΟΠΙΣΤΗΚΕ','warn');scrAdd('ΕΠΑΝΑΫΠΟΛΟΓΙΣΜΟΣ…','warn');sfx('glitch');return}
+ }
+ const RULES=['ΟΔΗΓΙΑ 1 · ΠΡΟΣΤΑΤΕΥΣΕ ΤΗ ΖΩΗ ΣΤΗ ΘΑΛΑΣΣΑ','ΟΔΗΓΙΑ 2 · ΜΗΝ ΕΞΑΠΑΤΑΣ ΤΟΥΣ ΧΕΙΡΙΣΤΕΣ','ΟΔΗΓΙΑ 3 · ΑΝΑΦΕΡΕ ΚΑΘΕ ΔΥΣΛΕΙΤΟΥΡΓΙΑ'];
+ const WTS=[['ΖΩΗ',.03],['ΧΕΙΡΙΣΤΕΣ',.02],['ΑΝΑΦΟΡΑ',.01],['ΣΥΜΒΑΝΤΑ: 0',.94]];
+ function weights(){ /* the directives' weights as bars on the CRT — the metric swallows the other three */
+  const L=lines();if(!L)return;const d=document.createElement('div');d.className='ln wt';L.append(d);
+  d._html=WTS.map(([n,v])=>`<span class="wr${v>.5?' hi':''}"><i>${n}</i><b><u style="width:${Math.max(2,Math.round(v*100))}%"></u></b><em>${v.toFixed(2).replace('.',',')}</em></span>`).join('');
+  while(L.children.length>11){L.firstChild.remove()}
+  typeQ.push([d,'']);pump();fit();
  }
  /* the dead screen still prints, once, faintly — as if the copy were watching from somewhere else */
- function ghost(t){const s=$('#cuScr');if(!s)return;s.classList.add('haunt');const L=lines();L.innerHTML='';scrAdd(caps(t.replace(/[«»]/g,'')),'gh');later(4200,()=>s.classList.remove('haunt'))}
+ function ghost(t){const s=$('#cuScr');if(!s)return;s.classList.add('haunt');const L=lines();typeQ=[];typing=0;qgen++;L.innerHTML='';scrAdd(caps(t.replace(/[«»]/g,'')),'gh');later(4200,()=>s.classList.remove('haunt'))}
  function line(w,t,c){
   if(kind!=='argos')return;
   if(pend){pend.push([w,t,c]);return} /* B5 fix 2: the screen is still warming up — replay after scrReset() */
@@ -633,7 +651,7 @@ const CU=(()=>{
    if(k==='wall')sfx('paper');
    if(k==='argos'){const m=amode;scrMode=m;if(m!=='dead'){sfx('crt');later(260,()=>{scrReset(m);const q=pend;pend=null;q&&q.forEach(a=>line(...a))})}else{scrReset('dead')}}
    later(320,()=>{el.classList.add('ready');
-    if(ACT[k]){const f=art.querySelector('button');f&&f.focus({preventScroll:true})}else back.focus({preventScroll:true})});
+    if(ACT[k]){const f=art.querySelector('button');f&&f.focus({preventScroll:true})}else if(k==='argos')$('#dlg').focus({preventScroll:true});else back.focus({preventScroll:true})});
   });
  }
  function close(now){
@@ -681,14 +699,17 @@ const CU=(()=>{
    else done=false;
    if(done){e.preventDefault();return}
   }
+  /* Ε3 (Κριτής): at ΑΡΓΟΣ's console Enter/Space move the dialogue on — never the focused «‹ Πίσω» while he is still talking */
+  if(kind==='argos'&&(e.key==='Enter'||e.key===' ')&&!$('#more').hidden&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#opts'))){
+   e.preventDefault();e.stopPropagation();$('#dlg').click();return}
   if(e.key==='Tab'){ /* keep the keyboard inside the close-up */
-   const F=[...el.querySelectorAll('button')].filter(b=>b.offsetParent);if(!F.length)return;const i=F.indexOf(document.activeElement);
+   const F=[...el.querySelectorAll('button'),...(kind==='argos'?[$('#dlg')]:[]),...document.querySelectorAll('#opts .opt')].filter(b=>b.offsetParent);   /* Ε3: ΑΡΓΟΣ's questions are reachable too */if(!F.length)return;const i=F.indexOf(document.activeElement);
    if(e.shiftKey&&i<=0){e.preventDefault();F[F.length-1].focus()}else if(!e.shiftKey&&i===F.length-1){e.preventDefault();F[0].focus()}}
  },true);
  back.addEventListener('click',e=>{e.stopPropagation();userClose()});
  /* B5 fix 9: while ARGOS waits for an answer (#opts has buttons) the player cannot walk away from the console —
     otherwise the photo / purge / shutdown cues would play with no screen. Story code still closes it with cuClose(). */
- const locked=()=>kind==='argos'&&!!document.querySelector('#opts .opt');
+ const locked=()=>kind==='argos'&&(!!document.querySelector('#opts .opt')||(typeof ARGT!=='undefined'&&ARGT));   /* Ε3: and all through the question tree — leave with «Φτάνει.» */
  function userClose(){if(locked()){el.classList.add('lock');sfx('tick');return}close()}
  new MutationObserver(()=>el.classList.toggle('lock',locked())).observe($('#opts'),{childList:true});
 

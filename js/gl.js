@@ -218,7 +218,7 @@ const GLX=(()=>{
  }
 
  /* ---------- the glitch, driven by the story ---------- */
- const PULSE={purge:.9,dead:.9,restore:.8,blink:.65,type:.35};
+ const PULSE={purge:.9,dead:.9,restore:.8,blink:.65,type:.35,corner:.8,temp:.45};
  const dlg=document.getElementById('dlg');   // Γ5 (Γ5α2 note 5): say()/show() set #dlg[data-who] (argos | conscience | …)
  function cue(w,c){
   let v=0;if(w==='ΑΡΓΟΣ')v=.55;if(c&&PULSE[c])v=Math.max(v,PULSE[c]);

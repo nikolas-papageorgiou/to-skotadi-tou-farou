@@ -438,6 +438,28 @@ body:has(.ov.show) .wh{opacity:0;transition:none}
 .cu-argos.eye-amber .eye{filter:hue-rotate(28deg) saturate(.7) brightness(.8)}
 .cu-argos.eye-amber .spill{opacity:.35}
 .cu-argos.eye-off .eye{opacity:.08;transition:opacity 1.2s}
+/* Ε3: the question tree — status lines, the directives' weights, the line that deletes itself, the screen cornered */
+.cu-scr .ln.stat{color:#ffe2c4;letter-spacing:.06em;opacity:.92}
+.cu-scr.m-adv .ln.stat{color:#d6ffe9}
+.cu-scr .ln.stat::before{content:"■ ";opacity:.55}
+.cu-scr .ln.tmp{color:#fff;text-shadow:0 0 1.1cqw #ff2a10}
+.cu-scr .ln.wt{display:grid;gap:.35cqh;padding:.4cqh 0}
+.cu-scr .ln.wt::after{content:none!important}
+.cu-scr .wr{display:grid;grid-template-columns:11em 1fr 3em;align-items:center;gap:.8cqw}
+.cu-scr .wr i{font-style:normal;white-space:nowrap;overflow:hidden;opacity:.85}
+.cu-scr .wr b{height:1cqh;min-height:4px;background:#ff3a1c22;border:1px solid #ff3a1c55;position:relative;overflow:hidden}
+.cu-scr .wr u{position:absolute;left:0;top:0;bottom:0;background:currentColor;opacity:.55;animation:wtGrow 1.1s cubic-bezier(.2,.7,.2,1) both}
+.cu-scr .wr.hi{color:#fff2dc}.cu-scr .wr.hi u{opacity:.95;box-shadow:0 0 1cqw #ff3a1c}
+.cu-scr .wr em{font-style:normal;text-align:right}
+@keyframes wtGrow{from{width:0!important}}
+.cu-scr .ln.warn{color:#fff;background:#ff2a1033;padding:0 .4em;animation:warnJ .9s steps(1) infinite}
+@keyframes warnJ{0%{transform:none}8%{transform:translateX(.5cqw)}12%{transform:translateX(-.4cqw);opacity:.6}16%,100%{transform:none;opacity:1}}
+.cu-argos.corner .cu-scr .scr-in{animation:cornerJ 2.3s steps(1) infinite}
+@keyframes cornerJ{0%,100%{transform:none;filter:none}61%{transform:translate(.4cqw,-.2cqh) skewX(-3deg);filter:hue-rotate(-12deg) brightness(1.5)}63%{transform:translateX(-.6cqw);filter:none}65%{transform:none}88%{transform:scaleY(.985)}90%{transform:none}}
+.cu-argos.corner .spill{opacity:1;animation:eye .9s ease-in-out infinite}
+#opts .opt.seen{color:#6b604c;background:#f3ecdc;border-style:dashed}
+#opts .opt.seen::after{content:"✓";float:right;margin-left:10px;color:#8a7a55;font-size:.9em}
+@media (prefers-reduced-motion:reduce){.cu-argos.corner .cu-scr .scr-in,.cu-scr .ln.warn,.cu-scr .wr u,.cu-argos.corner .spill{animation:none!important}}
 .cu-argos.eye-off .eye *{animation:none!important}
 .cu-argos.eye-off .spill{opacity:0;transition:opacity 1.2s}
 /* Ε1 — the store's padlock (js/closeup.js 'lock'): four knurled wheels, engraved arrows, «Τράβα»; Markos's wall ('wall') */

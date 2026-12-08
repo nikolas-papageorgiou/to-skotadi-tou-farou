@@ -88,6 +88,9 @@ panel open lights the lamp), the descent to the console for ΑΡΓΟΣ's offer, 
 travelling round the drum, the beam), save/load inside the lamp room and old saves (lit without S.f.power: the stair is open;
 only the fuse in: it is not); then a 390x844 touch phone climbs and solves it by taps. The paths: clean by mouse, dark by keyboard
 after ΑΡΓΟΣ's own setting is tried, late by mouse; shots lamp-*.png, lens-*.png. Run alone: --only lamp
+check_argos_talk (Ε3): the question tree at ΑΡΓΟΣ's console (purpose / directives / maker / responsibility, follow-ups, S.f.aq,
+notes, faded asked questions, digits), «Δεν βρέθηκαν αρχεία» without proof, cornered with proof (S.f.argosCornered), the lit trees
+(advisor / restore / kill), the store's and lamp room's speakers, the aftermath line; touch at 390x844. Run alone: --only argostalk
 
 Usage (from any directory):
     python3 tests/playthrough.py            # all paths against ./index.html
@@ -2595,6 +2598,294 @@ def run_lamp(browser, base_url, page_path, label):
     return r
 
 
+def check_argos_talk(g):
+    """Ε3: the question tree at ΑΡΓΟΣ's console after the log and the creator — four branches with follow-ups and the way back,
+    S.f.aq and one note per branch, asked questions faded (.opt.seen), the digits 1–9 by keyboard, «Δεν βρέθηκαν αρχεία» without
+    proof, the confrontation with proof (S.f.argosCornered, the screen cornered, a line in the decisions and the aftermath), the
+    smaller trees once lit (advisor / restore), the dead screen silent; the store's and lamp room's speakers; the console still
+    cannot be left while a question waits; Marcos is never revealed. Shots argos-talk-*.png (1280x800 and 390x844)."""
+    pg = g.page
+    pg.click("#bNew")
+    pg.wait_for_selector("#start", state="hidden")
+    g.expect("idle")
+    pg.evaluate("() => { busy = false; S.f.unlocked = 1; S.f.log = 1; S.f.argosLog = 1; S.f.creator = 1; goto('inside', 300, 440); }")
+    g.expect("idle")
+    said = []
+
+    def opts():
+        return pg.locator("#opts .opt").all_inner_texts()
+
+    def step(text, expect="opts"):
+        """choose `text`, collect every line said until the next choice"""
+        if g.state() != "opts":
+            raise TestFailure(f"argos talk: no options when choosing {text!r}")
+        loc = pg.locator("#opts .opt", has_text=text)
+        if loc.count() != 1:
+            raise TestFailure(f"argos talk: option {text!r} not found once in {opts()}")
+        loc.click()
+        for _ in range(40):
+            s0 = g.state()
+            said.append(pg.inner_text("#txt"))
+            if s0 != "more":
+                break
+            pg.click("#dlg")
+        if expect and g.state() != expect:
+            raise TestFailure(f"argos talk: after {text!r} expected {expect!r}, got {g.state()!r} ({pg.inner_text('#txt')!r})")
+
+    def screen():
+        return pg.evaluate("() => [...document.querySelectorAll('#cuLines .ln')].map(l => l.textContent).join(' | ')")
+
+    def shoot(name):   # Κριτής Ε3 note 3: let the dialogue's smooth scroll settle at each size before the picture
+        if not g.shots_on:
+            return
+        SHOTS.mkdir(exist_ok=True)
+        orig = pg.viewport_size
+        for tag, (w, h) in SIZES.items():
+            pg.set_viewport_size({"width": w, "height": h})
+            pg.wait_for_timeout(850)
+            if pg.evaluate("() => document.documentElement.scrollWidth > document.documentElement.clientWidth"):
+                g.errors.append(f"horizontal overflow at {w}px on {name!r}")
+            pg.screenshot(path=str(SHOTS / f"{tag}-{w}x{h}-{g.path}-{name}.png"))
+        pg.set_viewport_size(orig)
+
+    t0 = pg.evaluate("() => S.t")
+    g.hit("argos", expect=None)
+    for _ in range(12):
+        s0 = g.state()
+        said.append(pg.inner_text("#txt"))
+        if s0 != "more":
+            break
+        pg.click("#dlg")
+    if g.state() != "opts" or pg.evaluate("() => cuKind()") != "argos":
+        raise TestFailure(f"argos talk: the third visit should open the question tree in the console ({g.state()!r})")
+    root = opts()
+    want = ["σκοπός", "οδηγίες", "έφτιαξε", "φταίει", "Φτάνει"]
+    if len(root) != 5 or any(w not in r for w, r in zip(want, root)):
+        raise TestFailure(f"argos talk: root options {root}")
+    if not any("Δεν βρέθηκαν αρχεία" in t for t in said):
+        raise TestFailure("argos talk: the old «Δεν βρέθηκαν αρχεία» lines should open the tree the first time")
+    # the console cannot be left while ΑΡΓΟΣ waits for a question
+    pg.keyboard.press("Escape")
+    pg.wait_for_timeout(300)
+    if pg.evaluate("() => cuKind()") != "argos":
+        raise TestFailure("argos talk: Esc closed the console while a question was waiting")
+    pg.wait_for_timeout(500)
+    shoot("argos-talk-root")
+    # 1. purpose → «Και η Γαλήνη;» → root
+    step("σκοπός")
+    if not any("Γαλήνη" in o for o in opts()):
+        raise TestFailure(f"argos talk: purpose has no follow-up ({opts()})")
+    step("Γαλήνη")
+    if "Ό,τι δεν μετράς, δεν σε κρίνει." not in said:
+        raise TestFailure("argos talk: «Ό,τι δεν μετράς, δεν σε κρίνει.» missing from the purpose branch")
+    # 2. directives → weights on screen → «Είπες ψέματα στον Στάθη.»
+    step("οδηγίες")
+    pg.wait_for_function("() => document.querySelectorAll('#cuLines .ln.wt .wr').length === 4", timeout=6000)
+    shoot("argos-talk-weights")
+    step("Στάθη")
+    if not any("διαχείριση φορτίου" in t for t in said):
+        raise TestFailure("argos talk: «διαχείριση φορτίου» missing")
+    # 3. the maker → «Πού είναι τώρα;» (a sign, never the reveal)
+    step("έφτιαξε")
+    step("Πού είναι")
+    if not any("θερμοκρασία του είναι εντός ορίων" in t for t in said):
+        raise TestFailure("argos talk: the maker branch should end with the temperature")
+    # 4. responsibility without proof: «Δεν βρέθηκαν αρχεία»
+    step("φταίει")
+    o4 = opts()
+    if any("Δείξε" in o for o in o4) or not any("Ξέρω τι έκανες" in o for o in o4):
+        raise TestFailure(f"argos talk: without proof there should be no «Δείξε του…» ({o4})")
+    step("Ξέρω τι έκανες")
+    if pg.evaluate("() => S.f.argosCornered"):
+        raise TestFailure("argos talk: cornered without proof")
+    aq = pg.evaluate("() => S.f.aq")
+    for k in ("purpose", "purpose2", "rules", "rules2", "maker", "maker2", "blame", "bluff"):
+        if not aq.get(k):
+            raise TestFailure(f"argos talk: S.f.aq.{k} not set ({aq})")
+    seen = pg.evaluate("() => [...document.querySelectorAll('#opts .opt')].map(b => b.classList.contains('seen'))")
+    if seen != [True, True, True, True, False]:
+        raise TestFailure(f"argos talk: asked questions should be faded (.seen): {seen}")
+    notes = pg.evaluate("() => S.notes.join(' ¦ ')")
+    for bit in ("συμβάντα ανά τρίμηνο", "0,94", "δοκιμές 3 και 4", "εντός ορίων", "ανθρώπινη έννοια"):
+        if bit not in notes:
+            raise TestFailure(f"argos talk: note with {bit!r} missing")
+    dt = pg.evaluate("() => S.t") - t0
+    if not 4 <= dt <= 8:
+        raise TestFailure(f"argos talk: the four branches should cost about a minute each (dt {dt})")
+    # the keyboard: digits pick a choice (1 = purpose, then the 2nd = back to the root)
+    pg.keyboard.press("1")
+    g.advance()
+    if not any("Γαλήνη" in o for o in opts()):
+        raise TestFailure(f"argos talk: the key 1 did not ask the first question ({opts()})")
+    pg.keyboard.press("2")
+    g.advance()
+    if len(opts()) != 5:
+        raise TestFailure(f"argos talk: the key 2 did not go back to the root ({opts()})")
+    # Marcos alive / imprisoned is Ε4's — not a word of it here
+    allsaid = " ".join(said) + " " + notes
+    for bad in ("φυλακ", "κλείδωσε τον Μάρκο", "ζωντανός"):
+        if bad in allsaid:
+            raise TestFailure(f"argos talk: {bad!r} reveals Ε4 too early")
+    step("Φτάνει", expect="idle")
+    pg.wait_for_function("() => !cuIsOpen()", timeout=5000)
+    # 5. with proof: the photos and ΑΡΓΟΣ's lens setting → cornered
+    pg.evaluate("() => { give('photo'); S.f.proof = 1; S.f.argosLens = 1; }")
+    g.hit("argos", expect="opts")
+    step("φταίει")
+    if not any("Δείξε του" in o for o in opts()):
+        raise TestFailure(f"argos talk: with the photos there should be «Δείξε του…» ({opts()})")
+    pg.locator("#opts .opt", has_text="Δείξε του").click()
+    pg.click("#dlg")
+    pg.wait_for_function("() => document.querySelector('#cuArt').classList.contains('corner')", timeout=6000)
+    pg.wait_for_function("() => [...document.querySelectorAll('#cuLines .ln.warn')].some(l => l.textContent.includes('ΑΠΟΚΛΙΣΗ'))", timeout=15000)
+    pg.wait_for_timeout(400)
+    shoot("argos-talk-corner")
+    for _ in range(20):
+        s0 = g.state()
+        said.append(pg.inner_text("#txt"))
+        if s0 != "more":
+            break
+        pg.click("#dlg")
+    c = pg.evaluate("() => ({f: S.f.argosCornered, n: S.notes.some(n => n.includes('Στρίμωξα')), l: S.log.some(l => l.includes('Στρίμωξες')), eth: S.eth})")
+    if c["f"] != 1 or not c["n"] or not c["l"]:
+        raise TestFailure(f"argos talk: cornering did not set the flag / note / decision ({c})")
+    if not any("Ο δικός σας χρόνος τελειώνει στις 03:40" in t for t in said):
+        raise TestFailure("argos talk: cornered, ΑΡΓΟΣ should answer with the time")
+    if g.state() != "opts":
+        raise TestFailure("argos talk: after the confrontation the tree should come back")
+    step("Φτάνει", expect="idle")
+    # 6. saved and loaded
+    pg.evaluate("() => save()")
+    pg.reload()
+    pg.wait_for_selector("#start.show")
+    pg.click("#bCont")
+    pg.wait_for_selector("#start", state="hidden")
+    g.expect("idle")
+    if pg.evaluate("() => [S.f.argosCornered, !!(S.f.aq && S.f.aq.maker2)]") != [1, True]:
+        raise TestFailure("argos talk: S.f.aq / argosCornered lost on reload")
+    # 7. the store's speaker (a second look at the batteries) and the lamp room's (the lens after ΑΡΓΟΣ's setting)
+    pg.evaluate("() => { busy = false; S.f.storeOpen = 1; S.f.storeIn = 1; goto('store', 420, 440); }")
+    g.expect("idle")
+    g.hit("ups")
+    said2 = []
+    pg.locator('#hs [data-h="ups"]').click()
+    for _ in range(8):
+        s0 = g.state(); said2.append(pg.inner_text("#txt"))
+        if s0 != "more":
+            break
+        pg.click("#dlg")
+    if not any("Όχι για ανθρώπους" in t for t in said2):
+        raise TestFailure(f"argos talk: the store's speaker did not answer the second look ({said2})")
+    pg.evaluate("() => { busy = false; S.f.power = 1; S.f.lampIn = 1; goto('lamp', 210, 466); }")
+    g.expect("idle")
+    said3 = []
+    pg.locator('#hs [data-h="lens"]').click()
+    for _ in range(8):
+        s0 = g.state(); said3.append(pg.inner_text("#txt"))
+        if s0 != "more":
+            break
+        pg.click("#dlg")
+    if not any("Πετρονήσας" in t for t in said3):
+        raise TestFailure(f"argos talk: the lamp room's speaker did not explain its setting ({said3})")
+    # 8. lit: advisor (small, compliant tree), restore (arrogant), kill (silent)
+    for mode, q, want_line in (("advisor", "ξανασβήσεις", "Προς το παρόν."), ("restore", "ξανασβήσεις", "Από εμένα.")):
+        pg.evaluate("m => { busy = false; S.f.lit = 1; S.f.argos = m; goto('inside', 300, 440); }", mode)
+        g.expect("idle")
+        g.hit("argos", expect="opts")
+        if len(opts()) != 4:
+            raise TestFailure(f"argos talk ({mode}): the lit tree should have 3 questions + «Φτάνει.» ({opts()})")
+        step(q)
+        if not any(want_line in t for t in said[-8:]):
+            raise TestFailure(f"argos talk ({mode}): expected {want_line!r} in {said[-8:]}")
+        if mode == "advisor":
+            pg.wait_for_timeout(300)
+            shoot("argos-talk-advisor")
+        step("Φτάνει", expect="idle")
+    pg.evaluate("() => { busy = false; S.f.argos = 'kill'; }")
+    g.hit("argos", expect="idle")
+    # 9. the keyboard only, at 1280: Enter/Space move ΑΡΓΟΣ on (never the focused «‹ Πίσω»), Esc cannot leave mid-tree,
+    #    digits choose; the console stays open all the way to «Φτάνει.» (Κριτής Ε3, round 1)
+    pg.evaluate("() => { busy = false; S.f.lit = 0; S.f.argos = undefined; goto('inside', 300, 440); argosConsole(); }")
+    pg.wait_for_selector("#cu.ready[data-cu='argos']")
+    def kb_on(where):
+        if pg.evaluate("() => cuKind()") != "argos":
+            raise TestFailure(f"argos talk (keyboard): the console closed {where}")
+    def kb_through(where, key="Enter"):
+        for _ in range(30):
+            st = g.state()
+            kb_on(where)
+            if st != "more":
+                return st
+            pg.keyboard.press(key)
+            key = " " if key == "Enter" else "Enter"
+            pg.wait_for_timeout(60)
+        raise TestFailure(f"argos talk (keyboard): the dialogue did not move on {where}")
+    if kb_through("on opening") != "opts":
+        raise TestFailure("argos talk (keyboard): no root options")
+    pg.keyboard.press("1")
+    pg.wait_for_timeout(100)
+    pg.keyboard.press("Escape")       # mid-tree, while ΑΡΓΟΣ talks: locked
+    pg.wait_for_timeout(300)
+    kb_on("after Esc mid-tree")
+    if kb_through("in the purpose branch") != "opts" or not any("Γαλήνη" in o for o in opts()):
+        raise TestFailure(f"argos talk (keyboard): no follow-up ({opts()})")
+    pg.keyboard.press("1")
+    if kb_through("after «Γαλήνη»", key=" ") != "opts" or len(opts()) != 5:
+        raise TestFailure(f"argos talk (keyboard): not back at the root ({opts()})")
+    pg.keyboard.press("5")
+    for _ in range(10):
+        if g.state() != "more":
+            break
+        kb_on("during «Φτάνει.»")
+        pg.keyboard.press("Enter")
+        pg.wait_for_timeout(60)
+    g.expect("idle")
+    pg.wait_for_function("() => !cuIsOpen()", timeout=5000)
+    # 10. the aftermath remembers the machine cornered
+    _show_ending(pg, "forgiven", {"argos": "advisor", "argosCornered": 1, "rep": "c", "proof": 1})
+    if "ομολογία" not in pg.inner_text("#eP"):
+        raise TestFailure("argos talk: the aftermath has no line for the cornered machine")
+    print(f"  [argos-talk] 4 branches + follow-ups, S.f.aq {sorted(aq)}, notes, faded asked questions, digits 1/2, "
+          f"no proof → «Δεν βρέθηκαν αρχεία», cornered with proof, reload, store/lamp speakers, advisor/restore/kill, epilogue (dt {dt}′)")
+
+
+def check_argos_talk_touch(g):
+    """Ε3 on a phone (390x844, touch): the tree's choices fit the screen and answer taps."""
+    pg = g.page
+    pg.tap("#bNew")
+    pg.wait_for_selector("#start", state="hidden")
+    g.expect("idle")
+    pg.evaluate("() => { busy = false; S.f.unlocked = 1; S.f.argosLog = 1; S.f.creator = 1; S.f.aq = {open: 1, purpose: 1}; give('photo'); S.f.proof = 1; goto('inside', 300, 440); argosConsole(); }")
+    g.advance()
+    if g.state() != "opts":
+        raise TestFailure("argos talk (touch): no options")
+    pg.wait_for_timeout(500)
+    if g.shots_on:
+        pg.screenshot(path=str(SHOTS / "argos-talk-touch-390.png"))
+    boxes = pg.evaluate("() => [...document.querySelectorAll('#opts .opt')].map(b => { const r = b.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right), Math.round(r.height)]; })")
+    if any(l < 0 or r > 390 or h < 40 for l, r, h in boxes):
+        raise TestFailure(f"argos talk (touch): an option is off screen or too small {boxes}")
+    pg.locator("#opts .opt", has_text="φταίει").tap()
+    g.advance()
+    pg.locator("#opts .opt", has_text="Δείξε του").tap()
+    g.advance()
+    if pg.evaluate("() => S.f.argosCornered") != 1:
+        raise TestFailure("argos talk (touch): the tap on «Δείξε του…» did not corner the machine")
+    pg.locator("#opts .opt", has_text="Φτάνει").tap()
+    g.expect("idle")
+    print(f"  [argos-talk] touch: options {boxes} at 390x844, tap → cornered → «Φτάνει.»")
+
+
+def run_argos_talk(browser, base_url, page_path, label):
+    r = _run_simple(browser, base_url, page_path, label, "argostalk", check_argos_talk)
+    if r["ok"]:
+        t = _run_simple(browser, base_url, page_path, label, "argostalk", check_argos_talk_touch, ctx_opts=TOUCH_CTX)
+        r["ok"] = t["ok"]; r["errors"] += t["errors"]; r["secs"] += t["secs"]
+        if t.get("fail"):
+            r["fail"] = "touch: " + t["fail"]
+    return r
+
+
 def check_beach(g):
     """Γ3β: the beach repainted with the kit — parallax far/mid layers, the far lighthouse's matte ink-red bands, the
     darkness rule (dark and lit), the keel-up boat still hiding Aris's legs, the captain's sack drawn (and warm) only
@@ -5061,7 +5352,7 @@ def main():
             browser = pw.chromium.launch(headless=not args.headed)
             checks = [("nav", run_nav), ("cursor", run_cursor), ("touch", run_touch), ("satchel", run_satchel),
                       ("closeup", run_closeup), ("harbor", run_harbor), ("cape", run_cape), ("interior", run_interior), ("store", run_store),
-                      ("lamp", run_lamp),
+                      ("lamp", run_lamp), ("argostalk", run_argos_talk),
                       ("beach", run_beach), ("cave", run_cave), ("rig", run_rig), ("npc", run_npc),
                       ("gl", run_gl), ("light", run_light), ("nogl", run_nogl), ("atmo", run_atmo),
                       ("title", run_title), ("endings", run_endings), ("audio", run_audio),
