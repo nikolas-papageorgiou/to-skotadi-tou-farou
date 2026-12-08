@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Το Σκοτάδι του Φάρου</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Advent+Pro:wght@600;700&family=GFS+Didot&family=Noto+Sans:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+
+<header class="top">
+  <h1>Το Σκοτάδι του Φάρου</h1>
+  <button class="tb" id="bNotes">Σημειώσεις</button>
+  <button class="tb" id="bMk" aria-pressed="true">Σημάδια: ναι</button>
+  <button class="tb" id="bSnd" aria-pressed="true">Ήχος: ναι</button>
+  <button class="tbv" id="bVol" aria-label="Ένταση ήχου" title="Ένταση ήχου: περιβάλλον, μουσική, εφέ, φωνή ΑΡΓΟΥ" aria-haspopup="dialog" aria-expanded="false" aria-controls="mix"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4V20M12 4V20M19 4V20" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".55"/><rect x="2.2" y="12.5" width="5.6" height="3.4" rx="1" fill="currentColor"/><rect x="9.2" y="6.5" width="5.6" height="3.4" rx="1" fill="currentColor"/><rect x="16.2" y="14.5" width="5.6" height="3.4" rx="1" class="led"/></svg></button>
+  <button class="tb" id="bFx" aria-pressed="false" title="Οπτικά εφέ: λάμψη του φωτός στην ομίχλη, κόκκος φιλμ" hidden>Εφέ: υψηλά</button>
+  <button class="tb" id="bMenu">Αρχή</button>
+</header>
+
+<main class="wrap">
+<div class="stage" id="stage">
+<canvas id="cv" width="800" height="500" aria-hidden="true"></canvas>
+<svg id="sv" viewBox="0 0 800 500" role="img" aria-label="Η σκηνή του παιχνιδιού">
+<defs>
+  <linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#010304"/><stop offset="1" stop-color="#0e2226"/></linearGradient>
+  <linearGradient id="gSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a2328"/><stop offset="1" stop-color="#020809"/></linearGradient>
+  <linearGradient id="gSand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a5c47"/><stop offset="1" stop-color="#3a3229"/></linearGradient>
+  <radialGradient id="gGlow"><stop offset="0" stop-color="#ffe7ad" stop-opacity=".9"/><stop offset="1" stop-color="#ffd37a" stop-opacity="0"/></radialGradient>
+  <radialGradient id="gMoon"><stop offset="0" stop-color="#d9b9a0" stop-opacity=".25"/><stop offset="1" stop-color="#d9b9a0" stop-opacity="0"/></radialGradient>
+  <pattern id="pSt" width="60" height="22" patternUnits="userSpaceOnUse"><rect width="60" height="22" fill="#3b3d41"/><path d="M0 .5H60M0 11.5H60M15 0V11M45 11V22" stroke="#2a2c2f" stroke-width="1.5"/></pattern>
+  <pattern id="pWall" width="90" height="40" patternUnits="userSpaceOnUse"><rect width="90" height="40" fill="#2d2721"/><path d="M0 .5H90M0 20.5H90M30 0V20M75 20V40" stroke="#1e1a16" stroke-width="2"/></pattern>
+</defs>
+<g id="bg"></g>
+<g id="hero">
+  <!-- Γ4α: Aris is drawn live on the canvas (js/render.js, the rig); this invisible stand-in keeps his position,
+       scale and facing (#hb) and the .walking class for tests and accessibility -->
+  <g id="hb"><rect x="-10" y="-126" width="20" height="126" fill="none"/></g>
+</g>
+<g id="fx"></g>
+<g id="hs"></g>
+</svg>
+<div class="vig"></div><div class="grain"></div><div class="wh" id="wh" aria-live="polite"></div><span class="scn" id="scn"></span><span class="clk" id="clk"></span><div class="cl" id="cl" aria-hidden="true"></div>
+<div class="chg" id="chg" aria-hidden="true"><svg viewBox="0 0 64 64"><circle class="c0" cx="32" cy="32" r="24"/><circle class="c1" cx="32" cy="32" r="24"/><circle class="c2" cx="32" cy="32" r="5"/></svg></div>
+<div class="tags" id="tags" aria-hidden="true"></div>
+<div class="ring" id="ring" role="menu" aria-label="Ενέργειες"></div>
+<div class="cu" id="cu" data-cu="" aria-hidden="true" role="dialog" aria-labelledby="cuT"><!-- B5: the cinematic close-up layer (js/closeup.js) -->
+  <div class="cu-art" id="cuArt"></div>
+  <div class="cu-bar t"><span class="cu-ttl" id="cuT"></span><button class="cu-back" id="cuBack" title="Πίσω (Esc ή δεξί κλικ)">Πίσω</button></div>
+  <div class="cu-bar b"><span class="cu-sub" id="cuSub"></span></div>
+</div>
+</div>
+
+<section class="dlg idle" id="dlg" tabindex="0" aria-live="polite">
+  <div class="pt" id="pt" aria-hidden="true"></div><!-- Γ4β: the speaker's portrait (js/portrait.js) -->
+  <div class="who" id="who"></div>
+  <p class="txt" id="txt"></p>
+  <div class="opts" id="opts"></div>
+  <span class="more" id="more" hidden>πάτα για συνέχεια ▸</span>
+</section>
+<div class="inv">
+  <button class="bagb" id="bBag" aria-haspopup="dialog" aria-expanded="false" aria-controls="bag" title="Αποσκευές (δεξί κλικ ή I)"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M9 19Q9 14 14 14H34Q39 14 39 19L41 38Q41 42 37 42H11Q7 42 7 38Z" fill="#4a2a18" stroke="#0b0f10" stroke-width="2"/><path d="M11 21Q10 30 11.5 38" stroke="#8a5a36" stroke-width="1.6" fill="none" opacity=".7"/><path d="M17 14Q17 6 24 6Q31 6 31 14" stroke="#0b0f10" stroke-width="5" fill="none"/><path d="M17 14Q17 6 24 6Q31 6 31 14" stroke="#6e4428" stroke-width="2.6" fill="none"/><path d="M8.5 18Q24 13 39.5 18L38 29Q24 25 10 29Z" fill="#5c3520" stroke="#0b0f10" stroke-width="1.8"/><path d="M11 20Q24 16 37 20" stroke="#d8bd78" stroke-width="1" stroke-dasharray="2 2" fill="none" opacity=".8"/><rect x="20" y="24" width="8" height="8" rx="1.5" fill="none" stroke="#0b0f10" stroke-width="4"/><rect x="20" y="24" width="8" height="8" rx="1.5" fill="none" stroke="#d8bd78" stroke-width="2"/><path d="M24 25V31" stroke="#d8bd78" stroke-width="1.6"/></svg><span class="bl">Αποσκευές</span><b aria-hidden="true"></b></button>
+  <span class="lab">Τσέπες</span><span id="inv"></span>
+  <div class="st" id="st"></div>
+</div>
+</main>
+
+<div class="ov show" id="start"><canvas id="tcv" aria-hidden="true"></canvas><!-- Γ6: the living title scene (js/vista.js) --><div class="card">
+  <p class="kick">Αλκυόνη · 02:10<span> · ο φάρος είναι σβηστός</span></p>
+  <h2 class="ttl" id="tTl">Το Σκοτάδι <span>του Φάρου</span></h2>
+  <p>Ο φάρος έσβησε στις 23:10. Κανείς δεν τον έσβησε — τουλάχιστον κανένας άνθρωπος. Από τότε κάτι στο νησί δεν είναι σωστό. Το επόμενο σκάφος περνάει στις 03:40.</p><p>Ένα μυστήριο point-and-click σε ένα μικρό νησί του Αιγαίου. Λύσε τους γρίφους, βρες τι έσβησε τον φάρο — και αποφάσισε τι είναι σωστό. Στο τέλος, ο Άρης θα σταθεί μπροστά στη συνείδησή του: αξίζει συγχώρεση ή έχει βυθιστεί στη μιζέρια;</p>
+  <p class="sample">Ψυχολογικό θρίλερ · περίπου 15 λεπτά · καλύτερα με ακουστικά, στο σκοτάδι</p>
+  <div class="row"><button class="btn" id="bNew">Νέο παιχνίδι</button><button class="btn g" id="bCont" hidden>Συνέχεια</button></div>
+</div></div>
+
+<div class="ov" id="nts"><div class="card">
+  <h2>Σημειώσεις</h2>
+  <div class="goal" id="ngoal"></div>
+  <ul class="notes" id="nlist"></ul>
+  <div class="row"><button class="btn g" data-close="nts">Κλείσε</button></div>
+</div></div>
+
+<div class="ov bagov" id="bag" role="dialog" aria-modal="true" aria-labelledby="bagT"><div class="satchel">
+  <div class="bag-top">
+    <svg class="buckle" viewBox="0 0 40 40" aria-hidden="true"><path d="M0 20H40" stroke="#0b0f10" stroke-width="13"/><path d="M0 20H40" stroke="#5c3520" stroke-width="10"/><path d="M1 16.5H39M1 23.5H39" stroke="#c9a46a" stroke-width=".8" stroke-dasharray="2 2" opacity=".7"/><rect x="7" y="9" width="26" height="22" rx="4" fill="none" stroke="#0b0f10" stroke-width="7"/><rect x="7" y="9" width="26" height="22" rx="4" fill="none" stroke="#d8bd78" stroke-width="3.4"/><path d="M20 11V29" stroke="#d8bd78" stroke-width="2.6"/><path d="M9 12Q13 10 17 11" stroke="#fff3c9" stroke-width="1.2" opacity=".6"/></svg>
+    <h2 id="bagT">Αποσκευές</h2>
+    <div class="tabs" role="tablist"><button class="tab" id="bagTabI" role="tab" data-tab="items">Αντικείμενα <b></b></button><button class="tab" id="bagTabD" role="tab" data-tab="docs">Φάκελος <b></b></button></div>
+    <button class="bclose" id="bagClose" aria-label="Κλείσε τις αποσκευές">✕</button>
+  </div>
+  <div class="bag-body"><div class="bag-grid" id="bagGrid"></div><div class="bag-det" id="bagDet"></div></div>
+  <p class="bag-hint">Δεξί κλικ, I ή Esc για να κλείσεις · διπλό κλικ σε κάτι για να το δεις από κοντά</p>
+  <div class="bag-x" id="bagX" hidden></div>
+</div></div>
+
+<div class="ov" id="end"><div class="card">
+  <div class="epic" id="ePic"></div>
+  <p class="sample">Η κρίση για τον Άρη</p>
+  <h2 id="eT"></h2>
+  <p class="verd" id="eV"></p>
+  <p class="sample" id="eRh">Μπροστά στη συνείδησή του:</p>
+  <ul class="rk" id="eR"></ul>
+  <p class="sample">Τι έγινε μετά:</p>
+  <div id="eP"></div>
+  <div class="prof" id="eB"></div>
+  <p class="sample">Το δίδαγμα</p>
+  <p class="verd" id="eL"></p>
+  <p class="sample">Οι αποφάσεις σου:</p>
+  <ul class="dec" id="eD"></ul>
+  <div class="row"><button class="btn" id="bAgain">Παίξε ξανά</button><button class="btn g" data-close="end">Περπάτα στο νησί</button></div>
+</div></div>
+
+<div class="ov mixov" id="mix" role="dialog" aria-modal="true" aria-labelledby="mixT" aria-hidden="true"><div class="mixer"><!-- Δ1: the mixer (js/audio.js) -->
+  <div class="mix-top"><h2 id="mixT">Ένταση</h2><button class="bclose" id="mixClose" aria-label="Κλείσε τις ρυθμίσεις ήχου">✕</button></div>
+  <div class="mix-ch mix-m"><label for="mxMaster">Συνολική ένταση</label><output for="mxMaster">90</output><input type="range" id="mxMaster" data-ch="master" min="0" max="100" step="1" value="90"></div>
+  <div class="mix-ch"><label for="mxAmb">Περιβάλλον</label><output for="mxAmb">80</output><input type="range" id="mxAmb" data-ch="amb" min="0" max="100" step="1" value="80"><small>θάλασσα, αέρας, βροχή, ψίθυροι</small></div>
+  <div class="mix-ch"><label for="mxMus">Μουσική</label><output for="mxMus">75</output><input type="range" id="mxMus" data-ch="mus" min="0" max="100" step="1" value="75"><small>όταν ανάβει το φως · στην κρίση</small></div>
+  <div class="mix-ch"><label for="mxSfx">Εφέ</label><output for="mxSfx">85</output><input type="range" id="mxSfx" data-ch="sfx" min="0" max="100" step="1" value="85"><small>βήματα, χαρτιά, κλειδιά, μηχανισμοί</small></div>
+  <div class="mix-ch mix-ai"><label for="mxVoice">Φωνή ΑΡΓΟΥ</label><output for="mxVoice">80</output><input type="range" id="mxVoice" data-ch="voice" min="0" max="100" step="1" value="80"><small>βουητό, οθόνη, παράσιτα</small></div>
+  <div class="mix-foot"><button class="btn g" id="mixMute" aria-pressed="true">Ήχος: ναι</button><p>Στους διαλόγους, το περιβάλλον και η μουσική χαμηλώνουν μόνα τους.</p></div>
+</div></div>
+
+<script src="js/audio.js"></script>
+<script src="js/art.js"></script>
+<script src="js/path.js"></script>
+<script src="js/atmo.js"></script>
+<script src="js/render.js"></script>
+<script src="js/gl.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/story.js"></script>
+<script src="js/bag.js"></script>
+<script src="js/closeup.js"></script>
+<script src="js/portrait.js"></script>
+<script src="js/vista.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

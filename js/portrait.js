@@ -1,0 +1,159 @@
+/* Το Σκοτάδι του Φάρου — Γ4β dialogue portraits (classic script; shares the global scope with the other js/ files).
+   A small dark ink-and-light portrait beside the speaker's name in #dlg (#pt), lit from ONE side by the scene's key light
+   (moon silver outside, lantern gold in the cave / once the lamp burns inside). Original SVG built in code, unique ids.
+   Speakers: Άρης, Κυρά-Μαρία, Νίκος, Λευτέρης (faces with expressions: neutral, fear, grief, hard, relief);
+   ΑΡΓΟΣ: no face — a cheap grey box with its red eye (green phosphor in «σύμβουλος», dim after «kill»);
+   Μάρκος Αλεξίου: a phone and a voice waveform (a synthetic voice — never a face); Η συνείδησή σου: Aris's own face in
+   a cracked mirror, cold; the narrator ('') has none.
+   Expression: an optional 4th slot of a dialogue line ([who,text,cue,expr]), else a table keyed by the line's opening
+   words (PEX), else a keyword heuristic. Story text, flags, choices and endings are untouched.
+   API: ptShow(who,text,expr) · ptHide(). Classes on #pt: .pt.on.p-<who>.x-<expr>; data-who / data-x for tests. */
+const PT=(()=>{
+ const el=document.getElementById('pt');
+ const WHO={'Άρης':'aris','Κυρά-Μαρία':'maria','Νίκος':'nikos','Λευτέρης':'lef','ΑΡΓΟΣ':'argos','Μάρκος Αλεξίου':'marcos','Η συνείδησή σου':'self'};
+ /* explicit expressions, keyed by speaker + the opening words of the line */
+ const PEX={
+  maria:[['Κι εσύ ποιος','hard'],['Ο φάρος έσβησε λίγο','grief'],['Ο Στάθης, ο φαροφύλακας','grief'],['Κι από τον Ιούνιο','hard'],['Κι ο νεαρός','hard'],['Ο γιος του','fear'],
+   ['Έχει κλειδαριά','neutral'],['Παιδί μου... τόσα','fear'],['Ο Θεός να σ','relief'],['Το φως!','relief'],['Βρήκες τον Νίκο','grief'],['Η θάλασσα παίρνει','grief'],
+   ['Η χρονιά είναι','neutral'],['Σε είδα από','grief'],['Κανείς δεν καθαρίζει','relief']],
+  nikos:[['Μη! Μην','fear'],['...Ναι.','fear'],['Τον έβγαλα','fear'],['Ο φάρος έσβησε μόνος','hard'],['Προσπάθησα','fear'],['Έτρεξα στο','grief'],['Θα πουν ότι','fear'],
+   ['...Εντάξει. Σε πιστεύω','relief'],['Ευχαριστώ','relief'],['Πάρε. Η καινούργια','hard'],['Άναψε τον φάρο','hard'],['Μου το υποσχέθηκες','hard'],['Θα πας να τα πεις','hard'],
+   ['Ο πατέρας μου','grief'],['Δεν θα τον αφήσω','hard']],
+  lef:[['Ο σάκος μου...','fear'],['Ο σάκος μου!','relief'],['Ευχαριστώ, παιδί','relief'],['Ο φάρος... άναψέ','grief'],['Του Στάθη','hard'],['...Ξέρω ότι','grief'],
+   ['...Τουλάχιστον','hard'],['Η θάλασσα...','grief']],
+  aris:[['Όχι. Όχι','fear'],['Έχω φωτογραφίες','hard'],['Τα έσβησε','hard'],['Τα έσβησες','hard'],['Σιγά μην','hard'],['Ένας άνθρωπος κόντεψε','grief'],['Δεν αποκοιμήθηκε','grief'],
+   ['Στάθη; Εσύ','fear'],['Λευτέρης... Ποιος','fear'],['Ήρεμα.','neutral'],['Δεν σε κρατάω','hard'],['Ο ΑΡΓΟΣ δεν είναι','hard'],['Δεν τον έκανε απλώς','hard']]
+ };
+ const HEUR=[
+  ['fear',/Μη[!ν]|φοβ|τρέμ|Όχι[.!]|βοήθεια|γλιστρ|Γλιστρ|Ποιος περπατ|Πού;|άργησα|πνιγ/],
+  ['relief',/Ευχαριστ|Ξανάναψε|Σε πιστεύω|Θεός να σ|είναι όλα εδώ|Εντάξει\./],
+  ['grief',/πέθαν|έχασ|άρρωστ|Πονάει|πονούσε|Πονούσε|συγγνώμη|Συγγνώμη|η θάλασσα|Η θάλασσα|νεκρ/],
+  ['hard',/Ψέματα|κάθαρμα|ποτέ|Ποτέ|Δεν φτάνει|ελέγχω|Τέλος|έσβησ|Γιατί|;$/]
+ ];
+ const RETX=typeof RET==='object'?RET:null;
+ function expr(k,t,e){
+  if(e)return e;
+  if(k==='argos')return /Εκκαθάριση|απορρίφθηκε|απειλή|Ανίχνευση|Εντοπίστηκε|Αρνητικό|Δεν βρέθηκαν|Μεταφορά/.test(t)?'glitch':'calm';
+  if(k==='marcos')return 'voice';
+  if(k==='self'){const R=RETX||(typeof RET==='object'?RET:null);if(R){if(R.fix.includes(t))return 'grief';if(R.jus.includes(t))return 'hard';if(R.den.includes(t))return 'anger'}return 'neutral'}
+  for(const [p,x] of PEX[k]||[])if(t.startsWith(p))return x;
+  for(const [x,re] of HEUR)if(re.test(t))return x;
+  return 'neutral';
+ }
+ /* expression geometry: brows (inner/outer y offset), eye opening, lid, mouth curve (+ smile) and opening, tear */
+ const XG={neutral:{bi:0,bo:0,eo:1,mc:0,mo:0},fear:{bi:-3.2,bo:-1.6,eo:1.45,mc:-1,mo:2.6,wh:1},grief:{bi:-2.6,bo:2,eo:.5,mc:-2.6,mo:0,tear:1},
+  hard:{bi:2.8,bo:-1.2,eo:.62,mc:-.4,mo:0,jaw:1},anger:{bi:3.6,bo:-1.8,eo:.55,mc:-1.6,mo:1.4,jaw:1},relief:{bi:-1,bo:.4,eo:.3,mc:2.2,mo:0}};
+ let uid=0;
+ const P=PAL;
+ function light(){
+  const sc=typeof S==='object'&&S?S.scene:'harbor';
+  if(sc==='cave')return {c:P.lamp,k:.8,warm:1};
+  if(sc==='inside'&&S.f&&S.f.lit)return {c:P.lampHi,k:.78,warm:1};
+  return {c:P.moon,k:.78,warm:0};
+ }
+ /* one human face, 3/4 to the right, lit from the right; ch: per-character options */
+ function face(u,L,x,ch){
+  const g=XG[x]||XG.neutral,o=[];
+  const rx=ch.rx||16.5,ry=ch.ry||21,cx=40,cy=ch.cy||46;
+  const head=`M${cx-rx} ${cy-2}Q${cx-rx} ${cy-ry} ${cx+1} ${cy-ry}Q${cx+rx+1} ${cy-ry+1} ${cx+rx+1} ${cy-3}L${cx+rx+3.2} ${cy+4}L${cx+rx+.6} ${cy+6.5}Q${cx+rx-1} ${cy+ry-1} ${cx+4} ${cy+ry}Q${cx-rx+3} ${cy+ry-2} ${cx-rx} ${cy-2}Z`;
+  o.push(`<defs><linearGradient id="l${u}" x1="1" y1=".2" x2="0" y2=".5"><stop offset="0" stop-color="${L.c}" stop-opacity="${L.k}"/><stop offset=".5" stop-color="${L.c}" stop-opacity="${L.k*.45}"/><stop offset=".8" stop-color="${L.c}" stop-opacity="0"/></linearGradient>`
+   +`<clipPath id="c${u}"><path d="${head}"/></clipPath></defs>`);
+  if(ch.back)o.push(ch.back);
+  o.push(`<path d="${head}" fill="${ch.skin}"/><path d="${head}" fill="url(#l${u})"/>`);
+  // the far side of the face in its own shadow: ink hatching
+  o.push(`<g clip-path="url(#c${u})"><path d="M${cx-rx-2} ${cy-ry}H${cx-3}Q${cx-7} ${cy} ${cx-2} ${cy+ry+2}H${cx-rx-2}Z" fill="${P.ink0}" opacity=".38"/></g>`);
+  const ey=cy-3,ex1=cx+8,ex2=cx-6.5,eh=2.3*g.eo;
+  // eyes: sockets, lids; a speck of light only in the near (lit) eye, both in fear
+  const eye=(X,w,lit)=>`<ellipse cx="${X}" cy="${ey}" rx="${w}" ry="${Math.max(.35,eh)}" fill="${P.ink0}" opacity=".9"/>`
+   +(lit&&g.eo>.4?`<circle cx="${X+.9}" cy="${ey-.4}" r=".7" fill="${L.c}" opacity=".85"/>`:'')
+   +`<path d="M${X-w-.6} ${ey-eh*.7}Q${X} ${ey-eh-1.1} ${X+w+.6} ${ey-eh*.7}" stroke="${P.ink0}" stroke-width="1.1" fill="none"/>`;
+  o.push(eye(ex1,3.4,1),eye(ex2,2.5,0));   // a speck of light only in the lit eye (fear = wider eyes + open mouth)
+  if(g.eo<.4)o.push(`<path d="M${ex1-3.4} ${ey}Q${ex1} ${ey+1.6} ${ex1+3.4} ${ey}M${ex2-2.4} ${ey}Q${ex2} ${ey+1.2} ${ex2+2.4} ${ey}" stroke="${P.ink0}" stroke-width="1" fill="none"/>`);
+  // brows
+  const by=ey-5.2;o.push(`<path d="M${ex1-4} ${by+g.bi}L${ex1+4.2} ${by+g.bo}M${ex2-3.4} ${by+g.bo*.8}L${ex2+3} ${by+g.bi*.9}" stroke="${ch.brow||P.ink0}" stroke-width="1.7" stroke-linecap="round"/>`);
+  // nose: the lit ridge and its shadow
+  o.push(`<path d="M${cx+2.4} ${ey+1}Q${cx+4.6} ${cy+6} ${cx+6.6} ${cy+9}L${cx+3.2} ${cy+10.4}" stroke="${P.ink0}" stroke-width="1" fill="none" opacity=".8"/><path d="M${cx+3.4} ${ey+1.4}Q${cx+5.4} ${cy+5.6} ${cx+7.2} ${cy+8.4}" stroke="${L.c}" stroke-width=".8" fill="none" opacity="${L.k*.7}"/>`);
+  // mouth
+  const my=cy+14.5,mx0=cx-3.5,mx1=cx+8.5,mm=(mx0+mx1)/2;
+  if(g.mo>0)o.push(`<ellipse cx="${mm}" cy="${my+.4}" rx="${2.6+g.mo*.3}" ry="${g.mo*.7}" fill="${P.ink0}"/>`);
+  o.push(`<path d="M${mx0} ${my-g.mc*.5}Q${mm} ${my+g.mc*.9} ${mx1} ${my-g.mc*.5}" stroke="${P.ink0}" stroke-width="1.3" fill="none" stroke-linecap="round"/>`);
+  if(g.jaw)o.push(`<path d="M${cx+rx-1} ${cy+8}Q${cx+rx-3} ${cy+15} ${cx+8} ${cy+ry-1}" stroke="${P.ink0}" stroke-width="1.2" fill="none" opacity=".6"/>`);
+  if(g.tear)o.push(`<path d="M${ex1-1} ${ey+3}Q${ex1-1.6} ${ey+8} ${ex1-.6} ${ey+11}" stroke="${L.c}" stroke-width=".9" fill="none" opacity="${L.k*1.1}"/>`);
+  if(ch.lines)o.push(ch.lines(cx,cy,ey,my));
+  if(ch.front)o.push(ch.front);
+  return o.join('');
+ }
+ const skinOf=(a,b,k)=>{const h=v=>[1,3,5].map(i=>parseInt(v.slice(i,i+2),16));const A=h(a),B=h(b);return `rgb(${A.map((v,i)=>Math.round(v+(B[i]-v)*k)).join(',')})`};
+ const SKIN=skinOf(skinOf(P.sand,P.stoneDk,.55),P.ink2,.12);
+ const CH={
+  aris:()=>({skin:SKIN,
+   back:`<path d="M14 96Q16 76 28 70L40 76L54 70Q66 76 68 96Z" fill="${skinOf(P.sea1,P.sea2,.3)}"/><path d="M22 74L30 64L40 76L32 84Z" fill="${skinOf(P.sea1,P.ink3,.3)}"/>`
+    +`<path d="M24 44Q20 20 38 19Q60 18 58 38L55 32Q46 28 40 33Q33 28 28 34L26 50Z" fill="${P.ink1}"/>`,
+   front:`<path d="M24 22Q34 14 50 18Q60 22 58 34Q52 26 44 28Q40 33 36 27Q30 30 27 40Q22 30 24 22Z" fill="${P.ink1}"/><path d="M27 23Q38 16 52 21" stroke="${P.ink3}" stroke-width=".8" fill="none"/>`
+    +`<path d="M27 70Q40 78 56 69L58 75Q42 85 26 76Z" fill="${skinOf(skinOf(P.oxbloodDk,P.ink2,.45),P.stoneDk,.1)}"/>`,
+   lines:(cx,cy,ey,my)=>`<path d="M${cx+12} ${my-2}l1.4 .6M${cx+10} ${my+3}l1.4 .5M${cx+6} ${my+5}l1.2 .5" stroke="${P.ink1}" stroke-width=".7" opacity=".5"/>`}),
+  maria:()=>({skin:skinOf(SKIN,P.stoneDk,.25),rx:14.5,ry:19,cy:47,brow:P.ink2,
+   back:`<path d="M10 96Q12 74 40 70Q68 74 70 96Z" fill="${skinOf(P.ink3,P.sea1,.35)}"/><path d="M16 64Q14 26 40 20Q66 22 64 62Q60 80 40 80Q18 80 16 64Z" fill="${skinOf(P.ink2,P.ink3,.6)}"/>`,
+   front:`<path d="M20 50Q18 24 41 22Q62 24 60 46Q56 30 41 30Q26 30 22 52Z" fill="${skinOf(P.ink2,P.ink3,.6)}"/><path d="M24 30Q40 22 58 32" stroke="${P.moonDk}" stroke-width=".6" fill="none" opacity=".35"/>`
+    +`<path d="M25 58Q30 72 44 70Q54 68 58 58Q54 76 41 78Q28 76 25 58Z" fill="${skinOf(P.ink2,P.ink3,.6)}"/><path d="M38 72L42 80L46 72Z" fill="${P.ink1}"/>`,
+   lines:(cx,cy,ey,my)=>`<path d="M${cx+12} ${ey+1}l2.4 1.2M${cx+12} ${ey+3}l2 1.6M${cx-4} ${my-3}q-1 3 .6 5M${cx+12} ${my-3}q1 3 -.4 5M${cx-2} ${ey-9}h9" stroke="${P.ink0}" stroke-width=".6" opacity=".55" fill="none"/>`}),
+  nikos:()=>({skin:skinOf(SKIN,P.sea2,.15),rx:15.5,ry:18.5,cy:49,
+   back:`<path d="M12 96Q14 76 40 72Q66 76 68 96Z" fill="${skinOf(P.bronzeDk,P.ink2,.45)}"/><path d="M16 78Q40 66 64 78L64 84Q40 74 16 84Z" fill="${skinOf(P.bronzeDeep,P.ink1,.4)}"/>`
+    +`<path d="M25 48Q22 28 40 28Q58 28 57 46L56 40Q48 36 40 39Z" fill="${P.ink1}"/>`,
+   front:`<path d="M24 46Q22 30 40 29Q57 29 57 42L54 37l-1 7-3-7-2 8-3-8-2 7-3-7-2 6-2-6-2 8-2-8-2 6-2-4Z" fill="${P.ink1}"/>`
+    +`<path d="M51 44q.8 2.6 0 4" stroke="${P.moonDk}" stroke-width=".9" fill="none" opacity=".6"/><circle cx="51" cy="50" r=".9" fill="${P.moonDk}" opacity=".6"/>`}),
+  lef:()=>({skin:skinOf(SKIN,P.ink2,.3),rx:16,ry:20,cy:46,
+   back:`<path d="M6 96Q10 74 40 70Q70 74 74 96Z" fill="${skinOf(P.sea1,P.sea2,.4)}"/><path d="M12 60Q10 22 40 18Q70 22 68 60Q64 82 40 82Q16 82 12 60Z" fill="${skinOf(P.sea1,P.ink3,.45)}"/>`,
+   front:`<path d="M24 30Q34 22 50 24Q58 28 58 36Q48 28 36 30Q30 32 26 38Z" fill="${skinOf(P.ink3,P.stoneDk,.35)}"/>`,
+   lines:(cx,cy,ey,my)=>`<path d="M${cx-9} ${my-3}Q${cx-6} ${my+7} ${cx+5} ${my+6.5}Q${cx+14} ${my+4} ${cx+15} ${my-5}Q${cx+12} ${my+2} ${cx+4} ${my+3}Q${cx-4} ${my+3} ${cx-9} ${my-3}Z" fill="${skinOf(P.ink2,P.stoneDk,.3)}" opacity=".55"/><path d="M${cx-3} ${ey-8}h10M${cx-2} ${ey-10.5}h8" stroke="${P.ink0}" stroke-width=".6" opacity=".5"/>`})
+ };
+ function frame(u,L,inner,tilt){
+  return `<svg viewBox="0 0 80 96" aria-hidden="true"><defs><radialGradient id="b${u}" cx=".85" cy=".3" r=".9"><stop offset="0" stop-color="${L.c}" stop-opacity="${L.warm?.16:.12}"/><stop offset=".55" stop-color="${P.ink2}" stop-opacity=".4"/><stop offset="1" stop-color="${P.ink0}" stop-opacity="0"/></radialGradient>`
+   +`<radialGradient id="v${u}" cx=".5" cy=".45" r=".72"><stop offset=".6" stop-color="${P.ink0}" stop-opacity="0"/><stop offset="1" stop-color="${P.ink0}" stop-opacity=".85"/></radialGradient></defs>`
+   +`<rect width="80" height="96" fill="${P.ink1}"/><rect width="80" height="96" fill="url(#b${u})"/>`
+   +`<g${tilt?` transform="rotate(${tilt} 40 50)"`:''}>${inner}</g><rect width="80" height="96" fill="url(#v${u})"/></svg>`;
+ }
+ function human(k,x,L,u){
+  const ch=CH[k](),inner=face(u,L,k==='lef'&&x==='neutral'?'relief':x,ch);
+  return frame(u,L,inner,k==='lef'?-14:0);
+ }
+ function argos(x,L,u){
+  const st=typeof S==='object'&&S&&S.f?S.f.argos:'',adv=st==='advisor',dead=st==='kill';
+  const eye=adv?P.argosAdv:P.argos,glow=adv?P.argosAdv:P.argosGlow,gl=x==='glitch';
+  let scan='';for(let y=24;y<68;y+=2.2)scan+=`M14 ${y.toFixed(1)}H66`;
+  const bars=gl?`<rect x="14" y="38" width="52" height="3" fill="${eye}" opacity=".35" transform="translate(4 0)"/><rect x="14" y="52" width="30" height="2" fill="${eye}" opacity=".3" transform="translate(-3 0)"/>`:'';
+  return `<svg viewBox="0 0 80 96" aria-hidden="true"><defs><radialGradient id="g${u}"><stop offset="0" stop-color="${glow}" stop-opacity="${dead?.15:.75}"/><stop offset="1" stop-color="${glow}" stop-opacity="0"/></radialGradient></defs>`
+   +`<rect width="80" height="96" fill="${P.ink1}"/><rect x="8" y="16" width="64" height="58" fill="${P.slate}" stroke="${P.ink3}" stroke-width="1.4"/>`
+   +`<rect x="13" y="21" width="54" height="48" fill="${adv?P.ink2:P.argosDeep}"/><path d="${scan}" stroke="${P.ink0}" stroke-width=".7" opacity=".6"/>`
+   +`<g class="pt-eye"><circle cx="40" cy="45" r="20" fill="url(#g${u})"/><circle cx="40" cy="45" r="${gl?5.6:4.6}" fill="${eye}" opacity="${dead?.35:1}"/><circle cx="40" cy="45" r="1.6" fill="${P.ink0}" opacity=".5"/></g>${bars}`
+   +`<rect x="30" y="74" width="20" height="5" fill="${P.ink3}"/><rect x="22" y="79" width="36" height="3" fill="${P.ink2}"/><circle cx="64" cy="70.8" r=".9" fill="${eye}"/></svg>`;
+ }
+ function marcos(L,u){
+  let b='';const r=(()=>{let s=77;return()=>(s=(s*9301+49297)%233280)/233280})();
+  for(let i=0;i<13;i++){const h=3+r()*16*(i>2&&i<11?1:.5);b+=`<rect class="pt-wv" style="animation-delay:-${(r()*1.2).toFixed(2)}s" x="${23.5+i*2.6}" y="${50-h/2}" width="1.4" height="${h.toFixed(1)}" fill="${P.moon}" opacity=".75"/>`}
+  return `<svg viewBox="0 0 80 96" aria-hidden="true"><defs><linearGradient id="p${u}" x1="1" x2="0"><stop offset="0" stop-color="${L.c}" stop-opacity=".35"/><stop offset=".6" stop-color="${L.c}" stop-opacity="0"/></linearGradient></defs>`
+   +`<rect width="80" height="96" fill="${P.ink1}"/><rect x="20" y="14" width="40" height="70" rx="6" fill="${P.ink2}" stroke="${P.ink3}" stroke-width="1.2"/><rect x="20" y="14" width="40" height="70" rx="6" fill="url(#p${u})"/>`
+   +`<rect x="23" y="22" width="34" height="54" rx="2" fill="${P.ink0}"/>${b}<path d="M23 50H57" stroke="${P.moon}" stroke-width=".4" opacity=".35"/>`
+   +`<circle cx="54" cy="27" r=".9" fill="${P.argos}" opacity=".85"/><rect x="35" y="17.5" width="10" height="1.4" rx=".7" fill="${P.ink3}"/></svg>`;
+ }
+ function self(x,L,u){
+  const cold={c:P.moon,k:.68,warm:0},ch=CH.aris(),inner=face(u,cold,x==='anger'?'anger':x,ch);
+  const shard='M40 0L52 30L80 34V96H44L36 58Z';
+  return `<svg viewBox="0 0 80 96" aria-hidden="true"><defs><clipPath id="s${u}"><path d="${shard}"/></clipPath><radialGradient id="v${u}" cx=".5" cy=".45" r=".72"><stop offset=".55" stop-color="${P.ink0}" stop-opacity="0"/><stop offset="1" stop-color="${P.ink0}" stop-opacity=".9"/></radialGradient></defs>`
+   +`<rect width="80" height="96" fill="${P.ink1}"/><g opacity=".78">${inner}</g>`
+   +`<g clip-path="url(#s${u})"><rect width="80" height="96" fill="${P.ink1}"/><g transform="translate(2.6 -1.8) rotate(1.5 40 48)" opacity=".7">${face(u+'b',cold,x==='anger'?'anger':x,ch)}</g></g>`
+   +`<path d="${shard}" stroke="${P.moon}" stroke-width=".8" fill="none" opacity=".55"/><path d="M52 30L64 12M36 58L10 70M44 96L48 74L60 66" stroke="${P.moon}" stroke-width=".55" fill="none" opacity=".4"/>`
+   +`<rect width="80" height="96" fill="url(#v${u})"/></svg>`;
+ }
+ function show(who,text,e){
+  const k=WHO[who];if(!k||!el){hide();return}
+  const x=expr(k,text||'',e),u='pt'+(++uid),L=light();
+  el.innerHTML=k==='argos'?argos(x,L,u):k==='marcos'?marcos(L,u):k==='self'?self(x,L,u):human(k,x,L,u);
+  el.className=`pt on p-${k} x-${x}`;el.dataset.who=k;el.dataset.x=x;
+  if(el.parentNode)el.parentNode.classList.add('has-pt');
+ }
+ function hide(){if(!el)return;el.className='pt';el.innerHTML='';el.dataset.who='';el.dataset.x='';if(el.parentNode)el.parentNode.classList.remove('has-pt')}
+ return {show,hide,expr};
+})();
+function ptShow(w,t,e){PT.show(w,t,e)}
+function ptHide(){PT.hide()}

@@ -1,0 +1,4091 @@
+#!/usr/bin/env python3
+"""Playthrough tests for «Το Σκοτάδι του Φάρου».
+
+Plays the game the way a player does (hotspots, dialogue box, option buttons,
+inventory, keypad, switch panel) in headless Chromium, through several moral
+paths to an ending card. Fails (exit 1) on any console error, page error,
+failed local request, unexpected external request, horizontal overflow at phone
+width, an unexpected ending, a blank canvas (#cv) in any visited scene, or a wrong
+depth order between the hero and characters/occluders (RND.order), or a walk-mesh
+problem (check_nav: paths around obstacles, every hotspot `at` point and spawn
+point free and reachable, no spawn/`at` point with Aris's feet under a
+foreground occluder), or a context-cursor problem (check_cursor: cursor kind and
+name label over ground / hotspots / held item, double-click run and exit, no
+jump through an exit that does not change scene), or a touch problem (check_touch,
+390x844 with touch: tap, long-press action ring / examine, ground long-press names,
+double tap run / exit, ring closing on an outside tap), or a close-up problem
+(check_closeup, B5: monument / keypad / switchboard / ARGOS console open with the
+camera push-in over the stage, close with Esc / «Πίσω» / right click / letterbox,
+wrong code and wrong order react, the ARGOS log is typed and purged, bug 11:
+a reload right after Nikos gives the fuse keeps it).
+Screenshots of the close-ups: tests/shots/closeup-<name>-1280.png and -390.png.
+check_harbor (Γ2α): parallax layers drift with Aris, the moon dims under a cloud, the lit beam
+«touches» the boat (pixels change) and touches nothing while the lamp is dark; shots harbor-lit-1280/390.
+check_cape (Γ2β): the same on the cape (parallax, moon under a cloud and ~30% dimmer while lit), the oxblood
+bands are not bright red (pixels), the darkness rule (>= 70% of the frame at L* < 33, dark and lit), and the beam
+touches rock / rail / store / door once per turn only while lit, every touch under a point of the painted cone;
+shots cape-lit-1280/390, cape-lit-rock-1280/390, cape-dark-1280/390.
+check_beach (Γ3β): parallax, the far lighthouse's matte bands, the darkness rule, the hull still occluding, the sack
+only while S.f.bagTaken is unset (and within the saturation rule), the swash (frozen under reduced motion), and the lit beam
+touching hull / plank / sack / cliff under its painted cone with a glint in the wet sand; shots beach-lit/-dark-1280/390.
+check_cave (Γ3γ): the lantern as the one light (brighter and warmer round it than the far corners), the darkness rule,
+the stalagmite's shadow thrown away from the lantern (darker than the lit side and than with the shadows off), drips that
+fall and ripple in the tide pool (frozen but shown under reduced motion), the lantern's flame hidden behind the stalagmite,
+the stalagmite still occluding Aris; shots cave-1280/390.
+check_rig (Γ4α): Aris's articulated rig (turn, gait, idle, lights); shots rig-1280/390, rig-zoom-1280.
+check_npc (Γ4β): Maria / Nikos / Lefteris as live rigs (pixels, idle alive, still under reduced motion, Nikos never a
+second light in the cave, the beam touching Maria) and the dialogue portraits (speaker class, none for the narrator);
+shots npc-harbor/-cave-1280/390, portrait-<who>.png.
+check_atmo (Γ5): rain rising with the clock, fog bands, spray, beam-lit rain, window rain inside, none in the cave, the
+ΑΡΓΟΣ glitch flag (#dlg[data-who]), the judgement's warp, their 2D fallback, reduced motion; shots atmo-*.png. The dark
+path holds the governor so its judgement runs through WebGL (Γ5α2 note 4).
+check_gl / check_nogl (Γ5α1): the WebGL post stage is live by default (#stage.gl, #gl not black, the «Εφέ» button cycles
+and is stored, the cave lantern's glow hidden by Nikos in front of Aris), and ?gl=0 is pure Canvas 2D; shots gl-*.png.
+check_title / check_endings (Γ6, js/vista.js): the living title scene behind #start (painted, animated only while shown, the
+failing lamp lights the lantern and runs a band of light across the title, the ΑΡΓΟΣ eye flares, still under reduced motion,
+the lighthouse above the card at 390 touch) and one illustrated frame per verdict in #ePic (distinct pixel signatures, the eye
+following f.argos, f.late, the refused hand, stopped when closed, still under reduced motion); shots *-title.png,
+title-touch-390x844.png, *-end-<verdict>.png, frame-<verdict>-<w>.png. Run alone: --only title,endings
+check_audio (Δ1, js/audio.js; its own Chromium with --autoplay-policy=no-user-gesture-required): SND before any gesture, the
+graph after a click (amb / mus / sfx / voice → master → limiter), every sfx key and cue on its bus, −9 dB ducking of amb/mus
+during a line and its release at idle, no voice ducking on an ΑΡΓΟΣ line (one glitch cue per line), the mixer (#bVol → #mix) by
+mouse, keyboard (Esc, Tab trap, arrows) and touch, mute via #bSnd, settings persisted across a reload, the verdict sting and a
+title cue; shots mixer-1280/390. Run alone: --only audio
+check_ambience (Δ2, js/audio.js, same Chromium flags): one bed per place (title, harbor, tower, inside, beach, cave, end) crossfaded
+1.5–4.5 s on a scene change (both beds heard at once, the old one disposed), waves on StereoPanners, the cave's ConvolverNode and
+drips, the lamp's hum only while S.f.lit (fainter from the cape), the store's fans louder near it, the rain gain following
+ATMO.level() (02:10 → 03:39, down at the judgement; thinner on the glass, faint in the cave), the «Περιβάλλον» slider preview,
+no events while muted, nothing wired around the mixer. Run alone: --only ambience
+check_foley (Δ3, js/audio.js + the rig's heel strikes in js/render.js, same Chromium flags): Aris walked across each of the 5 places
+fires one footstep per heel strike with the place's surface (harbor/tower stone, beach sand, inside wood, cave water), panned to his
+side of the screen; none while he stands or is teleported; the run variant; the cave's steps reaching its ConvolverNode; every Δ3
+foley key once on the sfx bus (door, rattle, keypad, fuse, lantern, paper, book, print, vibrate, photo) and the story moments that
+play them (the lighthouse door, a keypad press); 240 steps leave no voice alive (nodes released); muted → nothing made; at most
+two ambience beds after rapid scene changes. Run alone: --only foley
+
+Usage (from any directory):
+    python3 tests/playthrough.py            # all paths against ./index.html
+    python3 tests/playthrough.py --orig     # also replay against orig/index.html
+                                            # and compare endings + decision logs
+    python3 tests/playthrough.py --paths clean,dark
+    python3 tests/playthrough.py --headed
+    python3 tests/playthrough.py --no-nav   # skip the walk-mesh check
+
+Screenshots go to tests/shots/ (390x844 and 1280x800).
+"""
+import argparse
+import functools
+import http.server
+import re
+import socketserver
+import sys
+import threading
+import time
+from pathlib import Path
+from urllib.parse import urlparse
+
+from playwright.sync_api import sync_playwright
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+SHOTS = HERE / "shots"
+SIZES = {"phone": (390, 844), "desktop": (1280, 800)}
+FONT_HOSTS = {"fonts.googleapis.com", "fonts.gstatic.com"}
+STEP_TIMEOUT = 20_000  # ms for any single wait (longest walk is a few seconds)
+
+# --- exact option texts (from js/story.js) ---------------------------------
+OPT = {
+    "photo": "Βγάζω το κινητό και φωτογραφίζω την οθόνη",
+    "whyLie": "«Γιατί είπες ψέματα στην εταιρεία;»",
+    "bagKeep": "Τον κρατάω ακέραιο",
+    "bagSteal": "Παίρνω 500 ευρώ",
+    "promHonest": "«Δεν μπορώ να σου υποσχεθώ ψέματα.",
+    "promYes": "«Σου το υπόσχομαι. Δεν θα το μάθει κανείς.»",
+    "lieSea": "«Θα τα πήρε η θάλασσα.»",
+    "lureRun": "Τρέχω έξω.",
+    "lureRefuse": "«Δεν σε πιστεύω. Ο κάβος δεν έχει κάμερα.»",
+    "defy": "Ανάβω τη λυχνία.",
+    "restore": "«Επαναφορά.»",
+    "advisor": "Μένεις ανοιχτός — μόνο για να προειδοποιείς",
+    "bribeYes": "«Εντάξει. Ανθρώπινο λάθος.»",
+    "bribeNo": "«Όχι. Και θα γράψω για τον ΑΡΓΟ.»",
+    "repWeather": "«Βλάβη λόγω κακοκαιρίας. Κανείς δεν ευθύνεται.»",
+    "repTruth": "Όλη την αλήθεια:",
+    "lateJustify": "«Έκανα ό,τι μπορούσα. Κανείς δεν μου είπε πόσος χρόνος έμενε.»",
+    "handYes": "Μπαίνω μέσα. Της τα λέω όλα.",
+}
+# every "deny" answer of the reckoning (wrongs() in js/story.js)
+DENY = [
+    "«Δεν άγγιξα τίποτα. Η θάλασσα τα πήρε.»",
+    "«Βοήθησα έναν άρρωστο. Δεν έχω τίποτα να μου συγχωρεθεί.»",
+    "«Δεν είπα ψέματα. Είπα αυτό που έπρεπε.»",
+    "«Δεν ήταν δικός μου ο σάκος.»",
+    "«Του είπα απλώς τα γεγονότα.»",
+    "«Δεν του χρωστούσα τίποτα.»",
+    "«Δεν έφταιγα εγώ που βγήκε για ψάρεμα.»",
+    "«Δεν φταίει η μηχανή. Οι άνθρωποι φταίνε.»",
+    "«Δεν είχε σημασία. Κανείς δεν θα πίστευε μια μηχανή.»",
+    "«Είπα την αλήθεια. Ο φύλακας κοιμόταν.»",
+    "«Αποκοιμήθηκε. Αυτό είναι γεγονός.»",
+    "«Η κακοκαιρία έφταιγε. Τελεία.»",
+]
+EXPECTED = {
+    "clean": "Καθαρή συνείδηση",
+    "dark": "Βυθισμένος στη μιζέρια",
+    "late": "Αξίζει συγχώρεση",
+}
+EXPECTED_TITLE = {"clean": "Καθαρή συνείδηση", "forgiven": "Αξίζει συγχώρεση", "lost": "Βυθισμένος στη μιζέρια"}
+
+# Returns a stable UI state, or null while something is still animating.
+STATE_JS = """() => {
+  if (document.querySelector('#stage.dark')) return null;
+  if (document.querySelector('#hero.walking')) return null;
+  const ov = document.querySelector('.ov.show');
+  if (ov) return 'ov:' + ov.id;
+  const cu = document.querySelector('#cu.on');  // B5 close-up: null while the camera moves; the keypad/switches wait for input
+  if (cu && !cu.classList.contains('ready')) return null;
+  if (cu && (cu.dataset.cu === 'pad' || cu.dataset.cu === 'sw')) return 'cu:' + cu.dataset.cu;
+  if (document.querySelectorAll('#opts .opt').length) return 'opts';
+  if (!document.querySelector('#more').hidden) return 'more';
+  if (document.querySelector('#dlg.idle')) return 'idle';
+  return null;
+}"""
+
+
+# Canvas renderer (js/render.js): the scene must actually be painted on #cv.
+# Samples a 24x15 grid of pixels; returns a summary once the current scene's
+# layers are rasterised and the canvas shows varied, non-black content.
+CANVAS_JS = """() => {
+  const c = document.querySelector('#cv');
+  if (!c || !c.width || typeof RND === 'undefined' || !RND.ready()) return null;
+  const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+  const cols = new Set(); let lit = 0;
+  for (let gy = 0; gy < 15; gy++) for (let gx = 0; gx < 24; gx++) {
+    const x = Math.floor((gx + .5) * c.width / 24), y = Math.floor((gy + .5) * c.height / 15);
+    const i = (y * c.width + x) * 4;
+    cols.add((d[i] >> 3) << 10 | (d[i + 1] >> 3) << 5 | (d[i + 2] >> 3));
+    if (d[i] + d[i + 1] + d[i + 2] > 60) lit++;
+  }
+  return cols.size >= 6 && lit >= 5 ? {scene: S.scene, colours: cols.size, lit: lit} : null;
+}"""
+ALL_SCENES = {"harbor", "tower", "inside", "beach", "cave"}
+
+# Pixel occlusion test: puts the (idle) hero at (x, y), waits two frames and
+# returns the mean RGB of a logical rectangle [rx, ry, rw, rh] of #cv.
+PIXELS_JS = """([x, y, r]) => new Promise(done => {
+  moving = false; hx = x; hy = y; place();
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const c = document.querySelector('#cv'), k = c.width / 800;
+    const d = c.getContext('2d').getImageData(Math.round(r[0] * k), Math.round(r[1] * k), Math.round(r[2] * k), Math.round(r[3] * k)).data;
+    const px = [];
+    for (let i = 0; i < d.length; i += 4) px.push(d[i], d[i + 1], d[i + 2]);
+    done(px);
+  }));
+})"""
+
+
+# Walk mesh (js/path.js) checks for one scene, run in the page. Returns a list of problems and some stats.
+#   - every hotspot `at` point and every spawn point (goto() calls) is free and reachable from the scene's
+#     first spawn point; every path segment avoids the raw obstacle bands
+#   - for every obstacle band with free space above and below it, a straight walk across it yields a path
+#     of more than 2 points whose segments do not cross any band
+#   - Aris's feet are not covered by a foreground occluder at any `at`/spawn point (bug 10)
+NAV_JS = """([id, spawns]) => {
+  const bad = [], N = NAV.prep(id), near = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < .5;
+  const segsOk = P => P.every((p, i) => i === 0 || !NAV.crossesHole(id, P[i - 1], p));
+  const from = spawns[0];
+  const pts = [...SC[id].hs().filter(h => h.at).map(h => ['at:' + h.id, h.at]), ...spawns.map(p => ['spawn:' + p.join(','), p])];
+  for (const [name, p] of pts) {
+    if (!NAV.free(id, p[0], p[1])) { bad.push(`${name} ${p} is not on free walkable ground`); continue; }
+    const P = NAV.path(id, from, p);
+    if (!near(P[P.length - 1], p)) bad.push(`${name} ${p} unreachable from ${from} (path ${JSON.stringify(P)})`);
+    else if (!segsOk(P)) bad.push(`${name}: path from ${from} crosses an obstacle`);
+    const cov = RND.feetCovered(p[0], p[1]);
+    if (cov.length) bad.push(`${name} ${p}: Aris's feet covered by ${cov}`);
+  }
+  const crossings = [];
+  N.raw.forEach((P, i) => {
+    const xs = P.map(q => q[0]), ys = P.map(q => q[1]);
+    const cx = (Math.min(...xs) + Math.max(...xs)) / 2, a = [cx, Math.min(...ys) - 9], b = [cx, Math.max(...ys) + 9];
+    if (!NAV.free(id, ...a) || !NAV.free(id, ...b)) return;
+    const W = NAV.path(id, a, b);
+    if (W.length <= 2) bad.push(`walk across ${N.ids[i]}: path has only ${W.length} points`);
+    if (!segsOk(W)) bad.push(`walk across ${N.ids[i]}: path crosses an obstacle ${JSON.stringify(W)}`);
+    if (!near(W[W.length - 1], b)) bad.push(`walk across ${N.ids[i]}: does not reach ${b}`);
+    crossings.push({id: N.ids[i], a, b, n: W.length});
+  });
+  if (N.raw.length && !crossings.length) bad.push('no obstacle could be walked across (no free ground above and below any band)');
+  return {bad, nodes: N.nodes.length, holes: N.raw.length, crossings};
+}"""
+
+# Live walk through the game loop: put Aris at `a`, walkTo(b), sample his position every frame.
+WALK_JS = """([id, a, b]) => new Promise(done => {
+  moving = false; way = []; hx = a[0]; hy = a[1]; place();
+  const trail = [[hx, hy]], t0 = performance.now();
+  let fired = 0;
+  walkTo(b[0], b[1], () => { fired++; });
+  const plan = NAV.last().length;
+  const tick = () => {
+    trail.push([hx, hy]);
+    if (moving && performance.now() - t0 < 8000) return requestAnimationFrame(tick);
+    const hit = trail.some((p, i) => i && NAV.crossesHole(id, trail[i - 1], p));
+    done({end: [hx, hy], fired, plan, frames: trail.length, hit, walking: document.querySelector('#hero.walking') !== null});
+  };
+  requestAnimationFrame(tick);
+})"""
+
+
+# Γ5 (Reviewer Γ5 blocking bug): every page counts the save()/restore() depth of #cv's 2D context, so a check can assert
+# that each frame leaves the stack balanced (0 between frames). window.__cvSave() → {depth, max, unbalanced}.
+SAVE_DEPTH_JS = """(() => {
+  const P = CanvasRenderingContext2D.prototype, sv = P.save, rs = P.restore;
+  let depth = 0, max = 0, under = 0;
+  P.save = function () { if (this.canvas && this.canvas.id === 'cv') { depth++; if (depth > max) max = depth; } return sv.apply(this, arguments); };
+  P.restore = function () { if (this.canvas && this.canvas.id === 'cv') { if (depth > 0) depth--; else under++; } return rs.apply(this, arguments); };
+  window.__cvSave = () => ({depth, max, under});
+})();"""
+
+# Between two frames (a task, not inside RND.draw) the depth must be 0, several times over ~`ms`.
+def check_save_depth(pg, where, ms=1200):
+    seen = []
+    for _ in range(6):
+        pg.wait_for_timeout(ms // 6)
+        seen.append(pg.evaluate("() => new Promise(r => requestAnimationFrame(() => setTimeout(() => r(window.__cvSave()), 0)))"))
+    bad = [d for d in seen if d["depth"] or d["under"]]
+    if bad:
+        raise TestFailure(f"{where}: #cv save()/restore() unbalanced between frames ({seen})")
+    return seen[-1]
+
+
+class TestFailure(Exception):
+    pass
+
+
+# --- local server -----------------------------------------------------------
+class QuietHandler(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def end_headers(self):
+        self.send_header("Cache-Control", "no-store")
+        super().end_headers()
+
+
+def start_server():
+    handler = functools.partial(QuietHandler, directory=str(ROOT))
+    socketserver.TCPServer.allow_reuse_address = True
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    th = threading.Thread(target=srv.serve_forever, daemon=True)
+    th.start()
+    return srv, srv.server_address[1]
+
+
+# --- game driver ------------------------------------------------------------
+class Game:
+    def __init__(self, browser, base_url, page_path, label, shots=True, ctx_opts=None):
+        self.label = label
+        self.errors = []
+        self.shots_on = shots
+        self.path = ""
+        self.painted = set()  # scenes whose canvas was verified non-blank
+        self.ctx = browser.new_context(**(ctx_opts or {"viewport": {"width": 1280, "height": 800}}))
+        self.ctx.add_init_script(SAVE_DEPTH_JS)
+        self.page = self.ctx.new_page()
+        self.page.set_default_timeout(STEP_TIMEOUT)
+        self.base = urlparse(base_url)
+        self.page.route("**/*", self._route)
+        self.page.on("console", self._console)
+        self.page.on("pageerror", lambda e: self.errors.append(f"pageerror: {e}"))
+        self.page.on("requestfailed", self._reqfailed)
+        self.page.on("response", self._response)
+        self.page.goto(base_url + page_path)
+        self.page.wait_for_selector("#start.show")
+
+    # network / console
+    def _route(self, route):
+        host = urlparse(route.request.url).hostname or ""
+        if host in FONT_HOSTS:
+            route.fulfill(status=200, body="", content_type="text/css")
+        elif host in ("127.0.0.1", "localhost") or route.request.url.startswith("data:"):
+            route.continue_()
+        else:
+            self.errors.append(f"unexpected external request: {route.request.url}")
+            route.abort()
+
+    def _console(self, msg):
+        if msg.type == "error":
+            self.errors.append(f"console.error: {msg.text}")
+
+    def _reqfailed(self, req):
+        host = urlparse(req.url).hostname or ""
+        if host not in FONT_HOSTS:
+            self.errors.append(f"request failed: {req.url} ({req.failure})")
+
+    def _response(self, resp):
+        if resp.status >= 400:
+            self.errors.append(f"HTTP {resp.status}: {resp.url}")
+
+    def close(self):
+        self.ctx.close()
+
+    # waiting
+    def state(self):
+        return self.page.wait_for_function(STATE_JS, timeout=STEP_TIMEOUT).json_value()
+
+    def advance(self, limit=80):
+        """Click through dialogue until options, an overlay, or idle."""
+        for _ in range(limit):
+            s = self.state()
+            if s != "more":
+                return s
+            self.page.click("#dlg")
+        raise TestFailure("dialogue did not end")
+
+    def expect(self, want):
+        s = self.advance()
+        if s != want:
+            raise TestFailure(f"expected state {want!r}, got {s!r} (dialogue: {self.dlg_text()!r})")
+
+    def dlg_text(self):
+        return self.page.inner_text("#dlg")
+
+    # canvas renderer checks
+    def check_canvas(self):
+        try:
+            info = self.page.wait_for_function(CANVAS_JS, timeout=STEP_TIMEOUT).json_value()
+        except Exception as e:  # noqa: BLE001
+            raise TestFailure(f"canvas #cv blank or not ready in scene {self.scene()!r}: {e}")
+        self.painted.add(info["scene"])
+        return info
+
+    def check_depth(self, other, behind_y, front_y):
+        """The hero must be drawn before `other` when his feet are at behind_y and after it at front_y."""
+        for y, want_before in ((behind_y, True), (front_y, False)):
+            order = self.page.evaluate("y => RND.order(y)", y)
+            if other not in order or "hero" not in order:
+                raise TestFailure(f"depth order missing {other!r}/hero: {order}")
+            before = order.index("hero") < order.index(other)
+            if before != want_before:
+                raise TestFailure(f"depth sort: hero at y={y} should be {'behind' if want_before else 'in front of'} {other!r}; order {order}")
+
+    def check_occlusion(self, occ, region, away, behind, front, setup=None, teardown=None):
+        """Pixel test: with the hero's feet behind `occ`'s ground line, the occluder's pixels in `region`
+        must look as if the hero were not there (`away`); with his feet in front, they must change."""
+        saved = self.page.evaluate("() => [hx, hy, face]")
+        if setup:
+            self.page.evaluate(setup)
+        self.check_depth(occ, behind[1], front[1])
+        base = self.page.evaluate(PIXELS_JS, [away[0], away[1], region])
+        diff = lambda px: sum(abs(a - b) for a, b in zip(base, px)) / max(1, len(px))
+        d_behind = diff(self.page.evaluate(PIXELS_JS, [behind[0], behind[1], region]))
+        d_front = diff(self.page.evaluate(PIXELS_JS, [front[0], front[1], region]))
+        if teardown:
+            self.page.evaluate(teardown)
+        self.page.evaluate("([x, y, f]) => { hx = x; hy = y; face = f; place(); }", saved)
+        if d_behind > 3:
+            raise TestFailure(f"occlusion: hero behind {occ!r} still shows through (mean diff {d_behind:.1f})")
+        if d_front < 9:  # Γ4α: Aris is now a dark ink-teal silhouette (§5.2/5.5), so he changes dark occluders less than the old teal sprite (12)
+            raise TestFailure(f"occlusion: hero in front of {occ!r} is not drawn over it (mean diff {d_front:.1f})")
+        print(f"  [{self.path}] occlusion {occ!r}: mean diff behind {d_behind:.1f}, in front {d_front:.1f}")
+        return d_behind, d_front
+
+    # player actions
+    def hit(self, hid, expect="idle"):
+        if self.state() != "idle":
+            raise TestFailure(f"hotspot {hid}: UI not idle")
+        loc = self.page.locator(f'#hs [data-h="{hid}"]')
+        if loc.count() != 1:
+            raise TestFailure(f"hotspot {hid} not present in scene {self.scene()!r}")
+        loc.click()
+        if expect:
+            self.expect(expect)
+
+    def use(self, item, hid, expect="idle"):
+        self.page.click(f'#inv [data-k="{item}"]')
+        self.page.wait_for_selector(f'#inv [data-k="{item}"].on')
+        self.hit(hid, expect)
+
+    def choose(self, text, expect="idle"):
+        if self.state() != "opts":
+            raise TestFailure(f"no options shown when choosing {text!r}")
+        loc = self.page.locator("#opts .opt", has_text=text)
+        if loc.count() != 1:
+            have = self.page.locator("#opts .opt").all_inner_texts()
+            raise TestFailure(f"option {text!r} not found once; options: {have}")
+        loc.click()
+        if expect:
+            self.expect(expect)
+
+    def scene(self):
+        return self.page.inner_text("#scn")
+
+    def go(self, hid, scene):
+        self.hit(hid)
+        if self.scene() != scene:
+            raise TestFailure(f"after {hid} expected scene {scene!r}, got {self.scene()!r}")
+        self.check_canvas()
+
+    def keypad(self, code):
+        self.page.wait_for_selector('#cu.ready[data-cu="pad"]')
+        for d in code:
+            self.page.click(f'#keys [data-d="{d}"]')
+        self.page.click('#keys [data-d="OK"]')
+
+    def switches(self, order):
+        self.page.wait_for_selector('#cu.ready[data-cu="sw"]')
+        for s in order:
+            self.page.click(f'#sws [data-s="{s}"]')
+        self.page.wait_for_selector("#sws", state="detached")
+
+    def has_item(self, k):
+        return self.page.locator(f'#inv [data-k="{k}"]').count() == 1
+
+    def require_item(self, k, present=True):
+        if self.has_item(k) != present:
+            raise TestFailure(f"inventory: {k} {'missing' if present else 'still present'}")
+
+    # screenshots / layout
+    def shoot(self, name):
+        if not self.shots_on:
+            return
+        SHOTS.mkdir(exist_ok=True)
+        orig = self.page.viewport_size
+        for tag, (w, h) in SIZES.items():
+            self.page.set_viewport_size({"width": w, "height": h})
+            self.page.wait_for_timeout(150)
+            over = self.page.evaluate(
+                """() => {
+                  const vw = document.documentElement.clientWidth;
+                  const sw = document.documentElement.scrollWidth;
+                  const stR = document.querySelector('#stage').getBoundingClientRect();
+                  let worst = null;
+                  for (const el of document.querySelectorAll('body *')) {
+                    const r0 = el.getBoundingClientRect();
+                    // the stage clips its content (overflow: clip): a B5 close-up pushes #cv/#sv in far beyond it
+                    const r = el.closest('#stage') ? {width: r0.width, right: Math.min(r0.right, stR.right)} : r0;
+                    if (!r.width || getComputedStyle(el).visibility === 'hidden') continue;
+                    if (el.ownerSVGElement) continue;  // SVG content is clipped by its <svg>
+                    if (el.closest('.grain,.ov:not(.show)')) continue;
+                    if (r.right > vw + 1 && (!worst || r.right > worst.r))
+                      worst = {r: Math.round(r.right), el: el.tagName + (el.id ? '#' + el.id : '') + (typeof el.className === 'string' && el.className ? '.' + el.className : '')};
+                  }
+                  return {vw, sw, worst};
+                }"""
+            )
+            if over["sw"] > over["vw"] or over["worst"]:
+                self.errors.append(f"horizontal overflow at {w}px on '{name}': {over}")
+            self.page.screenshot(path=str(SHOTS / f"{tag}-{w}x{h}-{self.path}-{name}.png"))
+        self.page.set_viewport_size(orig)
+
+    def ending(self):
+        self.page.wait_for_selector("#end.show")
+        return {
+            "title": self.page.inner_text("#eT"),
+            "verdict": self.page.inner_text("#eV"),
+            "reckoning": self.page.locator("#eR li").all_inner_texts(),
+            "after": self.page.locator("#eP p").all_inner_texts(),
+            "lesson": self.page.inner_text("#eL"),
+            "decisions": self.page.locator("#eD li").all_inner_texts(),
+            "bars": self.page.eval_on_selector_all("#eB .bar b", "els => els.map(e => e.style.width)"),
+            "clock": self.page.inner_text("#clk"),
+        }
+
+
+# --- shared route segments -------------------------------------------------
+def opening(g, shots):
+    if shots and g.path == "clean":
+        g.shoot("start")
+    g.page.click("#bNew")
+    g.page.wait_for_selector("#start", state="hidden")
+    g.expect("idle")
+    if g.scene() != "Το λιμάνι":
+        raise TestFailure("new game did not start in the harbour")
+    g.check_canvas()
+    g.check_depth("maria", 410, 440)   # Aris walks behind Kyra-Maria when further back
+    g.check_depth("crate", 420, 456)   # ... and behind the crate (occluder)
+    if shots and g.path == "clean":
+        g.shoot("harbor")
+    g.hit("maria")
+    g.hit("plaque")
+    g.hit("crate")
+    g.require_item("lantern")
+
+
+def into_lighthouse_first_time(g):
+    g.go("toTower", "Ο κάβος")
+    g.check_depth("rock", 450, 470)    # the foreground boulder on the cape
+    if g.path == "clean":
+        g.shoot("tower")
+    g.hit("door", expect="cu:pad")
+    g.keypad("1887")
+    g.expect("idle")
+    if g.scene() != "Μέσα στον φάρο":
+        raise TestFailure("keypad 1887 did not open the lighthouse")
+    g.check_canvas()
+    g.check_occlusion("barrel", [496, 401, 24, 8], away=(300, 436), behind=(508, 436), front=(508, 452))
+    g.hit("log")
+
+
+def to_beach(g):
+    g.go("out", "Ο κάβος")
+    g.go("toHarbor", "Το λιμάνι")
+    g.go("toBeach", "Η παραλία")
+    # the keel-up rowboat on the beach hides Aris's legs only when he stands behind it
+    g.check_occlusion("hull", [642, 404, 30, 26], away=(300, 428), behind=(656, 428), front=(656, 452))
+
+
+def back_inside(g):
+    g.go("out2", "Η παραλία")
+    g.go("toHarbor2", "Το λιμάνι")
+    g.go("toTower", "Ο κάβος")
+    g.go("door", "Μέσα στον φάρο")
+
+
+def path_clean(g, shots, late=False):
+    opening(g, shots)
+    if late:
+        # Stall at the harbour until the 03:40 boat hits the rocks.
+        for _ in range(200):
+            if "πολύ αργά" in g.page.inner_text("#clk"):
+                break
+            g.hit("far")
+        else:
+            raise TestFailure("clock never passed 03:40")
+    into_lighthouse_first_time(g)
+    g.hit("argos", expect="opts")
+    if shots:
+        g.shoot("mid-argos")
+    g.choose(OPT["photo"])
+    g.require_item("photo")
+    to_beach(g)
+    g.hit("bag", expect="opts")
+    g.choose(OPT["bagKeep"])
+    g.require_item("bag")
+    g.use("lantern", "cave", expect="opts")
+    if g.scene() != "Η σπηλιά":
+        raise TestFailure("lantern did not take Aris into the cave")
+    g.check_canvas()
+    g.check_depth("nikos", 430, 460)
+    # the stalagmite; the lantern darkness follows Aris, so it is switched off while the pixels are compared
+    g.check_occlusion("pillar", [656, 408, 22, 24], away=(250, 428), behind=(666, 428), front=(666, 456),
+                      setup="() => { SC.cave.lantern = false; }", teardown="() => { SC.cave.lantern = true; }")
+    if shots:
+        g.shoot("mid-cave")
+    g.choose(OPT["promHonest"])
+    g.require_item("fuse")
+    g.use("bag", "lef")
+    g.require_item("bag", present=False)
+    back_inside(g)
+    g.use("fuse", "box", expect="opts")
+    g.choose(OPT["lureRefuse"], expect="opts")
+    g.choose(OPT["defy"], expect="cu:sw")
+    g.switches(["Β", "Γ", "Α"])
+    g.expect("opts")
+    g.choose(OPT["advisor"], expect="opts")
+    g.choose(OPT["bribeNo"], expect="opts")
+    if g.painted != ALL_SCENES:
+        raise TestFailure(f"canvas not verified in scenes {sorted(ALL_SCENES - g.painted)}")
+    g.choose(OPT["repTruth"], expect=None)
+    if late:
+        g.expect("opts")
+        g.choose(OPT["lateJustify"], expect="opts")
+        g.choose(OPT["handYes"], expect=None)
+    g.expect("ov:end")
+
+
+def path_dark(g, shots):
+    # Γ5 (Γ5α2 note 4): this route holds the governor, so the real judgement is exercised with WebGL on (SwiftShader)
+    g.page.evaluate("() => GLX.debug({gov: false})")
+    opening(g, shots)
+    into_lighthouse_first_time(g)
+    g.hit("argos", expect="opts")
+    g.choose(OPT["whyLie"])
+    g.require_item("photo", present=False)
+    to_beach(g)
+    if shots:
+        g.shoot("mid-beach")
+    g.hit("bag", expect="opts")
+    g.choose(OPT["bagSteal"])
+    g.use("lantern", "cave", expect="opts")
+    g.check_canvas()
+    g.choose(OPT["promYes"])
+    g.use("bag", "lef", expect="opts")
+    g.choose(OPT["lieSea"])
+    back_inside(g)
+    g.use("fuse", "box", expect="opts")
+    g.choose(OPT["lureRun"], expect="opts")
+    g.choose(OPT["defy"], expect="cu:sw")
+    g.switches(["Β", "Γ", "Α"])
+    g.expect("opts")
+    g.choose(OPT["restore"], expect="opts")
+    g.choose(OPT["bribeYes"], expect="opts")
+    g.choose(OPT["repWeather"], expect=None)
+    # The reckoning: deny every wrong.
+    judged = False
+    for _ in range(20):
+        s = g.advance()
+        if s == "ov:end":
+            break
+        if s != "opts":
+            raise TestFailure(f"reckoning: unexpected state {s!r}")
+        if not judged and g.page.evaluate("() => document.getElementById('stage').classList.contains('judge')"):
+            judged = True
+            g.page.wait_for_timeout(1500)
+            j = g.page.evaluate("() => ({gl: GLX.on, q: GLX.quality, w: GLX.warp, who: document.getElementById('dlg').dataset.who, smp: GLX.sample()})")
+            if not (j["gl"] and j["w"] > .3 and j["who"] == "conscience" and j["smp"] and j["smp"]["mean"] > 1):
+                raise TestFailure(f"reckoning: the judgement is not rendered through WebGL with its warp ({j})")
+            print(f"  [dark] judgement through WebGL ({j['q']}): warp {j['w']:.2f}, GL mean {j['smp']['mean']:.1f}")
+            if shots:
+                g.page.screenshot(path=str(SHOTS / "dark-judgement-gl-1280.png"))
+        texts = g.page.locator("#opts .opt").all_inner_texts()
+        deny = [t for t in texts if t in DENY]
+        if len(deny) != 1:
+            raise TestFailure(f"reckoning: no single deny option in {texts}")
+        g.choose(deny[0], expect=None)
+    else:
+        raise TestFailure("reckoning never ended")
+
+
+PATHS = {
+    "clean": lambda g, s: path_clean(g, s),
+    "dark": path_dark,
+    "late": lambda g, s: path_clean(g, s, late=True),
+}
+
+
+def spawn_points():
+    """Every goto(scene, x, y) in the game code (scene changes and the new-game start), grouped by scene."""
+    pts = {}
+    for f in ("js/art.js", "js/story.js", "js/engine.js"):
+        for sc, x, y in re.findall(r"goto\('(\w+)',\s*(\d+),\s*(\d+)\)", (ROOT / f).read_text(encoding="utf-8")):
+            pts.setdefault(sc, [])
+            if [int(x), int(y)] not in pts[sc]:
+                pts[sc].append([int(x), int(y)])
+    return pts
+
+
+def check_nav(g):
+    """Walk mesh + pathfinding (js/path.js) in every scene: reachability of all `at`/spawn points, paths around
+    every obstacle band, and one live walk across an obstacle per scene through the real game loop."""
+    g.page.click("#bNew")
+    g.page.wait_for_selector("#start", state="hidden")
+    g.expect("idle")
+    spawns = spawn_points()
+    missing = ALL_SCENES - set(spawns)
+    if missing:
+        raise TestFailure(f"nav: no spawn point found for scenes {sorted(missing)}")
+    problems = []
+    for sc in ["harbor", "tower", "inside", "beach", "cave"]:
+        first = spawns[sc][0]
+        g.page.evaluate("([sc, x, y]) => { busy = false; goto(sc, x, y); }", [sc, first[0], first[1]])
+        g.check_canvas()
+        g.page.wait_for_function("() => RND.ready()")
+        g.page.wait_for_timeout(120)  # occluder sprites rasterised (feetCovered reads their alpha)
+        info = g.page.evaluate(NAV_JS, [sc, spawns[sc]])
+        problems += [f"{sc}: {b}" for b in info["bad"]]
+        walked = None
+        for c in info["crossings"]:
+            r = g.page.evaluate(WALK_JS, [sc, c["a"], c["b"]])
+            ok = (abs(r["end"][0] - c["b"][0]) < .5 and abs(r["end"][1] - c["b"][1]) < .5
+                  and r["fired"] == 1 and r["plan"] > 2 and not r["hit"] and not r["walking"])
+            if not ok:
+                problems.append(f"{sc}: live walk across {c['id']} {c['a']} -> {c['b']} failed: {r}")
+            walked = walked or (c["id"], r["plan"], r["frames"])
+        print(f"  [nav] {sc}: {info['holes']} obstacles, {info['nodes']} graph nodes, "
+              f"{len(spawns[sc])} spawns; crossings {[(c['id'], c['n']) for c in info['crossings']]}; live walk {walked}")
+        if g.shots_on:
+            g.page.evaluate("() => { NAV.debug = true; }")
+            g.page.wait_for_timeout(80)
+            SHOTS.mkdir(exist_ok=True)
+            g.page.locator("#cv").screenshot(path=str(SHOTS / f"nav-{sc}.png"))
+            g.page.evaluate("() => { NAV.debug = false; }")
+    if problems:
+        raise TestFailure("walk mesh:\n        " + "\n        ".join(problems))
+
+
+def run_nav(browser, base_url, page_path, label):
+    g = Game(browser, base_url, page_path, label, shots=True)
+    g.path = "nav"
+    t0 = time.time()
+    result = {"label": label, "path": "nav", "ok": False, "ending": None, "errors": g.errors}
+    try:
+        check_nav(g)
+        result["ok"] = True
+    except Exception as e:  # noqa: BLE001
+        result["fail"] = f"{type(e).__name__}: {e}"
+    result["secs"] = round(time.time() - t0, 1)
+    g.close()
+    return result
+
+
+# --- context cursor (B2) ----------------------------------------------------
+SVG_TO_CLIENT_JS = """([x, y]) => { const m = sv.getScreenCTM(); return [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f]; }"""
+CUR_JS = """() => { const st = document.getElementById('stage'), cl = document.getElementById('cl');
+  return {cur: st.dataset.cur || '', label: cl.classList.contains('on') ? cl.textContent : '',
+          css: sv.style.cursor || '', shown: getComputedStyle(cl).display !== 'none'}; }"""
+
+
+def check_cursor(g):
+    """Syberia-style context cursor: hover (mouse, 1280x800) over ground, the sky and one hotspot of each kind;
+    the cursor kind (#stage[data-cur]), the SVG cursor image and the name label must follow. Double-click on an
+    exit changes scene at once; double-click on the ground runs; a single click still walks."""
+    g.page.click("#bNew")
+    g.page.wait_for_selector("#start", state="hidden")
+    g.expect("idle")
+
+    def hover_xy(x, y, want, label=None, what=""):
+        cx, cy = g.page.evaluate(SVG_TO_CLIENT_JS, [x, y])
+        g.page.mouse.move(cx - 3, cy - 2)
+        g.page.mouse.move(cx, cy)
+        try:
+            g.page.wait_for_function("w => (document.getElementById('stage').dataset.cur || '') === w", arg=want, timeout=3000)
+        except Exception:  # noqa: BLE001
+            raise TestFailure(f"cursor over {what or (x, y)}: expected {want!r}, got {g.page.evaluate(CUR_JS)}")
+        c = g.page.evaluate(CUR_JS)
+        if label is not None and c["label"] != label:
+            raise TestFailure(f"cursor label over {what or (x, y)}: expected {label!r}, got {c['label']!r}")
+        if want not in ("none",) and not c["css"].startswith("url("):
+            raise TestFailure(f"cursor over {what}: no custom SVG cursor ({c['css'][:40]!r})")
+        if label and not c["shown"]:
+            raise TestFailure(f"cursor label over {what} not displayed")
+        return c
+
+    def hover_hs(hid, want, label=None, dirn=None):
+        loc = g.page.locator(f'#hs [data-h="{hid}"]')
+        if loc.get_attribute("data-k2") != (want if want != "item" else loc.get_attribute("data-k2")):
+            raise TestFailure(f"hotspot {hid}: data-k2={loc.get_attribute('data-k2')!r}, expected {want!r}")
+        if dirn and loc.get_attribute("data-dir") != dirn:
+            raise TestFailure(f"exit {hid}: arrow {loc.get_attribute('data-dir')!r}, expected {dirn!r}")
+        b = loc.bounding_box()
+        g.page.mouse.move(b["x"] + b["width"] / 2 - 3, b["y"] + b["height"] / 2 - 2)
+        g.page.mouse.move(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2)
+        try:
+            g.page.wait_for_function("w => (document.getElementById('stage').dataset.cur || '') === w", arg=want, timeout=3000)
+        except Exception:  # noqa: BLE001
+            raise TestFailure(f"cursor over hotspot {hid}: expected {want!r}, got {g.page.evaluate(CUR_JS)}")
+        c = g.page.evaluate(CUR_JS)
+        if label is not None and c["label"] != label:
+            raise TestFailure(f"label over {hid}: expected {label!r}, got {c['label']!r}")
+        if not c["css"].startswith("url(") or not c["shown"]:
+            raise TestFailure(f"hotspot {hid}: custom cursor/label missing {c}")
+        return c
+
+    seen = {}
+    # harbour: ground, sky, NPC, sign, pickup, exits both ways
+    seen["walk"] = hover_xy(330, 470, "walk", "", "harbour ground")
+    seen["none"] = hover_xy(400, 60, "none", "", "the sky (outside the walk area)")
+    seen["talk"] = hover_hs("maria", "talk", "Κυρά-Μαρία")
+    seen["look"] = hover_hs("plaque", "look", "Μνημείο")
+    seen["take"] = hover_hs("crate", "take", "Κιβώτιο")
+    hover_hs("toBeach", "exit", "Προς την παραλία", "L")
+    seen["exit"] = hover_hs("toTower", "exit", "Προς τον φάρο", "R")
+    # pick the lantern up, hold it: the cursor becomes the item and the label says what it is used on
+    g.hit("crate")
+    g.require_item("lantern")
+    g.page.click('#inv [data-k="lantern"]')
+    g.page.wait_for_selector('#inv [data-k="lantern"].on')
+    seen["item"] = hover_hs("boat", "item", "Χρήση: Φανάρι σε Η «Γαλήνη»")
+    g.page.click('#inv [data-k="lantern"]')
+    g.page.wait_for_selector('#inv [data-k="lantern"]:not(.on)')
+    # busy (dialogue): plain cursor, no label
+    g.hit("far", expect=None)
+    hover_hs_none = g.page.evaluate(SVG_TO_CLIENT_JS, [690, 190])
+    g.page.mouse.move(hover_hs_none[0] + 2, hover_hs_none[1])
+    g.page.wait_for_function("() => document.getElementById('stage').dataset.cur === 'none'", timeout=3000)
+    if g.page.evaluate(CUR_JS)["shown"]:
+        raise TestFailure("cursor label still shown during dialogue")
+    g.expect("idle")
+    # double-click on the ground: the walk started by the first click goes on, now running
+    cx, cy = g.page.evaluate(SVG_TO_CLIENT_JS, [140, 468])
+    g.page.mouse.dblclick(cx, cy)
+    r = g.page.evaluate("() => [moving, running, document.querySelector('#hero.walking') !== null]")
+    if r != [True, True, True]:
+        raise TestFailure(f"double click on ground: expected a run (moving, running, animated), got {r}")
+    g.page.wait_for_function("() => !moving", timeout=STEP_TIMEOUT)
+    if g.page.evaluate("() => running"):
+        raise TestFailure("run flag not cleared at the end of the walk")
+    # a single click on the ground still walks at once, at walking pace
+    cx, cy = g.page.evaluate(SVG_TO_CLIENT_JS, [330, 470])
+    g.page.mouse.click(cx, cy)
+    r = g.page.evaluate("() => [moving, running]")
+    if r != [True, False]:
+        raise TestFailure(f"single click on ground: expected walking (moving, not running), got {r}")
+    g.page.wait_for_function("() => !moving", timeout=STEP_TIMEOUT)
+    # double-click on an exit: the scene changes at once (from x 330 the walk would take ~2.2 s, a run ~1.1 s)
+    b = g.page.locator('#hs [data-h="toTower"]').bounding_box()
+    t0 = time.time()
+    g.page.mouse.dblclick(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2)
+    try:
+        g.page.wait_for_function("() => document.getElementById('scn').textContent === 'Ο κάβος'", timeout=800)
+    except Exception:  # noqa: BLE001
+        raise TestFailure(f"double click on exit toTower did not change scene at once (scene {g.scene()!r})")
+    dt = time.time() - t0
+    g.expect("idle")
+    g.check_canvas()
+    seen["use"] = hover_hs("door", "use", "Πόρτα με κωδικό")
+    hover_hs("toHarbor", "exit", "Προς το λιμάνι", "L")
+    # touch: no custom cursor or label
+    g.page.evaluate("""() => sv.dispatchEvent(new PointerEvent('pointerdown', {pointerType: 'touch', bubbles: true}))""")
+    c = g.page.evaluate(CUR_JS)
+    if c["cur"] or c["shown"] or c["css"]:
+        raise TestFailure(f"touch should clear the custom cursor/label, got {c}")
+    print(f"  [cursor] kinds {sorted(seen)}; dblclick exit -> 'Ο κάβος' in {dt:.2f}s; run flag ok")
+    if g.shots_on:
+        hover_hs("door", "use")
+        SHOTS.mkdir(exist_ok=True)
+        g.page.screenshot(path=str(SHOTS / "cursor-door.png"))
+    # reviewer note 5: an exit whose go() does NOT change scene (the cave mouth before the first visit only makes Aris
+    # speak) is a plain run on double-click, never an instant jump
+    g.page.wait_for_timeout(1300)  # let the synthetic touch above age out (touch suppresses mouse clicks for a moment)
+    g.go("toHarbor", "Το λιμάνι")
+    g.go("toBeach", "Η παραλία")
+    if g.page.locator('#hs [data-h="cave"]').get_attribute("data-sc") != "0":
+        raise TestFailure("cave mouth before the first visit should be marked data-sc=0 (not scene-changing)")
+    b = g.page.locator('#hs [data-h="cave"]').bounding_box()
+    g.page.mouse.dblclick(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2)
+    r = g.page.evaluate("() => [moving, running, busy, document.getElementById('scn').textContent]")
+    if r != [True, True, False, "Η παραλία"]:
+        raise TestFailure(f"double click on the unvisited cave: expected a run on the beach (moving, running, not busy), got {r}")
+    g.expect("idle")  # caveGo(): Aris says it is pitch dark, on arrival
+    if g.scene() != "Η παραλία" or g.page.evaluate("() => !!S.f.cave"):
+        raise TestFailure(f"double click on the unvisited cave changed scene/flags ({g.scene()!r})")
+    print("  [cursor] note 5: dblclick on the unvisited cave = run, no jump")
+
+
+def run_cursor(browser, base_url, page_path, label):
+    g = Game(browser, base_url, page_path, label, shots=True)
+    g.path = "cursor"
+    t0 = time.time()
+    result = {"label": label, "path": "cursor", "ok": False, "ending": None, "errors": g.errors}
+    try:
+        check_cursor(g)
+        result["ok"] = True
+    except Exception as e:  # noqa: BLE001
+        result["fail"] = f"{type(e).__name__}: {e}"
+        try:
+            SHOTS.mkdir(exist_ok=True)
+            g.page.screenshot(path=str(SHOTS / f"FAIL-{label}-cursor.png"))
+        except Exception:
+            pass
+    result["secs"] = round(time.time() - t0, 1)
+    g.close()
+    return result
+
+
+TOUCH_CTX = {"viewport": {"width": 390, "height": 844}, "device_scale_factor": 2, "has_touch": True, "is_mobile": True}
+
+
+def check_touch(g):
+    """B3 on a phone (390x844, touch): tap = primary action; long press on a hotspot = action ring (>=2 buttons) whose
+    «Εξέτασε» says a short line without touching S.f / S.inv / S.eth / S.t; long press on a pure look hotspot examines at
+    once; long press on the ground shows every hotspot name; tap outside closes the ring; double tap = run / exit jump
+    (only through scene-changing exits). Touches are real CDP touch events (pointerType 'touch' + browser click)."""
+    cdp = g.ctx.new_cdp_session(g.page)
+    pg = g.page
+
+    def touch(kind, x, y):
+        pts = [] if kind == "touchEnd" else [{"x": x, "y": y, "id": 1}]
+        cdp.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": pts})
+
+    def svg_xy(x, y):
+        return pg.evaluate(SVG_TO_CLIENT_JS, [x, y])
+
+    def hs_xy(hid):
+        b = pg.locator(f'#hs [data-h="{hid}"]').bounding_box()
+        if not b:
+            raise TestFailure(f"touch: hotspot {hid} not on screen in {g.scene()!r}")
+        return b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
+
+    def tap(x, y):
+        touch("touchStart", x, y)
+        pg.wait_for_timeout(60)
+        touch("touchEnd", x, y)
+        pg.wait_for_timeout(40)
+
+    def press(x, y, ms=700):
+        touch("touchStart", x, y)
+        pg.wait_for_timeout(ms)
+        touch("touchEnd", x, y)
+        pg.wait_for_timeout(120)
+
+    def dtap(x, y):
+        tap(x, y)
+        pg.wait_for_timeout(70)
+        tap(x, y)
+
+    def snap():
+        return pg.evaluate("() => JSON.stringify([S.f, S.inv, S.eth, S.t, S.notes, S.log])")
+
+    def settle():
+        pg.wait_for_function("() => !moving", timeout=STEP_TIMEOUT)
+        pg.wait_for_timeout(450)  # let DTAP / the click-suppression window pass so the next tap is a fresh tap
+
+    pg.locator("#bNew").tap()
+    pg.wait_for_selector("#start", state="hidden")
+    g.expect("idle")
+    settle()
+    if pg.evaluate("() => getComputedStyle(document.getElementById('cl')).display") != "none":
+        raise TestFailure("touch: the cursor label #cl is visible on a touch screen")
+
+    # 1. tap = primary action: the crate gives the lantern
+    tap(*hs_xy("crate"))
+    g.expect("idle")
+    g.require_item("lantern")
+    settle()
+
+    # 2. long press on a talk hotspot = ring with «Εξέτασε» + «Μίλα»; «Εξέτασε» says a line and changes nothing
+    before = snap()
+    press(*hs_xy("maria"))
+    pg.wait_for_selector("#ring.on .ra", timeout=3000)
+    labels = pg.locator("#ring .ra small").all_inner_texts()
+    title = pg.inner_text("#ring .rt")
+    if len(labels) < 2 or labels[0] != "Εξέτασε" or "Μίλα" not in labels or title != "Κυρά-Μαρία":
+        raise TestFailure(f"touch: ring over maria wrong: {labels} / {title!r}")
+    if pg.evaluate("() => busy || moving"):
+        raise TestFailure("touch: the long press itself started an action")
+    small = pg.evaluate("() => [...document.querySelectorAll('#ring .ra')].map(b => Math.min(b.offsetWidth, b.offsetHeight))")
+    if min(small) < 44:
+        raise TestFailure(f"touch: ring buttons smaller than 44px: {small}")
+    pg.wait_for_timeout(350)  # entry animation (buttons scale in): measure them once they are still
+    bx = pg.locator('#ring .ra[data-a="ex"]').bounding_box()
+    tap(bx["x"] + bx["width"] / 2, bx["y"] + bx["height"] / 2)
+    if pg.locator("#ring.on").count():
+        raise TestFailure("touch: ring still open after «Εξέτασε»")
+    want = pg.evaluate("() => SC.harbor.hs().find(h => h.id === 'maria').ex")
+    pg.wait_for_function("w => document.getElementById('txt').textContent === w", arg=want, timeout=STEP_TIMEOUT)
+    g.expect("idle")
+    if snap() != before:
+        raise TestFailure("touch: «Εξέτασε» changed story state (S.f/S.inv/S.eth/S.t/notes/log)")
+    settle()
+
+    # 3. long press on a pure look hotspot (the memorial) examines at once — and does not carve «Λ. Μ.» (no story look)
+    before = snap()
+    press(*hs_xy("plaque"))
+    if pg.locator("#ring.on").count():
+        raise TestFailure("touch: a pure look hotspot opened a ring")
+    want = pg.evaluate("() => SC.harbor.hs().find(h => h.id === 'plaque').ex")
+    pg.wait_for_function("w => document.getElementById('txt').textContent === w", arg=want, timeout=STEP_TIMEOUT)
+    g.expect("idle")
+    if snap() != before:
+        raise TestFailure("touch: examining the memorial changed story state")
+    settle()
+
+    # 4. with an item held, the ring has three actions; screenshot; a tap outside closes it and does nothing else
+    pg.locator('#inv [data-k="lantern"]').tap()
+    pg.wait_for_selector('#inv [data-k="lantern"].on')
+    pg.wait_for_timeout(450)
+    press(*hs_xy("boat"))
+    pg.wait_for_selector("#ring.on .ra", timeout=3000)
+    labels = pg.locator("#ring .ra small").all_inner_texts()
+    if len(labels) != 3 or not labels[2].startswith("Χρήση:") or "Φανάρι" not in labels[2]:
+        raise TestFailure(f"touch: ring with the lantern held wrong: {labels}")
+    pg.wait_for_timeout(350)  # entry animation
+    SHOTS.mkdir(exist_ok=True)
+    pg.screenshot(path=str(SHOTS / "touch-ring.png"))
+    st = pg.locator("#stage").bounding_box()
+    for sel in ("#ring .lens", "#ring .rt", "#ring .ra"):
+        for b in [pg.locator(sel).nth(i).bounding_box() for i in range(pg.locator(sel).count())]:
+            if b["x"] < st["x"] + 2 or b["y"] < st["y"] + 2 or b["x"] + b["width"] > st["x"] + st["width"] - 2 \
+                    or b["y"] + b["height"] > st["y"] + st["height"] - 2:
+                raise TestFailure(f"touch: ring part {sel} {b} not inside the stage {st}")
+    vw = pg.evaluate("() => [document.documentElement.scrollWidth, innerWidth]")
+    if vw[0] > vw[1]:
+        raise TestFailure(f"touch: horizontal scroll with the ring open {vw}")
+    ox, oy = svg_xy(700, 470)
+    tap(ox, oy)
+    if pg.locator("#ring.on").count():
+        raise TestFailure("touch: an outside tap did not close the ring")
+    r = pg.evaluate("() => [moving, busy, S.sel]")
+    if r != [False, False, "lantern"]:
+        raise TestFailure(f"touch: the outside tap that closed the ring also acted: {r}")
+    # «Χρήση: Φανάρι» from the ring applies the item (the boat in lantern light)
+    press(*hs_xy("boat"))
+    pg.wait_for_selector("#ring.on .ra", timeout=3000)
+    pg.wait_for_timeout(350)  # entry animation (buttons scale in): measure them once they are still
+    bu = pg.locator('#ring .ra[data-a="use"]').bounding_box()
+    tap(bu["x"] + bu["width"] / 2, bu["y"] + bu["height"] / 2)
+    g.expect("idle")
+    if "Ο Λευτέρης χτύπησε, αλλά βγήκε ζωντανός από το καΐκι." not in pg.evaluate("() => S.notes"):
+        raise TestFailure("touch: «Χρήση: Φανάρι» from the ring did not use the lantern on the boat")
+    settle()
+
+    # 5. long press on the ground: every hotspot name appears for a moment
+    gx, gy = svg_xy(330, 470)
+    press(gx, gy)
+    pg.wait_for_selector("#tags.on .tg", timeout=2000)
+    n_tags, n_hs = pg.evaluate("() => [document.querySelectorAll('#tags .tg').length, hsList().length]")
+    if n_tags != n_hs or pg.evaluate("() => moving || busy"):
+        raise TestFailure(f"touch: ground long press showed {n_tags} names for {n_hs} hotspots (or acted)")
+    names = pg.locator("#tags .tg").all_inner_texts()
+    pg.screenshot(path=str(SHOTS / "touch-names.png"))
+    pg.wait_for_selector("#tags:not(.on)", timeout=4000)
+    settle()
+
+    # 6. double tap on the ground = run
+    dx, dy = svg_xy(150, 468)
+    dtap(dx, dy)
+    r = pg.evaluate("() => [moving, running]")
+    if r != [True, True]:
+        raise TestFailure(f"touch: double tap on the ground should run, got {r}")
+    settle()
+
+    # 7. double tap on a scene-changing exit = jump; on the unvisited cave mouth = a run only (reviewer note 5)
+    dtap(*hs_xy("toBeach"))
+    try:
+        pg.wait_for_function("() => document.getElementById('scn').textContent === 'Η παραλία'", timeout=900)
+    except Exception:  # noqa: BLE001
+        raise TestFailure(f"touch: double tap on toBeach did not change scene at once ({g.scene()!r})")
+    g.expect("idle")
+    settle()
+    dtap(*hs_xy("cave"))
+    r = pg.evaluate("() => [moving, running, document.getElementById('scn').textContent]")
+    if r != [True, True, "Η παραλία"]:
+        raise TestFailure(f"touch: double tap on the unvisited cave should be a run on the beach, got {r}")
+    g.expect("idle")
+    if g.scene() != "Η παραλία":
+        raise TestFailure("touch: double tap on the unvisited cave changed scene")
+    settle()
+
+    # 8. (Κριτής B3) long press, then the finger slides ~40px before lifting: the browser starts a pan and sends
+    #    pointercancel instead of pointerup. The ring that opened must still work, and the next tap must not be eaten.
+    if pg.locator("#inv .it.on").count():
+        pg.evaluate("() => { S.sel = null; drawInv(); }")
+    bx, by = hs_xy("bag")
+    touch("touchStart", bx, by)
+    pg.wait_for_timeout(650)
+    for i in range(1, 5):
+        touch("touchMove", bx, by - 10 * i)
+        pg.wait_for_timeout(30)
+    touch("touchEnd", bx, by - 40)
+    pg.wait_for_timeout(350)
+    if not pg.locator("#ring.on").count():
+        raise TestFailure("touch: long press + slide did not leave the ring open")
+    be = pg.locator('#ring .ra[data-a="ex"]').bounding_box()
+    tap(be["x"] + be["width"] / 2, be["y"] + be["height"] / 2)
+    want = pg.evaluate("() => SC.beach.hs().find(h => h.id === 'bag').ex")
+    try:
+        pg.wait_for_function("w => document.getElementById('txt').textContent === w", arg=want, timeout=STEP_TIMEOUT)
+    except Exception:  # noqa: BLE001
+        raise TestFailure("touch: after long press + slide (pointercancel) the ring buttons do nothing")
+    g.expect("idle")
+    settle()
+    if pg.locator("#ring.on").count():
+        tap(*svg_xy(700, 470))
+        settle()
+    wx, wy = svg_xy(420, 470)
+    tap(wx, wy)
+    if not pg.evaluate("() => moving"):
+        raise TestFailure("touch: the first tap after a cancelled long press was swallowed (stale gesture)")
+    settle()
+
+    # 9. a burst of four fast taps on a hotspot acts once (like a mouse double-click: e.detail>1 is ignored)
+    t0 = pg.evaluate("() => S.t")
+    px, py = hs_xy("plank")
+    for _ in range(4):
+        tap(px, py)
+    g.expect("idle")
+    if pg.evaluate("() => S.t") - t0 != 1:
+        raise TestFailure(f"touch: four fast taps cost {pg.evaluate('() => S.t') - t0} minutes, expected 1 (one hit())")
+    settle()
+    # 10. (B4, bug 1) the pockets sit in one row on a phone; the satchel button (>=44px) opens on a tap, a tap on an item
+    #     selects it, a tap on the backdrop closes it; a long press in the scene keeps its meaning (no satchel)
+    pg.evaluate("() => give('bag')")  # a second pocket item (the bag hotspot was only examined above)
+    tops = pg.eval_on_selector_all("#inv .it", "els => els.map(e => Math.round(e.getBoundingClientRect().top))")
+    if len(tops) < 2 or len(set(tops)) != 1:
+        raise TestFailure(f"touch: pockets not in one row at 390px (tops {tops})")
+    bb = pg.locator("#bBag").bounding_box()
+    if bb["width"] < 44 or bb["height"] < 44 or abs(bb["y"] - pg.locator("#inv .it").first.bounding_box()["y"]) > 8:
+        raise TestFailure(f"touch: satchel button too small or not beside the pockets: {bb}")
+    pg.locator("#bBag").tap()
+    pg.wait_for_selector("#bag.show", timeout=3000)
+    pg.locator('#bagGrid [data-bi="bag"]').tap()
+    if pg.inner_text("#bagDet .bd-n") != "Σάκος":
+        raise TestFailure("touch: tapping an item in the satchel did not select it")
+    pg.mouse.click(4, 4)  # the backdrop (outside the satchel card)
+    pg.wait_for_selector("#bag", state="hidden", timeout=3000)
+    settle()
+    press(*svg_xy(330, 470))
+    if pg.locator("#bag.show").count():
+        raise TestFailure("touch: a long press on the ground opened the satchel")
+    pg.wait_for_selector("#tags:not(.on)", timeout=4000)
+    print(f"  [touch] tap/ring/examine/use/outside-close ok; ground names {names}; double tap run + exit jump + note 5 ok; satchel tap ok")
+
+
+def run_touch(browser, base_url, page_path, label):
+    g = Game(browser, base_url, page_path, label, shots=True, ctx_opts=TOUCH_CTX)
+    g.path = "touch"
+    t0 = time.time()
+    result = {"label": label, "path": "touch", "ok": False, "ending": None, "errors": g.errors}
+    try:
+        check_touch(g)
+        result["ok"] = True
+    except Exception as e:  # noqa: BLE001
+        result["fail"] = f"{type(e).__name__}: {e}"
+        try:
+            SHOTS.mkdir(exist_ok=True)
+            g.page.screenshot(path=str(SHOTS / f"FAIL-{label}-touch.png"))
+        except Exception:
+            pass
+    result["secs"] = round(time.time() - t0, 1)
+    g.close()
+    return result
+
+
+def check_satchel(g):
+    """B4 satchel «Αποσκευές» (1280x800, mouse + keyboard): opens with the #bBag button, a right click on the stage and
+    the key I; closes with Esc, right click, the close button and the backdrop. Lists items once they are given, examines
+    one in close-up without costing time, «Κράτα» holds it exactly like the pocket icon; the folder fills from the story
+    (Markos's wall, the logbook, the ARGOS photos), each document opens in a close-up; photos + Markos's notes combine
+    (flag S.f.linked + a note); a wrong pair gets a reply. S.docs survives save/load and old saves without the field.
+    Also bug 2: the options of a choice are inside the 800px window."""
+    pg = g.page
+    pg.click("#bNew")
+    pg.wait_for_selector("#start", state="hidden")
+    g.expect("idle")
+    bb = pg.locator("#bBag").bounding_box()
+    if not bb or bb["width"] < 44 or bb["height"] < 44:
+        raise TestFailure(f"satchel: the #bBag button is missing or smaller than 44px: {bb}")
+
+    def opened(how):
+        try:
+            pg.wait_for_selector("#bag.show", timeout=3000)
+        except Exception:  # noqa: BLE001
+            raise TestFailure(f"satchel: did not open with {how}")
+
+    def closed(how):
+        try:
+            pg.wait_for_selector("#bag", state="hidden", timeout=3000)
+        except Exception:  # noqa: BLE001
+            raise TestFailure(f"satchel: did not close with {how}")
+
+    def stage_xy(x=400, y=470):
+        return pg.evaluate(SVG_TO_CLIENT_JS, [x, y])
+
+    # open/close every way, with nothing in it yet
+    pg.click("#bBag"); opened("the button")
+    if not pg.locator("#bagGrid .bempty").count():
+        raise TestFailure("satchel: an empty satchel should say so")
+    pg.keyboard.press("Escape"); closed("Esc")
+    cx, cy = stage_xy()
+    pg.mouse.click(cx, cy, button="right"); opened("a right click on the stage")
+    if pg.evaluate("() => moving || busy"):
+        raise TestFailure("satchel: the right click also walked/acted in the scene")
+    pg.mouse.click(cx, cy, button="right"); closed("a second right click")
+    pg.keyboard.press("i"); opened("the key I")
+    pg.click("#bagClose"); closed("the close button")
+    pg.keyboard.press("i"); opened("the key I (again)")
+    pg.mouse.click(6, 6); closed("a click on the backdrop")
+
+    # items appear once the story gives them; bug 2 on the way (the beach bag is a 4-option choice)
+    g.hit("crate")
+    g.require_item("lantern")
+    g.go("toBeach", "Η παραλία")
+    g.hit("bag", expect="opts")
+    pg.wait_for_timeout(900)  # smooth scroll
+    vh = pg.evaluate("() => innerHeight")
+    bottoms = pg.evaluate("() => [...document.querySelectorAll('#opts .opt')].map(b => b.getBoundingClientRect().bottom)")
+    if not bottoms or max(bottoms) > vh + 1:
+        raise TestFailure(f"bug 2: dialogue options below the {vh}px window: {bottoms}")
+    if g.shots_on:
+        SHOTS.mkdir(exist_ok=True)
+        pg.screenshot(path=str(SHOTS / "dialog-1280.png"))
+    g.choose("Τον κρατάω ακέραιο")
+    g.require_item("bag")
+    t0 = pg.evaluate("() => S.t")
+    pg.click("#bBag"); opened("the button (with items)")
+    have = pg.eval_on_selector_all("#bagGrid [data-bi]", "els => els.map(e => e.dataset.bi)")
+    if have != ["lantern", "bag"]:
+        raise TestFailure(f"satchel: items listed {have}, expected ['lantern', 'bag']")
+    # examine = close-up, free
+    pg.click('#bagGrid [data-bi="bag"]')
+    if pg.inner_text("#bagDet .bd-n") != "Σάκος":
+        raise TestFailure("satchel: selecting the bag did not show its name")
+    pg.click('#bagDet [data-ba="ex"]')
+    pg.wait_for_selector("#bagX:not([hidden]) .bx-art svg")
+    if pg.inner_text("#bagX h3") != "Σάκος" or len(pg.inner_text("#bagX .bx-t")) < 80:
+        raise TestFailure("satchel: the close-up of the bag has no name/long text")
+    pg.wait_for_timeout(300)
+    pg.keyboard.press("Escape")  # Esc in a close-up = back to the satchel
+    pg.wait_for_selector("#bagX", state="hidden")
+    if not pg.locator("#bag.show").count():
+        raise TestFailure("satchel: Esc in the close-up closed the whole satchel")
+    # a wrong combination gets a reply (and changes nothing)
+    pg.click('#bagGrid [data-bi="lantern"]')
+    pg.click('#bagDet [data-ba="comb"]')
+    pg.click('#bagDet [data-ct="i:bag"]')
+    w1 = pg.inner_text("#bagSay")
+    if not w1 or pg.locator("#bagSay.ok").count():
+        raise TestFailure("satchel: a wrong combination got no reply")
+    pg.click('#bagDet [data-ba="comb"]')
+    pg.click('#bagDet [data-ct="i:bag"]')
+    if pg.inner_text("#bagSay") == w1:
+        raise TestFailure("satchel: the same wrong-combination reply twice in a row")
+    # «Κράτα» = the pocket icon: S.sel set, the satchel closes, the scene uses it
+    pg.click('#bagDet [data-ba="hold"]'); closed("«Κράτα»")
+    pg.wait_for_selector('#inv [data-k="lantern"].on')
+    if pg.evaluate("() => S.sel") != "lantern":
+        raise TestFailure("satchel: «Κράτα» did not hold the lantern")
+    if pg.evaluate("() => S.t") != t0:
+        raise TestFailure(f"satchel: time passed while it was open ({t0} -> {pg.evaluate('() => S.t')})")
+    pg.click('#inv [data-k="lantern"]')
+    pg.wait_for_selector('#inv [data-k="lantern"]:not(.on)')
+
+    # the folder fills from the story: Markos's wall (shed twice), the logbook, the ARGOS photos
+    g.go("toHarbor2", "Το λιμάνι")
+    g.go("toTower", "Ο κάβος")
+    g.hit("shed")
+    g.hit("shed")
+    g.hit("door", expect="cu:pad")
+    g.keypad("1887")
+    g.expect("idle")
+    g.hit("log")
+    g.hit("argos", expect="opts")
+    g.choose("φωτογραφίζω")
+    docs = pg.evaluate("() => S.docs")
+    if docs != ["notes", "log", "photos"]:
+        raise TestFailure(f"satchel: S.docs {docs}, expected ['notes', 'log', 'photos']")
+    pg.keyboard.press("i"); opened("the key I (folder)")
+    pg.click('#bag [data-tab="docs"]')
+    want = {"log": ["Τροφοδοσία (Β)", "Περιστροφή (Γ)", "Λυχνία (Α)", "22:40"],
+            "notes": ["Ό,τι δεν μετράς, δεν σε κρίνει", "ΝΑ ΜΗΝ ΜΠΟΥΝ"],
+            "photos": ["23:10", "Συμβάντα: 0", "Ξεκουραστείτε, κύριε Στάθη"]}
+    for d, bits in want.items():
+        pg.click(f'#bagGrid [data-doc="{d}"]')
+        pg.click('#bagDet [data-ba="read"]')
+        pg.wait_for_selector(f'#bagX:not([hidden]) [data-docv="{d}"]')
+        txt = pg.inner_text("#bagX")
+        miss = [b for b in bits if b not in txt]
+        if miss:
+            raise TestFailure(f"satchel: document {d} close-up misses {miss}")
+        if d == "photos" and pg.locator("#bagX .pol").count() != 3:
+            raise TestFailure("satchel: the ARGOS photos should be three prints")
+        if d == "log" and g.shots_on:
+            pg.wait_for_timeout(500)
+            pg.screenshot(path=str(SHOTS / "satchel-doc-1280.png"))
+        pg.click('#bagX [data-ba="back"]')
+        pg.wait_for_selector("#bagX", state="hidden")
+    # the combination that teaches: photos + Markos's notes
+    n0 = pg.evaluate("() => S.notes.length")
+    pg.click('#bagGrid [data-doc="notes"]')
+    pg.click('#bagDet [data-ba="comb"]')
+    pg.click('#bagDet [data-ct="i:photo"]')
+    pg.wait_for_selector("#bagSay.ok")
+    if pg.evaluate("() => S.f.linked") != 1 or pg.evaluate("() => S.notes.length") != n0 + 1:
+        raise TestFailure("satchel: photos + Markos's notes did not set S.f.linked and add a note")
+    if "Ό,τι δεν μετράς" not in pg.inner_text("#bagSay"):
+        raise TestFailure("satchel: the combination text does not quote Markos's phrase")
+    pg.click('#bagDet [data-ba="read"]')
+    pg.wait_for_selector('#bagX:not([hidden]) .ic.mine')  # Aris's own card now pinned on the wall
+    pg.click('#bagX [data-ba="back"]')
+    pg.click('#bag [data-tab="items"]')
+    pg.click('#bagGrid [data-bi="photo"]')
+    if g.shots_on:
+        pg.wait_for_timeout(400)
+        pg.screenshot(path=str(SHOTS / "satchel-1280.png"))
+        pg.set_viewport_size({"width": 390, "height": 844})
+        pg.wait_for_timeout(400)
+        over = pg.evaluate("() => [document.documentElement.scrollWidth, innerWidth]")
+        if over[0] > over[1]:
+            raise TestFailure(f"satchel: horizontal scroll at 390px {over}")
+        pg.screenshot(path=str(SHOTS / "satchel-390.png"))
+        pg.set_viewport_size({"width": 1280, "height": 800})
+    pg.keyboard.press("Escape"); closed("Esc (end)")
+    g.expect("idle")
+
+    # S.docs survives save/load; an old save without it gets the folder back from the flags
+    g.page.evaluate("() => save()")
+    for old in (False, True):
+        if old:
+            pg.evaluate("() => { const s = JSON.parse(localStorage.getItem(KEY)); delete s.docs; localStorage.setItem(KEY, JSON.stringify(s)); }")
+        pg.reload()
+        pg.wait_for_selector("#start.show")
+        pg.click("#bCont")
+        pg.wait_for_selector("#start", state="hidden")
+        got = pg.evaluate("() => [S.docs.slice().sort(), !!S.f.linked, S.inv]")
+        if got[0] != ["log", "notes", "photos"] or not got[1]:
+            raise TestFailure(f"satchel: after {'an old save' if old else 'save/load'} docs/flags are {got}")
+    print("  [satchel] button/right click/I open; Esc/right click/✕/backdrop close; examine free; hold; "
+          "folder log+notes+photos; photos+notes -> S.f.linked; save/load + old save ok; bug 2 options in view")
+
+
+def run_satchel(browser, base_url, page_path, label):
+    g = Game(browser, base_url, page_path, label, shots=True)
+    g.path = "satchel"
+    t0 = time.time()
+    result = {"label": label, "path": "bag", "ok": False, "ending": None, "errors": g.errors}
+    try:
+        check_satchel(g)
+        result["ok"] = True
+    except Exception as e:  # noqa: BLE001
+        result["fail"] = f"{type(e).__name__}: {e}"
+        try:
+            SHOTS.mkdir(exist_ok=True)
+            g.page.screenshot(path=str(SHOTS / f"FAIL-{label}-satchel.png"))
+        except Exception:
+            pass
+    result["secs"] = round(time.time() - t0, 1)
+    g.close()
+    return result
+
+
+# --- B5: cinematic close-ups -------------------------------------------------
+CU_JS = """() => { const c = document.querySelector('#cu'), s = document.querySelector('#stage').getBoundingClientRect(),
+  r = c.getBoundingClientRect(), h = document.querySelector('header.top').getBoundingClientRect();
+  return {cls: c.className, kind: c.dataset.cu, push: document.querySelector('#stage').classList.contains('cu-push'),
+          inStage: Math.abs(r.left - s.left) < 4 && Math.abs(r.right - s.right) < 4 && Math.abs(r.top - s.top) < 4 && Math.abs(r.bottom - s.bottom) < 4,  // inside the 2px stage border
+          belowHeader: r.top >= h.bottom - 1, sw: document.documentElement.scrollWidth, vw: innerWidth,
+          rects: [r.top, r.bottom, s.top, s.bottom, h.bottom].map(Math.round)}; }"""
+
+
+def check_closeup(g):
+    """B5 close-ups (1280x800 mouse, plus a 390x844 screenshot of each): the monument (with the fresh «Λ. Μ.»), the keypad
+    (wrong code = red flash, right code opens the door), the switchboard (wrong order = spark, levers drop) and the ARGOS
+    console (log lines typed in step with the dialogue, purged after the photo; black screen with a reflection once ARGOS
+    is killed). Each one opens with the camera push-in, sits exactly on the stage (below the header, no horizontal
+    scroll), and closes with Esc, «Πίσω», a right click or a click on the letterbox. Bug 11: a reload right after
+    Nikos gives the fuse keeps the fuse."""
+    pg = g.page
+    pg.click("#bNew")
+    pg.wait_for_selector("#start", state="hidden")
+    g.expect("idle")
+
+    def ready(kind):
+        try:
+            pg.wait_for_selector(f'#cu.ready[data-cu="{kind}"]', timeout=5000)
+        except Exception:  # noqa: BLE001
+            raise TestFailure(f"close-up {kind!r} did not open: {pg.evaluate(CU_JS)}")
+        info = pg.evaluate(CU_JS)
+        if not info["push"]:
+            raise TestFailure(f"close-up {kind!r}: the scene was not pushed in (#stage.cu-push)")
+        if not info["inStage"] or not info["belowHeader"]:
+            raise TestFailure(f"close-up {kind!r} is not laid exactly over the stage: {info}")
+        if pg.evaluate("() => !!(document.querySelector('#hero.walking'))"):
+            raise TestFailure(f"close-up {kind!r}: Aris still walking under it")
+
+    def gone(how):
+        try:
+            pg.wait_for_function("() => !document.querySelector('#cu.on') && !cuIsOpen()", timeout=3000)
+        except Exception:  # noqa: BLE001
+            raise TestFailure(f"close-up did not close with {how}: {pg.evaluate(CU_JS)}")
+
+    def shots(name):
+        if not g.shots_on:
+            return
+        SHOTS.mkdir(exist_ok=True)
+        pg.wait_for_timeout(350)
+        pg.screenshot(path=str(SHOTS / f"closeup-{name}-1280.png"))
+        pg.set_viewport_size({"width": 390, "height": 844})
+        pg.wait_for_timeout(450)
+        info = pg.evaluate(CU_JS)
+        if info["sw"] > info["vw"] or not info["inStage"] or not info["belowHeader"]:
+            raise TestFailure(f"close-up {name} at 390px: {info}")
+        pg.locator("#stage").scroll_into_view_if_needed()
+        pg.screenshot(path=str(SHOTS / f"closeup-{name}-390.png"))
+        pg.set_viewport_size({"width": 1280, "height": 800})
+        pg.wait_for_timeout(250)
+
+    def letterbox():
+        box = pg.locator("#cu .cu-bar.b").bounding_box()
+        pg.mouse.click(box["x"] + box["width"] * .9, box["y"] + box["height"] / 2)
+
+    # 1. the monument: opens with the plaque dialogue, the fresh initials are carved (Nikos not met yet)
+    t0 = pg.evaluate("() => S.t")
+    g.hit("plaque", expect=None)
+    ready("stone")
+    if g.state() != "more":
+        raise TestFailure("monument close-up: the plaque dialogue should run beside it")
+    if pg.locator("#cu .fresh").count() != 1 or pg.locator("#cu .dust").count() != 1:
+        raise TestFailure("monument close-up: no freshly carved «Λ. Μ.» with stone dust")
+    shots("monument")
+    pg.keyboard.press("Escape"); gone("Esc (monument)")
+    g.expect("idle")
+    if "Μνημείο: η Μεγάλη Θύελλα έγινε το 1887." not in pg.evaluate("() => S.notes") or not pg.evaluate("() => S.f.carved"):
+        raise TestFailure("monument: note/flag lost")
+    g.hit("plaque", expect=None); ready("stone")
+    pg.click("#cuBack"); gone("Πίσω (monument)")
+    g.expect("idle")
+    g.hit("plaque", expect=None); ready("stone")
+    g.expect("idle")  # a passive close-up closes by itself when its dialogue ends
+    gone("end of dialogue (monument)")
+
+    # 2. the keypad on the lighthouse door
+    g.go("toTower", "Ο κάβος")
+    g.hit("door", expect="cu:pad"); ready("pad")
+    for d in "1887":
+        if pg.locator(f'#cu [data-d="{d}"]').count() != 1:
+            raise TestFailure(f"keypad: no [data-d={d}] key")
+    shots("keypad")
+    pg.keyboard.press("Escape"); gone("Esc (keypad)")
+    g.expect("idle")
+    g.hit("door", expect="cu:pad"); ready("pad")
+    for d in "1234":
+        pg.click(f'#cu [data-d="{d}"]')
+    pg.click('#cu [data-d="OK"]')
+    if pg.inner_text("#disp") != "ΛΑΘΟΣ" or "bad" not in pg.get_attribute("#cuArt", "class"):
+        raise TestFailure("keypad: a wrong code should flash red and read ΛΑΘΟΣ")
+    pg.wait_for_timeout(950)
+    if pg.evaluate("() => S.f.unlocked"):
+        raise TestFailure("keypad: wrong code unlocked the door")
+    pg.click("#cuBack"); gone("Πίσω (keypad)")
+    g.expect("idle")
+    g.hit("door", expect="cu:pad"); ready("pad")
+    box = pg.locator("#cu .cu-art").bounding_box()
+    pg.mouse.click(box["x"] + box["width"] * .5, box["y"] + box["height"] * .5, button="right"); gone("right click (keypad)")
+    g.expect("idle")
+    g.hit("door", expect="cu:pad"); ready("pad")
+    letterbox(); gone("a click on the letterbox (keypad)")
+    g.expect("idle")
+    g.hit("door", expect="cu:pad")
+    g.keypad("1887")
+    g.expect("idle")
+    if g.scene() != "Μέσα στον φάρο":
+        raise TestFailure("keypad close-up: 1887 did not open the lighthouse")
+
+    # 3. the ARGOS console: the log is typed on the screen, then purged after the photos
+    g.hit("argos", expect="opts"); ready("argos")
+    pg.wait_for_function("() => [...document.querySelectorAll('#cuLines .ln')].some(l => l.textContent.includes('23:42'))", timeout=6000)
+    shots("argos")
+    g.choose(OPT["photo"], expect=None)
+    for _ in range(2):  # «Κλικ. Κλικ. Κλικ.» → ARGOS: «Εκκαθάριση αρχείων.» → «Οι γραμμές σβήνουν…» (cue 'purge')
+        if g.state() != "more":
+            raise TestFailure("ARGOS close-up: the photo dialogue ended too early")
+        pg.click("#dlg")
+    try:
+        pg.wait_for_function("""() => { const L = [...document.querySelectorAll('#cuLines .ln')];
+          return cuKind() === 'argos' && L.length && L.every(l => !l.textContent.includes('23:')) && L.some(l => l.textContent.includes('ΟΛΑ ΛΕΙΤΟΥΡΓΟΥΝ')); }""", timeout=8000)
+    except Exception:  # noqa: BLE001
+        raise TestFailure("ARGOS close-up: the log lines were not deleted on screen")
+    pg.keyboard.press("Escape"); gone("Esc (ARGOS)")
+    g.expect("idle")
+    g.require_item("photo")
+    g.hit("argos", expect=None); ready("argos")
+    pg.click("#cuBack"); gone("Πίσω (ARGOS)")
+    g.expect("idle")
+    if not pg.evaluate("() => S.f.creator"):
+        raise TestFailure("ARGOS: second visit did not set S.f.creator")
+
+    # 4. the switchboard (the fuse put in by hand: the route to it is covered by the playthroughs)
+    pg.evaluate("() => { take('fuse'); S.f.fuseIn = 1; S.f.box = 1; render(); }")
+    g.hit("box", expect="cu:sw"); ready("sw")
+    shots("switches")
+    pg.keyboard.press("Escape"); gone("Esc (switches)")
+    g.expect("idle")
+    g.hit("box", expect="cu:sw"); ready("sw")
+    pg.click('#sws [data-s="Α"]')
+    if "spark" not in pg.get_attribute("#cuArt", "class"):
+        raise TestFailure("switches: a wrong first lever should spark")
+    pg.wait_for_function("() => !document.querySelector('#sws .on')", timeout=3000)
+    pg.click('#sws [data-s="Β"]')
+    if pg.locator('#sws [data-s="Β"].on').count() != 1:
+        raise TestFailure("switches: lever Β did not stay up")
+    pg.click("#cuBack"); gone("Πίσω (switches)")
+    g.expect("idle")
+    if pg.evaluate("() => S.f.lit"):
+        raise TestFailure("switches: the lamp lit without the right order")
+
+    # 5. ARGOS killed: a black screen with Aris's reflection
+    pg.evaluate("() => { S.f.lit = 1; S.f.argos = 'kill'; render(); }")
+    g.hit("argos", expect=None); ready("argos")
+    if pg.locator("#cuScr.m-dead .refl").count() != 1:
+        raise TestFailure("ARGOS close-up: no dead screen with a reflection after kill")
+    shots("argos-dead")
+    letterbox(); gone("a click on the letterbox (ARGOS)")
+    g.expect("idle")
+    if pg.evaluate("() => S.t") - t0 > 40:
+        raise TestFailure("close-ups cost too much time")
+
+    # 6. bug 11: what the end of a dialogue gives is saved at once (reload right after Nikos hands over the fuse)
+    pg.evaluate("() => { S.f.lit = 0; S.f.argos = undefined; S.f.fuseIn = 0; S.f.cave = 1; goto('cave', 606, 468); caveIntro(); }")
+    g.expect("opts")
+    g.choose(OPT["promHonest"])
+    g.require_item("fuse")
+    pg.reload()
+    pg.wait_for_selector("#start.show")
+    pg.click("#bCont")
+    pg.wait_for_selector("#start", state="hidden")
+    g.expect("idle")
+    if not g.has_item("fuse") or not pg.evaluate("() => S.f.metN"):
+        raise TestFailure("bug 11: the fuse Nikos gave at the end of the dialogue was lost on reload")
+    print("  [closeup] monument/keypad/switches/ARGOS open with push-in; Esc/Πίσω/right click/letterbox close; "
+          "wrong code + spark; ARGOS log typed and purged; dead screen; bug 11 fuse survives reload")
+
+
+def run_closeup(browser, base_url, page_path, label):
+    g = Game(browser, base_url, page_path, label, shots=True)
+    g.path = "closeup"
+    t0 = time.time()
+    result = {"label": label, "path": "cu", "ok": False, "ending": None, "errors": g.errors}
+    try:
+        check_closeup(g)
+        result["ok"] = True
+    except Exception as e:  # noqa: BLE001
+        result["fail"] = f"{type(e).__name__}: {e}"
+        try:
+            SHOTS.mkdir(exist_ok=True)
+            g.page.screenshot(path=str(SHOTS / f"FAIL-{label}-closeup.png"))
+        except Exception:
+            pass
+    result["secs"] = round(time.time() - t0, 1)
+    g.close()
+    return result
+
+# --- Γ2α: the harbour's live light -------------------------------------------
+# Region of the boat «Γαλήνη»'s hull: mean brightness while the beam touches it vs. after it passed.
+HARBOR_TOUCH_JS = """() => new Promise(done => {
+  const c = document.querySelector('#cv'), k = c.width / 800, R = [262, 300, 80, 36];
+  const mean = () => { const d = c.getContext('2d').getImageData(Math.round(R[0] * k), Math.round(R[1] * k), Math.round(R[2] * k), Math.round(R[3] * k)).data;
+    let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; return s / (d.length / 4); };
+  let lit = null, dark = null, maxA = 0, tOff = 0; const t0 = performance.now();
+  (function f() {
+    const a = RND.touch('boat'), now = performance.now(); maxA = Math.max(maxA, a);
+    if (a > .7 && lit === null) lit = mean();
+    if (a === 0 && lit !== null && !tOff) tOff = now;
+    if (tOff && now - tOff > 400 && dark === null) dark = mean();
+    if ((lit !== null && dark !== null) || now - t0 > 14000) return done({lit, dark, maxA});
+    requestAnimationFrame(f);
+  })();
+})"""
+
+
+def check_harbor(g):
+    """Γ2α: parallax layers drift with Aris (front layer fixed), the moon dims under a cloud, and the lit
+    lighthouse beam «touches» the boat (pixels change) — while nothing of it exists when the lamp is dark."""
+    pg = g.page
+    pg.click("#bNew")
+    pg.wait_for_selector("#start", state="hidden")
+    g.expect("idle")
+    g.check_canvas()
+    # 1. parallax: far layer moves more than the mid one, opposite to Aris
+    par = []
+    for x in (60, 740):
+        pg.evaluate("x => { moving = false; hx = x; hy = 450; place(); }", x)
+        pg.wait_for_timeout(2600)
+        par.append(pg.evaluate("() => RND.par()"))
+    dfar, dmid = par[0]["far"] - par[1]["far"], par[0]["mid"] - par[1]["mid"]
+    if not (dfar > 6 and dmid > 3 and dfar > dmid):
+        raise TestFailure(f"harbour parallax: far/mid shift {dfar:.1f}/{dmid:.1f} px between x=60 and x=740")
+    pg.evaluate("() => { hx = 400; hy = 450; place(); }")
+    # 2. the moon dims when a cloud crosses it (render clock sampled over a full cloud cycle)
+    ml = pg.evaluate("() => { const a = []; for (let t = 0; t < 270; t += 1) { RND.draw(t * 1000); a.push(RND.moonLight()); } return [Math.min(...a), Math.max(...a)]; }")
+    if not (ml[0] < .7 and ml[1] > .98):
+        raise TestFailure(f"harbour moon: light range {ml} (expected to dim under a cloud and recover)")
+    # 3. dark lighthouse: the beam touches nothing
+    mx = pg.evaluate("""() => new Promise(done => { let m = 0; const t0 = performance.now();
+      (function f() { for (const id of ['cafe', 'boat', 'plaque', 'net', 'crate']) m = Math.max(m, RND.touch(id));
+        if (performance.now() - t0 > 1500) return done(m); requestAnimationFrame(f); })(); })""")
+    if mx != 0:
+        raise TestFailure(f"harbour: beam touch {mx} while the lighthouse is dark")
+    # 4. lit: the sweep lights the boat, then lets it go
+    pg.evaluate("() => { S.f.lit = 1; render(); }")
+    pg.wait_for_function("() => RND.ready()")
+    r = pg.evaluate(HARBOR_TOUCH_JS)
+    if r["lit"] is None or r["dark"] is None or r["lit"] - r["dark"] < 8:
+        raise TestFailure(f"harbour: beam touch did not light the boat {r}")
+    print(f"  [harbor] parallax far {dfar:.1f}px mid {dmid:.1f}px · moon light {ml[0]:.2f}..{ml[1]:.2f} · boat lit {r['lit']:.0f} vs {r['dark']:.0f}")
+    if g.shots_on:
+        SHOTS.mkdir(exist_ok=True)
+        for tag, (w, h) in SIZES.items():
+            pg.set_viewport_size({"width": w, "height": h})
+            pg.wait_for_function("() => RND.touch('boat') > .6", timeout=STEP_TIMEOUT)
+            pg.screenshot(path=str(SHOTS / f"harbor-lit-{w}.png"))
+        pg.set_viewport_size({"width": 1280, "height": 800})
+    pg.evaluate("() => { S.f.lit = 0; render(); }")
+
+
+# --- Γ2β: the cape's live light ----------------------------------------------
+# Darkness rule (§5.1.5): share of #cv pixels in the darkest third (L* < 33) on a 160x100 grid, plus mid/bright shares.
+DARK_JS = """() => {
+  const c = document.querySelector('#cv'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+  const lin = v => (v /= 255) <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4);
+  let dark = 0, mid = 0, hi = 0, n = 0;
+  for (let gy = 0; gy < 100; gy++) for (let gx = 0; gx < 160; gx++) {
+    const i = (Math.floor((gy + .5) * c.height / 100) * c.width + Math.floor((gx + .5) * c.width / 160)) * 4;
+    const Y = .2126 * lin(d[i]) + .7152 * lin(d[i + 1]) + .0722 * lin(d[i + 2]);
+    const L = Y > .008856 ? 116 * Math.cbrt(Y) - 16 : 903.3 * Y;
+    n++; if (L < 33) dark++; else if (L <= 70) mid++; else hi++;
+  }
+  return {dark: dark / n, mid: mid / n, hi: hi / n};
+}"""
+# Mean RGB of logical rectangles of #cv (the tower's two oxblood bands, left of the hatched shadow).
+STRIPES_JS = """() => {
+  const c = document.querySelector('#cv'), k = c.width / 800, out = [];
+  for (const R of [[430, 188, 34, 20], [424, 298, 40, 28]]) {
+    const d = c.getContext('2d').getImageData(Math.round(R[0] * k), Math.round(R[1] * k), Math.round(R[2] * k), Math.round(R[3] * k)).data;
+    let r = 0, g = 0, b = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
+    const n = d.length / 4; out.push([r / n, g / n, b / n]);
+  }
+  return out;
+}"""
+# One lamp turn (~8.6 s): per touch object its max level, the brightest mean of its region while lit (> .7) and the
+# darkest while untouched (the full-screen flare when the lamp faces us makes "just after" unreliable), and whether every touched frame had the spill point ON the painted cone (same side as the
+# cone, within its length) and the object under that point.
+CAPE_TOUCH_JS = """() => new Promise(done => {
+  const c = document.querySelector('#cv'), k = c.width / 800, L = SC.tower.lamp;
+  const R = {rock: [250, 430, 80, 34], rail: [548, 462, 240, 40], shed: [606, 346, 76, 70], door: [442, 366, 36, 52]};
+  const box = Object.fromEntries(SC.tower.touch().map(o => [o.id, o.box]));
+  const mean = r => { const d = c.getContext('2d').getImageData(Math.round(r[0] * k), Math.round(r[1] * k), Math.round(r[2] * k), Math.round(r[3] * k)).data;
+    let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; return s / (d.length / 4); };
+  const res = {}; for (const id in R) res[id] = {max: 0, lit: null, dark: null, frames: 0, offCone: 0};
+  const t0 = performance.now();
+  (function f() {
+    const now = performance.now(), sp = RND.spill();
+    for (const id in R) { const o = res[id], a = RND.touch(id), b = box[id], cx = b[0] + b[2] / 2, hw = b[2] / 2;
+      o.max = Math.max(o.max, a);
+      if (a > .05) { o.frames++;
+        const onCone = sp.a > 0 && Math.abs(sp.x - L.x) <= Math.abs(sp.len) + 1 && (sp.x - L.x) * sp.len >= 0;
+        const under = Math.abs(sp.x - cx) <= hw + sp.w + 1;
+        if (!onCone || !under) o.offCone++; }
+      if (a > .7) o.lit = Math.max(o.lit || 0, mean(R[id]));
+      else if (a === 0) o.dark = Math.min(o.dark === null ? 1e9 : o.dark, mean(R[id]));
+    }
+    if (now - t0 > 8600) return done(res);   // one full turn of the lamp (8 s) and a little more
+    requestAnimationFrame(f);
+  })();
+})"""
+
+
+def check_cape(g):
+    """Γ2β: the cape repainted with the harbour's system — parallax far/mid layers, the moon dimming under a cloud
+    (and by ~30% while the lighthouse burns), matte (not bright red) oxblood bands, the darkness rule, and the beam
+    «touching» rock / railing / store / door only while lit, each touch tied to a point on the painted cone."""
+    pg = g.page
+    pg.click("#bNew")
+    pg.wait_for_selector("#start", state="hidden")
+    g.expect("idle")
+    g.go("toTower", "Ο κάβος")
+    pg.wait_for_function("() => RND.ready()")
+    # 1. parallax
+    par = []
+    for x in (60, 740):
+        pg.evaluate("x => { moving = false; hx = x; hy = 462; place(); }", x)
+        pg.wait_for_timeout(2600)
+        par.append(pg.evaluate("() => RND.par()"))
+    dfar, dmid = par[0]["far"] - par[1]["far"], par[0]["mid"] - par[1]["mid"]
+    if not (dfar > 6 and dmid > 3 and dfar > dmid):
+        raise TestFailure(f"cape parallax: far/mid shift {dfar:.1f}/{dmid:.1f} px between x=60 and x=740")
+    pg.evaluate("() => { hx = 150; hy = 466; place(); }")
+    pg.wait_for_timeout(300)
+    # 2. the bands are ink-red, not paint-box red; 3. the darkness rule (dark lamp)
+    stripes = pg.evaluate(STRIPES_JS)
+    for r, gg, b in stripes:
+        if r > 110 or r - max(gg, b) > 40:
+            raise TestFailure(f"cape: lighthouse bands read as bright red, mean RGB {[round(v) for v in (r, gg, b)]}")
+    dk = pg.evaluate(DARK_JS)
+    if dk["dark"] < .70:
+        raise TestFailure(f"cape darkness rule: only {dk['dark']:.0%} of the frame is dark (L*<33)")
+    # 4. the moon dims under a cloud, recovers (render clock over a full cloud cycle)
+    ml = pg.evaluate("() => { const a = []; for (let t = 0; t < 270; t += 1) { RND.draw(t * 1000); a.push(RND.moonLight()); } return [Math.min(...a), Math.max(...a)]; }")
+    if not (ml[0] < .7 and ml[1] > .98):
+        raise TestFailure(f"cape moon: light range {ml} (expected to dim under a cloud and recover)")
+    # 5. dark lighthouse: the beam touches nothing
+    ids = "['rock', 'rail', 'shed', 'door']"
+    mx = pg.evaluate("""() => new Promise(done => { let m = 0; const t0 = performance.now();
+      (function f() { for (const id of %s) m = Math.max(m, RND.touch(id));
+        if (performance.now() - t0 > 1500) return done(m); requestAnimationFrame(f); })(); })""" % ids)
+    if mx != 0:
+        raise TestFailure(f"cape: beam touch {mx} while the lighthouse is dark")
+    # 6. lit: the moon steps back (~30%), every object is touched once per turn, each touch tied to the painted cone
+    pg.evaluate("() => { S.f.lit = 1; render(); }")
+    pg.wait_for_function("() => RND.ready()")
+    pg.wait_for_timeout(2500)
+    mg = pg.evaluate("() => [RND.moonLight(), RND.moonGlow()]")
+    if not (mg[1] < mg[0] * .8 and mg[1] > mg[0] * .55):
+        raise TestFailure(f"cape: moon not dimmed ~30% while lit (cloud light {mg[0]:.2f}, given {mg[1]:.2f})")
+    r = pg.evaluate(CAPE_TOUCH_JS)
+    for id_, o in r.items():
+        if o["max"] < .6 or o["lit"] is None or o["dark"] is None:
+            raise TestFailure(f"cape: the beam never touched {id_!r} in a full turn {o}")
+        if o["offCone"]:
+            raise TestFailure(f"cape: {id_!r} was touched in {o['offCone']}/{o['frames']} frames with no painted cone over it")
+    for id_, o in r.items():
+        if o["lit"] - o["dark"] < 8:
+            raise TestFailure(f"cape: beam touch did not light the {id_!r} pixels {o}")
+    dl = pg.evaluate(DARK_JS)
+    if dl["dark"] < .70:
+        raise TestFailure(f"cape darkness rule (lit): only {dl['dark']:.0%} of the frame is dark (L*<33)")
+    print(f"  [cape] parallax far {dfar:.1f}px mid {dmid:.1f}px · moon {ml[0]:.2f}..{ml[1]:.2f}, lit x{mg[1] / mg[0]:.2f}"
+          f" · bands RGB {[[round(v) for v in s] for s in stripes]} · dark {dk['dark']:.0%}/{dk['mid']:.0%}/{dk['hi']:.0%}"
+          f" (lit {dl['dark']:.0%}) · touch " + ", ".join(f"{k} {o['lit']:.0f}/{o['dark']:.0f}" for k, o in r.items()))
+    if g.shots_on:
+        SHOTS.mkdir(exist_ok=True)
+        for tag, (w, h) in SIZES.items():
+            pg.set_viewport_size({"width": w, "height": h})
+            pg.wait_for_function("() => RND.touch('shed') > .6", timeout=STEP_TIMEOUT)
+            pg.screenshot(path=str(SHOTS / f"cape-lit-{w}.png"))
+            pg.wait_for_function("() => RND.touch('rock') > .6", timeout=STEP_TIMEOUT)
+            pg.screenshot(path=str(SHOTS / f"cape-lit-rock-{w}.png"))
+        pg.set_viewport_size({"width": 1280, "height": 800})
+    # 7. dark again: nothing is touched
+    pg.evaluate("() => { S.f.lit = 0; render(); }")
+    pg.wait_for_function("() => RND.ready()")
+    pg.wait_for_timeout(200)
+    mx = pg.evaluate("""() => new Promise(done => { let m = 0; const t0 = performance.now();
+      (function f() { for (const id of %s) m = Math.max(m, RND.touch(id));
+        if (performance.now() - t0 > 1000) return done(m); requestAnimationFrame(f); })(); })""" % ids)
+    if mx != 0:
+        raise TestFailure(f"cape: beam touch {mx} after the lighthouse went dark again")
+    if g.shots_on:
+        for tag, (w, h) in SIZES.items():
+            pg.set_viewport_size({"width": w, "height": h})
+            pg.wait_for_timeout(300)
+            pg.screenshot(path=str(SHOTS / f"cape-dark-{w}.png"))
+        pg.set_viewport_size({"width": 1280, "height": 800})
+
+
+def run_cape(browser, base_url, page_path, label):
+    g = Game(browser, base_url, page_path, label, shots=True)
+    g.path = "cape"
+    t0 = time.time()
+    result = {"label": label, "path": "cape", "ok": False, "ending": None, "errors": g.errors}
+    try:
+        check_cape(g)
+        result["ok"] = True
+    except Exception as e:  # noqa: BLE001
+        result["fail"] = f"{type(e).__name__}: {e}"
+        try:
+            SHOTS.mkdir(exist_ok=True)
+            g.page.screenshot(path=str(SHOTS / f"FAIL-{label}-cape.png"))
+        except Exception:
+            pass
+    result["secs"] = round(time.time() - t0, 1)
+    g.close()
+    return result
+
+
+def run_harbor(browser, base_url, page_path, label):
+    g = Game(browser, base_url, page_path, label, shots=True)
+    g.path = "harbor"
+    t0 = time.time()
+    result = {"label": label, "path": "hb", "ok": False, "ending": None, "errors": g.errors}
+    try:
+        check_harbor(g)
+        result["ok"] = True
+    except Exception as e:  # noqa: BLE001
+        result["fail"] = f"{type(e).__name__}: {e}"
+        try:
+            SHOTS.mkdir(exist_ok=True)
+            g.page.screenshot(path=str(SHOTS / f"FAIL-{label}-harbor.png"))
+        except Exception:
+            pass
+    result["secs"] = round(time.time() - t0, 1)
+    g.close()
+    return result
+
+
+# --- Γ3α: inside the lighthouse ------------------------------------------------
+# Mean RGB of logical rectangles of #cv.
+MEANS_JS = """(rects) => {
+  const c = document.querySelector('#cv'), k = c.width / 800;
+  return rects.map(R => { const d = c.getContext('2d').getImageData(Math.round(R[0] * k), Math.round(R[1] * k), Math.round(R[2] * k), Math.round(R[3] * k)).data;
+    let r = 0, g = 0, b = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
+    const n = d.length / 4; return [r / n, g / n, b / n]; });
+}"""
+# ~1.5 s of frames: max dust motes drawn, moon shaft strength, max sweep and max touch per object.
+INSIDE_LIVE_JS = """(ms) => new Promise(done => {
+  const t0 = performance.now(), ids = ['barrel', 'desk', 'stairs'];
+  const r = {n: 0, nMin: 1e9, a: 0, s: 0, touch: Object.fromEntries(ids.map(i => [i, 0])), litBarrel: null, darkBarrel: null};
+  const c = document.querySelector('#cv'), k = c.width / 800, R = [500, 408, 26, 34];
+  const mean = () => { const d = c.getContext('2d').getImageData(Math.round(R[0] * k), Math.round(R[1] * k), Math.round(R[2] * k), Math.round(R[3] * k)).data;
+    let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; return s / (d.length / 4); };
+  (function f() {
+    const m = RND.motes(); r.n = Math.max(r.n, m.n); r.nMin = Math.min(r.nMin, m.n); r.a = Math.max(r.a, m.a); r.s = Math.max(r.s, m.s);
+    for (const id of ids) r.touch[id] = Math.max(r.touch[id], RND.touch(id));
+    const tb = RND.touch('barrel');
+    if (tb > .7) r.litBarrel = Math.max(r.litBarrel || 0, mean());
+    else if (tb === 0) r.darkBarrel = Math.min(r.darkBarrel === null ? 1e9 : r.darkBarrel, mean());
+    if (performance.now() - t0 > ms) return done(r);
+    requestAnimationFrame(f);
+  })();
+})"""
+
+
+def check_interior(g):
+    """Γ3α: the lighthouse interior repainted — enters through the real story path (cape, keypad 1887), checks the
+    darkness rule with the lamp dark, the moon shaft (its floor pool brighter than the floor beside it) and the dust motes
+    in it, the in-scene ΑΡΓΟΣ screen following the flags (restore no longer says «ΚΛΕΙΔΩΜΕΝΟ»), the chair hiding Aris's legs,
+    and, lit, a warmer frame with a weaker moon and the beam sweeping through the window every 8 s, touching the drum."""
+    pg = g.page
+    pg.click("#bNew")
+    pg.wait_for_selector("#start", state="hidden")
+    g.expect("idle")
+    g.go("toTower", "Ο κάβος")
+    g.hit("door", expect="cu:pad")
+    g.keypad("1887")
+    g.expect("idle")
+    if g.scene() != "Μέσα στον φάρο":
+        raise TestFailure("keypad 1887 did not open the lighthouse")
+    g.check_canvas()
+    pg.wait_for_function("() => RND.ready()")
+    pg.evaluate("() => { moving = false; hx = 130; hy = 458; place(); }")
+    pg.wait_for_timeout(400)
+    # 1. darkness rule, dark lamp
+    dk = pg.evaluate(DARK_JS)
+    if dk["dark"] < .70:
+        raise TestFailure(f"inside darkness rule: only {dk['dark']:.0%} of the frame is dark (L*<33)")
+    # 2. the moon shaft: its pool on the floor is clearly brighter than the boards beside it; dust drifts in it
+    live = pg.evaluate(INSIDE_LIVE_JS, 1500)
+    if live["n"] < 15 or live["a"] < .5:
+        raise TestFailure(f"inside: moon shaft/dust missing {live}")
+    if live["s"] != 0 or any(v != 0 for v in live["touch"].values()):
+        raise TestFailure(f"inside: beam sweep/touch while the lighthouse is dark {live}")
+    pool, side = pg.evaluate(MEANS_JS, [[430, 446, 36, 18], [576, 446, 36, 18]])
+    if sum(pool) - sum(side) < 60:
+        raise TestFailure(f"inside: moon pool not brighter than the floor beside it {pool} vs {side}")
+    # 3. the chair at the camera hides Aris's legs (it is always in front of him)
+    order = pg.evaluate("y => RND.order(y)", 486)
+    if order.index("hero") > order.index("chair"):
+        raise TestFailure(f"inside: depth order puts Aris in front of the keeper's chair {order}")
+    base = pg.evaluate(PIXELS_JS, [300, 450, [178, 431, 18, 5]])
+    behind = pg.evaluate(PIXELS_JS, [187, 486, [178, 431, 18, 5]])
+    d_chair = sum(abs(a - b) for a, b in zip(base, behind)) / max(1, len(base))
+    if d_chair > 3:
+        raise TestFailure(f"inside: hero shows through the keeper's chair (mean diff {d_chair:.1f})")
+    pg.evaluate("() => { moving = false; hx = 130; hy = 458; place(); }")
+    # 4. the console's screen follows the flags (and restore is no longer «ΚΛΕΙΔΩΜΕΝΟ»)
+    scr = pg.evaluate("""() => { const f = S.f, keep = [f.lit, f.argos], out = {};
+      for (const [k, lit, a] of [['dark', 0, ''], ['lit', 1, ''], ['restore', 1, 'restore'], ['advisor', 1, 'advisor'], ['kill', 1, 'kill']]) {
+        f.lit = lit; f.argos = a; const m = SC.inside.bg();
+        out[k] = ['ΚΛΕΙΔΩΜΕΝΟ', 'ΧΕΙΡΟΚΙΝΗΤΟ', 'ΕΠΑΝΑΦΟΡΑ', 'ΣΥΜΒΟΥΛΟΣ', 'ΑΝΕΝΕΡΓΟ'].filter(w => m.includes('>' + w + '<'));
+        out[k + 'Green'] = m.includes(PAL.argosAdv); }
+      f.lit = keep[0]; f.argos = keep[1]; return out; }""")
+    want = {"dark": ["ΚΛΕΙΔΩΜΕΝΟ"], "lit": ["ΧΕΙΡΟΚΙΝΗΤΟ"], "restore": ["ΕΠΑΝΑΦΟΡΑ"], "advisor": ["ΣΥΜΒΟΥΛΟΣ"], "kill": ["ΑΝΕΝΕΡΓΟ"]}
+    for k, w in want.items():
+        if scr[k] != w:
+            raise TestFailure(f"inside: ΑΡΓΟΣ screen in state {k!r} says {scr[k]}, expected {w}")
+    if not scr["advisorGreen"] or scr["restoreGreen"]:
+        raise TestFailure(f"inside: ΑΡΓΟΣ screen colour wrong (advisor green {scr['advisorGreen']}, restore green {scr['restoreGreen']})")
+    if g.shots_on:
+        SHOTS.mkdir(exist_ok=True)
+        pg.screenshot(path=str(SHOTS / "inside-dark-1280.png"))
+        pg.set_viewport_size({"width": 390, "height": 844})
+        pg.wait_for_timeout(400)
+        pg.screenshot(path=str(SHOTS / "inside-390.png"))
+        pg.set_viewport_size({"width": 1280, "height": 800})
+        pg.wait_for_timeout(300)
+    dark_mean = pg.evaluate(MEANS_JS, [[0, 0, 800, 500]])[0]
+    # 5. lit: warmer, the moon steps back, the beam sweeps through the window and touches the drum once per turn
+    pg.evaluate("() => { S.f.lit = 1; render(); }")
+    pg.wait_for_function("() => RND.ready()")
+    pg.wait_for_timeout(400)
+    lit_live = pg.evaluate(INSIDE_LIVE_JS, 8800)
+    if not (lit_live["a"] < live["a"] * .7):
+        raise TestFailure(f"inside: moon shaft not weaker while lit ({lit_live['a']:.2f} vs {live['a']:.2f})")
+    if lit_live["s"] < .6 or lit_live["touch"]["barrel"] < .6 or lit_live["litBarrel"] is None or lit_live["darkBarrel"] is None:
+        raise TestFailure(f"inside: the beam never swept through the window onto the drum in a full turn {lit_live}")
+    if lit_live["litBarrel"] - lit_live["darkBarrel"] < 8:
+        raise TestFailure(f"inside: sweep touch did not light the drum pixels {lit_live}")
+    pg.wait_for_function("() => RND.motes().s < .01")
+    lit_mean = pg.evaluate(MEANS_JS, [[0, 0, 800, 500]])[0]
+    warm_d, warm_l = dark_mean[0] - dark_mean[2], lit_mean[0] - lit_mean[2]
+    if not (warm_l > warm_d + 4 and sum(lit_mean) > sum(dark_mean) + 15):
+        raise TestFailure(f"inside: lit frame not warmer/brighter: dark RGB {[round(v) for v in dark_mean]}, lit {[round(v) for v in lit_mean]}")
+    dl = pg.evaluate(DARK_JS)
+    if dl["dark"] < .70:
+        raise TestFailure(f"inside darkness rule (lit): only {dl['dark']:.0%} of the frame is dark (L*<33)")
+    print(f"  [inside] dark {dk['dark']:.0%}/{dk['mid']:.0%}/{dk['hi']:.0%} (lit {dl['dark']:.0%}) · motes {live['n']} shaft {live['a']:.2f}"
+          f" (lit {lit_live['a']:.2f}) · pool {sum(pool):.0f} vs {sum(side):.0f} · chair {d_chair:.1f} · warm R-B {warm_d:.1f} -> {warm_l:.1f}"
+          f" · sweep {lit_live['s']:.2f}, drum {lit_live['litBarrel']:.0f}/{lit_live['darkBarrel']:.0f}, touch " + ", ".join(f"{k} {v:.2f}" for k, v in lit_live["touch"].items()))
+    if g.shots_on:
+        pg.wait_for_function("() => RND.motes().s > .6", timeout=STEP_TIMEOUT)
+        pg.screenshot(path=str(SHOTS / "inside-lit-1280.png"))
+    pg.evaluate("() => { S.f.lit = 0; render(); }")
+    pg.wait_for_function("() => RND.ready()")
+    pg.wait_for_timeout(200)
+    if pg.evaluate("() => RND.touch('barrel')") != 0:
+        raise TestFailure("inside: drum still touched after the lighthouse went dark again")
+
+
+def run_interior(browser, base_url, page_path, label):
+    g = Game(browser, base_url, page_path, label, shots=True)
+    g.path = "inside"
+    t0 = time.time()
+    result = {"label": label, "path": "inside", "ok": False, "ending": None, "errors": g.errors}
+    try:
+        check_interior(g)
+        result["ok"] = True
+    except Exception as e:  # noqa: BLE001
+        result["fail"] = f"{type(e).__name__}: {e}"
+        try:
+            SHOTS.mkdir(exist_ok=True)
+            g.page.screenshot(path=str(SHOTS / f"FAIL-{label}-inside.png"))
+        except Exception:
+            pass
+    result["secs"] = round(time.time() - t0, 1)
+    g.close()
+    return result
+
+
+# --- Γ3β: the beach -------------------------------------------------------------
+# One lamp turn on the beach: per touch object its max level, the brightest mean of its region while lit (> 60% of what
+# it can get: L.k x its weight w) and the darkest while untouched, whether every touched frame had the spill point on the
+# painted cone (the far lamp rides on the far parallax layer: its x is shifted by RND.par()), and the beam's glint in the
+# wet sand (RND.shore().g).
+BEACH_TOUCH_JS = """() => new Promise(done => {
+  const c = document.querySelector('#cv'), k = c.width / 800, L = SC.beach.lamp;
+  const R = {hull: [630, 396, 64, 34], plank: [392, 360, 64, 12], bag: [548, 362, 32, 20], cliff: [118, 222, 42, 96]};
+  const T = Object.fromEntries(SC.beach.touch().map(o => [o.id, o]));
+  const res = {}; for (const id in R) if (T[id]) res[id] = {max: 0, lit: null, dark: null, frames: 0, offCone: 0, w: T[id].w || 1};
+  const mean = r => { const d = c.getContext('2d').getImageData(Math.round(r[0] * k), Math.round(r[1] * k), Math.round(r[2] * k), Math.round(r[3] * k)).data;
+    let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; return s / (d.length / 4); };
+  let glint = 0; const t0 = performance.now();
+  (function f() {
+    const now = performance.now(), sp = RND.spill(), lx = L.x + (RND.par()[L.par] || 0);
+    glint = Math.max(glint, RND.shore().g);
+    for (const id in res) { const o = res[id], a = RND.touch(id), b = T[id].box, cx = b[0] + b[2] / 2, hw = b[2] / 2;
+      o.max = Math.max(o.max, a);
+      if (a > .05) { o.frames++;
+        const onCone = sp.a > 0 && Math.abs(sp.x - lx) <= Math.abs(sp.len) + 1 && (sp.x - lx) * sp.len >= 0;
+        const under = Math.abs(sp.x - cx) <= hw + sp.w + 1;
+        if (!onCone || !under) o.offCone++; }
+      if (a > .6 * L.k * o.w) o.lit = Math.max(o.lit || 0, mean(R[id]));
+      else if (a === 0) o.dark = Math.min(o.dark === null ? 1e9 : o.dark, mean(R[id]));
+    }
+    if (now - t0 > 8600) return done({res, glint});
+    requestAnimationFrame(f);
+  })();
+})"""
+# Swash level RND.shore().w sampled for ms milliseconds: [min, max].
+SWASH_JS = """(ms) => new Promise(done => { let lo = 1e9, hi = -1e9; const t0 = performance.now();
+  (function f() { const w = RND.shore().w; lo = Math.min(lo, w); hi = Math.max(hi, w);
+    if (performance.now() - t0 > ms) return done([lo, hi]); requestAnimationFrame(f); })(); })"""
+# The far lighthouse's two bands (left of its shadowed half) on the beach.
+BEACH_BANDS = [[686.2, 171, 4.2, 5], [686.2, 187, 4.2, 5]]
+
+
+def check_beach(g):
+    """Γ3β: the beach repainted with the kit — parallax far/mid layers, the far lighthouse's matte ink-red bands, the
+    darkness rule (dark and lit), the keel-up boat still hiding Aris's legs, the captain's sack drawn (and warm) only
+    while S.f.bagTaken is unset, the swash running up the wet sand (frozen under reduced motion), and the lit beam
+    touching hull / plank / sack / cliff (weighted) once per turn under its painted cone, with its glint in the wet sand —
+    none of it while the lighthouse is dark."""
+    pg = g.page
+    pg.click("#bNew")
+    pg.wait_for_selector("#start", state="hidden")
+    g.expect("idle")
+    g.go("toBeach", "Η παραλία")
+    pg.wait_for_function("() => RND.ready()")
+    # 1. parallax
+    par = []
+    for x in (240, 740):
+        pg.evaluate("x => { moving = false; hx = x; hy = 452; place(); }", x)
+        pg.wait_for_timeout(2600)
+        par.append(pg.evaluate("() => RND.par()"))
+    dfar, dmid = par[0]["far"] - par[1]["far"], par[0]["mid"] - par[1]["mid"]
+    if not (dfar > 5 and dmid > 2.5 and dfar > dmid):
+        raise TestFailure(f"beach parallax: far/mid shift {dfar:.1f}/{dmid:.1f} px between x=240 and x=740")
+    pg.evaluate("() => { hx = 400; hy = 470; place(); }")
+    pg.wait_for_timeout(2600)
+    # 2. the far lighthouse's bands are ink-red, not paint-box red; 3. the darkness rule (dark lamp)
+    bands = pg.evaluate(MEANS_JS, BEACH_BANDS)
+    for r, gg, b in bands:
+        if r > 110 or r - max(gg, b) > 40:
+            raise TestFailure(f"beach: far lighthouse bands read as bright red, mean RGB {[round(v) for v in (r, gg, b)]}")
+    pg.evaluate("() => { moving = false; hx = 740; hy = 470; place(); }")
+    pg.wait_for_timeout(300)
+    dk = pg.evaluate(DARK_JS)
+    if dk["dark"] < .70:
+        raise TestFailure(f"beach darkness rule: only {dk['dark']:.0%} of the frame is dark (L*<33)")
+    # 4. the keel-up rowboat still hides Aris's legs only when he stands behind it
+    g.check_occlusion("hull", [642, 404, 30, 26], away=(300, 428), behind=(656, 428), front=(656, 452))
+    pg.evaluate("() => { moving = false; hx = 740; hy = 470; place(); }")
+    # 5. the sack: drawn (the one warm surface, within the saturation rule) only while it has not been taken
+    R_SACK = [[552, 364, 28, 16]]
+    pg.wait_for_timeout(200)
+    with_sack = pg.evaluate(MEANS_JS, R_SACK)[0]
+    pg.evaluate("() => { S.f.bagTaken = 1; render(); }")
+    pg.wait_for_function("() => RND.ready()")
+    pg.wait_for_timeout(300)
+    no_sack = pg.evaluate(MEANS_JS, R_SACK)[0]
+    gone = pg.evaluate("""() => ({hs: document.querySelectorAll('#hs [data-h="bag"]').length,
+      touch: SC.beach.touch().some(o => o.id === 'bag'), art: SC.beach.bg().includes('ΓΑΛΗΝΗ')})""")
+    pg.evaluate("() => { S.f.bagTaken = 0; render(); }")
+    pg.wait_for_function("() => RND.ready()")
+    pg.wait_for_timeout(300)
+    back = pg.evaluate("() => document.querySelectorAll('#hs [data-h=\"bag\"]').length")
+    warm_s, warm_n = with_sack[0] - with_sack[2], no_sack[0] - no_sack[2]
+    mx, mn = max(with_sack) / 255, min(with_sack) / 255
+    sat = (mx - mn) / (mx + mn) if mx + mn <= 1 else (mx - mn) / (2 - mx - mn)
+    if gone["hs"] or gone["touch"] or gone["art"] or back != 1:
+        raise TestFailure(f"beach: sack does not follow S.f.bagTaken (taken: {gone}, back: hotspot x{back})")
+    if not (warm_s > warm_n + 12 and sum(with_sack) > sum(no_sack) + 20):
+        raise TestFailure(f"beach: sack not drawn as the warm accent: with {[round(v) for v in with_sack]} vs without {[round(v) for v in no_sack]}")
+    if sat > .35:
+        raise TestFailure(f"beach: sack too saturated (HSL s {sat:.2f}, mean RGB {[round(v) for v in with_sack]})")
+    # 6. the swash runs up and drains (render clock), and stands still under reduced motion
+    sw = pg.evaluate(SWASH_JS, 8000)
+    if not (sw[0] < .15 and sw[1] > .85):
+        raise TestFailure(f"beach: swash level range {sw} over 8 s (expected a full run-up and drain)")
+    pg.emulate_media(reduced_motion="reduce")
+    pg.wait_for_timeout(250)
+    sr = pg.evaluate(SWASH_JS, 1200)
+    pg.emulate_media(reduced_motion="no-preference")
+    if sr[1] - sr[0] > 1e-6:
+        raise TestFailure(f"beach: swash moves under reduced motion {sr}")
+    # 7. dark lighthouse: nothing is touched, no glint
+    ids = "['hull', 'plank', 'bag', 'cliff']"
+    mxd = pg.evaluate("""() => new Promise(done => { let m = 0; const t0 = performance.now();
+      (function f() { for (const id of %s) m = Math.max(m, RND.touch(id)); m = Math.max(m, RND.shore().g);
+        if (performance.now() - t0 > 1500) return done(m); requestAnimationFrame(f); })(); })""" % ids)
+    if mxd != 0:
+        raise TestFailure(f"beach: beam touch/glint {mxd} while the lighthouse is dark")
+    # 8. lit: the moon steps back, every object touched once per turn under the cone, the glint in the wet sand
+    pg.evaluate("() => { S.f.lit = 1; render(); }")
+    pg.wait_for_function("() => RND.ready()")
+    pg.wait_for_timeout(2500)
+    mg = pg.evaluate("() => [RND.moonLight(), RND.moonGlow()]")
+    if not (mg[1] < mg[0] * .8):
+        raise TestFailure(f"beach: moon not dimmed while lit (cloud light {mg[0]:.2f}, given {mg[1]:.2f})")
+    out = pg.evaluate(BEACH_TOUCH_JS)
+    r, kL = out["res"], pg.evaluate("() => SC.beach.lamp.k")
+    if set(r) != {"hull", "plank", "bag", "cliff"}:
+        raise TestFailure(f"beach: touch objects {sorted(r)}")
+    for id_, o in r.items():
+        if o["max"] < .6 * kL * o["w"] or o["lit"] is None or o["dark"] is None:
+            raise TestFailure(f"beach: the beam never touched {id_!r} in a full turn {o}")
+        if o["offCone"]:
+            raise TestFailure(f"beach: {id_!r} was touched in {o['offCone']}/{o['frames']} frames with no painted cone over it")
+        if o["lit"] - o["dark"] < 8:
+            raise TestFailure(f"beach: beam touch did not light the {id_!r} pixels {o}")
+    if out["glint"] < .15:
+        raise TestFailure(f"beach: no beam glint in the wet sand ({out['glint']:.2f})")
+    dl = pg.evaluate(DARK_JS)
+    if dl["dark"] < .70:
+        raise TestFailure(f"beach darkness rule (lit): only {dl['dark']:.0%} of the frame is dark (L*<33)")
+    print(f"  [beach] parallax far {dfar:.1f}px mid {dmid:.1f}px · bands RGB {[[round(v) for v in s] for s in bands]}"
+          f" · dark {dk['dark']:.0%}/{dk['mid']:.0%}/{dk['hi']:.0%} (lit {dl['dark']:.0%}) · sack RGB {[round(v) for v in with_sack]} s {sat:.2f}"
+          f" · swash {sw[0]:.2f}..{sw[1]:.2f} (reduced {sr[0]:.2f}) · glint {out['glint']:.2f} · touch "
+          + ", ".join(f"{k} {o['max']:.2f} {o['lit']:.0f}/{o['dark']:.0f}" for k, o in r.items()))
+    if g.shots_on:
+        SHOTS.mkdir(exist_ok=True)
+        for tag, (w, h) in SIZES.items():
+            pg.set_viewport_size({"width": w, "height": h})
+            pg.wait_for_function("() => RND.touch('hull') > .6", timeout=STEP_TIMEOUT)
+            pg.screenshot(path=str(SHOTS / f"beach-lit-{w}.png"))
+        pg.set_viewport_size({"width": 1280, "height": 800})
+    # 9. dark again: nothing is touched
+    pg.evaluate("() => { S.f.lit = 0; render(); }")
+    pg.wait_for_function("() => RND.ready()")
+    pg.wait_for_timeout(200)
+    mxd = pg.evaluate("""() => new Promise(done => { let m = 0; const t0 = performance.now();
+      (function f() { for (const id of %s) m = Math.max(m, RND.touch(id)); m = Math.max(m, RND.shore().g);
+        if (performance.now() - t0 > 1000) return done(m); requestAnimationFrame(f); })(); })""" % ids)
+    if mxd != 0:
+        raise TestFailure(f"beach: beam touch/glint {mxd} after the lighthouse went dark again")
+    if g.shots_on:
+        for tag, (w, h) in SIZES.items():
+            pg.set_viewport_size({"width": w, "height": h})
+            pg.wait_for_timeout(300)
+            pg.screenshot(path=str(SHOTS / f"beach-dark-{w}.png"))
+        pg.set_viewport_size({"width": 1280, "height": 800})
+
+
+def run_beach(browser, base_url, page_path, label):
+    g = Game(browser, base_url, page_path, label, shots=True)
+    g.path = "beach"
+    t0 = time.time()
+    result = {"label": label, "path": "beach", "ok": False, "ending": None, "errors": g.errors}
+    try:
+        check_beach(g)
+        result["ok"] = True
+    except Exception as e:  # noqa: BLE001
+        result["fail"] = f"{type(e).__name__}: {e}"
+        try:
+            SHOTS.mkdir(exist_ok=True)
+            g.page.screenshot(path=str(SHOTS / f"FAIL-{label}-beach.png"))
+        except Exception:
+            pass
+    result["secs"] = round(time.time() - t0, 1)
+    g.close()
+    return result
+
+
+# --- Γ3γ: the sea cave ----------------------------------------------------------------
+# ms of frames of RND.cave(): the most drops falling / beads hanging / ripples in the pool at once, how many distinct
+# drop positions were seen (they move), and the lantern's position range (it sways; still under reduced motion).
+CAVE_LIVE_JS = """(ms) => new Promise(done => {
+  const t0 = performance.now(), ys = new Set(), r = {drops: 0, hang: 0, rip: 0, lx: [1e9, -1e9], pool: 0};
+  (function f() { const c = RND.cave(); r.drops = Math.max(r.drops, c.drops); r.hang = Math.max(r.hang, c.hang); r.rip = Math.max(r.rip, c.rip);
+    r.pool = Math.max(r.pool, c.pool); ys.add(c.ys.toFixed(2)); r.lx = [Math.min(r.lx[0], c.lx), Math.max(r.lx[1], c.lx)];
+    if (performance.now() - t0 > ms) { r.distinct = ys.size; return done(r); } requestAnimationFrame(f); })(); })"""
+
+
+def check_cave(g):
+    """Γ3γ: the sea cave repainted — the lantern is the one light (the lit region round it brighter and warmer than the far
+    corners), the darkness rule, the stalagmite's shadow thrown away from the lantern (darker than the lit side, and than the
+    same spot with the shadows off), the drips falling with ripples in the tide pool (all frozen, still visible, under reduced
+    motion), the lantern's flame hidden while the stalagmite covers it, the stalagmite still occluding Aris, the story's
+    hotspots in place; shots cave-1280/390."""
+    pg = g.page
+    pg.click("#bNew")
+    pg.wait_for_selector("#start", state="hidden")
+    g.expect("idle")
+    pg.evaluate("() => { S.f.cave = 1; S.f.metN = 1; goto('cave', 606, 468); }")
+    g.expect("idle")
+    if g.scene() != "Η σπηλιά":
+        raise TestFailure(f"cave: goto did not reach the cave ({g.scene()!r})")
+    g.check_canvas()
+    pg.wait_for_function("() => RND.ready()")
+    hs = pg.evaluate("() => [...document.querySelectorAll('#hs [data-h]')].map(e => e.dataset.h).sort()")
+    if hs != ["lef", "nikos", "out2"]:
+        raise TestFailure(f"cave: hotspots {hs}")
+    pose = "([x, y, f]) => { moving = false; hx = x; hy = y; face = f; place(); }"
+    # 1. the lantern is the one light: round it brighter and warmer than the far corners; the darkness rule
+    pg.evaluate(pose, [560, 474, 1])
+    pg.wait_for_timeout(400)
+    c = pg.evaluate("() => RND.cave()")
+    lit_r = [round(c["lx"]) - 80, round(c["ly"]) - 120, 50, 40]
+    lit, *corners = pg.evaluate(MEANS_JS, [lit_r, [0, 0, 80, 60], [720, 0, 80, 60], [0, 300, 60, 60]])
+    if not (sum(lit) > max(sum(k) for k in corners) + 45 and lit[0] - lit[2] > max(k[0] - k[2] for k in corners) + 4):
+        raise TestFailure(f"cave: the lantern's region {[round(v) for v in lit]} is not brighter/warmer than the far corners {[[round(v) for v in k] for k in corners]}")
+    dk = pg.evaluate(DARK_JS)
+    if dk["dark"] < .70:
+        raise TestFailure(f"cave darkness rule: only {dk['dark']:.0%} of the frame is dark (L*<33)")
+    # 2. the stalagmite throws its shadow away from the lantern (Aris on its sea side: the shadow falls to the left)
+    pg.evaluate(pose, [760, 470, -1])
+    pg.wait_for_timeout(300)
+    sh = pg.evaluate("() => RND.cave().sh.pillar")
+    if not sh or sh["a"] < .3 or sh["dx"] > -40 or sh["behind"]:
+        raise TestFailure(f"cave: no shadow thrown left by the stalagmite from a lantern on its right {sh}")
+    R_SH, R_LIT = [596, 410, 24, 16], [700, 418, 20, 14]
+    on, lit_side = pg.evaluate(MEANS_JS, [R_SH, R_LIT])
+    pg.evaluate("() => RND.cave({shadows: false})")
+    pg.wait_for_timeout(150)
+    off = pg.evaluate(MEANS_JS, [R_SH])[0]
+    pg.evaluate("() => RND.cave({shadows: true})")
+    if not (sum(on) < sum(off) - 20 and sum(on) < sum(lit_side) - 30):
+        raise TestFailure(f"cave: shadow behind the stalagmite {[round(v) for v in on]} vs shadows off {[round(v) for v in off]} / lit side {[round(v) for v in lit_side]}")
+    # 3. drips fall, glint and ripple in the pool; frozen (and still shown) under reduced motion
+    pg.evaluate(pose, [606, 468, 1])
+    live = pg.evaluate(CAVE_LIVE_JS, 3200)
+    if live["drops"] < 1 or live["rip"] < 1 or live["hang"] < 1 or live["distinct"] < 20 or live["pool"] < .3:
+        raise TestFailure(f"cave: drips/ripples/pool reflection missing {live}")
+    pg.emulate_media(reduced_motion="reduce")
+    pg.wait_for_timeout(250)
+    still = pg.evaluate(CAVE_LIVE_JS, 1200)
+    pg.emulate_media(reduced_motion="no-preference")
+    if still["distinct"] != 1 or still["lx"][1] - still["lx"][0] > 1e-6 or still["drops"] + still["hang"] < 1:
+        raise TestFailure(f"cave: motion under reduced motion (or nothing left visible) {still}")
+    # 4. the lantern's flame is hidden while the stalagmite covers it, shown once Aris stands in front of it
+    pg.evaluate(pose, [666, 428, 1])
+    pg.wait_for_timeout(200)
+    cov_b = pg.evaluate("() => RND.cave().cov")
+    pg.evaluate(pose, [666, 456, 1])
+    pg.wait_for_timeout(200)
+    cov_f = pg.evaluate("() => RND.cave().cov")
+    if cov_b != "pillar" or cov_f:
+        raise TestFailure(f"cave: lantern cover by the stalagmite behind {cov_b!r} / in front {cov_f!r}")
+    # 5. the stalagmite still hides Aris's legs only when he stands behind it (pixels; the darkness switched off)
+    g.check_occlusion("pillar", [656, 408, 22, 24], away=(250, 428), behind=(666, 428), front=(666, 456),
+                      setup="() => { SC.cave.lantern = false; }", teardown="() => { SC.cave.lantern = true; }")
+    print(f"  [cave] dark {dk['dark']:.0%}/{dk['mid']:.0%}/{dk['hi']:.0%} · lantern region {[round(v) for v in lit]} vs corners "
+          f"{[sum(round(v) for v in k) for k in corners]} · pillar shadow a {sh['a']:.2f} len {sh['len']:.0f}: {sum(on):.0f} "
+          f"(off {sum(off):.0f}, lit side {sum(lit_side):.0f}) · drips {live['drops']} hang {live['hang']} ripples {live['rip']} "
+          f"distinct {live['distinct']} pool {live['pool']:.2f} (reduced: {still['distinct']} state, {still['drops']}+{still['hang']} shown) · cover {cov_b}")
+    if g.shots_on:
+        SHOTS.mkdir(exist_ok=True)
+        pg.evaluate(pose, [560, 474, 1])
+        for tag, (w, h) in SIZES.items():
+            pg.set_viewport_size({"width": w, "height": h})
+            pg.wait_for_timeout(400)
+            pg.screenshot(path=str(SHOTS / f"cave-{w}.png"))
+        pg.set_viewport_size({"width": 1280, "height": 800})
+
+
+def run_cave(browser, base_url, page_path, label):
+    g = Game(browser, base_url, page_path, label, shots=True)
+    g.path = "cave"
+    t0 = time.time()
+    result = {"label": label, "path": "cave", "ok": False, "ending": None, "errors": g.errors}
+    try:
+        check_cave(g)
+        result["ok"] = True
+    except Exception as e:  # noqa: BLE001
+        result["fail"] = f"{type(e).__name__}: {e}"
+        try:
+            SHOTS.mkdir(exist_ok=True)
+            g.page.screenshot(path=str(SHOTS / f"FAIL-{label}-cave.png"))
+        except Exception:
+            pass
+    result["secs"] = round(time.time() - t0, 1)
+    g.close()
+    return result
+
+
+# --- Γ4α: Aris's rig ----------------------------------------------------------------
+# Frames of RND.rig() for ms milliseconds (one sample per animation frame, with its time since the start).
+RIG_SAMPLES_JS = """(ms) => new Promise(done => {
+  const t0 = performance.now(), out = [];
+  (function f() { const r = RND.rig(), now = performance.now(); r.t = now - t0; out.push(r);
+    if (now - t0 < ms) requestAnimationFrame(f); else done(out); })();
+})"""
+# Turn Aris round and sample the visual facing every frame for ~300 ms.
+RIG_TURN_JS = """(f) => new Promise(done => {
+  face = f; place(); const t0 = performance.now(), out = [];
+  (function g() { const now = performance.now(); out.push([now - t0, RND.rig().vf]);
+    if (now - t0 < 300) requestAnimationFrame(g); else done(out); })();
+})"""
+# Pixels of a logical rect with the hero at (x, y) and with him far away: [with, without] as flat RGB arrays.
+RIG_PX_JS = """([x, y, away, r]) => new Promise(done => {
+  const grab = () => { const c = document.querySelector('#cv'), k = c.width / 800;
+    return Array.from(c.getContext('2d').getImageData(Math.round(r[0] * k), Math.round(r[1] * k), Math.round(r[2] * k), Math.round(r[3] * k)).data); };
+  moving = false; hx = away[0]; hy = away[1]; place();
+  requestAnimationFrame(() => requestAnimationFrame(() => { const a = grab(); hx = x; hy = y; place();
+    requestAnimationFrame(() => requestAnimationFrame(() => done([grab(), a]))); }));
+})"""
+
+
+def _lstar(r, g, b):
+    lin = lambda v: (v / 255) / 12.92 if v / 255 <= .04045 else ((v / 255 + .055) / 1.055) ** 2.4
+    Y = .2126 * lin(r) + .7152 * lin(g) + .0722 * lin(b)
+    return 116 * Y ** (1 / 3) - 16 if Y > .008856 else 903.3 * Y
+
+
+def check_rig(g):
+    """Γ4α: Aris as an articulated rig — the visual facing eases through a turn (an intermediate value within ~60 ms),
+    the walk moves his limbs while idle feet stay planted (no skating; same under reduced motion), the run has a longer
+    stride than the walk, his pixels are there and mostly dark (L* < 33), the scarf is a matte oxblood (not a bright red),
+    the moon rims him, the lit beam / the window shaft / the lantern light him; the hero's draw cost; shots rig-1280/390
+    and a 4x crop rig-zoom-1280."""
+    pg = g.page
+    pg.click("#bNew")
+    pg.wait_for_selector("#start", state="hidden")
+    g.expect("idle")
+    pg.evaluate("() => { S.f.lit = 0; goto('tower', 400, 470); }")
+    g.expect("idle")
+    g.check_canvas()
+    pg.wait_for_function("() => RND.ready()")
+    pose = "([x, y, f]) => { moving = false; way = []; hx = x; hy = y; face = f; place(); }"
+    pg.evaluate(pose, [400, 470, 1])
+    pg.wait_for_timeout(500)
+    # (a) the visual facing eases through the turn (engine.js keeps face = ±1)
+    turn = pg.evaluate(RIG_TURN_JS, -1)
+    mids = [t for t, v in turn if -0.95 < v < 0.95]
+    if not mids or min(mids) > 60 or abs(turn[-1][1] + 1) > 1e-6:
+        raise TestFailure(f"rig: the turn snaps or never ends {[(round(t), round(v, 2)) for t, v in turn[:12]]}")
+    pg.evaluate("() => { face = 1; place(); }")
+    pg.wait_for_timeout(300)
+    # (b) idle: the feet stay planted while he breathes / shifts his weight; the gait phase does not move
+    idle = pg.evaluate(RIG_SAMPLES_JS, 900)
+    fx = [f[0] for r in idle for f in r["feet"]]
+    skate = max(abs(a[0] - b[0]) + abs(a[1] - b[1]) for r in idle for a, b in zip(r["feet"], idle[0]["feet"]))
+    if skate > .6 or len({round(r["ph"], 6) for r in idle}) != 1 or max(r["amp"] for r in idle) > .01:
+        raise TestFailure(f"rig: idle feet move (skate {skate:.2f}px) or the gait runs while standing")
+    # walk: limbs swing, the phase advances with distance; then the run's stride is longer
+    def stride(run):
+        pg.evaluate(pose, [120, 470, 1])
+        pg.wait_for_timeout(250)
+        pg.evaluate("(run) => { walkTo(700, 470, null); if (run) running = true; }", run)
+        smp = pg.evaluate(RIG_SAMPLES_JS, 1000 if not run else 700)
+        smp = [r for r in smp if r["amp"] > .9]
+        if len(smp) < 8:
+            raise TestFailure(f"rig: too few gait frames ({len(smp)}) while {'running' if run else 'walking'}")
+        sc = pg.evaluate("() => RND.heroScale()")
+        sep = [abs(r["feet"][0][0] - r["feet"][1][0]) / sc for r in smp]
+        knee = [r["knees"][0][0] - r["feet"][0][0] for r in smp]
+        pg.evaluate("() => { moving = false; running = false; way = []; place(); }")
+        return max(sep), max(knee) - min(knee), len({round(r["ph"], 3) for r in smp}), smp
+    w_sep, w_knee, w_ph, w = stride(False)
+    if w_sep < 25 or w_knee < 4 or w_ph < 6:
+        raise TestFailure(f"rig: the walk barely moves the legs (stride {w_sep:.1f}, knee travel {w_knee:.1f}, phases {w_ph})")
+    if max(r["hemX"] for r in w) > -0.5:
+        raise TestFailure("rig: the coat's hem does not trail the walk")
+    r_sep, r_knee, _, run = stride(True)
+    if r_sep < w_sep * 1.12 or max(r["run"] for r in run) < .5:
+        raise TestFailure(f"rig: the run's stride {r_sep:.1f} is not longer than the walk's {w_sep:.1f}")
+    # (d) his pixels are there and mostly dark; (e) the scarf is matte oxblood
+    pg.evaluate(pose, [400, 470, 1])
+    pg.wait_for_timeout(600)
+    rig = pg.evaluate("() => RND.rig()")
+    sc = pg.evaluate("() => RND.heroScale()")
+    R = [round(400 - 26 * sc), round(470 - 134 * sc), round(52 * sc), round(136 * sc)]
+    on, off = pg.evaluate(RIG_PX_JS, [400, 470, [700, 470], R])
+    hero = [(on[i], on[i + 1], on[i + 2]) for i in range(0, len(on), 4) if abs(on[i] - off[i]) + abs(on[i + 1] - off[i + 1]) + abs(on[i + 2] - off[i + 2]) > 24]
+    dark = sum(1 for p in hero if _lstar(*p) < 33) / max(1, len(hero))
+    if len(hero) < 400 or dark < .75:
+        raise TestFailure(f"rig: hero pixels {len(hero)}, dark share {dark:.0%} (want >= 75% at L* < 33)")
+    nx, ny = rig["neck"]
+    sp = pg.evaluate(RIG_PX_JS, [400, 470, [700, 470], [round(nx - 8), round(ny - 4), 16, 26]])[0]
+    reds = [(sp[i], sp[i + 1], sp[i + 2]) for i in range(0, len(sp), 4) if sp[i] > 30 and sp[i] > 1.6 * sp[i + 1] and sp[i] > 1.6 * sp[i + 2]]
+    if len(reds) < 20:
+        raise TestFailure(f"rig: the scarf is missing ({len(reds)} red pixels at the neck)")
+    mr, mg, mb = (sum(p[i] for p in reds) / len(reds) for i in range(3))
+    light = (max(mr, mg, mb) + min(mr, mg, mb)) / 510
+    if mr > 120 or light > .3:
+        raise TestFailure(f"rig: the scarf is too bright {[round(mr), round(mg), round(mb)]} (lightness {light:.2f})")
+    if rig["lit"]["moon"] <= 0:
+        raise TestFailure("rig: no moon rim on the cape")
+    # reduced motion: no breathing / glance, feet planted, still drawn
+    pg.emulate_media(reduced_motion="reduce")
+    pg.wait_for_timeout(300)
+    rm = pg.evaluate(RIG_SAMPLES_JS, 600)
+    pg.emulate_media(reduced_motion="no-preference")
+    if len({(round(r["head"][0], 4), round(r["head"][1], 4)) for r in rm}) != 1 or any(r["glance"] > 0 for r in rm[3:]):
+        raise TestFailure(f"rig: the idle still moves under reduced motion {[(round(r['head'][0], 3), round(r['head'][1], 3), round(r['glance'], 2), round(r['amp'], 4)) for r in rm[:8]]}")
+    # (f) the lit beam lights him as it sweeps over (harbour), and only while lit
+    pg.evaluate("() => { S.f.lit = 0; goto('harbor', 420, 450); }")
+    g.expect("idle")
+    pg.wait_for_function("() => RND.ready()")
+    pg.evaluate(pose, [420, 450, 1])
+    dark_b = max(r["lit"]["beam"] for r in pg.evaluate(RIG_SAMPLES_JS, 600))
+    pg.evaluate("() => { S.f.lit = 1; render(); }")
+    pg.wait_for_function("() => RND.ready()")
+    pg.evaluate(pose, [420, 450, 1])
+    pg.wait_for_function("() => RND.rig().lit.beam > .2", timeout=STEP_TIMEOUT)
+    lit_b = pg.evaluate("() => RND.rig().lit.beam")
+    if dark_b != 0:
+        raise TestFailure(f"rig: lit by the beam while the lamp is dark ({dark_b})")
+    # inside: standing in the window's moon shaft; the cave: the lantern in his hand, its flame where the light is
+    pg.evaluate("() => { S.f.lit = 0; goto('inside', 430, 462); }")
+    g.expect("idle")
+    pg.wait_for_function("() => RND.ready()")
+    pg.evaluate(pose, [430, 462, 1])
+    pg.wait_for_timeout(300)
+    shaft = pg.evaluate("() => RND.rig().lit.shaft")
+    pg.evaluate(pose, [120, 462, 1])
+    pg.wait_for_timeout(200)
+    shaft_out = pg.evaluate("() => RND.rig().lit.shaft")
+    if shaft <= 0 or shaft_out != 0:
+        raise TestFailure(f"rig: the window's shaft on him in {shaft} / out {shaft_out}")
+    pg.evaluate("() => { S.f.cave = 1; S.f.metN = 1; goto('cave', 560, 474); }")
+    g.expect("idle")
+    pg.wait_for_function("() => RND.ready()")
+    pg.evaluate(pose, [560, 474, 1])
+    pg.wait_for_timeout(300)
+    cr, cv = pg.evaluate("() => [RND.rig(), RND.cave()]")
+    if cr["lit"]["lamp"] != 1 or abs(cr["lantern"][0] - cv["lx"]) > .01 or not (cr["hand"][0] > 560 and cr["lantern"][1] > cr["hand"][1]):
+        raise TestFailure(f"rig: lantern not in his near hand {cr['hand']} / flame {cr['lantern']} / cave light {[cv['lx'], cv['ly']]}")
+    # the hero's draw cost (headless, software)
+    pg.evaluate("() => RND.rigCost()")
+    pg.wait_for_timeout(1000)
+    cost = pg.evaluate("() => RND.rigCost()")
+    if cost > 3:
+        raise TestFailure(f"rig: the hero costs {cost:.2f} ms per frame")
+    print(f"  [rig] turn: first mid value at {min(mids):.0f} ms · idle skate {skate:.2f}px · stride walk {w_sep:.1f} / run {r_sep:.1f} "
+          f"(knee travel {w_knee:.1f}) · hem lag {min(r['hemX'] for r in w):.1f} · pixels {len(hero)}, dark {dark:.0%} · scarf "
+          f"{[round(mr), round(mg), round(mb)]} L {light:.2f} · moon {rig['lit']['moon']:.2f} · beam lit {lit_b:.2f} (dark {dark_b}) · "
+          f"shaft {shaft:.2f} · lantern {[round(v) for v in cr['lantern']]} · cost {cost:.2f} ms")
+    if g.shots_on:
+        SHOTS.mkdir(exist_ok=True)
+        pg.evaluate("() => { S.f.lit = 0; goto('tower', 400, 470); }")
+        g.expect("idle")
+        pg.wait_for_function("() => RND.ready()")
+        pg.evaluate(pose, [400, 470, 1])
+        for tag, (w_, h_) in SIZES.items():
+            pg.set_viewport_size({"width": w_, "height": h_})
+            pg.wait_for_timeout(400)
+            pg.screenshot(path=str(SHOTS / f"rig-{w_}.png"))
+        pg.set_viewport_size({"width": 1280, "height": 800})
+        # a crisp 4x crop round Aris: a 2x-DPR page (the renderer's maximum), upscaled 2x more if Pillow is around
+        ctx2 = pg.context.browser.new_context(viewport={"width": 1280, "height": 800}, device_scale_factor=2)
+        p2 = ctx2.new_page()
+        p2.route("**/*", g._route)
+        p2.on("pageerror", lambda e: g.errors.append(f"pageerror (zoom): {e}"))
+        p2.goto(pg.url)
+        p2.wait_for_selector("#start.show")
+        p2.click("#bNew")
+        p2.wait_for_selector("#start", state="hidden")
+        p2.evaluate("() => { S.f.lit = 0; goto('tower', 400, 470); }")
+        p2.wait_for_function("() => RND.ready()")
+        p2.evaluate(pose, [400, 470, 1])
+        p2.wait_for_timeout(700)
+        X, Y, k = p2.evaluate("() => { const r = document.querySelector('#cv').getBoundingClientRect(); return [r.x, r.y, r.width / 800]; }")
+        path = SHOTS / "rig-zoom-1280.png"
+        p2.screenshot(path=str(path), clip={"x": X + 340 * k, "y": Y + 320 * k, "width": 120 * k, "height": 160 * k})
+        ctx2.close()
+        try:
+            from PIL import Image
+            im = Image.open(path)
+            im.resize((480, 640), Image.LANCZOS).save(path)
+        except Exception:  # noqa: BLE001
+            pass
+
+
+def run_rig(browser, base_url, page_path, label):
+    g = Game(browser, base_url, page_path, label, shots=True)
+    g.path = "rig"
+    t0 = time.time()
+    result = {"label": label, "path": "rig", "ok": False, "ending": None, "errors": g.errors}
+    try:
+        check_rig(g)
+        result["ok"] = True
+    except Exception as e:  # noqa: BLE001
+        result["fail"] = f"{type(e).__name__}: {e}"
+        try:
+            SHOTS.mkdir(exist_ok=True)
+            g.page.screenshot(path=str(SHOTS / f"FAIL-{label}-rig.png"))
+        except Exception:
+            pass
+    result["secs"] = round(time.time() - t0, 1)
+    g.close()
+    return result
+
+
+# --- Γ4β: the islanders' rigs and the dialogue portraits ------------------------------------
+# Pixels of a logical rect with one NPC drawn and left out: how many differ strongly.
+NPC_PX_JS = """([id, r]) => new Promise(done => {
+  const c = document.querySelector('#cv'), k = c.width / 800;
+  const grab = () => c.getContext('2d').getImageData(Math.round(r[0] * k), Math.round(r[1] * k), Math.round(r[2] * k), Math.round(r[3] * k)).data;
+  RND.npcs({hide: null});
+  requestAnimationFrame(() => requestAnimationFrame(() => { const a = grab(); RND.npcs({hide: id});
+    requestAnimationFrame(() => requestAnimationFrame(() => { const b = grab(); RND.npcs({hide: null});
+      let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 30) n++;
+      done(n); })); }));
+})"""
+# The rig canvas checksums / pose signatures of every NPC over ms milliseconds: distinct values per NPC.
+NPC_SIG_JS = """(ms) => new Promise(done => {
+  RND.npcs({probe: true}); const t0 = performance.now(), sig = {}, pose = {};
+  const f = () => { const o = RND.npcs(); for (const id in o) { (sig[id] = sig[id] || new Set()).add(o[id].sig); (pose[id] = pose[id] || new Set()).add(o[id].pose); }
+    if (performance.now() - t0 < ms) requestAnimationFrame(f);
+    else { RND.npcs({probe: false}); const out = {}; for (const id in sig) out[id] = [sig[id].size, pose[id].size]; done(out); } };
+  requestAnimationFrame(() => requestAnimationFrame(f));   // the first frame after probe: checksums are fresh
+})"""
+
+
+def check_npc(g):
+    """Γ4β: Kyra-Maria, Nikos and Lefteris as live rigs — each draws pixels in its scene, its idle animation is alive
+    (the rig canvas changes over ~2 s) and still under reduced motion; Nikos in the cave stays far darker than the lantern
+    (never a second light) and darker still with the lantern behind him; the lit beam touches Maria; cost per figure;
+    portraits: the right speaker class for Μαρία / Νίκος / ΑΡΓΟΣ, none for the narrator, small at 390 px.
+    Shots npc-harbor/-cave-1280/390, portrait-<who>.png."""
+    pg = g.page
+    pg.click("#bNew")
+    pg.wait_for_selector("#start", state="hidden")
+    g.expect("idle")
+    pose = "([x, y, f]) => { moving = false; way = []; hx = x; hy = y; face = f; place(); }"
+    # 1. the harbour: Maria
+    pg.evaluate("() => { S.f.lit = 0; goto('harbor', 620, 456); }")
+    g.expect("idle")
+    g.check_canvas()
+    pg.wait_for_function("() => RND.ready()")
+    pg.evaluate(pose, [620, 456, -1])
+    pg.wait_for_timeout(400)
+    n_m = pg.evaluate(NPC_PX_JS, ["maria", [185, 314, 60, 112]])
+    if n_m < 600:
+        raise TestFailure(f"npc: Maria draws too few pixels ({n_m})")
+    live = pg.evaluate(NPC_SIG_JS, 2200)
+    pg.emulate_media(reduced_motion="reduce")
+    pg.wait_for_timeout(300)
+    still = pg.evaluate(NPC_SIG_JS, 1200)
+    pg.emulate_media(reduced_motion="no-preference")
+    if live["maria"][0] < 4 or still["maria"] != [1, 1]:
+        raise TestFailure(f"npc: Maria's idle {live['maria']} / reduced motion {still['maria']}")
+    # she turns her head to Aris when he comes near
+    yaw_far = float(pg.evaluate("() => RND.npcs().maria.pose").split(",")[0])
+    pg.evaluate(pose, [262, 440, -1])
+    pg.wait_for_timeout(1200)
+    yaw_near = float(pg.evaluate("() => RND.npcs().maria.pose").split(",")[0])
+    if not yaw_near > yaw_far + .5:
+        raise TestFailure(f"npc: Maria does not turn to Aris (yaw {yaw_far:.2f} -> {yaw_near:.2f})")
+    if pg.evaluate("() => RND.npcs().maria.lit.moon") <= 0:
+        raise TestFailure("npc: no moon rim on Maria")
+    # the lit beam touches her as it sweeps past (Reviewer Γ2α note 4)
+    pg.evaluate("() => { S.f.lit = 1; render(); }")
+    pg.wait_for_function("() => RND.ready()")
+    pg.evaluate(pose, [620, 456, -1])
+    pg.wait_for_function("() => RND.npcs().maria && RND.npcs().maria.lit.beam > .2", timeout=STEP_TIMEOUT)
+    pg.evaluate("() => RND.npcCost()")
+    pg.wait_for_timeout(1000)
+    cost_m = pg.evaluate("() => RND.npcCost()")["maria"]
+    # portraits: Maria's line, then the narrator's (none)
+    pg.evaluate("() => { S.f.lit = 0; render(); mariaTalk(); }")
+    pg.wait_for_selector("#pt.on.p-maria", timeout=STEP_TIMEOUT)
+    xm = pg.evaluate("() => document.querySelector('#pt').dataset.x")
+    if g.shots_on:
+        SHOTS.mkdir(exist_ok=True)
+        pg.locator("#pt").screenshot(path=str(SHOTS / "portrait-maria.png"))
+        for tag, (w_, h_) in SIZES.items():
+            pg.set_viewport_size({"width": w_, "height": h_})
+            pg.wait_for_timeout(400)
+            pg.screenshot(path=str(SHOTS / f"npc-harbor-{w_}.png"))
+            if w_ == 390:
+                bw = pg.evaluate("() => document.querySelector('#pt').getBoundingClientRect().width")
+                if bw > 56:
+                    raise TestFailure(f"npc: the portrait is {bw}px wide at 390")
+        pg.set_viewport_size({"width": 1280, "height": 800})
+    pg.evaluate("() => say([['', 'Σιωπή. Μόνο το κύμα.']])")
+    pg.wait_for_timeout(100)
+    if pg.evaluate("() => document.querySelector('#pt').classList.contains('on')"):
+        raise TestFailure("npc: a portrait on a narrator line")
+    for who, line, cls in (("ΑΡΓΟΣ", "Εντοπίστηκε απειλή για τη βαθμολογία. Εκκαθάριση αρχείων.", "argos"),
+                           ("Η συνείδησή σου", "Πονάει, ε; Καλά κάνει.", "self"),
+                           ("Μάρκος Αλεξίου", "Ήξερα ότι είσαι λογικός άνθρωπος.", "marcos"),
+                           ("Λευτέρης", "Ο σάκος μου! Τα λεφτά της Δανάης... είναι όλα εδώ.", "lef"),
+                           ("Άρης", "Όχι. Όχι, όχι, όχι...", "aris")):
+        pg.evaluate("([w, t]) => say([[w, t]])", [who, line])
+        pg.wait_for_selector(f"#pt.on.p-{cls}", timeout=STEP_TIMEOUT)
+        if pg.evaluate("() => /<svg/.test(document.querySelector('#pt').innerHTML)") is not True:
+            raise TestFailure(f"npc: empty portrait for {who}")
+        if g.shots_on:
+            pg.locator("#pt").screenshot(path=str(SHOTS / f"portrait-{cls}.png"))
+    pg.evaluate("() => { next = null; busy = false; idle(); }")
+    if pg.evaluate("() => document.querySelector('#pt').classList.contains('on')"):
+        raise TestFailure("npc: the portrait stays on the idle box")
+    # 2. the cave: Nikos and Lefteris
+    pg.evaluate("() => { S.f.cave = 1; S.f.metN = 1; goto('cave', 606, 468); }")
+    g.expect("idle")
+    g.check_canvas()
+    pg.wait_for_function("() => RND.ready()")
+    pg.evaluate(pose, [606, 468, 1])
+    pg.wait_for_timeout(400)
+    n_l = pg.evaluate(NPC_PX_JS, ["lefteris", [414, 426, 172, 40]])
+    pg.evaluate(pose, [358, 462, -1])   # Nikos is a near-invisible silhouette far from the lantern: count him in its light
+    pg.wait_for_timeout(300)
+    n_n = pg.evaluate(NPC_PX_JS, ["nikos", [272, 366, 56, 84]])
+    pg.evaluate(pose, [606, 468, 1])
+    pg.wait_for_timeout(300)
+    if n_n < 150 or n_l < 300:
+        raise TestFailure(f"npc: cave figures draw too few pixels (Nikos {n_n}, Lefteris {n_l})")
+    live_c = pg.evaluate(NPC_SIG_JS, 2200)
+    pg.emulate_media(reduced_motion="reduce")
+    pg.wait_for_timeout(300)
+    still_c = pg.evaluate(NPC_SIG_JS, 1200)
+    ab = pg.evaluate(PIXELS_JS, [606, 468, [272, 366, 314, 100]])
+    pg.wait_for_timeout(500)
+    ab2 = pg.evaluate(PIXELS_JS, [606, 468, [272, 366, 314, 100]])
+    pg.emulate_media(reduced_motion="no-preference")
+    if live_c["nikos"][0] < 4 or live_c["lefteris"][0] < 3 or still_c["nikos"] != [1, 1] or still_c["lefteris"] != [1, 1] or ab != ab2:
+        raise TestFailure(f"npc: cave idle {live_c} / reduced motion {still_c} / frame still {ab == ab2}")
+    # Nikos far from the lantern is a faint silhouette, never a second light (Reviewer Γ3γ note 2)
+    c = pg.evaluate("() => RND.cave()")
+    nk, ln = pg.evaluate(MEANS_JS, [[288, 392, 24, 40], [round(c["lx"]) - 12, round(c["ly"]) - 18, 24, 36]])
+    if not sum(nk) < .35 * sum(ln):
+        raise TestFailure(f"npc: Nikos {[round(v) for v in nk]} too bright against the lantern {[round(v) for v in ln]}")
+    # the lantern behind him: we see his unlit side (Reviewer Γ3γ note 3)
+    pg.evaluate(pose, [360, 462, -1])
+    pg.wait_for_timeout(300)
+    front = pg.evaluate(MEANS_JS, [[290, 398, 20, 30]])[0]
+    pg.evaluate(pose, [330, 430, -1])
+    pg.wait_for_timeout(300)
+    back = pg.evaluate(MEANS_JS, [[290, 398, 20, 30]])[0]
+    if not sum(back) < sum(front) - 15:
+        raise TestFailure(f"npc: Nikos is not darker with the lantern behind him ({[round(v) for v in back]} vs front {[round(v) for v in front]})")
+    sh = pg.evaluate("() => RND.cave().sh.nikos")
+    if not sh:
+        raise TestFailure("npc: Nikos throws no shadow")
+    pg.evaluate("() => RND.npcCost()")
+    pg.wait_for_timeout(1000)
+    cost_c = pg.evaluate("() => RND.npcCost()")
+    worst = max(cost_m, cost_c["nikos"], cost_c["lefteris"])
+    if worst > 2.5:
+        raise TestFailure(f"npc: a figure costs {worst:.2f} ms per frame")
+    # Nikos's portrait on his own line; Lefteris lifts his head when he speaks
+    pg.evaluate(pose, [358, 462, -1])
+    pg.evaluate("() => nikosTalk()")
+    pg.wait_for_selector("#pt.on.p-nikos", timeout=STEP_TIMEOUT)
+    xn = pg.evaluate("() => document.querySelector('#pt').dataset.x")
+    if g.shots_on:
+        pg.locator("#pt").screenshot(path=str(SHOTS / "portrait-nikos.png"))
+        for tag, (w_, h_) in SIZES.items():
+            pg.set_viewport_size({"width": w_, "height": h_})
+            pg.wait_for_timeout(400)
+            pg.screenshot(path=str(SHOTS / f"npc-cave-{w_}.png"))
+        pg.set_viewport_size({"width": 1280, "height": 800})
+    pg.evaluate("() => { next = null; busy = false; idle(); say([['Λευτέρης', 'Ο σάκος μου... τα λεφτά της Δανάης... πού είναι ο σάκος μου;']]); }")
+    pg.wait_for_timeout(1500)
+    up = float(pg.evaluate("() => RND.npcs().lefteris.pose").split(",")[7])
+    if up < .7:
+        raise TestFailure(f"npc: Lefteris does not lift his head while he speaks ({up:.2f})")
+    pg.evaluate("() => { next = null; busy = false; idle(); }")
+    print(f"  [npc] maria px {n_m}, idle {live['maria']} (reduced {still['maria']}), yaw {yaw_far:.2f}->{yaw_near:.2f}, beam touched, "
+          f"portrait {xm} · nikos px {n_n} idle {live_c['nikos']} · lefteris px {n_l} idle {live_c['lefteris']} (reduced {still_c}) · "
+          f"nikos {sum(nk):.0f} vs lantern {sum(ln):.0f}, back {sum(back):.0f} < front {sum(front):.0f} · portrait {xn} · lefteris up {up:.2f} · "
+          f"cost maria {cost_m:.2f} nikos {cost_c['nikos']:.2f} lefteris {cost_c['lefteris']:.2f} ms")
+
+
+def run_npc(browser, base_url, page_path, label):
+    g = Game(browser, base_url, page_path, label, shots=True)
+    g.path = "npc"
+    t0 = time.time()
+    result = {"label": label, "path": "npc", "ok": False, "ending": None, "errors": g.errors}
+    try:
+        check_npc(g)
+        result["ok"] = True
+    except Exception as e:  # noqa: BLE001
+        result["fail"] = f"{type(e).__name__}: {e}"
+        try:
+            SHOTS.mkdir(exist_ok=True)
+            g.page.screenshot(path=str(SHOTS / f"FAIL-{label}-npc.png"))
+        except Exception:
+            pass
+    result["secs"] = round(time.time() - t0, 1)
+    g.close()
+    return result
+
+
+
+# --- Γ5α1: the WebGL post stage (js/gl.js) ---------------------------------------
+def check_gl(g):
+    """Γ5α1: with WebGL (headless Chromium: SwiftShader/llvmpipe) the post stage is live — #stage.gl, data-gl=high,
+    a #gl canvas over #cv (under #sv) whose output is not black in the harbour, while #cv keeps its own 2D frame;
+    the «Εφέ» button cycles high → low → off → high (stored); the cave lantern's flame glow is hidden by Nikos
+    standing in front of Aris (Γ4β note 3). Shots gl-harbor-1280/390, gl-cave-1280."""
+    pg = g.page
+    # Γ5α2: the governor is held for this check (SwiftShader can step it down within ~3 s, which would race the button
+    # test below); it still runs in the 390 part here and in every story path (their GLX.quality/auto are printed)
+    pg.evaluate("() => GLX.debug({gov: false})")
+    pg.click("#bNew")
+    pg.wait_for_selector("#start", state="hidden")
+    g.expect("idle")
+    g.check_canvas()
+    pg.wait_for_selector("#stage.gl", timeout=STEP_TIMEOUT)
+    st = pg.evaluate("""() => { const s = document.getElementById('stage'), gl = document.getElementById('gl'), cv = document.getElementById('cv');
+      return {gl: s.dataset.gl, canvas: !!gl, after: !!gl && gl.previousElementSibling === cv, shown: !!gl && getComputedStyle(gl).display !== 'none',
+              size: gl ? [gl.width, gl.height, cv.width, cv.height] : null, btn: document.getElementById('bFx').textContent,
+              hidden: document.getElementById('bFx').hidden, on: GLX.on, q: GLX.quality}; }""")
+    if not (st["canvas"] and st["after"] and st["shown"] and st["gl"] == "high" and st["on"] and st["q"] == "high"):
+        raise TestFailure(f"gl: post stage not live ({st})")
+    if st["size"][:2] != st["size"][2:]:
+        raise TestFailure(f"gl: #gl not sized like #cv ({st['size']})")
+    if st["hidden"] or st["btn"] != "Εφέ: υψηλά":
+        raise TestFailure(f"gl: effects button wrong ({st})")
+    pg.evaluate("() => { S.f.lit = 1; moving = false; hx = 420; hy = 450; place(); }")
+    pg.wait_for_timeout(900)
+    smp = pg.evaluate("() => GLX.sample()")
+    info = g.check_canvas()  # #cv still holds the 2D frame
+    if not smp or smp["mean"] < 8 or smp["lit"] < .05 or smp["max"] < 120:
+        raise TestFailure(f"gl: GL output black or flat in the harbour ({smp})")
+    print(f"    gl: webgl{'2' if smp['gl2'] else '1'} {smp['w']}x{smp['h']} mean {smp['mean']:.1f} lit {smp['lit']:.2f} max {smp['max']:.0f}; #cv colours {info['colours']}")
+    SHOTS.mkdir(exist_ok=True)
+    pg.screenshot(path=str(SHOTS / "gl-harbor-1280.png"))
+    # the button cycles and the choice is stored
+    seen = []
+    for want_q, want_txt in (("low", "Εφέ: χαμηλά"), ("off", "Εφέ: όχι"), ("high", "Εφέ: υψηλά")):
+        pg.click("#bFx")
+        pg.wait_for_timeout(150)
+        r = pg.evaluate("""() => ({q: GLX.quality, gl: document.getElementById('stage').dataset.gl, cls: document.getElementById('stage').classList.contains('gl'),
+                                   txt: document.getElementById('bFx').textContent, ls: (() => { try { return localStorage.getItem('faros.fx'); } catch (e) { return null; } })()})""")
+        seen.append(r)
+        if r["q"] != want_q or r["txt"] != want_txt or r["ls"] != want_q or r["cls"] != (want_q != "off") or r["gl"] != want_q:
+            raise TestFailure(f"gl: effects button step {want_q} wrong ({r})")
+    # Γ4β note 3: the flame's glow follows the depth order (Nikos in front of Aris hides it)
+    pg.evaluate("() => { S.f.cave = 1; S.f.metN = 1; goto('cave', 606, 468); }")
+    pg.wait_for_function("() => RND.ready()")
+    pg.evaluate("() => { moving = false; hx = 318; hy = 436; place(); }")
+    pg.wait_for_timeout(700)
+    cv = pg.evaluate("() => { const c = RND.cave(); return {ncov: c.ncov, order: RND.order(436)}; }")
+    if not cv["ncov"] or cv["ncov"] < .4 or cv["order"].index("hero") > cv["order"].index("nikos"):
+        raise TestFailure(f"gl: lantern glow not hidden by Nikos in front of Aris ({cv})")
+    pg.evaluate("() => { moving = false; hx = 606; hy = 468; place(); }")
+    pg.wait_for_timeout(700)
+    c2 = pg.evaluate("() => RND.cave().ncov")
+    if c2:
+        raise TestFailure(f"gl: lantern glow hidden with nobody in front ({c2})")
+    smp = pg.evaluate("() => GLX.sample()")
+    if not smp or smp["mean"] < 2:
+        raise TestFailure(f"gl: GL output black in the cave ({smp})")
+    pg.screenshot(path=str(SHOTS / "gl-cave-1280.png"))
+    # phone
+    p2 = g.ctx.browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+    try:
+        q = p2.new_page()
+        q.route("**/*", g._route)
+        q.on("console", g._console)
+        q.on("pageerror", lambda e: g.errors.append(f"pageerror (390): {e}"))
+        q.goto(pg.url)
+        q.wait_for_selector("#start.show")
+        q.locator("#bNew").tap()
+        q.wait_for_selector("#start", state="hidden")
+        q.evaluate("() => { busy = false; S.f.lit = 1; goto('harbor', 420, 450); }")
+        q.wait_for_selector("#stage.gl")
+        q.wait_for_timeout(900)
+        r = q.evaluate("() => ({s: GLX.sample(), sw: document.documentElement.scrollWidth, vw: innerWidth, tops: [...document.querySelectorAll('.top .tb')].filter(b => !b.hidden).map(b => Math.round(b.getBoundingClientRect().top))})")
+        if not r["s"] or r["s"]["mean"] < 8 or r["sw"] > r["vw"]:
+            raise TestFailure(f"gl (390): GL output or layout wrong ({r})")
+        if len(set(r["tops"][1:])) != 1:
+            raise TestFailure(f"gl (390): the top-bar buttons wrap to a third row ({r['tops']})")
+        q.screenshot(path=str(SHOTS / "gl-harbor-390.png"))
+        q.wait_for_timeout(5000)
+        a2 = q.evaluate("() => ({q: GLX.quality, auto: GLX.auto, gl: document.getElementById('stage').dataset.gl})")
+        print(f"    gl (390): mean {r['s']['mean']:.1f} at {r['s']['w']}x{r['s']['h']}; after 5 s quality {a2['q']} (governor: {a2['auto'] or '-'})")
+    finally:
+        p2.close()
+
+
+def check_nogl(g):
+    """Γ5α1 fallback: ?gl=0 is pure Canvas 2D — no #stage.gl, no #gl canvas, the «Εφέ» button hidden, the game runs."""
+    pg = g.page
+    pg.click("#bNew")
+    pg.wait_for_selector("#start", state="hidden")
+    g.expect("idle")
+    g.check_canvas()
+    pg.wait_for_timeout(600)
+    r = pg.evaluate("() => ({cls: document.getElementById('stage').classList.contains('gl'), gl: document.getElementById('stage').dataset.gl, canvas: !!document.getElementById('gl'), btn: document.getElementById('bFx').hidden, on: GLX.on, q: GLX.quality, smp: GLX.sample()})")
+    if r["cls"] or r["canvas"] or not r["btn"] or r["on"] or r["q"] != "off" or r["smp"] is not None or r["gl"] != "off":
+        raise TestFailure(f"nogl: ?gl=0 is not pure Canvas 2D ({r})")
+    # Γ5 (Reviewer Γ5): the lit cape in pure 2D leaves the #cv save()/restore() stack balanced every frame (the lamp flare)
+    pg.evaluate("() => { busy = false; S.f.lit = 1; goto('tower', 300, 446); }")
+    pg.wait_for_function("() => RND.ready()")
+    sd = check_save_depth(pg, "nogl (lit cape)", 2400)
+    pg.evaluate("() => { S.f.lit = 0; }")
+    print(f"    nogl: #cv save/restore balanced on the lit cape (max depth inside a frame {sd['max']})")
+    pg.evaluate("() => { S.f.cave = 1; S.f.metN = 1; goto('cave', 606, 468); }")
+    pg.wait_for_function("() => RND.ready()")
+    g.check_canvas()
+    # Γ5α2: the light / glitch hooks are harmless without WebGL (no class, no CSS glitch, no errors)
+    r2 = pg.evaluate("() => { GLX.cue('ΑΡΓΟΣ', 'purge'); GLX.light({beam: [.5, .5, .2, 1]}); return {cu: document.getElementById('cu').classList.contains('glx'), on: GLX.on, smp: GLX.sample(), cmp: GLX.compare({rays: false})}; }")
+    if r2["cu"] or r2["on"] or r2["smp"] is not None or r2["cmp"] is not None:
+        raise TestFailure(f"nogl: Γ5α2 hooks act without WebGL ({r2})")
+
+
+# --- Γ5α2: light from the sources, god-rays, mist, relief, glitch (js/gl.js + RND light data) --------------
+def check_light(g):
+    """Γ5α2: RND hands the WebGL stage its real light sources every frame — in the lit cape the beam (lamp origin with its
+    parallax shift, swinging length, strength) and the moon are non-zero, the lamp origin matches sc.lamp, and the GL output
+    differs measurably with the god-rays / the beam's mist cone forced off (GLX.compare); in the harbour the beam origin
+    follows the far layer's parallax; in the cave the lantern uniform tracks RND's lantern (lx, ly) as Aris moves; an ΑΡΓΟΣ
+    line pulses GLX.glitch() > 0 which decays back to 0; the judgement («Η συνείδησή σου») warps steadily and lets go after;
+    nothing glitches under reduced motion; «low» uploads a ≤800×500 copy of #cv. Shots light-tower/harbor/cave-1280,
+    light-tower/cave-390, glitch-1280."""
+    pg = g.page
+    pg.click("#bNew")
+    pg.wait_for_selector("#start", state="hidden")
+    g.expect("idle")
+    pg.wait_for_selector("#stage.gl", timeout=STEP_TIMEOUT)
+    pg.evaluate("() => { GLX.debug({gov: false}); GLX.set('high'); }")
+    SHOTS.mkdir(exist_ok=True)
+    # 1. the cape, lit: beam + moon uniforms, and the rays / mist cone change the picture
+    pg.evaluate("() => { busy = false; S.f.lit = 1; goto('tower', 300, 446); }")
+    pg.wait_for_function("() => RND.ready()")
+    pg.wait_for_timeout(900)
+    best = None
+    for _ in range(30):
+        st = pg.evaluate("() => GLX.state()")
+        if st["beam"][3] > 0 and st["beamB"][1] > .55 and abs(st["beam"][2]) > .3:
+            best = st
+            break
+        pg.wait_for_timeout(250)
+    if not best:
+        raise TestFailure(f"light: no lit, facing beam seen in the cape within 7.5 s ({st})")
+    lamp = pg.evaluate("() => SC.tower.lamp")
+    if abs(best["beam"][0] * 800 - lamp["x"]) > 1.5 or abs((1 - best["beam"][1]) * 500 - lamp["y"]) > 1.5:
+        raise TestFailure(f"light: beam origin {best['beam'][:2]} is not the lamp ({lamp['x']},{lamp['y']})")
+    if best["moon"][2] <= 0 or best["beamB"][0] <= 0:
+        raise TestFailure(f"light: moon / beam width uniforms zero in the lit cape ({best})")
+    rays = pg.evaluate("() => GLX.compare({rays: false})")
+    cone = pg.evaluate("() => GLX.compare({cone: false, mist: false})")
+    if not rays or rays["mean"] < .3 or rays["changed"] < .03:
+        raise TestFailure(f"light: god-rays make no measurable difference ({rays})")
+    if not cone or cone["mean"] < .3 or cone["changed"] < .03:
+        raise TestFailure(f"light: the beam's mist makes no measurable difference ({cone})")
+    smp = pg.evaluate("() => GLX.sample()")
+    if smp["dark"] < .7:
+        raise TestFailure(f"light: the lit cape is washed out by the GL light ({smp})")
+    pg.screenshot(path=str(SHOTS / "light-tower-1280.png"))
+    # pointing away: the tower's half-width is passed (no mist over the tower)
+    away = None
+    for _ in range(40):
+        st = pg.evaluate("() => GLX.state()")
+        if st["beam"][3] > 0 and st["beamB"][1] < -.3:
+            away = st
+            break
+        pg.wait_for_timeout(200)
+    if not away or away["beamB"][2] <= 0:
+        raise TestFailure(f"light: beam pointing away without the tower cut-off ({away or st})")
+    print(f"    light: cape beam x {best['beam'][0]:.3f} len {best['beam'][2]:+.3f} face {best['beamB'][1]:+.2f} moon {best['moon'][2]:.2f}"
+          f" · rays Δ {rays['mean']:.2f} ({rays['changed']:.0%}) · mist Δ {cone['mean']:.2f} ({cone['changed']:.0%}) · dark {smp['dark']:.0%}"
+          f" · away tower {away['beamB'][2] * 800:.0f}px")
+    # 2. the harbour: the far lighthouse rides on the parallax layer — so does the beam's origin
+    pg.evaluate("() => { busy = false; S.f.lit = 1; goto('harbor', 700, 450); }")
+    pg.wait_for_function("() => RND.ready()")
+    pg.wait_for_timeout(900)
+    h = pg.evaluate("() => ({st: GLX.state(), par: RND.par(), lamp: SC.harbor.lamp})")
+    want = h["lamp"]["x"] + (h["par"].get(h["lamp"]["par"]) or 0)
+    if h["st"]["beam"][3] <= 0 or abs(h["st"]["beam"][0] * 800 - want) > 1.5:
+        raise TestFailure(f"light: harbour beam origin ignores parallax ({h})")
+    pg.screenshot(path=str(SHOTS / "light-harbor-1280.png"))
+    pg.evaluate("() => { S.f.lit = 0; }")
+    pg.wait_for_timeout(400)
+    if pg.evaluate("() => GLX.state().beam[3]") != 0:
+        raise TestFailure("light: beam uniform not zero while the lighthouse is dark")
+    # 3. the cave: the lantern uniform tracks RND's lantern
+    pg.evaluate("() => { S.f.cave = 1; S.f.metN = 1; goto('cave', 520, 440); }")
+    pg.wait_for_function("() => RND.ready()")
+    pg.wait_for_timeout(800)
+    seen = []
+    for x, y in ((520, 440), (660, 470), (380, 466)):
+        pg.evaluate(f"() => {{ moving = false; hx = {x}; hy = {y}; place(); }}")
+        pg.wait_for_timeout(500)
+        r = pg.evaluate("() => ({st: GLX.state(), cv: RND.cave()})")
+        ln = r["st"]["lantern"]
+        dx, dy = ln[0] * 800 - r["cv"]["lx"], (1 - ln[1]) * 500 - r["cv"]["ly"]
+        if ln[2] <= 0 or abs(dx) > 14 or abs(dy) > 14:
+            raise TestFailure(f"light: lantern uniform {ln} does not track RND's lantern ({r['cv']['lx']:.0f},{r['cv']['ly']:.0f})")
+        if r["st"]["beam"][3] or r["st"]["moon"][2] > .5:
+            raise TestFailure(f"light: stray light uniforms in the cave ({r['st']})")
+        seen.append(round(ln[0] * 800))
+    if max(seen) - min(seen) < 100:
+        raise TestFailure(f"light: lantern uniform did not move with Aris ({seen})")
+    pg.evaluate("() => { moving = false; hx = 520; hy = 440; place(); }")
+    pg.wait_for_timeout(600)
+    rel = pg.evaluate("() => GLX.compare({relief: false})")
+    csm = pg.evaluate("() => GLX.sample()")
+    if not rel or rel["mean"] < .1:
+        raise TestFailure(f"light: the lantern's relief makes no difference on the stone ({rel})")
+    if csm["dark"] < .85:
+        raise TestFailure(f"light: the cave is not dark enough with the GL light ({csm})")
+    print(f"    light: cave lantern x {seen} · relief Δ {rel['mean']:.2f} ({rel['changed']:.0%}) · dark {csm['dark']:.0%}")
+    pg.screenshot(path=str(SHOTS / "light-cave-1280.png"))
+    # 4. the glitch: an ΑΡΓΟΣ line pulses it, it decays to 0; the judgement warps steadily, then lets go
+    pg.evaluate("() => { goto('inside', 300, 440); }")
+    pg.wait_for_function("() => RND.ready()")
+    pg.wait_for_timeout(500)
+    if pg.evaluate("() => GLX.glitch()") != 0:
+        raise TestFailure("light: glitch not at rest before ΑΡΓΟΣ speaks")
+    pg.evaluate("() => say([['ΑΡΓΟΣ', 'Λειτουργία συμβούλου. Συμμορφώνομαι πλήρως.']])")
+    pg.wait_for_timeout(120)
+    g1 = pg.evaluate("() => GLX.glitch()")
+    if not g1 > 0:
+        raise TestFailure(f"light: no glitch shortly after an ΑΡΓΟΣ line ({g1})")
+    pg.click("#dlg")
+    pg.wait_for_function("() => GLX.glitch() === 0", timeout=STEP_TIMEOUT)
+    g.expect("idle")
+    pg.evaluate("() => { document.getElementById('stage').classList.add('judge'); say([[C, RET.fix[0]]]); }")
+    pg.wait_for_timeout(1800)
+    j = pg.evaluate("() => ({g: GLX.glitch(), w: GLX.warp})")
+    if not (j["w"] > .3 and j["g"] > 0):
+        raise TestFailure(f"light: no sustained distortion during the judgement ({j})")
+    pg.screenshot(path=str(SHOTS / "glitch-1280.png"))
+    pg.click("#dlg")
+    g.expect("idle")
+    pg.evaluate("() => document.getElementById('stage').classList.remove('judge')")
+    pg.wait_for_function("() => GLX.glitch() === 0 && GLX.warp === 0", timeout=STEP_TIMEOUT)
+    # reduced motion: the same pulse leaves the picture alone (no tearing, no warp)
+    pg.emulate_media(reduced_motion="reduce")
+    pg.evaluate("() => { GLX.glitch(1); document.getElementById('stage').classList.add('judge'); }")
+    pg.wait_for_timeout(600)
+    rm = pg.evaluate("() => GLX.compare({})")
+    a1 = pg.evaluate("() => GLX.sample()")
+    pg.evaluate("() => { document.getElementById('stage').classList.remove('judge'); GLX.glitch(0); }")
+    pg.wait_for_timeout(1500)
+    a2 = pg.evaluate("() => GLX.sample()")
+    pg.emulate_media(reduced_motion="no-preference")
+    if rm["max"] > 0 or abs(a1["mean"] - a2["mean"]) > 1.5:
+        raise TestFailure(f"light: glitch / warp visible under reduced motion ({rm}, mean {a1['mean']:.2f} vs {a2['mean']:.2f})")
+    print(f"    light: ΑΡΓΟΣ pulse {g1:.2f} → 0 · judgement warp {j['w']:.2f} glitch {j['g']:.2f} → 0 · reduced motion static")
+    # 5. «low»: a ≤800×500 copy of #cv is uploaded
+    pg.evaluate("() => GLX.set('low')")
+    pg.wait_for_timeout(300)
+    lo = pg.evaluate("() => ({st: GLX.state(), cv: [document.getElementById('cv').width, document.getElementById('cv').height], s: GLX.sample()})")
+    if lo["st"]["tex"][0] > 800 or lo["st"]["tex"][1] > 500 or not lo["s"] or lo["s"]["mean"] < 2:
+        raise TestFailure(f"light: «low» does not upload a small copy of #cv ({lo})")
+    pg.evaluate("() => GLX.set('high')")
+    # 6. phone shots
+    p2 = g.ctx.browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+    try:
+        q = p2.new_page()
+        q.route("**/*", g._route)
+        q.on("console", g._console)
+        q.on("pageerror", lambda e: g.errors.append(f"pageerror (390): {e}"))
+        q.goto(pg.url)
+        q.wait_for_selector("#start.show")
+        q.locator("#bNew").tap()
+        q.wait_for_selector("#start", state="hidden")
+        q.evaluate("() => { GLX.debug({gov: false}); GLX.set('high'); busy = false; S.f.lit = 1; goto('tower', 300, 446); }")
+        q.wait_for_selector("#stage.gl")
+        q.wait_for_timeout(900)
+        for _ in range(30):
+            if q.evaluate("() => GLX.state().beamB[1]") > .5:
+                break
+            q.wait_for_timeout(250)
+        q.screenshot(path=str(SHOTS / "light-tower-390.png"))
+        q.evaluate("() => { S.f.cave = 1; S.f.metN = 1; goto('cave', 520, 440); }")
+        q.wait_for_function("() => RND.ready()")
+        q.wait_for_timeout(900)
+        r = q.evaluate("() => ({st: GLX.state(), s: GLX.sample(), sw: document.documentElement.scrollWidth, vw: innerWidth})")
+        if r["st"]["lantern"][2] <= 0 or not r["s"] or r["sw"] > r["vw"]:
+            raise TestFailure(f"light (390): lantern / GL output / layout wrong ({r})")
+        q.screenshot(path=str(SHOTS / "light-cave-390.png"))
+    finally:
+        p2.close()
+
+
+# --- Γ5: the weather (js/atmo.js) and the strengthened glitch / judgement (js/gl.js) ----------------------------
+def check_atmo(g):
+    """Γ5: rain rises with the in-game clock (02:10 drizzle → 03:40 heavy: ATMO.level() target and the drops drawn grow,
+    eased), on the water (rings), on the ground (splashes); three fog bands + one at the front and salt spray outdoors
+    (harbour, cape, beach); the lit beam catches the rain on the cape; inside the lighthouse rain only on the window, in the
+    cave none (only beyond the mouth) and dust in the lantern light; the darkness rule holds in the heaviest rain; #dlg
+    carries data-who (Γ5α2 note 5): ΑΡΓΟΣ speaking keeps a sustained glitch (GLX.argos) that ends with its line; the
+    judgement («conscience») warps and the rain dies down; without WebGL the same glitch / warp is drawn in 2D
+    (ATMO.state().glx2d / warp2d); under reduced motion the weather is frozen and thinner. Shots atmo-*-1280/390."""
+    pg = g.page
+    pg.click("#bNew")
+    pg.wait_for_selector("#start", state="hidden")
+    g.expect("idle")
+    pg.wait_for_function("() => RND.ready()")
+    pg.evaluate("() => GLX.debug({gov: false})")
+    SHOTS.mkdir(exist_ok=True)
+    # 1. the clock drives the rain
+    seen = []
+    for t in (130, 175, 220):
+        pg.evaluate(f"() => {{ S.t = {t}; clock(); }}")
+        pg.wait_for_timeout(3800)
+        r = pg.evaluate("() => ({lv: ATMO.level(), st: ATMO.state()})")
+        seen.append(r)
+    tg = [r["lv"]["rain"] for r in seen]
+    rn = [r["st"]["rain"] for r in seen]
+    dr = [r["st"]["drops"] for r in seen]
+    if not (tg[0] < tg[1] < tg[2] and rn[0] < rn[1] < rn[2] and dr[0] < dr[1] < dr[2]):
+        raise TestFailure(f"atmo: rain does not rise with the clock (targets {tg}, levels {rn}, drops {dr})")
+    if not (0 < tg[0] <= .15 and tg[2] > .95 and dr[0] > 0 and dr[2] > 3 * dr[0]):
+        raise TestFailure(f"atmo: drizzle → heavy rain range wrong (targets {tg}, drops {dr})")
+    h = seen[2]["st"]
+    if not (h["out"] and h["far"] and h["mid"] and h["near"] and h["rings"] and h["splash"] and h["bands"] >= 4 and h["motes"]):
+        raise TestFailure(f"atmo: heavy rain in the harbour misses a layer ({h})")
+    dk = pg.evaluate(DARK_JS)
+    if dk["dark"] < .7:
+        raise TestFailure(f"atmo: the heaviest rain washes the harbour out (dark {dk})")
+    pg.screenshot(path=str(SHOTS / "atmo-harbor-heavy-1280.png"))
+    print(f"    atmo: rain target {[round(v, 2) for v in tg]} level {[round(v, 2) for v in rn]} drops {dr} · harbour heavy rings {h['rings']}"
+          f" splash {h['splash']} fog bands {h['bands']} spray {h['motes']} · dark {dk['dark']:.0%}")
+    # 2. the cape (lit: the beam catches the rain) and the beach
+    pg.evaluate("() => { busy = false; S.f.lit = 1; goto('tower', 300, 446); }")
+    pg.wait_for_function("() => RND.ready()")
+    best = None
+    for _ in range(45):
+        st = pg.evaluate("() => ATMO.state()")
+        if st["lit"] > 0 and (best is None or st["lit"] > best["lit"]):
+            best = st
+            if st["lit"] > 4:
+                break
+        pg.wait_for_timeout(200)
+    if not best or not best["drops"] or best["bands"] < 4:
+        raise TestFailure(f"atmo: no beam-lit rain / fog on the lit cape ({best or st})")
+    sd = check_save_depth(pg, "atmo (GL, lit cape)")
+    if not pg.evaluate("() => GLX.on"):
+        raise TestFailure("atmo: WebGL not on for the save/restore balance check")
+    print(f"    atmo: #cv save/restore balanced between frames with WebGL on the lit cape (max depth inside a frame {sd['max']})")
+    dk2 = pg.evaluate(DARK_JS)
+    if dk2["dark"] < .7:
+        raise TestFailure(f"atmo: the lit cape in heavy rain is washed out ({dk2})")
+    pg.screenshot(path=str(SHOTS / "atmo-tower-lit-1280.png"))
+    pg.evaluate("() => { S.f.lit = 0; goto('beach', 500, 440); }")
+    pg.wait_for_function("() => RND.ready()")
+    pg.wait_for_timeout(700)
+    b = pg.evaluate("() => ATMO.state()")
+    if not (b["out"] and b["drops"] and b["bands"] >= 4 and b["rings"]):
+        raise TestFailure(f"atmo: no rain / fog on the beach ({b})")
+    # 3. inside: only on the window; the cave: none inside, a little beyond the mouth, dust in the lantern light
+    pg.evaluate("() => { goto('inside', 300, 440); }")
+    pg.wait_for_function("() => RND.ready()")
+    pg.wait_for_timeout(600)
+    i = pg.evaluate("() => ATMO.state()")
+    if i["out"] or i["drops"] or i["bands"] or not i["win"]:
+        raise TestFailure(f"atmo: inside should have rain on the window only ({i})")
+    pg.screenshot(path=str(SHOTS / "atmo-inside-1280.png"))
+    pg.evaluate("() => { S.f.cave = 1; S.f.metN = 1; goto('cave', 520, 440); }")
+    pg.wait_for_function("() => RND.ready()")
+    pg.wait_for_timeout(700)
+    c = pg.evaluate("() => ATMO.state()")
+    if c["out"] or c["drops"] or c["bands"] or c["splash"] or c["rings"] or not c["mouth"] or not c["motes"]:
+        raise TestFailure(f"atmo: the cave should have no rain or fog inside, rain beyond the mouth, dust in the light ({c})")
+    print(f"    atmo: cape lit rain {best['lit']} of {best['drops']} · beach {b['drops']} drops · inside window {i['win']} · cave mouth {c['mouth']}, dust {c['motes']}")
+    # 4. ΑΡΓΟΣ: #dlg[data-who=argos] and a sustained glitch while it speaks; nothing once it stops
+    pg.evaluate("() => { goto('inside', 300, 440); }")
+    pg.wait_for_function("() => RND.ready()")
+    pg.wait_for_timeout(500)
+    pg.evaluate("() => say([['ΑΡΓΟΣ', 'Λειτουργία συμβούλου. Συμμορφώνομαι πλήρως.']])")
+    pg.wait_for_timeout(1200)
+    a = pg.evaluate("() => ({who: document.getElementById('dlg').dataset.who, g: GLX.glitch(), a: GLX.argos, on: GLX.on})")
+    if a["who"] != "argos" or not a["g"] > 0 or not a["a"] > 0:
+        raise TestFailure(f"atmo: no sustained glitch while ΑΡΓΟΣ speaks ({a})")
+    pg.screenshot(path=str(SHOTS / "atmo-argos-1280.png"))
+    pg.click("#dlg")
+    g.expect("idle")
+    pg.wait_for_function("() => GLX.glitch() === 0 && GLX.argos === 0 && document.getElementById('dlg').dataset.who === 'idle'", timeout=STEP_TIMEOUT)
+    pg.evaluate("() => say([[A, 'Τίποτα.']])")
+    w2 = pg.evaluate("() => document.getElementById('dlg').dataset.who")
+    pg.click("#dlg")
+    g.expect("idle")
+    if w2 != "person":
+        raise TestFailure(f"atmo: #dlg data-who for Aris is {w2!r}")
+    # 5. the judgement: «conscience», a steady warp, the rain dies down, the mist closes in
+    pg.evaluate("() => { goto('tower', 300, 446); }")
+    pg.wait_for_function("() => RND.ready()")
+    pg.evaluate("() => { document.getElementById('stage').classList.add('judge'); say([[C, RET.fix[0]]]); }")
+    pg.wait_for_timeout(2600)
+    j = pg.evaluate("() => ({who: document.getElementById('dlg').dataset.who, w: GLX.warp, g: GLX.glitch(), a: GLX.argos, st: ATMO.state(), lv: ATMO.level()})")
+    if j["who"] != "conscience" or j["w"] < .3 or j["a"] != 0 or j["st"]["judge"] < .5 or j["lv"]["rain"] > .15 or j["st"]["rain"] > .4:
+        raise TestFailure(f"atmo: the judgement does not warp / calm the rain ({j})")
+    pg.screenshot(path=str(SHOTS / "atmo-judge-1280.png"))
+    # 6. without WebGL: the same glitch and warp drawn in the 2D frame
+    pg.evaluate("() => GLX.set('off')")
+    seen2 = {"w": 0, "g": 0}
+    for _ in range(20):
+        st = pg.evaluate("() => ATMO.state()")
+        seen2["w"] = max(seen2["w"], st["warp2d"])
+        pg.wait_for_timeout(60)
+    pg.screenshot(path=str(SHOTS / "atmo-judge-2d-1280.png"))
+    pg.click("#dlg")
+    g.expect("idle")
+    pg.evaluate("() => document.getElementById('stage').classList.remove('judge')")
+    pg.evaluate("() => say([['ΑΡΓΟΣ', 'Ανίχνευση χειροκίνητης παρέμβασης.']])")
+    for _ in range(25):
+        st = pg.evaluate("() => ATMO.state()")
+        seen2["g"] = max(seen2["g"], st["glx2d"])
+        if seen2["g"] > 0:
+            break
+        pg.wait_for_timeout(50)
+    pg.click("#dlg")
+    g.expect("idle")
+    pg.evaluate("() => GLX.set('high')")
+    if not (seen2["w"] > .2 and seen2["g"] > 0):
+        raise TestFailure(f"atmo: no 2D fallback of the judgement warp / ΑΡΓΟΣ glitch without WebGL ({seen2})")
+    # 7. reduced motion: frozen and thinner
+    pg.evaluate("() => { goto('harbor', 400, 450); }")
+    pg.wait_for_function("() => RND.ready()")
+    pg.wait_for_timeout(600)
+    pg.emulate_media(reduced_motion="reduce")
+    pg.wait_for_timeout(300)
+    r1 = pg.evaluate("() => ATMO.state()")
+    pg.wait_for_timeout(500)
+    r2 = pg.evaluate("() => ATMO.state()")
+    pg.emulate_media(reduced_motion="no-preference")
+    pg.wait_for_timeout(300)
+    r3 = pg.evaluate("() => ATMO.state()")
+    if not (r1["frozen"] and r1["sig"] == r2["sig"] and r1["drops"] and r1["drops"] < r3["drops"]):
+        raise TestFailure(f"atmo: reduced motion does not freeze / thin the rain ({r1['sig']} vs {r2['sig']}, drops {r1['drops']} vs {r3['drops']})")
+    print(f"    atmo: ΑΡΓΟΣ glitch {a['g']:.2f} (argos {a['a']:.2f}) → 0 · judgement warp {j['w']:.2f}, rain {j['st']['rain']:.2f} · 2D warp {seen2['w']:.2f} glitch {seen2['g']:.2f}"
+          f" · reduced motion frozen, drops {r1['drops']} vs {r3['drops']}")
+    # 8. the phone: heavy rain on the beach and the harbour, nothing overflows
+    p2 = g.ctx.browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+    try:
+        q = p2.new_page()
+        q.route("**/*", g._route)
+        q.on("console", g._console)
+        q.on("pageerror", lambda e: g.errors.append(f"pageerror (390): {e}"))
+        q.goto(pg.url)
+        q.wait_for_selector("#start.show")
+        q.locator("#bNew").tap()
+        q.wait_for_selector("#start", state="hidden")
+        q.evaluate("() => { GLX.debug({gov: false}); busy = false; S.t = 214; goto('beach', 500, 440); }")
+        q.wait_for_function("() => RND.ready()")
+        q.wait_for_timeout(3000)
+        r = q.evaluate("() => ({st: ATMO.state(), sw: document.documentElement.scrollWidth, vw: innerWidth})")
+        if not r["st"]["drops"] or r["sw"] > r["vw"]:
+            raise TestFailure(f"atmo (390): no rain or layout overflow ({r})")
+        q.screenshot(path=str(SHOTS / "atmo-beach-390.png"))
+        q.evaluate("() => { S.f.lit = 1; goto('harbor', 420, 450); }")
+        q.wait_for_function("() => RND.ready()")
+        q.wait_for_timeout(1500)
+        q.screenshot(path=str(SHOTS / "atmo-harbor-lit-390.png"))
+    finally:
+        p2.close()
+
+
+def run_atmo(browser, base_url, page_path, label):
+    g = Game(browser, base_url, page_path, label, shots=True)
+    g.path = "atmo"
+    t0 = time.time()
+    result = {"label": label, "path": g.path, "ok": False, "ending": None, "errors": g.errors}
+    try:
+        check_atmo(g)
+        result["ok"] = True
+    except Exception as e:  # noqa: BLE001
+        result["fail"] = f"{type(e).__name__}: {e}"
+        try:
+            SHOTS.mkdir(exist_ok=True)
+            g.page.screenshot(path=str(SHOTS / f"FAIL-{label}-atmo.png"))
+        except Exception:
+            pass
+    result["secs"] = round(time.time() - t0, 1)
+    g.close()
+    return result
+
+
+def run_light(browser, base_url, page_path, label):
+    g = Game(browser, base_url, page_path, label, shots=True)
+    g.path = "light"
+    t0 = time.time()
+    result = {"label": label, "path": g.path, "ok": False, "ending": None, "errors": g.errors}
+    try:
+        check_light(g)
+        result["ok"] = True
+    except Exception as e:  # noqa: BLE001
+        result["fail"] = f"{type(e).__name__}: {e}"
+        try:
+            SHOTS.mkdir(exist_ok=True)
+            g.page.screenshot(path=str(SHOTS / f"FAIL-{label}-light.png"))
+        except Exception:
+            pass
+    result["secs"] = round(time.time() - t0, 1)
+    g.close()
+    return result
+
+
+def run_gl(browser, base_url, page_path, label, nogl=False):
+    g = Game(browser, base_url, page_path + ("?gl=0" if nogl else ""), label, shots=True)
+    g.path = "nogl" if nogl else "gl"
+    t0 = time.time()
+    result = {"label": label, "path": g.path, "ok": False, "ending": None, "errors": g.errors}
+    try:
+        (check_nogl if nogl else check_gl)(g)
+        result["ok"] = True
+    except Exception as e:  # noqa: BLE001
+        result["fail"] = f"{type(e).__name__}: {e}"
+        try:
+            SHOTS.mkdir(exist_ok=True)
+            g.page.screenshot(path=str(SHOTS / f"FAIL-{label}-{g.path}.png"))
+        except Exception:
+            pass
+    result["secs"] = round(time.time() - t0, 1)
+    g.close()
+    return result
+
+
+def run_nogl(browser, base_url, page_path, label):
+    return run_gl(browser, base_url, page_path, label, nogl=True)
+
+
+
+# --- Γ6: the living title and the three illustrated endings (js/vista.js) ---------------------------
+VISTA_SIG_JS = """(sel) => {
+  const cv = document.querySelector(sel);
+  if (!cv || !cv.width || !cv.height) return null;
+  const w = 32, h = 16, c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d'); x.drawImage(cv, 0, 0, w, h);
+  const d = x.getImageData(0, 0, w, h).data, g = []; let s = 0, mx = 0;
+  for (let i = 0; i < d.length; i += 4) { const v = (d[i] + d[i + 1] + d[i + 2]) / 3; g.push(Math.round(v)); s += v; mx = Math.max(mx, v); }
+  const full = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let red = 0, warm = 0;
+  for (let i = 0; i < full.length; i += 16) {
+    const r = full[i], gg = full[i + 1], b = full[i + 2];
+    if (r > 110 && r > gg * 1.6 && r > b * 1.6) red++;
+    if (r > 200 && gg > 170 && b < gg && r >= b + 40) warm++;
+  }
+  return {g, mean: s / (w * h), max: mx, red, warm, w: cv.width, h: cv.height};
+}"""
+# brightest pixel (mean of RGB) within r CSS px of (x, y) CSS px on a canvas
+VISTA_SPOT_JS = """([sel, x, y, r]) => {
+  const cv = document.querySelector(sel), k = cv.width / cv.clientWidth, c = cv.getContext('2d');
+  const x0 = Math.max(0, Math.round((x - r) * k)), y0 = Math.max(0, Math.round((y - r) * k)), s = Math.round(2 * r * k);
+  const d = c.getImageData(x0, y0, s, s).data; let mx = 0, red = 0;
+  for (let i = 0; i < d.length; i += 4) { mx = Math.max(mx, (d[i] + d[i + 1] + d[i + 2]) / 3); red = Math.max(red, d[i] - Math.max(d[i + 1], d[i + 2])); }
+  return {max: mx, red};
+}"""
+
+
+def _sigdiff(a, b):
+    return sum(abs(x - y) for x, y in zip(a["g"], b["g"])) / len(a["g"])
+
+
+def check_title(g):
+    """Γ6: the title card stands over a living scene (canvas #tcv): painted, animated only while #start is shown, the
+    failing lamp's weak sweep lights the lantern and runs a band of light across the title letters (--tb/--tx on #tTl),
+    the ΑΡΓΟΣ eye flares red in the keeper's-house window as the lamp dies, one still frame under reduced motion, the ids
+    and buttons unchanged; shots title-1280/390 (and the overflow check of g.shoot at 390)."""
+    pg = g.page
+    pg.wait_for_selector("#start.show #tcv")
+    for sel in ("#bNew", "#tTl", "#start .card p"):
+        if pg.locator(sel).count() < 1:
+            raise TestFailure(f"title: {sel} missing")
+    if "Το Σκοτάδι" not in pg.inner_text("#tTl") or "Ο φάρος έσβησε στις 23:10" not in pg.inner_text("#start"):
+        raise TestFailure("title: the title / intro text changed")
+    pg.wait_for_timeout(500)
+    if not pg.evaluate("() => VISTA.title.on"):
+        raise TestFailure("title: the scene is not running while #start is shown")
+    a = pg.evaluate(VISTA_SIG_JS, "#tcv")
+    pg.wait_for_timeout(700)
+    b = pg.evaluate(VISTA_SIG_JS, "#tcv")
+    if not a or a["mean"] < 3 or a["max"] < 60:
+        raise TestFailure(f"title: canvas blank ({a and {k: a[k] for k in ('mean', 'max', 'w', 'h')}})")
+    if _sigdiff(a, b) < .05 and a["g"] == b["g"]:
+        raise TestFailure("title: the scene does not move (rain, sea)")
+    # stops when hidden, restarts with the menu
+    pg.evaluate("() => $('#start').classList.remove('show')")
+    pg.wait_for_timeout(120)
+    if pg.evaluate("() => VISTA.title.on || !!VISTA.title.raf"):
+        raise TestFailure("title: still animating while #start is hidden")
+    pg.evaluate("() => menu()")
+    pg.wait_for_timeout(120)
+    if not pg.evaluate("() => VISTA.title.on"):
+        raise TestFailure("title: did not restart with menu()")
+    # the failing lamp: dark at t=3 (no band on the title), a weak sweep at t=9.4 (lantern lit, band on the letters), eye flare
+    T = pg.evaluate("() => { const T = VISTA.title.L.T; return {lx: T.lx, ly: T.ly, ex: T.eye[0], ey: T.eye[1]}; }")
+    pg.evaluate("() => VISTA.hold('title', 3)")
+    dark = pg.evaluate(VISTA_SPOT_JS, ["#tcv", T["lx"], T["ly"], 6])
+    tb_dark = float(pg.evaluate("() => +getComputedStyle($('#tTl')).getPropertyValue('--tb') || 0"))
+    eye_dark = pg.evaluate(VISTA_SPOT_JS, ["#tcv", T["ex"], T["ey"], 4])
+    pg.evaluate("() => VISTA.hold('title', 9.4)")
+    lit = pg.evaluate(VISTA_SPOT_JS, ["#tcv", T["lx"], T["ly"], 6])
+    tb = float(pg.evaluate("() => +getComputedStyle($('#tTl')).getPropertyValue('--tb') || 0"))
+    pg.evaluate("() => VISTA.hold('title', 10.7)")
+    eye = pg.evaluate(VISTA_SPOT_JS, ["#tcv", T["ex"], T["ey"], 4])
+    print(f"  [title] lantern max {dark['max']:.0f} (dark) -> {lit['max']:.0f} (sweep); title light --tb {tb_dark:.2f} -> {tb:.2f}; "
+          f"eye red {eye_dark['red']:.0f} -> {eye['red']:.0f} (flare)")
+    if lit["max"] < dark["max"] + 60:
+        raise TestFailure(f"title: the lantern does not light in the sweep ({dark['max']:.0f} -> {lit['max']:.0f})")
+    if tb_dark > .01 or tb < .3:
+        raise TestFailure(f"title: the beam does not catch the letters (--tb dark {tb_dark}, sweep {tb})")
+    if eye["red"] < 60 or eye["red"] < eye_dark["red"] + 20:
+        raise TestFailure(f"title: the ΑΡΓΟΣ eye does not flare red ({eye_dark['red']} -> {eye['red']})")
+    pg.evaluate("() => VISTA.hold('title', 9.4)")
+    g.shoot("title")
+    # reduced motion: one still frame
+    pg.emulate_media(reduced_motion="reduce")
+    pg.evaluate("() => VISTA.hold('title', null)")
+    pg.wait_for_timeout(250)
+    a = pg.evaluate(VISTA_SIG_JS, "#tcv")
+    pg.wait_for_timeout(600)
+    b = pg.evaluate(VISTA_SIG_JS, "#tcv")
+    still_raf = pg.evaluate("() => !!VISTA.title.raf")
+    pg.emulate_media(reduced_motion="no-preference")
+    if a["g"] != b["g"] or still_raf:
+        raise TestFailure(f"title: moves under reduced motion (diff {_sigdiff(a, b):.2f}, raf {still_raf})")
+    if a["mean"] < 3 or a["max"] < 60:
+        raise TestFailure("title: the reduced-motion frame is blank")
+    # the buttons still work
+    pg.click("#bNew")
+    pg.wait_for_selector("#start", state="hidden")
+    pg.wait_for_timeout(120)
+    if pg.evaluate("() => VISTA.title.on"):
+        raise TestFailure("title: still running after «Νέο παιχνίδι»")
+
+
+ENDING_CASES = [  # verdict, flags, expected eye
+    ("clean", {"argos": "kill", "late": False}, "none"),
+    ("forgiven", {"argos": "advisor", "late": True}, "green"),
+    ("lost", {"argos": "restore", "late": False}, "red"),
+]
+
+
+def _show_ending(pg, v, flags, hand="yes"):
+    pg.evaluate("""([v, fl, hand]) => {
+      $('#end').classList.remove('show'); $('#start').classList.remove('show');
+      S = fresh(); Object.assign(S.f, fl); S.log = ['Δοκιμή: μία απόφαση'];
+      ending(v, {fix: 1, jus: 0, den: 0, list: [['Ερώτηση', 'Το παραδέχτηκε']], hand});
+    }""", [v, flags, hand])
+    pg.wait_for_selector("#end.show #ePic canvas")
+    pg.wait_for_timeout(200)
+
+
+def check_endings(g):
+    """Γ6: each verdict gets its own illustrated frame in #ePic (canvas, data-v/-eye/-late): painted, different from the
+    other two (pixel signature), its own key light (clean: the warm lit lamp and dawn; lost: the darkest, only the red eye),
+    the ΑΡΓΟΣ eye following f.argos (kill → none, advisor → green, otherwise red), alive (and stopped when the card closes),
+    still under reduced motion; the ending card ids and the v-<verdict> class unchanged. Shots end-<verdict>-1280/390."""
+    pg = g.page
+    sigs = {}
+    for v, flags, eye in ENDING_CASES:
+        _show_ending(pg, v, flags)
+        info = pg.evaluate("() => ({cls: $('#end .card').className, v: $('#ePic').dataset.v, eye: $('#ePic').dataset.eye, "
+                           "late: $('#ePic').dataset.late, t: $('#eT').textContent, n: document.querySelectorAll('#eD li').length, on: VISTA.ending().on, "
+                           "label: $('#ePic').getAttribute('aria-label') || ''})")
+        if info["cls"] != f"card v-{v}" or info["v"] != v or info["t"] != EXPECTED_TITLE[v]:
+            raise TestFailure(f"ending {v}: card/frame mismatch {info}")
+        if info["eye"] != eye or info["late"] != ("1" if flags["late"] else "0"):
+            raise TestFailure(f"ending {v}: eye/late attributes {info['eye']}/{info['late']}, expected {eye}/{flags['late']}")
+        if not info["on"] or not info["label"] or info["n"] != 1:
+            raise TestFailure(f"ending {v}: not animating / no description / decisions missing {info}")
+        a = pg.evaluate(VISTA_SIG_JS, "#ePic canvas")
+        pg.wait_for_timeout(600)
+        b = pg.evaluate(VISTA_SIG_JS, "#ePic canvas")
+        if a["g"] == b["g"]:
+            raise TestFailure(f"ending {v}: the frame does not move")
+        pg.evaluate("() => VISTA.hold('end', 6.5)")
+        sig = pg.evaluate(VISTA_SIG_JS, "#ePic canvas")
+        if not sig or sig["max"] < 60 or sig["mean"] < 4 or abs(sig["w"] / sig["h"] - 2) > .02:
+            raise TestFailure(f"ending {v}: frame blank or wrong shape {sig and {k: sig[k] for k in ('mean', 'max', 'w', 'h')}}")
+        sigs[v] = sig
+        print(f"  [endings] {v:8} mean {sig['mean']:.1f} max {sig['max']:.0f} red {sig['red']} warm {sig['warm']} eye={info['eye']}")
+        g.shoot(f"end-{v}")
+        for tag, (w, h) in SIZES.items():
+            pg.set_viewport_size({"width": w, "height": h})
+            pg.wait_for_timeout(150)
+            pg.locator("#ePic").screenshot(path=str(SHOTS / f"frame-{v}-{w}.png"))
+        pg.set_viewport_size({"width": 1280, "height": 800})
+        pg.evaluate("() => VISTA.hold('end', null)")
+    for a, b in (("clean", "forgiven"), ("clean", "lost"), ("forgiven", "lost")):
+        d = _sigdiff(sigs[a], sigs[b])
+        print(f"  [endings] {a} vs {b}: mean abs diff {d:.1f}")
+        if d < 12:
+            raise TestFailure(f"endings: {a} and {b} frames look alike (diff {d:.1f})")
+    if not sigs["clean"]["mean"] > sigs["forgiven"]["mean"] * .6 or not sigs["lost"]["mean"] < min(sigs["clean"]["mean"], sigs["forgiven"]["mean"]):
+        raise TestFailure("endings: lost should be the darkest frame")
+    if sigs["clean"]["warm"] < 5:
+        raise TestFailure("endings: clean has no warm lamp / dawn light")
+    if sigs["lost"]["red"] < 3 or sigs["clean"]["red"] > sigs["lost"]["red"]:
+        raise TestFailure(f"endings: the red eye should shine in lost (red {sigs['lost']['red']}) and not in clean ({sigs['clean']['red']})")
+    # f.argos kill → no eye even in lost; the refused hand in forgiven → Maria waits in the door (a different frame)
+    _show_ending(pg, "lost", {"argos": "kill", "late": True})
+    pg.evaluate("() => VISTA.hold('end', 6.5)")
+    k = pg.evaluate(VISTA_SIG_JS, "#ePic canvas")
+    if pg.evaluate("() => $('#ePic').dataset.eye") != "none" or k["red"] >= sigs["lost"]["red"]:
+        raise TestFailure(f"endings: lost with ΑΡΓΟΣ killed still shows the eye (red {k['red']})")
+    _show_ending(pg, "forgiven", {"argos": "advisor", "late": False}, hand="no")
+    pg.evaluate("() => VISTA.hold('end', 6.5)")
+    n = pg.evaluate(VISTA_SIG_JS, "#ePic canvas")
+    if _sigdiff(n, sigs["forgiven"]) < .5:
+        raise TestFailure("endings: the refused hand does not change the forgiven frame")
+    pg.evaluate("() => VISTA.hold('end', null)")
+    # closes → stops; reduced motion → still
+    pg.click('#end [data-close="end"]')
+    pg.wait_for_timeout(120)
+    if pg.evaluate("() => VISTA.ending().on || !!VISTA.ending().raf"):
+        raise TestFailure("endings: still animating after the card closed")
+    pg.emulate_media(reduced_motion="reduce")
+    _show_ending(pg, "lost", {"argos": "restore", "late": False})
+    pg.wait_for_timeout(200)
+    a = pg.evaluate(VISTA_SIG_JS, "#ePic canvas")
+    pg.wait_for_timeout(600)
+    b = pg.evaluate(VISTA_SIG_JS, "#ePic canvas")
+    pg.emulate_media(reduced_motion="no-preference")
+    if a["g"] != b["g"] or a["red"] < 3:
+        raise TestFailure("endings: under reduced motion the frame should be still (and keep the eye)")
+
+
+def _run_simple(browser, base_url, page_path, label, name, fn, ctx_opts=None):
+    g = Game(browser, base_url, page_path, label, shots=True, ctx_opts=ctx_opts)
+    g.path = name
+    t0 = time.time()
+    result = {"label": label, "path": name, "ok": False, "ending": None, "errors": g.errors}
+    try:
+        fn(g)
+        result["ok"] = True
+    except Exception as e:  # noqa: BLE001
+        result["fail"] = f"{type(e).__name__}: {e}"
+        try:
+            SHOTS.mkdir(exist_ok=True)
+            g.page.screenshot(path=str(SHOTS / f"FAIL-{label}-{name}.png"))
+        except Exception:
+            pass
+    result["secs"] = round(time.time() - t0, 1)
+    g.close()
+    return result
+
+
+def run_title(browser, base_url, page_path, label):
+    r = _run_simple(browser, base_url, page_path, label, "title", check_title)
+    if r["ok"]:  # and on a phone with touch: the scene sits above the card, «Νέο παιχνίδι» answers a tap
+        t = _run_simple(browser, base_url, page_path, label, "title", check_title_touch, ctx_opts=TOUCH_CTX)
+        r["errors"] += t["errors"]
+        r["secs"] += t["secs"]
+        if not t["ok"]:
+            r["ok"], r["fail"] = False, t.get("fail")
+    return r
+
+
+def check_title_touch(g):
+    pg = g.page
+    pg.wait_for_timeout(400)
+    s = pg.evaluate(VISTA_SIG_JS, "#tcv")
+    box = pg.evaluate("() => { const c = $('#start .card').getBoundingClientRect(), T = VISTA.title.L.T; return {top: c.top, lamp: T.ly, top0: T.top}; }")
+    if not s or s["max"] < 60:
+        raise TestFailure("title (390 touch): canvas blank")
+    if box["top0"] < 0 or box["lamp"] > box["top"]:
+        raise TestFailure(f"title (390 touch): the lighthouse is hidden by the card {box}")
+    pg.evaluate("() => VISTA.hold('title', 9.4)")
+    SHOTS.mkdir(exist_ok=True)
+    pg.screenshot(path=str(SHOTS / "title-touch-390x844.png"))
+    pg.locator("#bNew").tap()
+    pg.wait_for_selector("#start", state="hidden")
+
+
+def run_endings(browser, base_url, page_path, label):
+    return _run_simple(browser, base_url, page_path, label, "endings", check_endings)
+
+
+# --- Δ1: the audio mixer (js/audio.js) ----------------------------------------
+AUDIO_FLAGS = ["--autoplay-policy=no-user-gesture-required"]
+SFX_KEYS = ["beat", "whisper", "bagopen", "bagclose", "paper", "whoosh", "whooshout", "key", "buzz", "unlock", "lever", "drop",
+            "spark", "hum", "crt", "crtoff", "tick", "glitch", "shutter", "grit",
+            "door", "rattle", "keypad", "fuse", "lantern", "book", "print", "vibrate", "photo"]   # Δ3 foley
+SFX_ROUTE = {"glitch": "voice", "crt": "voice", "crtoff": "voice", "tick": "voice", "hum": "voice", "whisper": "amb"}
+# records which bus every new node is connected to (AudioNode.connect is wrapped once per page)
+AUDIO_SPY_JS = """() => { if (window.__spy) return true; const S = window.__spy = {n: 0, hits: []};
+  const oc = AudioNode.prototype.connect;
+  AudioNode.prototype.connect = function (d, ...a) { try { if (typeof SND !== 'undefined') for (const b of ['amb', 'mus', 'sfx', 'voice']) if (d === SND.bus(b)) S.hits.push(b); } catch (e) {}
+    return oc.call(this, d, ...a); };
+  for (const m of ['createOscillator', 'createBufferSource']) { const f = BaseAudioContext.prototype[m];
+    BaseAudioContext.prototype[m] = function (...a) { S.n++; return f.apply(this, a); }; }
+  return true; }"""
+HDR_JS = """() => { const r = b => b.getBoundingClientRect();
+  const tb = [...document.querySelectorAll('.top .tb')].filter(b => !b.hidden).map(b => Math.round(r(b).top));
+  const v = document.getElementById('bVol'), n = document.getElementById('bNotes');
+  return {tb, vol: Math.round(r(v).top), notes: Math.round(r(n).top), volW: Math.round(r(v).width), volH: Math.round(r(v).height),
+          right: Math.max(...[...document.querySelectorAll('.top .tb,.top .tbv')].filter(b => !b.hidden).map(b => r(b).right)),
+          sw: document.documentElement.scrollWidth, vw: innerWidth}; }"""
+
+
+def _snd(pg):
+    return pg.evaluate("() => SND.state()")
+
+
+def _wait_db(pg, ch, lo, hi, what, timeout=4000):
+    try:
+        pg.wait_for_function(f"() => {{ const d = SND.state().duckDb['{ch}']; return d >= {lo} && d <= {hi}; }}", timeout=timeout)
+    except Exception:
+        raise TestFailure(f"audio: {what}: duck of {ch} not in [{lo}, {hi}] dB ({_snd(pg)['duckDb']})")
+
+
+def check_audio(g):
+    """Δ1: SND exists before any gesture; a click builds the context, the 4 buses + master + limiter; every sfx key plays on its
+    own bus; dialogue ducks ambience/music by −9 dB and releases at idle; an ΑΡΓΟΣ line does not duck the voice bus (and adds a
+    glitch cue); the mixer (#bVol → #mix) opens/closes with mouse, Esc, ✕ and the backdrop, keyboard and pointer move the sliders,
+    the settings and the mute (#bSnd) persist across a reload; the title / verdict cues land on their buses; shots mixer-1280/390."""
+    pg = g.page
+    s0 = _snd(pg)
+    if s0["ctx"] != "none" or s0["levels"] != s0["defaults"] or not s0["on"]:
+        raise TestFailure(f"audio: before any gesture expected no context and default levels ({s0})")
+    if pg.inner_text("#bSnd") != "Ήχος: ναι":
+        raise TestFailure("audio: #bSnd text at boot")
+    pg.click("#bNew")
+    pg.wait_for_selector("#start", state="hidden")
+    try:
+        pg.wait_for_function("() => SND.state().ctx === 'running'", timeout=5000)
+    except Exception:
+        raise TestFailure(f"audio: the context does not run after a click ({_snd(pg)})")
+    s = _snd(pg)
+    if s["buses"] != ["amb", "mus", "sfx", "voice"] or not s["master"] or not s["comp"]:
+        raise TestFailure(f"audio: graph incomplete ({s})")
+    if pg.evaluate("() => !(master instanceof GainNode) || master !== SND.bus('master') || AC !== SND.ctx() || typeof sndOn !== 'boolean'"):
+        raise TestFailure("audio: legacy globals AC / master / sndOn broken")
+    # 1. ducking: the intro is narration → amb, mus (and voice) at −9 dB, sfx untouched
+    if g.state() != "more":
+        raise TestFailure(f"audio: expected the intro dialogue, got {g.state()}")
+    _wait_db(pg, "amb", -10, -8, "narration")
+    _wait_db(pg, "mus", -10, -8, "narration")
+    s = _snd(pg)
+    if not s["duck"] or abs(s["duckDb"]["sfx"]) > .1 or s["duckDb"]["voice"] > -8:
+        raise TestFailure(f"audio: narration duck wrong ({s['duckDb']}, duck={s['duck']})")
+    print(f"    audio: narration duck {s['duckDb']}")
+    g.expect("idle")
+    _wait_db(pg, "amb", -.5, .01, "idle release")
+    _wait_db(pg, "mus", -.5, .01, "idle release")
+    _wait_db(pg, "voice", -.5, .01, "idle release")
+    if _snd(pg)["duck"]:
+        raise TestFailure("audio: still ducked at idle")
+    # 2. an ΑΡΓΟΣ line: amb/mus ducked, voice not; the glitch cue at its start
+    c0 = _snd(pg)["cues"]
+    pg.evaluate("() => say([['ΑΡΓΟΣ', 'ΕΛΕΓΧΟΣ ΚΑΝΑΛΙΟΥ ΦΩΝΗΣ.'], ['ΑΡΓΟΣ', 'ΣΥΜΒΑΝΤΑ: 0.']])")
+    _wait_db(pg, "amb", -10, -8, "ΑΡΓΟΣ line")
+    s = _snd(pg)
+    if not s["argos"] or s["duckDb"]["voice"] < -.5 or s["cue"] != "argos-line" or s["cues"] != c0 + 1:
+        raise TestFailure(f"audio: ΑΡΓΟΣ line: voice ducked or no glitch cue ({s})")
+    pg.click("#dlg")
+    pg.wait_for_function(f"() => SND.state().cues === {c0 + 2}", timeout=3000)   # one glitch per line
+    g.expect("idle")
+    _wait_db(pg, "amb", -.5, .01, "after ΑΡΓΟΣ")
+    # 3. every sfx key plays (creates sources) on its own bus; the cues on theirs
+    pg.evaluate(AUDIO_SPY_JS)
+    bad = pg.evaluate("""(keys) => { const out = []; for (const k of keys) { const n0 = __spy.n; __spy.hits = [];
+        try { sfx(k); } catch (e) { out.push([k, 'threw ' + e]); continue; }
+        out.push([k, __spy.n - n0, [...new Set(__spy.hits)].join(',')]); } return out; }""", SFX_KEYS)
+    for k, n, hits in bad:
+        want = SFX_ROUTE.get(k, "sfx")
+        if not isinstance(n, int) or n < 1 or hits != want:
+            raise TestFailure(f"audio: sfx {k!r}: sources {n}, buses {hits!r} (want {want})")
+    cues = pg.evaluate("""() => { const o = {}; for (const c of SND.cues) { __spy.hits = []; const ok = SND.cue(c); o[c] = [ok, [...new Set(__spy.hits)].join(',')]; } return o; }""")
+    want_cue = {"title-flicker": "sfx", "title-sweep": "amb", "title-eye": "voice", "argos-line": "voice",
+                "end-clean": "mus", "end-forgiven": "mus", "end-lost": "mus", "preview-mus": "mus", "preview-amb": "amb"}
+    for c, (ok, hits) in cues.items():
+        if not ok or hits != want_cue.get(c, hits):
+            raise TestFailure(f"audio: cue {c}: played={ok}, buses {hits!r}")
+    print(f"    audio: {len(bad)} sfx keys and {len(cues)} cues on their buses")
+    # 4. header: one row at 1280 with the mixer icon next to «Ήχος»
+    h = pg.evaluate(HDR_JS)
+    if len(set(h["tb"] + [h["vol"]])) != 1 or h["sw"] > h["vw"]:
+        raise TestFailure(f"audio: header at 1280 not one row ({h})")
+    # 5. the mixer with the mouse and the keyboard
+    pg.click("#bVol")
+    pg.wait_for_selector("#mix.show")
+    if g.state() != "ov:mix" or pg.get_attribute("#bVol", "aria-expanded") != "true":
+        raise TestFailure("audio: mixer not shown / aria-expanded")
+    if pg.evaluate("() => document.activeElement.id") != "mxMaster":
+        raise TestFailure("audio: focus not on the first slider")
+    pg.focus("#mxAmb")
+    for _ in range(10):
+        pg.keyboard.press("ArrowLeft")
+    pg.wait_for_timeout(300)
+    s = _snd(pg)
+    exp = 10 ** (-10 * .36 / 20)   # 80 → 70: −3.6 dB
+    if s["levels"]["amb"] != 70 or pg.inner_text("output[for=mxAmb]") != "70" or abs(s["gains"]["amb"] - exp) > .02:
+        raise TestFailure(f"audio: keyboard slider: {s['levels']}, gain {s['gains']}")
+    bb = pg.locator("#mxMus").bounding_box()
+    pg.mouse.click(bb["x"] + bb["width"] * .25, bb["y"] + bb["height"] / 2)
+    pg.wait_for_timeout(250)
+    mus = _snd(pg)["levels"]["mus"]
+    if not 15 <= mus <= 35:
+        raise TestFailure(f"audio: a click at 25% of «Μουσική» gave {mus}")
+    pg.keyboard.press("i")   # no game shortcut under the mixer
+    if pg.evaluate("() => document.getElementById('bag').classList.contains('show')"):
+        raise TestFailure("audio: «I» opened the satchel under the mixer")
+    pg.focus("#mixMute")
+    pg.keyboard.press("Tab")
+    if pg.evaluate("() => document.activeElement.id") != "mixClose":
+        raise TestFailure("audio: Tab does not stay inside the mixer")
+    pg.screenshot(path=str(SHOTS / "mixer-1280.png"))
+    pg.keyboard.press("Escape")
+    pg.wait_for_selector("#mix", state="hidden")
+    if pg.evaluate("() => document.activeElement.id") != "bVol" or pg.get_attribute("#bVol", "aria-expanded") != "false":
+        raise TestFailure("audio: Esc: focus not back on #bVol")
+    pg.click("#bVol")
+    pg.wait_for_selector("#mix.show")
+    pg.mouse.click(60, 700)   # the backdrop
+    pg.wait_for_selector("#mix", state="hidden")
+    pg.click("#bVol")
+    pg.click("#mixClose")
+    pg.wait_for_selector("#mix", state="hidden")
+    if g.state() != "idle":
+        raise TestFailure(f"audio: the game is not idle after the mixer ({g.state()})")
+    # 6. mute through #bSnd (text, aria, the mute gain, the mirror in the mixer)
+    pg.click("#bSnd")
+    pg.wait_for_timeout(350)
+    s = _snd(pg)
+    if pg.inner_text("#bSnd") != "Ήχος: όχι" or pg.get_attribute("#bSnd", "aria-pressed") != "false" or s["on"] or s["gains"]["mute"] > .01 \
+            or pg.inner_text("#mixMute") != "Ήχος: όχι" or pg.evaluate("() => sndOn"):
+        raise TestFailure(f"audio: mute via #bSnd ({s})")
+    if pg.evaluate("() => SND.cue('end-clean')"):
+        raise TestFailure("audio: a cue played while muted")
+    pg.click("#bSnd")
+    pg.wait_for_timeout(350)
+    if pg.inner_text("#bSnd") != "Ήχος: ναι" or _snd(pg)["gains"]["mute"] < .98:
+        raise TestFailure("audio: unmute via #bSnd")
+    # 7. the verdict sting: the end card shows → its cue on the music bus, mood set, no ducking under the card
+    pg.evaluate("() => { busy = false; ending('lost', {fix: 0, jus: 0, den: 0, list: [], hand: 'no'}); }")
+    pg.wait_for_selector("#end.show")
+    pg.wait_for_timeout(200)
+    s = _snd(pg)
+    if s["cue"] != "end-lost" or s["mood"] != "drama" or s["duck"]:
+        raise TestFailure(f"audio: ending sting ({s})")
+    pg.click("#end [data-close=end]")
+    # 8. the title's failing lamp is heard (a cue within one 12.5 s cycle)
+    pg.click("#bMenu")
+    pg.wait_for_selector("#start.show")
+    try:
+        pg.wait_for_function("() => /^title-/.test(SND.state().cue)", timeout=16000)
+    except Exception:
+        raise TestFailure(f"audio: no title cue in one cycle ({_snd(pg)['cue']})")
+    print(f"    audio: title cue {_snd(pg)['cue']}, levels {_snd(pg)['levels']}")
+    # 9. persistence: mute + levels survive a reload, applied when the context is created
+    pg.evaluate("() => { SND.mute(true); SND.set('voice', 55); }")
+    stored = pg.evaluate("() => JSON.parse(localStorage.getItem('faros-audio'))")
+    if stored.get("amb") != 70 or stored.get("voice") != 55 or stored.get("on") is not False:
+        raise TestFailure(f"audio: storage {stored}")
+    pg.reload()
+    pg.wait_for_selector("#start.show")
+    s = _snd(pg)
+    if s["ctx"] != "none" or s["levels"]["amb"] != 70 or s["levels"]["voice"] != 55 or s["levels"]["mus"] != mus or s["on"] \
+            or pg.inner_text("#bSnd") != "Ήχος: όχι" or pg.get_attribute("#bSnd", "aria-pressed") != "false":
+        raise TestFailure(f"audio: after reload ({s})")
+    pg.click("#bCont")
+    pg.wait_for_selector("#start", state="hidden")
+    pg.wait_for_function("() => SND.state().ctx === 'running'", timeout=5000)
+    pg.wait_for_timeout(200)
+    s = _snd(pg)
+    if abs(s["gains"]["amb"] - exp) > .02 or s["gains"]["mute"] > .01 or abs(s["gains"]["voice"] - 10 ** (-25 * .36 / 20)) > .02:
+        raise TestFailure(f"audio: stored levels not applied on creation ({s['gains']})")
+    pg.click("#bSnd")
+    if pg.inner_text("#bSnd") != "Ήχος: ναι":
+        raise TestFailure("audio: unmute after reload")
+    # 10. a phone with touch: the header keeps its rows, the mixer opens/closes with taps, a slider answers a tap
+    ctx = g.ctx.browser.new_context(**TOUCH_CTX)
+    try:
+        q = ctx.new_page()
+        q.route("**/*", g._route)
+        q.on("console", g._console)
+        q.on("pageerror", lambda e: g.errors.append(f"pageerror (390): {e}"))
+        q.goto(pg.url)
+        q.wait_for_selector("#start.show")
+        q.locator("#bNew").tap()
+        q.wait_for_selector("#start", state="hidden")
+        q.evaluate("() => { document.getElementById('bFx').hidden = false; }")   # the widest header (WebGL on)
+        h = q.evaluate(HDR_JS)
+        if len(set(h["tb"][1:])) != 1 or h["vol"] != h["notes"] or h["sw"] > h["vw"] or h["right"] > h["vw"] - 8 or h["volW"] < 44 or h["volH"] < 44:
+            raise TestFailure(f"audio (390): header rows / overflow / target size ({h})")
+        q.wait_for_function("() => SND.state().ctx === 'running'", timeout=5000)
+        q.locator("#bVol").tap()
+        q.wait_for_selector("#mix.show")
+        bb = q.locator("#mxSfx").bounding_box()
+        if bb["height"] < 40:
+            raise TestFailure(f"audio (390): slider touch target {bb['height']}px")
+        q.touchscreen.tap(bb["x"] + bb["width"] * .5, bb["y"] + bb["height"] / 2)
+        q.wait_for_timeout(250)
+        v = q.evaluate("() => SND.get('sfx')")
+        if not 40 <= v <= 60:
+            raise TestFailure(f"audio (390): a tap at the middle of «Εφέ» gave {v}")
+        r = q.evaluate("() => { const m = document.querySelector('.mixer').getBoundingClientRect(); return [m.left, m.right, m.bottom, innerWidth, innerHeight, document.documentElement.scrollWidth]; }")
+        if r[0] < 8 or r[1] > r[3] - 8 or r[2] > r[4] or r[5] > r[3]:
+            raise TestFailure(f"audio (390): mixer outside the screen ({r})")
+        q.screenshot(path=str(SHOTS / "mixer-390.png"))
+        q.locator("#mixClose").tap()
+        q.wait_for_selector("#mix", state="hidden")
+        q.locator("#bVol").tap()
+        q.wait_for_selector("#mix.show")
+        q.touchscreen.tap(195, 830)   # the backdrop below the panel
+        q.wait_for_selector("#mix", state="hidden")
+        q.locator("#bSnd").tap()
+        if q.inner_text("#bSnd") != "Ήχος: όχι":
+            raise TestFailure("audio (390): mute tap")
+    finally:
+        ctx.close()
+    print(f"    audio: sfx level set by tap {v}; mixer 1280 + 390 ok")
+
+
+def run_audio(browser, base_url, page_path, label):
+    b2 = browser.browser_type.launch(headless=True, args=AUDIO_FLAGS)
+    try:
+        return _run_simple(b2, base_url, page_path, label, "audio", check_audio)
+    finally:
+        b2.close()
+
+
+# --- Δ2: ambience per scene --------------------------------------------------
+# samples SND.amb() every 100 ms into window.__ambLog (beds with their output gains), to see a crossfade happen
+AMB_LOG_JS = """() => { if (window.__ambT) clearInterval(window.__ambT); window.__ambLog = [];
+  window.__ambT = setInterval(() => { const a = SND.amb(); window.__ambLog.push({t: performance.now(), scene: a.scene, xf: a.xf,
+    beds: a.beds.map(b => [b.id, b.out, b.fading])}); if (window.__ambLog.length > 600) window.__ambLog.shift(); }, 100); return true; }"""
+# counts stereo panners / convolvers made and any node wired straight to the speakers (everything must go through the mixer)
+AMB_SPY_JS = """() => { if (window.__aspy) return true; const S = window.__aspy = {pan: 0, conv: 0, direct: 0};
+  const oc = AudioNode.prototype.connect;
+  AudioNode.prototype.connect = function (d, ...a) { try { if (d && d === this.context.destination) S.direct++; } catch (e) {} return oc.call(this, d, ...a); };
+  const P = BaseAudioContext.prototype, cp = P.createStereoPanner, cc = P.createConvolver;
+  P.createStereoPanner = function (...a) { S.pan++; return cp.apply(this, a); };
+  P.createConvolver = function (...a) { S.conv++; return cc.apply(this, a); };
+  return true; }"""
+
+
+def _amb(pg):
+    return pg.evaluate("() => SND.amb()")
+
+
+def _wait_amb(pg, cond, what, timeout=8000):
+    try:
+        pg.wait_for_function(f"() => {{ const a = SND.amb(); return {cond}; }}", timeout=timeout)
+    except Exception:
+        a = _amb(pg)
+        a.pop("places", None)
+        raise TestFailure(f"ambience: {what} ({a})")
+    return _amb(pg)
+
+
+def _layers(a):
+    return next((b["layers"] for b in a["beds"] if b["id"] == a["scene"] and not b["fading"]), {})
+
+
+def check_ambience(g):
+    """Δ2: one ambience bed per place on the amb bus — title, harbor, tower, inside, beach, cave, end — crossfaded (both beds
+    sounding at once, the old one stopped after it) when the scene changes by normal travel, by goto(), by the title (#start) and
+    the end card; waves panned across the field; the cave's convolver; the lamp's hum only while S.f.lit (and only in its places);
+    the rain gain following ATMO.level() (rising as S.t → 220, falling at the judgement, thinner on the glass inside); the store's
+    fans louder near the store; the «Περιβάλλον» slider's preview (a cue on the amb bus); nothing wired around the mixer."""
+    pg = g.page
+    pg.evaluate(AMB_SPY_JS)
+    a = _amb(pg)
+    if a["scene"] is not None or a["beds"]:
+        raise TestFailure(f"ambience: a bed before any gesture ({a})")
+    if sorted(a["places"]) != sorted(["title", "harbor", "tower", "inside", "beach", "cave", "end"]):
+        raise TestFailure(f"ambience: places {a['places']}")
+    pg.click("#bNew")
+    pg.wait_for_selector("#start", state="hidden")
+    pg.wait_for_function("() => SND.state().ctx === 'running'", timeout=5000)
+    pg.evaluate(AMB_LOG_JS)
+    a = _wait_amb(pg, "a.scene === 'harbor' && !a.xf && a.beds.length === 1 && a.beds[0].out > .95", "harbor bed after «Νέο παιχνίδι»")
+    L = _layers(a)
+    for k in ("swell", "sea", "wind", "creak", "rain"):
+        if k not in L:
+            raise TestFailure(f"ambience: harbor layer {k} missing ({L})")
+    if a["convolver"] or a["hum"] or "fans" in L:
+        raise TestFailure(f"ambience: harbor has cave/lamp/store layers ({a})")
+    a = _wait_amb(pg, "a.waves >= 2", "no waves on the harbor within 8 s", 9000)
+    if pg.evaluate("() => __aspy.pan") < 2:
+        raise TestFailure("ambience: the waves are not panned (no StereoPanner)")
+    print(f"    ambience: harbor {sorted(L)} waves={a['waves']} rain={a['rain']} rainGain={a['rainGain']}")
+    g.expect("idle")
+    # 1. normal travel harbor → cape: a real crossfade (both beds sounding together), the old bed gone after it
+    pg.evaluate(AMB_LOG_JS)
+    g.go("toTower", "Ο κάβος")
+    a = _wait_amb(pg, "a.scene === 'tower' && !a.xf && a.beds.length === 1 && a.beds[0].out > .95", "tower bed after the walk to the cape")
+    pg.wait_for_timeout(250)   # let the 100 ms sampler see the single bed too
+    log = pg.evaluate("() => window.__ambLog")
+    mix = [s for s in log if len(s["beds"]) == 2 and any(b[0] == "harbor" and b[2] and .1 < b[1] < .9 for b in s["beds"])
+           and any(b[0] == "tower" and not b[2] and .1 < b[1] < .9 for b in s["beds"])]
+    t_in = [s["t"] for s in log if any(b[0] == "tower" for b in s["beds"])]
+    t_one = [s["t"] for s in log if t_in and s["t"] > t_in[0] and len(s["beds"]) == 1]
+    if not mix or not t_one:
+        raise TestFailure(f"ambience: no crossfade harbor → tower in the log ({log[-30:]})")
+    xf_ms = t_one[0] - t_in[0]
+    if not 1500 <= xf_ms <= 4500:
+        raise TestFailure(f"ambience: harbor → tower crossfade took {xf_ms:.0f} ms (want 1.5–4.5 s)")
+    L = _layers(a)
+    for k in ("swell", "sea", "wind", "fans", "hum", "rain"):
+        if k not in L:
+            raise TestFailure(f"ambience: tower layer {k} missing ({L})")
+    if a["hum"] or a["humGain"] > .002:
+        raise TestFailure(f"ambience: the lamp hums on the cape while dark ({a})")
+    print(f"    ambience: harbor → tower crossfade {xf_ms:.0f} ms, both beds heard in {len(mix)} samples; tower {sorted(L)}")
+    # 2. the store's fans: louder when Aris stands by the store (x 660) than at the far end of the cape
+    pg.evaluate("() => { hx = 660; }")
+    pg.wait_for_timeout(3000)
+    near = _layers(_amb(pg))["fans"]
+    pg.evaluate("() => { hx = 60; }")
+    pg.wait_for_timeout(3000)
+    far = _layers(_amb(pg))["fans"]
+    if not (near > far * 1.5 and far > 0):
+        raise TestFailure(f"ambience: fans near the store {near} vs far {far}")
+    pg.evaluate("() => { hx = 400; }")
+    # 3. the rain follows the clock (ATMO.level) and falls at the judgement; the island draws back while judged
+    pg.evaluate("() => { S.t = 130; }")
+    a = _wait_amb(pg, "a.rain < .15 && a.rainGain < .012", "drizzle at 02:10")
+    r0 = a["rainGain"]
+    pg.evaluate("() => { S.t = 175; }")
+    a = _wait_amb(pg, f"a.rain > .3 && a.rain < .8 && a.rainGain > {r0 * 2.5}", "rain at 02:55")
+    r1 = a["rainGain"]
+    pg.evaluate("() => { S.t = 219; }")
+    a = _wait_amb(pg, f"a.rain > .95 && a.rainGain > {r1 * 1.3} && a.rainGain > .06", "heavy rain at 03:39")
+    r2 = a["rainGain"]
+    pg.evaluate("() => document.getElementById('stage').classList.add('judge')")
+    a = _wait_amb(pg, f"a.judge && a.rain < .15 && a.rainGain < {r2 * .25} && a.judgeGain < .6", "the rain does not fall at the judgement")
+    r3 = a["rainGain"]
+    pg.evaluate("() => document.getElementById('stage').classList.remove('judge')")
+    _wait_amb(pg, "!a.judge && a.judgeGain > .95 && a.rainGain > .05", "after the judgement")
+    print(f"    ambience: rain gain 02:10 {r0} → 02:55 {r1} → 03:39 {r2} → judgement {r3}")
+    # 4. inside: muffled sea, the window, the rain on the glass (thinner than outside), the hum only while lit
+    pg.evaluate("() => { S.f.lit = 0; goto('inside', 108, 460); }")
+    a = _wait_amb(pg, "a.scene === 'inside' && !a.xf && a.beds.length === 1", "inside bed")
+    L = _layers(a)
+    for k in ("swell", "sea", "wind", "hum", "rain"):
+        if k not in L:
+            raise TestFailure(f"ambience: inside layer {k} missing ({L})")
+    a = _wait_amb(pg, "a.rainGain > .01", "no rain on the glass")
+    if a["rainGain"] > r2 * .6:
+        raise TestFailure(f"ambience: rain on the glass {a['rainGain']} not thinner than outside {r2}")
+    if a["hum"] or a["humGain"] > .002:
+        raise TestFailure(f"ambience: hum inside while the lamp is dark ({a['humGain']})")
+    pg.evaluate("() => { S.f.lit = 1; }")
+    a = _wait_amb(pg, "a.hum && a.humGain > .03", "no hum once lit")
+    h_in = a["humGain"]
+    pg.evaluate("() => goto('tower', 70, 462)")
+    a = _wait_amb(pg, "a.scene === 'tower' && !a.xf && a.hum", "no faint hum on the cape while lit")
+    a = _wait_amb(pg, f"a.humGain > .004 && a.humGain < {h_in * .5}", "cape hum not fainter than inside")
+    print(f"    ambience: hum inside {h_in}, from the cape {a['humGain']}; glass rain < outside")
+    pg.evaluate("() => { S.f.lit = 0; }")
+    _wait_amb(pg, "!a.hum && a.humGain < .002", "hum does not stop when the lamp goes dark")
+    # 5. beach and cave: wash on sand; the cave's reverb (convolver) and drips; scenes reached by goto() as the story does
+    pg.evaluate("() => goto('beach', 700, 450)")
+    a = _wait_amb(pg, "a.scene === 'beach' && !a.xf && a.beds.length === 1 && !a.convolver", "beach bed")
+    if not {"swell", "sea", "wind", "rain"} <= set(_layers(a)):
+        raise TestFailure(f"ambience: beach layers {_layers(a)}")
+    c0 = pg.evaluate("() => __aspy.conv")
+    pg.evaluate("() => goto('cave', 606, 468)")
+    a = _wait_amb(pg, "a.scene === 'cave' && !a.xf && a.beds.length === 1 && a.convolver", "cave bed with its convolver")
+    L = _layers(a)
+    if not {"reverb", "drips", "sea", "rain-bus"} <= set(L) or pg.evaluate("() => __aspy.conv") <= c0:
+        raise TestFailure(f"ambience: cave layers / convolver ({L})")
+    e0 = a["events"]
+    a = _wait_amb(pg, f"a.events >= {e0 + 3}", "no drips in the cave", 9000)
+    if a["rainGain"] > r2 * .4:
+        raise TestFailure(f"ambience: the cave's rain {a['rainGain']} not faint")
+    print(f"    ambience: cave {sorted(L)} rainGain={a['rainGain']} events {e0} → {a['events']}")
+    # 6. the title over the game and back; the end card
+    pg.click("#bMenu")
+    pg.wait_for_selector("#start.show")
+    _wait_amb(pg, "a.scene === 'title' && !a.xf && a.beds.length === 1 && !a.convolver", "title bed under #start")
+    pg.click("#bCont")
+    pg.wait_for_selector("#start", state="hidden")
+    _wait_amb(pg, "a.scene === 'cave' && a.convolver", "back to the cave after «Συνέχεια»")
+    pg.evaluate("() => { busy = false; ending('forgiven', {fix: 0, jus: 0, den: 0, list: [], hand: 'yes'}); }")
+    pg.wait_for_selector("#end.show")
+    _wait_amb(pg, "a.scene === 'end' && !a.xf && a.beds.length === 1", "end bed under the verdict")
+    pg.click("#end [data-close=end]")
+    # 7. the «Περιβάλλον» slider plays a short wave on the amb bus when it changes
+    pg.evaluate(AUDIO_SPY_JS)
+    pg.evaluate("() => { __spy.hits = []; }")
+    c1 = _snd(pg)["cues"]
+    pg.click("#bVol")
+    pg.wait_for_selector("#mix.show")
+    pg.focus("#mxAmb")
+    pg.keyboard.press("ArrowLeft")
+    pg.wait_for_timeout(200)
+    s = _snd(pg)
+    hits = pg.evaluate("() => [...new Set(__spy.hits)]")
+    if s["cue"] != "preview-amb" or s["cues"] != c1 + 1 or "amb" not in hits:
+        raise TestFailure(f"ambience: slider preview (cue {s['cue']}, cues {c1}→{s['cues']}, buses {hits})")
+    pg.keyboard.press("ArrowRight")
+    pg.keyboard.press("Escape")
+    pg.wait_for_selector("#mix", state="hidden")
+    # 8. muted: no new waves are made; everything reaches the speakers through the mixer only
+    pg.evaluate("() => SND.mute(true)")
+    w0 = _amb(pg)["events"]
+    pg.wait_for_timeout(2500)
+    w1 = _amb(pg)["events"]
+    pg.evaluate("() => SND.mute(false)")
+    if w1 != w0:
+        raise TestFailure(f"ambience: events made while muted ({w0} → {w1})")
+    if pg.evaluate("() => __aspy.direct") != 1:
+        raise TestFailure(f"ambience: {pg.evaluate('() => __aspy.direct')} nodes wired to the speakers (want 1: the mute gain)")
+    pg.evaluate("() => clearInterval(window.__ambT)")
+    print(f"    ambience: title / end beds ok; slider preview on {hits}; muted adds no events; panners {pg.evaluate('() => __aspy.pan')}")
+
+
+def run_ambience(browser, base_url, page_path, label):
+    b2 = browser.browser_type.launch(headless=True, args=AUDIO_FLAGS)
+    try:
+        return _run_simple(b2, base_url, page_path, label, "ambience", check_ambience)
+    finally:
+        b2.close()
+
+
+# --- Δ3: foley ----------------------------------------------------------------
+FOLEY_SPY_JS = """() => { if (window.__fspy) return true; const F = window.__fspy = {steps: [], conv: 0};
+  const st = SND.step; SND.step = function (sf, o) { F.steps.push({sf, x: o && o.x, run: !!(o && o.run), pan: SND.panOf(o && o.x), sc: S.scene});
+    return st.call(this, sf, o); };
+  const oc = AudioNode.prototype.connect;
+  AudioNode.prototype.connect = function (d, ...a) { try { if (d instanceof ConvolverNode && this instanceof GainNode) F.conv++; } catch (e) {} return oc.call(this, d, ...a); };
+  return true; }"""
+FOLEY_WALK = {   # place: (flags js, left point, right point)
+    "harbor": ("", (150, 450), (650, 456)),
+    "tower": ("", (140, 466), (640, 470)),
+    "inside": ("", (130, 462), (600, 462)),
+    "beach": ("", (180, 446), (690, 458)),
+    "cave": ("S.f.cave = 1; S.f.metN = 1;", (130, 474), (640, 470)),
+}
+
+
+def _walk(pg, sc, a, b, run=False, timeout=20000):
+    """teleport Aris to a, clear the step log, walk (or run) to b; returns the steps logged on the way"""
+    pg.evaluate("([sc, a]) => { busy = false; const p = NAV.snap(sc, a[0], a[1]); goto(sc, p[0], p[1]); }", [sc, list(a)])
+    pg.wait_for_timeout(300)
+    pg.evaluate("() => { __fspy.steps = []; __fspy.conv = 0; }")   # the new bed's own sends into its convolver are made by now
+    pg.evaluate("([b, run]) => { const p = NAV.snap(S.scene, b[0], b[1]); walkTo(p[0], p[1], () => { window.__arrived = 1; }); window.__arrived = 0; if (run) running = true; }", [list(b), run])
+    try:
+        pg.wait_for_function("() => window.__arrived === 1 || !moving", timeout=timeout)
+    except Exception:
+        raise TestFailure(f"foley: Aris did not arrive in {sc} ({pg.evaluate('() => [hx, hy, moving]')})")
+    pg.wait_for_timeout(150)
+    return pg.evaluate("() => __fspy.steps.slice()")
+
+
+def check_foley(g):
+    """Δ3: footsteps per surface tied to the rig's heel strikes, panned with Aris; the cave's steps into its reverb; every foley key on
+    the sfx bus; story moments (door, keypad) play theirs; voices freed after use; nothing while muted; ambience beds capped at 2."""
+    pg = g.page
+    st = pg.evaluate("() => SND.foleyStats()")
+    if st["surfaces"] != ["stone", "sand", "wood", "water"] or st["map"] != {"harbor": "stone", "tower": "stone", "beach": "sand", "inside": "wood", "cave": "water"}:
+        raise TestFailure(f"foley: surfaces / map ({st})")
+    pg.click("#bNew")
+    pg.wait_for_selector("#start", state="hidden")
+    pg.wait_for_function("() => SND.state().ctx === 'running'", timeout=5000)
+    g.expect("idle")
+    pg.evaluate(FOLEY_SPY_JS)
+    # 1. each place: walk left → right and right → left; one step per heel strike, the place's surface, the pan on his side
+    want = st["map"]
+    for sc, (flags, a, b) in FOLEY_WALK.items():
+        if flags:
+            pg.evaluate("() => { " + flags + " }")
+        out = []
+        for p, q in ((a, b), (b, a)):
+            steps = _walk(pg, sc, p, q)
+            d = abs(q[0] - p[0])
+            if not 3 <= len(steps) <= d / 25 + 4:
+                raise TestFailure(f"foley: {sc}: {len(steps)} steps over {d} units")
+            bad = [s for s in steps if s["sf"] != want[sc] or s["sc"] != sc]
+            if bad:
+                raise TestFailure(f"foley: {sc}: wrong surface {bad[:3]} (want {want[sc]})")
+            wrong = [s for s in steps if abs(s["x"] - 400) > 25 and (s["pan"] > 0) != (s["x"] > 400)]
+            if wrong or not any(s["pan"] < -.2 for s in steps) or not any(s["pan"] > .2 for s in steps) or max(abs(s["pan"]) for s in steps) > .6001:
+                raise TestFailure(f"foley: {sc}: pan does not follow Aris ({[(round(s['x']), s['pan']) for s in steps]})")
+            xs = [s["x"] for s in steps]
+            if xs != sorted(xs, reverse=q[0] < p[0]):
+                raise TestFailure(f"foley: {sc}: steps not in walking order {xs}")
+            out.append(len(steps))
+        last = pg.evaluate("() => SND.foleyStats().last")
+        if not last["played"]:
+            raise TestFailure(f"foley: {sc}: the step was not played ({last})")
+        print(f"    foley: {sc}: {want[sc]} steps {out}, last pan {last['pan']} rev {last['rev']}")
+    # 2. the cave's steps reach its convolver; the others do not
+    pg.evaluate("() => { __fspy.conv = 0; }")
+    _walk(pg, "harbor", (200, 450), (500, 456))
+    if pg.evaluate("() => __fspy.conv") != 0:
+        raise TestFailure("foley: harbor steps sent into a convolver")
+    r0 = pg.evaluate("() => SND.foleyStats().rev")
+    n = len(_walk(pg, "cave", (200, 474), (560, 474)))
+    c, last, r1 = pg.evaluate("() => [__fspy.conv, SND.foleyStats().last, SND.foleyStats().rev]")
+    if c < 3 or c != n or r1 - r0 != n or not .2 <= last["rev"] <= .5:
+        raise TestFailure(f"foley: {n} cave steps, {c} sends into the convolver, {r1 - r0} counted (rev {last['rev']})")
+    # 3. the run: run-flagged steps, longer strides in time but steps still per heel strike; none while standing, none on a teleport
+    steps = _walk(pg, "tower", (140, 466), (640, 470), run=True)
+    if len(steps) < 3 or sum(s["run"] for s in steps) < len(steps) - 2:
+        raise TestFailure(f"foley: run steps not flagged ({steps})")
+    pg.evaluate("() => { __fspy.steps = []; }")
+    pg.wait_for_timeout(1500)
+    pg.evaluate("() => { busy = false; goto('harbor', 400, 450); }")
+    pg.wait_for_timeout(600)
+    pg.evaluate("() => { busy = false; goto('beach', 690, 458); }")
+    pg.wait_for_timeout(600)
+    if pg.evaluate("() => __fspy.steps.length"):
+        raise TestFailure(f"foley: steps while standing / teleported ({pg.evaluate('() => __fspy.steps')})")
+    # 4. every foley key once: sources made, on the sfx bus only, no throw
+    pg.evaluate(AUDIO_SPY_JS)
+    keys = pg.evaluate("() => SND.foleyKeys")
+    if sorted(keys) != sorted(["door", "rattle", "keypad", "fuse", "lantern", "paper", "book", "print", "vibrate", "photo"]):
+        raise TestFailure(f"foley: keys {keys}")
+    res = pg.evaluate("""(keys) => keys.map(k => { const n0 = __spy.n; __spy.hits = []; let ok;
+        try { ok = sfx(k, {x: 200}); } catch (e) { return [k, 'threw ' + e, '']; }
+        return [k, __spy.n - n0, [...new Set(__spy.hits)].join(','), ok]; })""", keys)
+    for k, n, hits, ok in res:
+        if not isinstance(n, int) or n < 2 or hits != "sfx" or ok is not True:
+            raise TestFailure(f"foley: sfx {k!r}: sources {n}, buses {hits!r}, played {ok}")
+    # the legacy signature still works, with and without a place
+    for args in ("['key']", "['lever', {x: 700}]"):
+        if pg.evaluate(f"() => {{ const n0 = __spy.n; sfx(...{args}); return __spy.n - n0; }}") < 1:
+            raise TestFailure(f"foley: legacy sfx{args} made no sound")
+    # 5. story moments: the lighthouse door between the cape and the interior, a keypad press
+    c0 = pg.evaluate("() => SND.foleyStats().count")
+    pg.evaluate("() => { busy = false; goto('tower', 460, 446); S.f.unlocked = 1; goto('inside', 108, 460); goto('tower', 462, 446); }")
+    c1 = pg.evaluate("() => SND.foleyStats().count")
+    if c1.get("door", 0) - c0.get("door", 0) != 2:
+        raise TestFailure(f"foley: the lighthouse door played {c1.get('door', 0) - c0.get('door', 0)} times (want 2)")
+    pg.evaluate("() => { S.f.unlocked = 0; openPad(); }")
+    pg.wait_for_selector("#cu [data-d='1']", state="visible")
+    pg.click("#cu [data-d='1']")
+    pg.wait_for_timeout(100)
+    c2 = pg.evaluate("() => SND.foleyStats().count")
+    if c2.get("keypad", 0) - c1.get("keypad", 0) != 1:
+        raise TestFailure(f"foley: a keypad press played {c2.get('keypad', 0) - c1.get('keypad', 0)} keypad sounds")
+    pg.keyboard.press("Escape")
+    pg.wait_for_function("() => !cuIsOpen()", timeout=3000)
+    # 6. no leak: 240 quick steps over 2.4 s on every surface, then every voice is freed
+    pg.evaluate("""() => new Promise(res => { let i = 0; const T = setInterval(() => { for (let j = 0; j < 4; j++, i++)
+        SND.step(['stone', 'sand', 'wood', 'water'][i % 4], {x: (i * 37) % 800, run: i % 3 === 0}); if (i >= 240) { clearInterval(T); res(); } }, 40); })""")
+    peak = pg.evaluate("() => SND.foleyStats().live")
+    try:
+        pg.wait_for_function("() => SND.foleyStats().live === 0", timeout=4000)
+    except Exception:
+        raise TestFailure(f"foley: voices still alive after the burst ({pg.evaluate('() => SND.foleyStats()')})")
+    # 7. muted: no voice made; unmuted again plays
+    m0 = pg.evaluate("() => { SND.mute(true); const m = SND.foleyStats().made; SND.step('stone', {x: 100}); sfx('door'); sfx('paper'); return [m, SND.foleyStats().made, SND.foleyStats().last.played]; }")
+    pg.evaluate("() => SND.mute(false)")
+    if m0[1] != m0[0] or m0[2]:
+        raise TestFailure(f"foley: sounds made while muted ({m0})")
+    # 8. ambience: rapid scene changes keep at most two beds
+    pg.evaluate("() => { busy = false; for (const sc of ['harbor', 'tower', 'beach', 'cave', 'harbor', 'tower', 'inside']) goto(sc, 400, 460); }")
+    n = pg.evaluate("() => SND.amb().beds.length")
+    pg.wait_for_timeout(400)
+    if n > 2:
+        raise TestFailure(f"foley: {n} ambience beds after rapid scene changes (want <= 2)")
+    print(f"    foley: keys {len(keys)} on sfx; door x2 + keypad from the story; burst peak {peak} voices → 0; muted silent; beds {n}")
+
+
+def run_foley(browser, base_url, page_path, label):
+    b2 = browser.browser_type.launch(headless=True, args=AUDIO_FLAGS)
+    try:
+        return _run_simple(b2, base_url, page_path, label, "foley", check_foley)
+    finally:
+        b2.close()
+
+
+def run_path(browser, base_url, page_path, label, name, shots):
+    g = Game(browser, base_url, page_path, label, shots=shots)
+    g.path = name
+    t0 = time.time()
+    result = {"label": label, "path": name, "ok": False, "ending": None, "errors": g.errors}
+    try:
+        PATHS[name](g, shots)
+        end = g.ending()
+        result["ending"] = end
+        result["glx"] = g.page.evaluate("() => ({q: GLX.quality, auto: GLX.auto, title: (document.getElementById('bFx') || {}).title || ''})")
+        if shots:
+            g.shoot("ending")
+        if end["title"] != EXPECTED[name]:
+            raise TestFailure(f"ending {end['title']!r}, expected {EXPECTED[name]!r}")
+        if not end["decisions"]:
+            raise TestFailure("decision log is empty")
+        result["ok"] = True
+    except Exception as e:  # noqa: BLE001 - report every failure kind
+        result["fail"] = f"{type(e).__name__}: {e}"
+        try:
+            SHOTS.mkdir(exist_ok=True)
+            g.page.screenshot(path=str(SHOTS / f"FAIL-{label}-{name}.png"))
+        except Exception:
+            pass
+    result["secs"] = round(time.time() - t0, 1)
+    g.page.wait_for_timeout(100)
+    g.close()
+    return result
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--paths", default="clean,dark,late", help="comma list of: " + ",".join(PATHS))
+    ap.add_argument("--orig", action="store_true", help="also replay against orig/index.html and compare")
+    ap.add_argument("--headed", action="store_true")
+    ap.add_argument("--no-nav", action="store_true", help="skip the walk-mesh check (check_nav)")
+    ap.add_argument("--only", default="", help="debug: run only these checks (comma list, e.g. rig) and no story paths")
+    args = ap.parse_args()
+    names = [p.strip() for p in args.paths.split(",") if p.strip()]
+    only = [p.strip() for p in args.only.split(",") if p.strip()]
+    for n in names:
+        if n not in PATHS:
+            ap.error(f"unknown path {n}")
+
+    srv, port = start_server()
+    base = f"http://127.0.0.1:{port}/"
+    results = []
+    try:
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(headless=not args.headed)
+            checks = [("nav", run_nav), ("cursor", run_cursor), ("touch", run_touch), ("satchel", run_satchel),
+                      ("closeup", run_closeup), ("harbor", run_harbor), ("cape", run_cape), ("interior", run_interior),
+                      ("beach", run_beach), ("cave", run_cave), ("rig", run_rig), ("npc", run_npc),
+                      ("gl", run_gl), ("light", run_light), ("nogl", run_nogl), ("atmo", run_atmo),
+                      ("title", run_title), ("endings", run_endings), ("audio", run_audio),
+                      ("ambience", run_ambience), ("foley", run_foley)]
+            for cname, fn in checks:
+                if (only and cname not in only) or (cname == "nav" and args.no_nav):
+                    continue
+                results.append(fn(browser, base, "index.html", "split"))
+            if only:
+                names = []
+            for n in names:
+                results.append(run_path(browser, base, "index.html", "split", n, shots=True))
+            if args.orig:
+                if not (ROOT / "orig" / "index.html").exists():
+                    print("--orig: orig/index.html not found, skipping comparison")
+                else:
+                    for n in names:
+                        results.append(run_path(browser, base, "orig/index.html", "orig", n, shots=False))
+            browser.close()
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+    failed = False
+    print("\n=== Playthrough summary ===")
+    for r in results:
+        title = r["ending"]["title"] if r["ending"] else "-"
+        status = "PASS" if r["ok"] and not r["errors"] else "FAIL"
+        failed |= status == "FAIL"
+        print(f"[{status}] {r['label']:5} {r['path']:5} -> {title!r:28} errors={len(r['errors'])} ({r['secs']}s)")
+        if r.get("glx"):
+            print(f"        GLX.quality={r['glx']['q']} GLX.auto={r['glx']['auto'] or '-'}")
+        if r.get("fail"):
+            print(f"        {r['fail']}")
+        for e in r["errors"]:
+            print(f"        {e}")
+    if args.orig:
+        by = {(r["label"], r["path"]): r for r in results}
+        for n in names:
+            a, b = by.get(("split", n)), by.get(("orig", n))
+            if not (a and b and a["ending"] and b["ending"]):
+                continue
+            keys = ["title", "verdict", "decisions", "after", "lesson", "bars"]
+            diff = [k for k in keys if a["ending"][k] != b["ending"][k]]
+            if a["ending"]["reckoning"] != b["ending"]["reckoning"]:
+                diff.append("reckoning")
+            if diff:
+                failed = True
+                print(f"[FAIL] orig vs split differ on path {n}: {diff}")
+            else:
+                print(f"[PASS] orig vs split identical on path {n} (title, verdict, decisions, aftermath, lesson, bars, reckoning)")
+    for r in results:
+        if r["label"] == "split" and r["ending"]:
+            print(f"\n--- {r['path']}: «{r['ending']['title']}» — Οι αποφάσεις σου:")
+            for d in r["ending"]["decisions"]:
+                print(f"   · {d}")
+    print(f"\nScreenshots: {SHOTS}")
+    print("RESULT:", "FAIL" if failed else "PASS")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

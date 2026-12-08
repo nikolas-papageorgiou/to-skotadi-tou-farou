@@ -1,0 +1,1180 @@
+/* Το Σκοτάδι του Φάρου — art: sky/stars/waves, characters, scenes SC (with hotspots), ITEMS icons (the title and the ending frames: js/vista.js) (classic script; shares the global scope with the other js/ files) */
+/* ---------- Γ1 palette: «Αιγαιοπελαγίτικο noir με μελάνι και φως» (spec STYLE_G1.md → PROGRESS §5; same hex values as the
+   CSS custom properties on :root in css/game.css). Roles, not decoration: warm light = human, cold/red emissive = machine.
+   argos* glows ONLY on the machine (eye, screen, LEDs); the human red is ink (oxblood*), never glowing, never on a body. */
+const PAL=Object.freeze({
+ ink0:'#030405',ink1:'#040607',ink2:'#0c1416',ink3:'#1f2f32',                      // night / ink — 70% of every frame lives here
+ sea0:'#071114',sea1:'#0a1c22',sea2:'#1f414b',sea3:'#4a929b',sea4:'#41707c',       // Aegean night teals (sea3 = moonlit wave line)
+ lime:'#e9e1cf',stone:'#b9b5a8',stoneDk:'#6d6a60',salt:'#f4f6f2',                   // lime-wash, stone, salt crust
+ sand:'#5b5142',                                                                   // Γ3β: dry sand in moonlight (always as a thin wash over ink)
+ slate:'#20272a',slateDk:'#07090a',slateVein:'#6a767e',chalk:'#aeb8bb',             // slate (switchboard) and its chalk-filled cuts
+ bronze:'#b89350',bronzeDk:'#7c602c',bronzeDeep:'#3a2a10',patina:'#3f8f7b',patinaDk:'#2a5a4c',rust:'#6a2c10',
+ gold:'#d8bd78',lamp:'#ffd37a',lampHi:'#ffe6a8',lampCore:'#fff6d8',                 // lamp gold — human light (lantern, lamp, window)
+ moon:'#cfe2e8',moonDk:'#9fb8c0',moonDisc:'#d8c8ae',                                // moon silver — cold neutral key / rim light
+ argos:'#ff3b2b',argosHot:'#ff5a40',argosGlow:'#ff2a10',argosTxt:'#ff7a5e',argosDeep:'#2a0a07',argosAdv:'#8fe0b4', // machine only (argosAdv: its screen in advisor mode)
+ oxblood:'#a8281d',oxbloodDk:'#7a1c14',                                             // human red = ink / wax / scarf, matte
+ paper:'#d9cfb6',paperRule:'#c7bb9c',paperInk:'#2a2219',paperHi:'#fffaf0',          // the keeper's logbook
+ mist:'#b0cacc',rain:'#a3bcc3',                                                     // Γ5: sea mist and rain streaks (moon-tinted; lit gold only by the beam)
+ txt:'#dfe3de',mut:'#8f9c99'
+});
+/* ---------- drawing ---------- */
+const STARS=(()=>{let s=11,a=[];const r=()=>(s=(s*9301+49297)%233280)/233280;for(let i=0;i<48;i++)a.push(`<circle cx="${(r()*800)|0}" cy="${(r()*220)|0}" r="${(r()*1.2+.4).toFixed(1)}" fill="#e8f2ee" opacity="${(.35+r()*.6).toFixed(2)}"/>`);return a.join('')})();
+const sky=h=>`<rect width="800" height="${h}" fill="url(#gSky)"/>${STARS}<circle cx="110" cy="70" r="80" fill="url(#gMoon)"/><circle cx="110" cy="70" r="24" fill="#d8c8ae"/><circle cx="102" cy="64" r="5" fill="#c4b393"/>`;
+/* Sea wave lines, fog, beam, ghosts and NPC breathing are drawn live on the canvas by js/render.js (see each scene's sea/lamp/ghosts/npc/occ data). */
+const FONT='Noto Sans, DejaVu Sans, sans-serif';
+const sign=(x,y,t,left)=>`<g transform="translate(${x},${y})"><rect x="-2" y="0" width="4" height="42" fill="${PAL.bronzeDeep}"/><path d="${left?'M-24 -4h50v22h-50l-12-11z':'M-26 -4h50l12 11-12 11h-50z'}" fill="${PAL.lime}"/><text x="0" y="11" font-size="11" font-family="${FONT}" text-anchor="middle" fill="${PAL.paperInk}">${t}</text></g>`;
+/* Γ4β: Kyra-Maria, Nikos and Lefteris are drawn live on the canvas as light rigs (js/render.js, POSE/DRAW); each scene's
+   npc() gives only id, ground point (x,y), box (the rig's canvas, local units, feet at 0,0) and rig. */
+
+/* ground footprint of an object or NPC for the walk mesh (js/path.js): a hexagonal band centred on its ground line (cx,cy),
+   half-width rx (object half-width + room for Aris's feet), half-height ry (thin, so he can pass behind and in front of it) */
+const foot=(id,cx,cy,rx,ry)=>({id,p:[[cx-rx,cy],[cx-rx*.62,cy-ry],[cx+rx*.62,cy-ry],[cx+rx,cy],[cx+rx*.62,cy+ry],[cx-rx*.62,cy+ry]]});
+
+/* ---------- Γ2 shared art kit (PROGRESS §5): seeded randomness, ink hatching, salt crust, moonlit stone, moon rim light ----------
+   ART_DEFS is appended by js/render.js to the <defs> of every rasterised layer, so any layer/sprite may use these ids.
+   Filters (≤ 4 octaves) are baked ONCE per layer into an offscreen canvas; nothing here runs per frame. */
+const rng=s=>()=>(s=(s*9301+49297)%233280)/233280;   // the LCG of §5.3: same picture every time
+const ART_DEFS=`
+ <pattern id="aH" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(-38)"><path d="M0 .6H4" stroke="${PAL.ink0}" stroke-width=".8"/></pattern>
+ <pattern id="aX" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(42)"><path d="M0 .6H5" stroke="${PAL.ink0}" stroke-width=".7"/></pattern>
+ <linearGradient id="aDn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${PAL.ink0}"/><stop offset=".45" stop-color="${PAL.ink0}"/><stop offset="1" stop-color="${PAL.salt}"/></linearGradient>
+ <mask id="aMDn" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#aDn)"/></mask>
+ <linearGradient id="aSaltDn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${PAL.salt}" stop-opacity="0"/><stop offset="1" stop-color="${PAL.salt}" stop-opacity=".38"/></linearGradient>
+ <linearGradient id="aSaltUp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${PAL.salt}" stop-opacity=".42"/><stop offset="1" stop-color="${PAL.salt}" stop-opacity="0"/></linearGradient>
+ <linearGradient id="aQuay" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${PAL.ink0}" stop-opacity="0"/><stop offset="1" stop-color="${PAL.ink0}" stop-opacity=".62"/></linearGradient>
+ <radialGradient id="aWarm"><stop offset="0" stop-color="${PAL.lamp}" stop-opacity=".55"/><stop offset=".5" stop-color="${PAL.lamp}" stop-opacity=".16"/><stop offset="1" stop-color="${PAL.lamp}" stop-opacity="0"/></radialGradient>
+ <radialGradient id="aWin" cx=".45" cy=".55" r=".7"><stop offset="0" stop-color="${PAL.lampCore}"/><stop offset=".45" stop-color="${PAL.lamp}"/><stop offset="1" stop-color="${PAL.bronze}"/></radialGradient>
+ <linearGradient id="aLime" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${PAL.lime}" stop-opacity=".16"/><stop offset=".7" stop-color="${PAL.lime}" stop-opacity=".07"/><stop offset="1" stop-color="${PAL.lime}" stop-opacity=".04"/></linearGradient>
+ <linearGradient id="aTw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${PAL.lime}" stop-opacity=".52"/><stop offset=".45" stop-color="${PAL.lime}" stop-opacity=".32"/><stop offset="1" stop-color="${PAL.lime}" stop-opacity=".1"/></linearGradient>
+ <linearGradient id="aHull" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${PAL.stone}"/><stop offset=".55" stop-color="${PAL.stoneDk}"/><stop offset="1" stop-color="${PAL.ink3}"/></linearGradient>
+ <filter id="aSalt" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".09 .05" numOctaves="3" seed="7"/><feColorMatrix type="matrix" values="0 0 0 0 .957 0 0 0 0 .965 0 0 0 0 .949 14 0 0 0 -8.2"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+ <filter id="aStone" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="4" seed="3" result="n"/><feDiffuseLighting in="n" surfaceScale="2.4" lighting-color="${PAL.moon}" result="l"><feDistantLight azimuth="225" elevation="40"/></feDiffuseLighting><feComposite in="l" in2="SourceGraphic" operator="in" result="c"/><feBlend in="c" in2="SourceGraphic" mode="multiply"/></filter>`;
+/* moon rim light (§5.2): a moon-silver copy of the silhouette peeks out 1–2 px at its top-left edge */
+const rim=(d,fill,o=.32,k=1.3,extra='')=>`<path d="${d}" fill="${PAL.moon}" opacity="${o}" transform="translate(${-k} ${-k})"/><path d="${d}" fill="${fill}" ${extra}/>`;
+/* the same sky as sky(h) but with the moon anywhere; its halo is drawn live by render.js (it dims when a cloud crosses) */
+const skyAt=(h,mx,my)=>`<rect width="800" height="${h}" fill="url(#gSky)"/>${STARS}<circle cx="${mx}" cy="${my}" r="23" fill="${PAL.moonDisc}"/><circle cx="${mx-8}" cy="${my-5}" r="5" fill="${PAL.stone}" opacity=".55"/><circle cx="${mx+7}" cy="${my+6}" r="3.5" fill="${PAL.stone}" opacity=".45"/><path d="M${mx-23} ${my}A23 23 0 0 0 ${mx+16} ${my+16.5}A27 27 0 0 1 ${mx-23} ${my}Z" fill="${PAL.stoneDk}" opacity=".35"/>`;
+
+/* ---------- Γ2α: the harbour, «Αιγαιοπελαγίτικο noir με μελάνι και φως» ----------
+   Layers (split by render.js at the markers): sky+water | <!--far--> islands, headland, the dark lighthouse (parallax ±6) |
+   <!--mid--> the village climbing behind the café (±3) | live sea | <!--sea--> quay, café, Γαλήνη, monument (fixed). */
+const HB={
+ moon:[505,72],
+ hill:x=>x<140?188+(x+10)*.007:x<300?189+(x-140)*.27:232+(x-300)*.45,
+ far(){const lt=lit();
+  const isl='M150 299Q176 291 204 292Q226 286 256 291L280 299Z';
+  const isl2='M296 299Q322 292 352 291Q380 284 410 288Q446 286 470 294L486 299Z';
+  const cape='M462 299Q500 296 530 280Q556 262 582 246Q612 228 650 226L708 221Q748 224 780 240Q800 248 830 252V299Z';
+  return `${rim(isl,PAL.ink2,.22,1)}${rim(isl2,PAL.ink2,.24,1)}
+  ${rim(cape,PAL.ink1,.36,1.4)}
+  <path d="${cape}" fill="url(#aH)" mask="url(#aMDn)" opacity=".7"/>
+  <path d="M560 262l-6 30M600 242l-4 44M624 236l2 24M740 232l6 40M772 246l-3 34M520 284l-8 14" stroke="${PAL.ink3}" stroke-width="1.2" opacity=".55"/>
+  <path d="M584 246Q612 232 650 229" stroke="${PAL.moonDk}" stroke-width=".8" fill="none" opacity=".3"/>
+  ${lt?`<circle cx="691" cy="166" r="96" fill="url(#gGlow)" opacity=".32"/>`:''}
+  <path d="M646 236V222H666V214L672 210L678 214V236Z" fill="${PAL.ink2}"/><path d="M646 222H666" stroke="${PAL.moon}" stroke-width=".8" opacity=".35"/><rect x="652" y="226" width="3" height="4" fill="${PAL.ink0}"/>
+  ${rim('M684 236V171H698V236Z',PAL.stone,.4,1,'opacity=".62"')}
+  <path d="M692 172V236H698V171Z" fill="${PAL.ink1}" opacity=".55"/>
+  <path d="M684 192h14v7h-14zM684 214h14v7h-14z" fill="${PAL.ink2}" opacity=".7"/><path d="M684 192h14v7h-14zM684 214h14v7h-14z" fill="${PAL.oxbloodDk}" opacity=".5"/>
+  <path d="M680 171H702" stroke="${PAL.ink0}" stroke-width="2"/><path d="M680 168H702M682 168V171M700 168V171" stroke="${PAL.ink3}" stroke-width=".8"/>
+  <rect x="682" y="158" width="18" height="11" fill="${lt?PAL.lampCore:PAL.ink3}"/>${lt?'':`<path d="M684 160L688 167" stroke="${PAL.moonDk}" stroke-width=".8" opacity=".5"/>`}
+  <path d="M686 158V169M691 158V169M696 158V169" stroke="${PAL.ink1}" stroke-width=".8"/>
+  ${rim('M679 158L691 147L703 158Z',PAL.ink1,.4,1)}<rect x="690.3" y="143" width="1.4" height="5" fill="${PAL.ink1}"/>`},
+ mid(){const r=rng(77),H=this.hill;let s='',hs='';
+  const hillD='M-12 299V188Q60 182 140 189Q220 204 300 232Q380 264 452 299Z';
+  s+=rim(hillD,PAL.ink2,.26,1.2)+`<path d="${hillD}" fill="url(#aX)" mask="url(#aMDn)" opacity=".55"/>`;
+  const house=(x,w,h,base,o,win)=>{const y=base-h;let m=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${PAL.ink3}"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${PAL.lime}" opacity="${o}"/>`
+   +`<path d="M${x+w} ${y}l4 2V${base}H${x+w}Z" fill="${PAL.ink1}" opacity=".85"/>`
+   +`<path d="M${x-.5} ${y+.5}H${x+w}" stroke="${PAL.moon}" stroke-width="1" opacity=".5"/><path d="M${x+.5} ${y}V${base}" stroke="${PAL.moon}" stroke-width=".8" opacity=".22"/>`
+   +`<rect x="${x}" y="${base-h*.45}" width="${w}" height="${h*.45}" fill="url(#aH)" opacity=".5"/>`;
+   if(win)m+=`<circle cx="${win[0]+1.5}" cy="${win[1]+2}" r="7" fill="url(#aWarm)"/><rect x="${win[0]}" y="${win[1]}" width="3" height="4" fill="${PAL.lamp}"/>`;
+   else{const wx=x+2+r()*(w-7);m+=`<rect x="${wx.toFixed(1)}" y="${(y+3+r()*3).toFixed(1)}" width="2.6" height="3.4" fill="${PAL.ink0}" opacity=".85"/>`;
+    if(r()>.45)m+=`<rect x="${(x+w*.55).toFixed(1)}" y="${(base-7).toFixed(1)}" width="3.4" height="7" fill="${PAL.ink0}" opacity=".8"/>`}
+   return m};
+  // back row along the ridge (above the café roof and down the slope), then a lower row on the slope
+  for(let x=-8;x<420;){const w=15+r()*13,h=11+r()*11,b=H(x+w/2)+5;hs+=house(+x.toFixed(1),+w.toFixed(1),+h.toFixed(1),+b.toFixed(1),(.1+r()*.1).toFixed(2));x+=w+3+r()*9}
+  for(let x=176;x<410;){const w=14+r()*12,h=10+r()*9,b=Math.min(299,H(x+w/2)+22);hs+=house(+x.toFixed(1),+w.toFixed(1),+h.toFixed(1),+b.toFixed(1),(.08+r()*.08).toFixed(2));x+=w+6+r()*14}
+  // two late windows: somebody is awake (their light runs down into the water: render.js `refl`)
+  hs+=house(224,22,16,H(235)+7,.12,[231,H(235)-1])+house(392,20,13,Math.min(299,H(402)+5),.1,[399,H(402)-3]);
+  // the chapel with its dome, two cypresses
+  const cb=H(322)+4;
+  hs+=`<rect x="308" y="${cb-15}" width="28" height="15" fill="${PAL.ink3}"/><rect x="308" y="${cb-15}" width="28" height="15" fill="${PAL.lime}" opacity=".2"/>`
+   +rim(`M313 ${cb-15}A9 9 0 0 1 331 ${cb-15}Z`,PAL.stoneDk,.45,1,'opacity=".85"')+`<rect x="321.4" y="${cb-29}" width="1.2" height="6" fill="${PAL.ink3}"/><rect x="319.5" y="${cb-27}" width="5" height="1.1" fill="${PAL.ink3}"/>`
+   +`<path d="M303 ${cb}V${cb-21}Q307 ${cb-26} 311 ${cb-21}V${cb}Z" fill="${PAL.ink3}"/><path d="M305.5 ${cb-15}A1.5 2 0 0 1 308.5 ${cb-15}V${cb-12}H305.5Z" fill="${PAL.ink0}"/><path d="M303 ${cb-20.5}Q307 ${cb-26} 311 ${cb-21}" stroke="${PAL.moon}" stroke-width=".8" fill="none" opacity=".45"/>`
+   +`<rect x="317" y="${cb-8}" width="5" height="8" fill="${PAL.ink0}"/>`;
+  for(const [cx,ch] of [[262,34],[372,28],[150,30]]){const b=H(cx)+10;hs+=rim(`M${cx} ${b}Q${cx-6} ${b-ch*.4} ${cx-1} ${b-ch}Q${cx+6} ${b-ch*.4} ${cx+1} ${b}Z`,PAL.ink1,.3,1)}
+  return s+hs},
+ rocks:'M194 390Q206 352 236 346Q252 326 290 334Q322 318 352 336Q370 350 382 390Z',
+ boat(){return `<g transform="rotate(-14 292 338)">
+  <path d="M290 330V260" stroke="${PAL.ink0}" stroke-width="5"/><path d="M290 330V260" stroke="${PAL.ink3}" stroke-width="3"/><path d="M288.6 330V261" stroke="${PAL.moon}" stroke-width=".7" opacity=".45"/>
+  <path d="M290 264L340 326M290 264L236 326M290 272H312" stroke="${PAL.ink0}" stroke-width=".8" opacity=".85"/>
+  <path d="M292 268Q314 284 324 306L312 304Q314 296 306 300L300 290Q298 300 292 302Z" fill="${PAL.stone}" opacity=".34"/><path d="M292 268Q314 284 324 306" stroke="${PAL.moon}" stroke-width=".8" fill="none" opacity=".4"/>
+  <path d="M224 326H360L342 364H244Z" fill="url(#aHull)"/>
+  <path d="M234 346H350L342 364H244Z" fill="${PAL.patinaDk}" opacity=".7"/><path d="M234 346H350L342 364H244Z" fill="url(#aX)" opacity=".75"/>
+  <path d="M228 334H356M232 340H352" stroke="${PAL.ink2}" stroke-width=".8" opacity=".6"/>
+  <rect x="222" y="322" width="140" height="5" fill="${PAL.sea2}"/><path d="M222 322.5H362" stroke="${PAL.moon}" stroke-width="1.1" opacity=".55"/>
+  <text x="294" y="343" font-size="9.5" letter-spacing="1.5" font-weight="700" font-family="${FONT}" text-anchor="middle" fill="${PAL.ink2}" opacity=".8" textLength="56">ΓΑΛΗΝΗ</text>
+  <path d="M318 350l7 -5 4 7 -6 6z" fill="${PAL.ink0}"/><path d="M318 350l7 -5" stroke="${PAL.stone}" stroke-width=".6" opacity=".5"/>
+  <path d="M344 326l14 -6M352 326l8 -4" stroke="${PAL.ink2}" stroke-width="2"/></g>`},
+ plaqueD:'M408 390V324Q408 304 432 300Q456 304 456 324V390Z',
+ plaque(){const r=rng(1887);let names='';for(let i=0;i<6;i++){const y=346+i*6.4,w=18+r()*16;names+=`M${(432-w/2).toFixed(1)} ${y}h${w.toFixed(1)}`}
+  return `<path d="${this.plaqueD}" fill="${PAL.moon}" opacity=".35" transform="translate(-1.4 -1.2)"/>
+  <path d="${this.plaqueD}" fill="${PAL.stoneDk}"/><path d="${this.plaqueD}" fill="${PAL.stone}" filter="url(#aStone)" opacity=".42"/>
+  <path d="M442 304Q456 308 456 324V390H442Z" fill="url(#aH)" opacity=".85"/>
+  <path d="M432 312V330M425 317H439M422 326Q432 336 442 326" stroke="${PAL.ink2}" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+  <path d="${names}" stroke="${PAL.ink2}" stroke-width="1.4" opacity=".75"/>
+  <path d="M400 390H464V399H400Z" fill="${PAL.ink3}"/><path d="M400 390.5H464" stroke="${PAL.moon}" stroke-width="1" opacity=".4"/><path d="M404 384H460V391H404Z" fill="${PAL.stoneDk}" opacity=".7"/>
+  <rect x="404" y="374" width="56" height="25" fill="url(#aSaltDn)" filter="url(#aSalt)" opacity=".5"/>`},
+ cafeD:'M-6 386V198H40V192Q46 186 52 192V198H118V176H136V198H158L182 204V384Z',
+ cafe(){return `
+  ${rim('M-6 386V198H40V192Q46 186 52 192V198H118V176H136V198H158V386Z',PAL.ink3,.38,1.4)}
+  <path d="M-6 386V198H40V192Q46 186 52 192V198H118V176H136V198H158V386Z" fill="url(#aLime)"/>
+  <rect x="-6" y="198" width="164" height="188" fill="${PAL.stoneDk}" filter="url(#aStone)" opacity=".24"/>
+  <path d="M116 176H138V179H116Z" fill="${PAL.ink2}"/><path d="M158 198L182 204V384L158 386Z" fill="${PAL.ink1}"/><path d="M158 198L182 204" stroke="${PAL.moon}" stroke-width=".8" opacity=".3"/>
+  <circle cx="46" cy="276" r="92" fill="url(#aWarm)" opacity=".75"/>
+  <rect x="-6" y="346" width="164" height="40" fill="url(#aSaltDn)" filter="url(#aSalt)" opacity=".45"/>
+  <rect x="-6" y="340" width="188" height="46" fill="url(#aH)" opacity=".45"/>
+  <rect x="34" y="210" width="118" height="26" fill="${PAL.ink1}" opacity=".6"/><rect x="36" y="212" width="114" height="22" fill="${PAL.paper}" opacity=".8"/><path d="M36 212.5H150" stroke="${PAL.moon}" stroke-width=".8" opacity=".4"/>
+  <text x="93" y="228.5" font-size="14" letter-spacing="2" font-family="Advent Pro, ${FONT}" font-weight="700" text-anchor="middle" fill="${PAL.paperInk}" textLength="96" lengthAdjust="spacingAndGlyphs">ΚΑΦΕΝΕΙΟ</text>
+  <rect x="5" y="248" width="14" height="54" fill="${PAL.sea2}"/><rect x="73" y="248" width="14" height="54" fill="${PAL.sea2}"/><path d="M7 254h10M7 260h10M7 266h10M7 272h10M7 278h10M7 284h10M7 290h10M7 296h10M75 254h10M75 260h10M75 266h10M75 272h10M75 278h10M75 284h10M75 290h10M75 296h10" stroke="${PAL.sea1}" stroke-width="1.6"/>
+  <rect x="20" y="252" width="52" height="46" fill="url(#aWin)"/>
+  <path d="M30 298V286H40V298M28 286H42" stroke="${PAL.bronzeDeep}" stroke-width="2.4" fill="none" opacity=".75"/><path d="M58 252V262" stroke="${PAL.bronzeDeep}" stroke-width="1"/><path d="M54 262H62L60 266H56Z" fill="${PAL.bronzeDeep}"/>
+  <path d="M46 252V298M20 275H72" stroke="${PAL.ink2}" stroke-width="3"/><rect x="20" y="252" width="52" height="46" fill="none" stroke="${PAL.ink1}" stroke-width="2.5"/>
+  <rect x="16" y="298" width="60" height="4" fill="${PAL.stoneDk}"/><path d="M16 298.5H76" stroke="${PAL.lampHi}" stroke-width=".8" opacity=".5"/>
+  <path d="M163 258L172 260V284L163 284Z" fill="${PAL.lamp}" opacity=".85"/><path d="M163 271L172 272" stroke="${PAL.ink1}" stroke-width="1.2"/>
+  <rect x="106" y="288" width="54" height="98" fill="${PAL.ink2}"/><rect x="110" y="292" width="46" height="90" fill="${PAL.sea2}" opacity=".85"/>
+  <path d="M121.5 292V382M133 292V382M144.5 292V382" stroke="${PAL.sea1}" stroke-width="1.4"/><path d="M110 292.6H156" stroke="${PAL.moon}" stroke-width=".8" opacity=".35"/>
+  <rect x="110" y="292" width="46" height="90" fill="url(#aH)" opacity=".5"/>
+  <circle cx="148" cy="338" r="2.2" fill="${PAL.gold}"/><rect x="111" y="380.5" width="44" height="2.5" fill="${PAL.lamp}" opacity=".9"/>
+  <g fill="${PAL.ink0}"><path d="M86 386V352H90V368H100V386H98V372H88V386Z"/><path d="M54 360H82V363H70V386H66V363H54Z"/></g>
+  <path d="M54 360.4H82M86.5 352V368" stroke="${PAL.lamp}" stroke-width=".9" opacity=".45"/>
+`},
+ quay(){const r=rng(1931);let s=`<rect y="380" width="800" height="120" fill="${PAL.ink1}"/>`;
+  const rows=[389,398,409,422,438,457,480,507];
+  for(let i=0;i<rows.length-1;i++){const y=rows[i],h=rows[i+1]-y,sw=h*3.4;let x=-r()*sw;
+   while(x<800){const w=sw*(.7+r()*.8),tone=[PAL.ink3,PAL.slate,PAL.ink2,PAL.ink2][(r()*4)|0];
+    s+=`<rect x="${x.toFixed(1)}" y="${(y+.7).toFixed(1)}" width="${(w-1.3).toFixed(1)}" height="${(h-1.4).toFixed(1)}" rx="1" fill="${tone}" opacity="${(.55+r()*.35).toFixed(2)}"/>`;
+    if(r()>.6)s+=`<path d="M${(x+w*.2).toFixed(1)} ${(y+h*.3).toFixed(1)}l${(w*.3).toFixed(1)} ${(h*.25).toFixed(1)}" stroke="${PAL.ink0}" stroke-width=".8" opacity=".6"/>`;
+    x+=w}}
+  // the coping: long edge stones along the water, moonlit on top
+  let x=-12;while(x<800){const w=46+r()*30;s+=`<rect x="${x.toFixed(1)}" y="380" width="${(w-1.6).toFixed(1)}" height="8.4" fill="${PAL.stoneDk}" opacity="${(.5+r()*.18).toFixed(2)}"/>`;x+=w}
+  s+=`<path d="M0 380.6H800" stroke="${PAL.moon}" stroke-width="1.2" opacity=".42"/><rect y="380" width="800" height="12" fill="url(#aSaltUp)" filter="url(#aSalt)"/>`
+   +`<rect y="380" width="800" height="120" fill="${PAL.stoneDk}" filter="url(#aStone)" opacity=".22"/>`
+   +`<rect y="388" width="800" height="112" fill="url(#aH)" opacity=".35"/><rect y="440" width="800" height="60" fill="url(#aX)" opacity=".4"/>`
+   +`<rect y="380" width="800" height="120" fill="url(#aQuay)"/>`
+   +`<ellipse cx="60" cy="402" rx="130" ry="30" fill="url(#aWarm)" opacity=".7"/><ellipse cx="133" cy="392" rx="40" ry="8" fill="url(#aWarm)" opacity=".8"/>`;
+  for(const ix of [180,458,720])s+=`<ellipse cx="${ix}" cy="385" rx="5" ry="2.2" fill="none" stroke="${PAL.ink0}" stroke-width="1.6"/><path d="M${ix-4} 384Q${ix} 382 ${ix+4} 384" stroke="${PAL.moonDk}" stroke-width=".6" fill="none" opacity=".5"/>`;
+  return s},
+ net:`<path d="M650 398Q656 378 678 377Q702 375 714 398Z" fill="${PAL.ink2}"/><path d="M650 398Q656 378 678 377Q702 375 714 398Z" fill="url(#aX)"/><path d="M650 398Q656 378 678 377Q702 375 714 398Z" fill="url(#aH)" opacity=".8"/><path d="M656 384Q678 374 704 382" stroke="${PAL.moon}" stroke-width=".8" fill="none" opacity=".35"/><g fill="${PAL.bronzeDk}" opacity=".8"><ellipse cx="664" cy="391" rx="3" ry="2"/><ellipse cx="684" cy="386" rx="3" ry="2"/><ellipse cx="702" cy="393" rx="3" ry="2"/></g>`,
+ crateBody:`<rect x="578" y="394" width="64" height="44" fill="${PAL.bronzeDeep}"/><rect x="578" y="394" width="64" height="44" fill="${PAL.ink3}" opacity=".45"/>`
+  +`<path d="M578 409h64M578 424h64" stroke="${PAL.ink0}" stroke-width="2.2"/><path d="M598 394v44M622 394v44" stroke="${PAL.ink1}" stroke-width="2"/>`
+  +`<rect x="612" y="394" width="30" height="44" fill="url(#aH)" opacity=".8"/><rect x="578" y="428" width="64" height="10" fill="url(#aX)"/>`
+  +`<path d="M577.5 438V394.5H642" stroke="${PAL.moon}" stroke-width="1" fill="none" opacity=".4"/><path d="M578 409.8h64M578 424.8h64" stroke="${PAL.stone}" stroke-width=".6" opacity=".25"/>`
+  +`<text x="589" y="420" font-size="6.5" font-family="${FONT}" letter-spacing="1" fill="${PAL.paper}" opacity=".22">ΑΛΚΥΟΝΗ</text>`
+  +`<rect x="578" y="428" width="64" height="10" fill="url(#aSaltDn)" filter="url(#aSalt)"/>`
+  +`<path d="M584 392q20 -14 50 -2" stroke="${PAL.bronzeDk}" stroke-width="3" fill="none" opacity=".8"/><path d="M584 391q20 -14 50 -2" stroke="${PAL.moonDk}" stroke-width=".8" fill="none" opacity=".4"/>`
+};
+
+/* ---------- Γ2β: the cape, the same kit as the harbour ----------
+   Layers: sky+water | <!--far--> horizon islands and the harbour's few lights far down the coast (±6) |
+   <!--mid--> the next headland of the island and two sea stacks (±3) | live sea | <!--sea--> the plateau, the dry-stone wall,
+   the lighthouse (it stands on the walked ground, so it never moves: door/lamp hotspots and the beam stay put), the store
+   where ΑΡΓΟΣ lives (its only red: one vent LED, drawn live as sc.eye), the cable between them. */
+const CP={
+ moon:[172,82],
+ hw:y=>34+(y-112)*20/310,                       // half-width of the tower at height y (112: gallery, 422: ground)
+ band(y1,y2){const a=this.hw(y1),b=this.hw(y2);return `M${460-a} ${y1}H${460+a}L${(460+b).toFixed(1)} ${y2}H${(460-b).toFixed(1)}Z`},
+ far(){const r=rng(44);let s='';
+  const isl='M-14 300Q14 293 52 292Q96 285 140 289Q196 287 236 295L262 300Z';
+  s+=rim(isl,PAL.ink2,.2,1)+`<path d="${isl}" fill="url(#aH)" opacity=".45"/>`;
+  // the harbour village, far down the coast: a handful of late windows (their light runs into the water: refl)
+  for(const [x,y] of [[34,292],[58,290.5],[71,291.5],[118,289.5]])s+=`<circle cx="${x+.8}" cy="${y+.8}" r="5" fill="url(#aWarm)"/><rect x="${x}" y="${y}" width="1.6" height="1.6" fill="${PAL.lamp}"/>`;
+  for(let i=0;i<9;i++){const x=24+r()*110,y=290+r()*4;s+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(2+r()*3).toFixed(1)}" height="1.2" fill="${PAL.lime}" opacity="${(.08+r()*.08).toFixed(2)}"/>`}
+  for(const d of ['M498 300Q518 294 540 294Q556 291 574 296L588 300Z','M676 300Q690 296 704 296.5L716 300Z'])s+=rim(d,PAL.ink2,.2,.8);
+  return s+`<rect x="-12" y="296" width="824" height="5" fill="${PAL.moon}" opacity=".035"/>`},
+ mid(){const r=rng(301);
+  const head='M560 300Q588 294 606 280Q626 262 650 256Q676 250 700 238Q730 226 770 232Q808 236 838 248V300Z';
+  const st1='M262 300L266 272Q268 258 278 254Q288 256 290 268L296 300Z',st2='M302 300L305 285Q309 278 314 284L318 300Z';
+  let s=rim(head,PAL.ink1,.34,1.4)+`<path d="${head}" fill="url(#aH)" mask="url(#aMDn)" opacity=".75"/><path d="${head}" fill="url(#aX)" opacity=".25"/>`;
+  // vertical cliff striations, lit only at their top-left
+  for(let i=0;i<16;i++){const x=600+r()*226,y=258+r()*22;s+=`<path d="M${x.toFixed(1)} ${y.toFixed(1)}l${(-2+r()*4).toFixed(1)} ${(14+r()*26).toFixed(1)}" stroke="${r()>.7?PAL.ink3:PAL.ink0}" stroke-width="${(.8+r()*.8).toFixed(1)}" opacity=".7"/>`}
+  s+=`<path d="M612 276Q630 262 652 258Q680 250 702 240" stroke="${PAL.moonDk}" stroke-width=".8" fill="none" opacity=".35"/>`;
+  s+=rim(st1,PAL.ink1,.32,1.1)+`<path d="${st1}" fill="url(#aH)" opacity=".6"/>`+rim(st2,PAL.ink1,.28,.9);
+  return s},
+ ground:'M-12 500V378Q60 368 140 369Q230 362 320 357Q400 351 470 350Q560 348 640 354Q720 360 812 353V500Z',
+ plateau(){const r=rng(5150),G=this.ground;
+  let s=`<path d="${G}" fill="${PAL.ink2}"/><path d="${G}" fill="${PAL.stoneDk}" filter="url(#aStone)" opacity=".2"/>`;
+  // the lip of the plateau against the sea: moonlit, broken by outcrops
+  s+=`<path d="M-12 378Q60 368 140 369Q230 362 320 357Q400 351 470 350Q560 348 640 354Q720 360 812 353" stroke="${PAL.moon}" stroke-width="1.1" fill="none" opacity=".34"/>`;
+  for(const [x,y,w,h] of [[112,370,36,9],[350,355,28,7],[548,350,40,9],[752,356,34,8]]){const d=`M${x} ${y+2}Q${x+w*.2} ${y-h} ${x+w*.5} ${y-h*.8}Q${x+w*.8} ${y-h*.4} ${x+w} ${y+2}Z`;s+=rim(d,PAL.ink1,.36,1)+`<path d="${d}" fill="url(#aH)" opacity=".6"/>`}
+  // the path: compacted earth and gravel, from the harbour (left) to the lighthouse door, a branch to the store
+  const P='M-12 456Q80 446 170 444Q280 440 370 432Q420 427 438 424H484Q540 426 600 424Q640 423 660 422L700 422Q676 432 640 436Q560 444 470 446Q360 452 250 466Q140 480 -12 490Z';
+  s+=`<path d="${P}" fill="${PAL.stone}" opacity=".07"/><path d="${P}" fill="${PAL.salt}" filter="url(#aSalt)" opacity=".05"/>`;
+  for(let i=0;i<70;i++){const x=r()*780,y=424+r()*70;s+=`<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${(1+r()*2.4).toFixed(1)}" ry="${(.6+r()*1).toFixed(1)}" fill="${r()>.5?PAL.ink3:PAL.ink0}" opacity="${(.4+r()*.4).toFixed(2)}"/>`}
+  // dry-stone wall (ξερολιθιά) along the back of the plateau, left of the tower: one dark body, stones packed on it
+  const top=x=>(x<140?372-(x+12)*.026:369-(x-140)*.06)+3,x0=40,x1=384;let wd=`M${x0} ${top(x0)}`;
+  for(let x=x0;x<=x1;x+=12)wd+=`L${x} ${top(x).toFixed(1)}`;wd+=`L${x1} ${(top(x1)+17).toFixed(1)}L${x0} ${(top(x0)+17).toFixed(1)}Z`;
+  let w=rim(wd,PAL.ink1,.3,1);
+  for(let k=0;k<3;k++){let x=x0-r()*8;while(x<x1-4){const st=Math.min(x1-x,6+r()*10),y=top(x+st/2)+1+k*5.3+(r()-.5)*1.2,c=[PAL.ink3,PAL.ink2,PAL.ink2,PAL.ink3,PAL.slate][(r()*5)|0];
+    w+=`<rect x="${Math.max(x0,x).toFixed(1)}" y="${y.toFixed(1)}" width="${(st-.9-(x<x0?x0-x:0)).toFixed(1)}" height="${(3.6+r()*1.8).toFixed(1)}" rx="2.2" fill="${c}"/>`;
+    if(k===0&&r()>.3)w+=`<path d="M${(Math.max(x0,x)+.8).toFixed(1)} ${(y+.5).toFixed(1)}h${(st-3).toFixed(1)}" stroke="${PAL.moon}" stroke-width=".7" opacity="${(.22+r()*.2).toFixed(2)}"/>`;
+    x+=st}}
+  s+=w+`<path d="${wd}" fill="url(#aH)" mask="url(#aMDn)" opacity=".8"/>`;
+  // φρύγανα: low thorny scrub, black domes, moonlit on their top-left
+  for(let i=0;i<16;i++){const x=r()*800,y=382+r()*52,k=.55+r()*.7;if((x>380&&x<540)||(x>580&&x<740)||(x>220&&x<350&&y>420))continue;
+   const X=v=>(x+v*k).toFixed(1),Y=v=>(y+v*k).toFixed(1);
+   s+=`<path d="M${X(-10)} ${Y(0)}Q${X(-9)} ${Y(-8)} ${X(-2)} ${Y(-9)}Q${X(7)} ${Y(-9)} ${X(10)} ${Y(0)}Z" fill="${PAL.ink0}"/><path d="M${X(-9.4)} ${Y(-2)}Q${X(-8)} ${Y(-8)} ${X(-2)} ${Y(-8.6)}" stroke="${PAL.moonDk}" stroke-width=".8" fill="none" opacity=".4"/><path d="M${X(-6)} ${Y(-7)}l-2 -4M${X(0)} ${Y(-9)}l1 -4M${X(5)} ${Y(-7)}l3 -3" stroke="${PAL.ink0}" stroke-width=".8"/>`}
+  s+=`<path d="${G}" fill="url(#aX)" mask="url(#aMDn)" opacity=".55"/><path d="${G}" fill="url(#aH)" mask="url(#aMDn)" opacity=".4"/><rect y="430" width="800" height="70" fill="url(#aQuay)"/>`;
+  // long moon shadows, thrown towards us and to the right (the moon hangs over the sea, upper left)
+  s+=`<path d="M408 425H512L652 500H548Z" fill="${PAL.ink0}" opacity=".42"/><path d="M604 421H716L748 441H640Z" fill="${PAL.ink0}" opacity=".38"/>`;
+  // the cable from the store to the tower: the machine's nerve runs along the ground
+  s+=`<path d="M604 412Q570 420 540 417Q522 415 512 410" stroke="${PAL.ink0}" stroke-width="3.4" fill="none"/><path d="M604 411Q570 419 540 416Q522 414 512 409" stroke="${PAL.slateVein}" stroke-width=".7" fill="none" opacity=".4"/>`
+   +[580,550,526].map(x=>`<rect x="${x-1.5}" y="${x===580?414:x===550?415.5:412}" width="3" height="4" fill="${PAL.slate}"/>`).join('');
+  return s},
+ doorD:'M434 422V360Q460 330 486 360V422Z',
+ tower(){const lt=lit(),r=rng(1931),B='M406 422L426 112H494L514 422Z';
+  let s=lt?`<circle cx="460" cy="78" r="170" fill="url(#gGlow)" opacity=".32"/>`:'';
+  // the body: lime-washed stone, moonlit on the left, hatched into shadow on the right
+  s+=`<path d="${B}" fill="${PAL.moon}" opacity=".4" transform="translate(-1.4 0)"/><path d="${B}" fill="${PAL.ink3}"/><path d="${B}" fill="url(#aTw)"/>`
+   +`<path d="${B}" fill="${PAL.stone}" filter="url(#aStone)" opacity=".28"/>`;
+  let c='';for(let y=126;y<420;y+=13){const a=this.hw(y);c+=`M${(460-a).toFixed(1)} ${y}H${(460+a).toFixed(1)}`}
+  s+=`<path d="${c}" stroke="${PAL.ink2}" stroke-width=".6" opacity=".32"/>`;
+  // matte oxblood bands: ink first, then a thin wash of oxblood — dark ink-red, never paint-box red (§5.1 rule 3)
+  for(const [y1,y2] of [[182,212],[290,330]]){const d=this.band(y1,y2);
+   s+=`<path d="${d}" fill="${PAL.ink2}" opacity=".84"/><path d="${d}" fill="${PAL.oxbloodDk}" opacity=".36"/><path d="${d}" fill="url(#aX)" opacity=".18"/>`
+    +`<path d="M${460-this.hw(y1)} ${y1+.5}H${460+this.hw(y1)}" stroke="${PAL.ink0}" stroke-width=".8" opacity=".5"/>`}
+  // flaking lime: a few seeded scars
+  for(let i=0;i<14;i++){const y=130+r()*280,a=this.hw(y),x=460-a+4+r()*a*1.2;s+=`<path d="M${x.toFixed(1)} ${y.toFixed(1)}l${(3+r()*6).toFixed(1)} ${(r()*2-1).toFixed(1)}" stroke="${PAL.ink2}" stroke-width="${(1+r()*1.4).toFixed(1)}" opacity=".45"/>`}
+  const sh=`M${460+34*.3} 112L494 112L514 422L${460+54*.3} 422Z`;
+  s+=`<path d="${sh}" fill="${PAL.ink1}" opacity=".5"/><path d="${sh}" fill="url(#aH)" opacity=".8"/><path d="M${460+54*.3} 422L${460+34*.3} 112" stroke="${PAL.ink1}" stroke-width="6" opacity=".25"/>`
+   +`<path d="M426.4 112L406.4 422" stroke="${PAL.moon}" stroke-width="1.3" opacity=".42"/>`
+   +`<rect x="400" y="388" width="120" height="34" fill="url(#aSaltDn)" filter="url(#aSalt)" opacity=".5"/>`;
+  // slit windows
+  for(const [x,y,h] of [[453,150,15],[458,244,17]])s+=`<rect x="${x}" y="${y}" width="6" height="${h}" fill="${PAL.ink0}"/><path d="M${x+.5} ${y}V${y+h}" stroke="${PAL.moon}" stroke-width=".7" opacity=".4"/><path d="M${x-1} ${y+h+.5}H${x+7}" stroke="${PAL.stone}" stroke-width="1.2" opacity=".35"/>`;
+  // the gallery: slab on corbels, an iron railing
+  s+=`<rect x="404" y="100" width="112" height="11" fill="${PAL.ink2}"/><path d="M404 100.6H516" stroke="${PAL.moon}" stroke-width="1" opacity=".45"/>`
+   +Array.from({length:9},(_,i)=>`<path d="M${413+i*12} 111h5l-2.5 7z" fill="${PAL.ink1}"/>`).join('')
+   +`<path d="M405 86H515M405 93H515" stroke="${PAL.ink1}" stroke-width="1.8"/><path d="M405 85.4H515" stroke="${PAL.moonDk}" stroke-width=".7" opacity=".45"/>`
+   +`<path d="${Array.from({length:12},(_,i)=>`M${406+i*9.8} 86V100`).join('')}" stroke="${PAL.ink1}" stroke-width="1.2"/>`;
+  // the lantern: helical glazing, the lens behind (gold when it lives), copper dome gone to patina
+  s+=`<rect x="426" y="92" width="68" height="8" fill="${PAL.ink2}"/>`
+   +`<rect x="428" y="56" width="64" height="36" fill="${lt?PAL.lampCore:PAL.sea1}"/>`;
+  if(lt)s+=`<ellipse cx="460" cy="74" rx="15" ry="16" fill="${PAL.lampHi}"/><path d="M447 74h26M450 66h20M450 82h20M454 59h12M454 89h12" stroke="${PAL.bronze}" stroke-width="1" opacity=".55"/><ellipse cx="460" cy="74" rx="5" ry="6" fill="#fff"/>`;
+  else s+=`<path d="M450 58V90M470 58V90" stroke="${PAL.bronzeDeep}" stroke-width="2"/><ellipse cx="460" cy="74" rx="13" ry="14" fill="${PAL.ink1}" opacity=".7"/><path d="M450 70h20M451 78h18" stroke="${PAL.bronzeDk}" stroke-width=".8" opacity=".35"/><path d="M432 88L444 58M438 90L452 58" stroke="${PAL.moon}" stroke-width="1.2" opacity=".18"/>`;
+  s+=`<path d="M428 56L452 92M444 56L468 92M460 56L484 92M476 56L492 80M428 80L436 92M492 56L468 92M476 56L452 92M460 56L436 92M444 56L428 80M492 80L484 92" stroke="${PAL.ink1}" stroke-width="1.1" opacity=".9"/>`
+   +`<rect x="428" y="56" width="64" height="36" fill="none" stroke="${PAL.ink1}" stroke-width="2"/>`
+   +rim('M422 58Q426 34 460 26Q494 34 498 58Z',PAL.patinaDk,.4,1.2,'opacity=".72"')
+   +`<path d="M422 58Q426 34 460 26Q494 34 498 58Z" fill="url(#aH)" opacity=".55"/><path d="M460 26V58M444 31Q440 44 438 58M476 31Q480 44 482 58" stroke="${PAL.ink1}" stroke-width="1"/>`
+   +`<rect x="420" y="56" width="80" height="3" fill="${PAL.ink1}"/><circle cx="460" cy="23" r="4.2" fill="${PAL.ink2}"/><path d="M458.5 21.4A2 2 0 0 1 461 19.6" stroke="${PAL.moon}" stroke-width=".8" fill="none" opacity=".5"/><path d="M460 19V6" stroke="${PAL.ink2}" stroke-width="1.2"/>`;
+  if(lt)s+=`<path d="M405 85.4H515M404 100.6H516" stroke="${PAL.lampHi}" stroke-width="1" opacity=".55"/>`;
+  // the door: a stone arch, an iron door green with salt, the keypad that wants four digits
+  s+=rim(this.doorD,PAL.stoneDk,.35,1.2)+`<path d="${this.doorD}" fill="${PAL.stone}" filter="url(#aStone)" opacity=".35"/>`
+   +`<path d="M440 422V362Q460 340 480 362V422Z" fill="${PAL.patinaDk}"/><path d="M440 422V362Q460 340 480 362V422Z" fill="${PAL.ink1}" opacity=".5"/><path d="M440 422V362Q460 340 480 362V422Z" fill="url(#aX)" opacity=".55"/>`
+   +`<path d="M446.6 356V422M453.3 351V422M460 349V422M466.6 351V422M473.3 356V422" stroke="${PAL.ink0}" stroke-width=".8" opacity=".6"/><path d="M440.8 421V362.4Q448 352 458 349" stroke="${PAL.moon}" stroke-width=".9" fill="none" opacity=".45"/>`
+   +`<path d="M440 372H480M440 408H480" stroke="${PAL.ink1}" stroke-width="2.4"/>`+[444,452,468,476].map(x=>`<circle cx="${x}" cy="372" r=".9" fill="${PAL.stone}" opacity=".45"/><circle cx="${x}" cy="408" r=".9" fill="${PAL.stone}" opacity=".45"/>`).join('')
+   +`<circle cx="472" cy="392" r="2.4" fill="${PAL.bronzeDk}"/><path d="M470.6 391A1.6 1.6 0 0 1 473 390.4" stroke="${PAL.gold}" stroke-width=".7" fill="none" opacity=".7"/>`
+   +`<path d="M436 422H484V427H436ZM432 427H488V432H432Z" fill="${PAL.ink3}"/><path d="M436 422.5H484M432 427.5H488" stroke="${PAL.moon}" stroke-width=".8" opacity=".35"/>`
+   +`<rect x="488" y="366" width="14" height="20" rx="1.5" fill="${PAL.ink1}"/><path d="M488.6 385V366.6H501" stroke="${PAL.moonDk}" stroke-width=".7" fill="none" opacity=".5"/>`
+   +[0,1,2,3].map(j=>[0,1,2].map(i=>`<rect x="${490.6+i*3.4}" y="${375+j*2.6}" width="2" height="1.6" fill="${PAL.slateVein}" opacity="${(j===0&&i===0)||(j===2&&i===1)||(j===1&&i===0)?.9:.45}"/>`).join('')).join('')
+   +`<circle cx="495" cy="370.4" r="1.5" fill="${S.f.unlocked?PAL.sea3:PAL.lamp}" opacity=".9"/>`;
+  return s},
+ shedD:'M604 420V343H598V334H676V317H708V334H722V343H716V420Z',
+ shed(){const r=rng(808);
+  let s=`<path d="M616 334V262M610 276H622M612 290H620" stroke="${PAL.ink1}" stroke-width="1.6"/><path d="M615.3 334V262" stroke="${PAL.moonDk}" stroke-width=".6" opacity=".4"/>`;
+  s+=rim('M604 420V343H716V420Z',PAL.ink3,.34,1.3)+`<rect x="604" y="343" width="112" height="77" fill="${PAL.lime}" opacity=".12"/><rect x="604" y="343" width="112" height="77" fill="${PAL.stoneDk}" filter="url(#aStone)" opacity=".26"/>`;
+  for(let i=0;i<9;i++){const x=606+r()*100,y=348+r()*60;s+=`<path d="M${x.toFixed(1)} ${y.toFixed(1)}h${(4+r()*9).toFixed(1)}v${(2+r()*3).toFixed(1)}h${(-3-r()*6).toFixed(1)}z" fill="${PAL.ink2}" opacity=".5"/>`}
+  s+=`<rect x="684" y="343" width="32" height="77" fill="url(#aH)" opacity=".85"/><rect x="604" y="392" width="112" height="28" fill="url(#aX)" opacity=".5"/><rect x="604" y="400" width="112" height="20" fill="url(#aSaltDn)" filter="url(#aSalt)" opacity=".5"/>`
+   +`<rect x="598" y="334" width="124" height="9" fill="${PAL.ink2}"/><path d="M598 334.6H722" stroke="${PAL.moon}" stroke-width="1" opacity=".45"/><rect x="604" y="343" width="112" height="4" fill="${PAL.ink0}" opacity=".6"/>`;
+  // the machine on the roof: a grey box with a fan (ΑΡΓΟΣ is a cheap grey box — that is what makes him frightening)
+  s+=`<rect x="676" y="317" width="32" height="17" fill="${PAL.slate}"/><path d="M676 317.6H708" stroke="${PAL.moon}" stroke-width=".8" opacity=".4"/><circle cx="692" cy="325.5" r="6" fill="${PAL.slateDk}"/><path d="M686 325.5H698M692 319.5V331.5M687.8 321.3L696.2 329.7M696.2 321.3L687.8 329.7" stroke="${PAL.slateVein}" stroke-width=".6" opacity=".6"/>`
+   +`<path d="M690 314Q686 306 692 298Q698 290 692 282M698 314Q702 304 698 296" stroke="${PAL.moonDk}" stroke-width="2.4" fill="none" opacity=".07"/>`;
+  // steel door, rust running from the hinges, a padlock
+  s+=`<rect x="640" y="364" width="32" height="56" fill="${PAL.slate}"/><rect x="640" y="364" width="32" height="56" fill="url(#aH)" opacity=".55"/><path d="M640.5 420V364.5H672" stroke="${PAL.moonDk}" stroke-width=".8" fill="none" opacity=".45"/>`
+   +`<path d="M642 370v20M642 398v18M647 372v12" stroke="${PAL.rust}" stroke-width="1.6" opacity=".55"/><path d="M640 372h4M640 406h4" stroke="${PAL.ink0}" stroke-width="2.4"/>`
+   +`<rect x="663" y="384" width="8" height="3" fill="${PAL.ink1}"/><path d="M664.5 392V388.5A2.5 2.5 0 0 1 669.5 388.5V392" stroke="${PAL.bronzeDk}" stroke-width="1.2" fill="none"/><rect x="663.5" y="391" width="7" height="6" rx="1" fill="${PAL.bronzeDk}"/><path d="M664 391.5h5" stroke="${PAL.gold}" stroke-width=".6" opacity=".6"/>`;
+  // the louvred vent that breathes warm air (its LED is the live sc.eye), a barred slit
+  s+=`<rect x="612" y="356" width="22" height="22" fill="${PAL.ink1}"/>`+[0,1,2,3,4].map(i=>`<path d="M613 ${359.5+i*4}h20" stroke="${PAL.ink0}" stroke-width="2"/><path d="M613 ${358.4+i*4}h20" stroke="${PAL.slateVein}" stroke-width=".5" opacity=".45"/>`).join('')
+   +`<rect x="624.5" y="381" width="7" height="5" rx="1" fill="${PAL.slateDk}"/>`
+   +`<rect x="690" y="356" width="18" height="10" fill="${PAL.argosDeep}"/><path d="M694.5 356v10M699 356v10M703.5 356v10" stroke="${PAL.ink1}" stroke-width="1.4"/>`;
+  return s},
+ rockM:`<path d="M234 468Q234 444 258 432Q284 414 312 422Q340 432 342 468Z" fill="${PAL.moon}" opacity=".3" transform="translate(-1.3 -1.3)"/><path d="M234 468Q234 444 258 432Q284 414 312 422Q340 432 342 468Z" fill="${PAL.ink1}"/>`
+  +`<path d="M234 468Q234 444 258 432Q284 414 312 422Q340 432 342 468Z" fill="${PAL.stoneDk}" filter="url(#aStone)" opacity=".35"/>`
+  +`<path d="M258 432Q284 414 312 422Q326 427 332 440Q312 428 290 428Q270 430 258 442Z" fill="${PAL.slateVein}" opacity=".28"/>`
+  +`<path d="M296 424Q330 432 342 468H300Q306 446 296 424Z" fill="url(#aH)" opacity=".9"/><path d="M234 468Q240 452 252 446L300 468Z" fill="url(#aX)" opacity=".5"/>`
+  +`<path d="M248 468Q254 452 270 446M300 468Q306 450 324 446M276 432l10 8" stroke="${PAL.ink0}" stroke-width="2" fill="none"/><path d="M260 434Q284 418 310 424" stroke="${PAL.moon}" stroke-width=".9" fill="none" opacity=".4"/>`
+  +`<rect x="234" y="452" width="108" height="16" fill="url(#aSaltDn)" filter="url(#aSalt)" opacity=".55"/>`
+  +`<path d="M228 470Q286 462 344 470" stroke="${PAL.ink0}" stroke-width="4" fill="none"/><path d="M332 466l4 -16 2 16M318 467l-4 -12 7 12M240 467l3 -13 3 13" stroke="${PAL.ink3}" stroke-width="1.6" fill="none"/><path d="M334 452l2 -2M243 455l1.5 -1.5" stroke="${PAL.moonDk}" stroke-width=".7" opacity=".5"/>`,
+ railM:`<path d="M552 470Q600 484 648 470Q696 484 744 470Q772 478 802 472" stroke="${PAL.ink0}" stroke-width="3.4" fill="none"/><path d="M552 469Q600 483 648 469Q696 483 744 469Q772 477 802 471" stroke="${PAL.rust}" stroke-width="1.4" fill="none" opacity=".7"/>`
+  +`<path d="M552 486Q600 496 648 486Q696 496 744 486Q772 492 802 488" stroke="${PAL.ink0}" stroke-width="2.8" fill="none"/><path d="M552 485.4Q600 495.4 648 485.4Q696 495.4 744 485.4" stroke="${PAL.moonDk}" stroke-width=".6" fill="none" opacity=".35"/>`
+  +[552,648,744].map(x=>`<rect x="${x-5}" y="462" width="10" height="42" fill="${PAL.ink1}"/><rect x="${x-5}" y="462" width="10" height="42" fill="url(#aH)" opacity=".7"/><rect x="${x-6}" y="458" width="12" height="6" rx="2" fill="${PAL.ink2}"/><path d="M${x-5.5} 459H${x+5}M${x-4.4} 464V502" stroke="${PAL.moon}" stroke-width=".9" opacity=".42"/><path d="M${x+1} 466V500" stroke="${PAL.rust}" stroke-width="1.6" opacity=".5"/><rect x="${x-5}" y="490" width="10" height="14" fill="url(#aSaltDn)" filter="url(#aSalt)" opacity=".7"/>`).join('')
+};
+
+/* ---------- Γ3α: inside the lighthouse, the same kit as the harbour and the cape ----------
+   One room at the foot of the tower: a curved lime-washed stone wall (plaster flaking, seeded), a deep arched window whose
+   moonlight falls across the floorboards (the shaft, its pool and its dust are drawn live by render.js: sc.shaft), the keeper's
+   desk with the open logbook (and the bottle pushed under it), the switchboard, the ΑΡΓΟΣ console — a cheap grey box whose
+   only saturated light is its own red (screen + LED; sc.eye/sc.red breathe live) — and the cast-iron spiral stair rising into
+   the dark. Lit (lit()): warm light falls down the stairwell from the lamp room; the beam sweeps through the window every 8 s
+   (sc.shaft.sweep) and touches the drum, the desk and the stair (sc.touch). Everything here is front layer (no parallax). */
+const IN={
+ u:x=>((x-400)/400)**2,
+ cy(y,x){return y+(y-250)*.07*this.u(x)},          // a stone course at height y on the curved wall (eye level ≈ 250)
+ base(x){return this.cy(402,x)},                    // where the wall meets the floor
+ line(y,x0=-10,x1=810,st=40){let d=`M${x0} ${this.cy(y,x0).toFixed(1)}`;for(let x=x0+st;x<=x1;x+=st)d+=`L${x} ${this.cy(y,Math.min(x,x1)).toFixed(1)}`;return d},
+ wallD(){return `M-10 -10H810V${this.base(810).toFixed(1)}`+Array.from({length:21},(_,i)=>{const x=810-i*41;return `L${x} ${this.base(x).toFixed(1)}`}).join('')+'Z'},
+ floorD(){return `M-10 500V${this.base(-10).toFixed(1)}`+Array.from({length:21},(_,i)=>{const x=-10+i*41;return `L${x} ${this.base(x).toFixed(1)}`}).join('')+'V500Z'},
+ /* the window: outer edge of the splayed embrasure, the glazed opening, the sill */
+ winO:'M546 247V176Q546 125 590 122Q634 125 634 176V247Z',
+ winA:'M566 236V178Q566 151 590 148Q614 151 614 178V236Z',
+ wall(){const r=rng(1931),lt=lit();let s='',bl='',fl='',fe='';
+  s+=`<path d="${this.wallD()}" fill="${PAL.ink2}"/>`;
+  // dressed stone under the lime: courses that follow the curve of the tower, seeded joints and tones
+  for(let Y=30,row=0;Y<402;row++){const h=19+r()*6,Y2=Math.min(402,Y+h);let x=-10-r()*40;
+   while(x<810){const w=34+r()*40,x2=x+w-1.6,c=[PAL.ink3,PAL.slate,PAL.ink3,PAL.ink2,PAL.stoneDk][(r()*5)|0];
+    bl+=`<path d="M${x.toFixed(1)} ${this.cy(Y+.8,x).toFixed(1)}L${x2.toFixed(1)} ${this.cy(Y+.8,x2).toFixed(1)}L${x2.toFixed(1)} ${this.cy(Y2-.8,x2).toFixed(1)}L${x.toFixed(1)} ${this.cy(Y2-.8,x).toFixed(1)}Z" fill="${c}" opacity="${(c===PAL.stoneDk?.22+r()*.12:.5+r()*.4).toFixed(2)}"/>`;x+=w}
+   Y=Y2}
+  s+=bl+`<path d="${this.wallD()}" fill="${PAL.stoneDk}" filter="url(#aStone)" opacity=".3"/>`;
+  // plaster flaking off: seeded scars (more of them low down, where the salt damp climbs, and around the window)
+  const spots=[[130,380],[340,372],[470,388],[700,360],[60,300],[240,170],[520,300],[640,270],[680,180],[110,120],[380,96],[520,150],[30,210],[300,300],[470,236],[760,300],[200,398],[600,392]];
+  for(const [cx,cy0] of spots){const n=9+((r()*5)|0),R=5+r()*13,pts=[];
+   for(let i=0;i<n;i++){const a=i/n*6.283+r()*.4,rr=R*(i%3===1?.62+r()*.2:.85+r()*.35);pts.push([cx+Math.cos(a)*rr*1.6,cy0+Math.sin(a)*rr*.75])}
+   const d='M'+pts.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join('L')+'Z';fl+=`<path d="${d}" fill="#000"/>`;
+   fe+=`<path d="${d}" fill="none" stroke="${PAL.lime}" stroke-width=".9" opacity=".2" transform="translate(-.8 -.8)"/><path d="${d}" fill="none" stroke="${PAL.ink0}" stroke-width="1.2" opacity=".55" transform="translate(.8 1)"/>`}
+  s+=`<mask id="inPl" maskUnits="userSpaceOnUse" x="-10" y="-10" width="820" height="520"><rect x="-10" y="-10" width="820" height="520" fill="#fff"/>${fl}</mask>`
+   +`<g mask="url(#inPl)"><path d="${this.wallD()}" fill="${PAL.lime}" opacity=".13"/><path d="${this.wallD()}" fill="${PAL.stone}" filter="url(#aStone)" opacity=".2"/>`
+   +Array.from({length:12},(_,i)=>{const y=40+i*31;return `<path d="${this.line(y)}" stroke="${PAL.ink0}" stroke-width=".7" fill="none" opacity=".16"/>`}).join('')+`</g>`+fe;
+  // cracks
+  for(const [x,y,l] of [[96,236,70],[352,330,50],[672,120,90],[486,60,60],[230,390,30]]){let d=`M${x} ${y}`,px=x,py=y;for(let k=0;k<6;k++){px+=(r()-.5)*10;py+=l/6;d+=`L${px.toFixed(1)} ${py.toFixed(1)}`}
+   s+=`<path d="${d}" stroke="${PAL.ink0}" stroke-width="1.1" fill="none" opacity=".7"/><path d="${d}" stroke="${PAL.lime}" stroke-width=".6" fill="none" opacity=".12" transform="translate(-1 0)"/>`}
+  // salt damp climbing from the floor
+  s+=`<rect x="-10" y="352" width="820" height="62" fill="url(#aSaltDn)" filter="url(#aSalt)" opacity=".3"/>`;
+  // the curve of the tower: dark at both ends, ink hatching into the shadows, the top lost in the dark
+  s+=`<linearGradient id="inCurve" x1="0" x2="1"><stop offset="0" stop-color="${PAL.ink0}" stop-opacity=".9"/><stop offset=".3" stop-color="${PAL.ink0}" stop-opacity=".42"/><stop offset=".62" stop-color="${PAL.ink0}" stop-opacity=".22"/><stop offset=".82" stop-color="${PAL.ink0}" stop-opacity=".55"/><stop offset="1" stop-color="${PAL.ink0}" stop-opacity=".92"/></linearGradient>`
+   +`<linearGradient id="inTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${PAL.ink0}" stop-opacity=".95"/><stop offset=".45" stop-color="${PAL.ink0}" stop-opacity=".25"/><stop offset=".8" stop-color="${PAL.ink0}" stop-opacity="0"/><stop offset="1" stop-color="${PAL.ink0}" stop-opacity=".35"/></linearGradient>`
+   +`<path d="${this.wallD()}" fill="url(#inCurve)"/><path d="${this.wallD()}" fill="url(#inTop)"/>`
+   +`<rect x="-10" y="-10" width="250" height="430" fill="url(#aH)" opacity=".5"/><rect x="-10" y="-10" width="130" height="430" fill="url(#aX)" opacity=".55"/>`
+   +`<rect x="660" y="-10" width="160" height="430" fill="url(#aX)" opacity=".4"/><rect x="-10" y="-10" width="820" height="110" fill="url(#aX)" opacity=".5"/>`;
+  // moonlight bouncing off the floor pool up onto the wall under the window
+  s+=`<radialGradient id="inBounce"><stop offset="0" stop-color="${PAL.moon}" stop-opacity=".16"/><stop offset="1" stop-color="${PAL.moon}" stop-opacity="0"/></radialGradient><ellipse cx="520" cy="330" rx="130" ry="90" fill="url(#inBounce)"/>`;
+  // the skirting shadow where wall meets floor
+  s+=`<path d="M-10 ${this.base(-10).toFixed(1)}`+Array.from({length:21},(_,i)=>{const x=-10+i*41;return `L${x} ${this.base(x).toFixed(1)}`}).join('')+`" stroke="${PAL.ink0}" stroke-width="5" fill="none" opacity=".85"/>`;
+  return s},
+ ceiling(){const lt=lit();let s=`<path d="M-10 -10H810V${this.cy(34,810).toFixed(1)}`+Array.from({length:21},(_,i)=>{const x=810-i*41;return `L${x} ${this.cy(34,x).toFixed(1)}`}).join('')+`Z" fill="${PAL.ink1}"/>`;
+  // joists of the floor above, converging towards the middle; the stairwell opening on the right is a hole into the dark
+  for(let i=0;i<11;i++){const x=-30+i*72,xb=400+(x-400)*.86;s+=`<path d="M${x} -10L${x+16} -10L${(xb+12).toFixed(1)} ${this.cy(30,xb).toFixed(1)}L${xb.toFixed(1)} ${this.cy(30,xb).toFixed(1)}Z" fill="${PAL.ink2}"/><path d="M${x} -10L${xb.toFixed(1)} ${this.cy(30,xb).toFixed(1)}" stroke="${PAL.moonDk}" stroke-width=".6" opacity=".12"/>`}
+  s+=`<path d="${this.line(32)}" stroke="${PAL.ink0}" stroke-width="5" fill="none"/>`
+   +`<path d="M648 -10H812V${this.cy(36,812).toFixed(1)}L648 ${this.cy(36,648).toFixed(1)}Z" fill="${PAL.ink0}"/>`;
+  if(lt)s+=`<radialGradient id="inWell" cx=".5" cy="0" r="1"><stop offset="0" stop-color="${PAL.lampCore}" stop-opacity=".9"/><stop offset=".35" stop-color="${PAL.lamp}" stop-opacity=".35"/><stop offset="1" stop-color="${PAL.lamp}" stop-opacity="0"/></radialGradient>`
+   +`<path d="M650 -10H812V${this.cy(36,812).toFixed(1)}L650 ${this.cy(36,650).toFixed(1)}Z" fill="url(#inWell)"/>`;
+  return s},
+ window(){const lt=lit(),O=this.winO,A=this.winA;
+  let s=`<path d="${O}" fill="${PAL.ink2}"/><path d="${O}" fill="${PAL.lime}" opacity=".1"/><path d="${O}" fill="${PAL.stone}" filter="url(#aStone)" opacity=".18"/>`
+   // the reveals: left catches the moon, right and top fall into hatching
+   +`<path d="M546 247V176Q546 125 590 122L590 148Q566 151 566 178V236Z" fill="${PAL.moonDk}" opacity=".16"/>`
+   +`<path d="M634 247V176Q634 125 590 122L590 148Q614 151 614 178V236Z" fill="url(#aH)" opacity=".9"/><path d="M634 247V176Q634 125 590 122L590 148Q614 151 614 178V236Z" fill="${PAL.ink0}" opacity=".35"/>`
+   +`<path d="M546 247V176Q546 125 590 122Q634 125 634 176V247" stroke="${PAL.ink0}" stroke-width="2.2" fill="none"/>`
+   +`<path d="M547 246V176Q547 126 590 123" stroke="${PAL.lime}" stroke-width=".8" fill="none" opacity=".2"/>`;
+  // the glass: night outside, a little moon in it, iron glazing bars, one cracked pane
+  s+=`<linearGradient id="inGl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${PAL.ink1}"/><stop offset=".6" stop-color="${PAL.sea1}"/><stop offset="1" stop-color="${PAL.sea2}"/></linearGradient>`
+   +`<path d="${A}" fill="url(#inGl)"/><circle cx="606" cy="160" r="22" fill="url(#inBounce)"/><circle cx="604" cy="162" r="2.2" fill="${PAL.moonDisc}" opacity=".8"/>`
+   +`<path d="M566 222Q590 216 614 224V236H566Z" fill="${PAL.ink0}" opacity=".7"/>`
+   +`<circle cx="575" cy="170" r=".7" fill="${PAL.moon}" opacity=".7"/><circle cx="584" cy="190" r=".6" fill="${PAL.moon}" opacity=".5"/><circle cx="571" cy="200" r=".5" fill="${PAL.moon}" opacity=".5"/>`
+   +`<path d="M572 232L608 156" stroke="${PAL.moon}" stroke-width="5" opacity=".06"/><path d="M596 207L606 196L603 188M606 196L612 199" stroke="${PAL.moon}" stroke-width=".6" fill="none" opacity=".45"/>`
+   +`<path d="M590 149V236M566 180H614M566 208H614" stroke="${PAL.ink0}" stroke-width="2"/><path d="${A}" fill="none" stroke="${PAL.ink0}" stroke-width="3"/>`
+   +`<path d="M589 150V236M567 179H613M567 207H613" stroke="${PAL.moonDk}" stroke-width=".5" opacity=".35"/>`;
+  // the sill: the brightest stone in the room (the moon lies on it)
+  s+=`<path d="M544 248H636L614 236H566Z" fill="${PAL.stone}" opacity=".55"/><path d="M544 248H636L614 236H566Z" fill="${PAL.stone}" filter="url(#aStone)" opacity=".4"/><path d="M566 236.6H614" stroke="${PAL.moon}" stroke-width="1" opacity=".7"/><path d="M544 248H636V251H544Z" fill="${PAL.ink0}" opacity=".8"/>`;
+  if(lt)s+=`<path d="${A}" fill="${PAL.lamp}" opacity=".06"/>`;
+  return s},
+ lamp(){ // the keeper's paraffin lamp hanging over the desk: unlit, its chimney only catches a glint
+  return `<path d="M156 30V232" stroke="${PAL.ink0}" stroke-width="1.6"/><path d="M155.4 40V232" stroke="${PAL.moonDk}" stroke-width=".4" stroke-dasharray="2 2" opacity=".3"/>`
+   +`<path d="M146 232H166L162 238H150Z" fill="${PAL.bronzeDeep}"/><path d="M151 238Q148 246 150 256H162Q164 246 161 238Z" fill="${PAL.ink2}"/><path d="M151 238Q148 246 150 256H162Q164 246 161 238Z" fill="${PAL.sea2}" opacity=".25"/>`
+   +`<path d="M152 241Q150 247 152 253" stroke="${PAL.moon}" stroke-width=".8" fill="none" opacity=".45"/>`
+   +`<path d="M144 256H168L172 266Q156 272 140 266Z" fill="${PAL.bronzeDk}"/><path d="M144 256H168L172 266Q156 272 140 266Z" fill="url(#aH)" opacity=".7"/><path d="M146 257H166" stroke="${PAL.gold}" stroke-width=".7" opacity=".35"/>`},
+ notice(){ // a lighthouse rule sheet pinned to the plaster, gone grey
+  return `<g transform="rotate(-3 88 250)"><rect x="66" y="224" width="44" height="54" fill="${PAL.paper}" opacity=".16"/><rect x="66" y="224" width="44" height="54" fill="url(#aH)" opacity=".5"/>`
+   +`<path d="M71 234h34M71 241h30M71 247h33M71 253h24M71 259h32M71 265h20" stroke="${PAL.paperInk}" stroke-width="1.2" opacity=".55"/><circle cx="88" cy="227" r="1.4" fill="${PAL.bronzeDk}"/></g>`},
+ door(){ // the way out: an iron door left ajar, a sliver of the cape's moonlight
+  return `<path d="M-10 412V286Q12 262 40 268V414Z" fill="${PAL.ink0}"/><path d="M-10 286Q12 262 40 268" stroke="${PAL.lime}" stroke-width="1" fill="none" opacity=".18"/>`
+   +`<path d="M-10 410V290Q6 276 22 274V412Z" fill="${PAL.patinaDk}" opacity=".4"/><path d="M-10 410V290Q6 276 22 274V412Z" fill="url(#aX)"/>`
+   +`<path d="M24 276V412" stroke="${PAL.moon}" stroke-width="2" opacity=".35"/><path d="M26 278V412" stroke="${PAL.sea3}" stroke-width="1" opacity=".25"/>`},
+ desk(){const r=rng(2240);let s='';
+  // under the desk: the deepest shadow in the room (and something glass in it)
+  s+=`<path d="M58 342H262V410H58Z" fill="${PAL.ink0}" opacity=".85"/><path d="M58 342H262V410H58Z" fill="url(#aX)"/>`;
+  // the bottle and the empty painkiller box, pushed back where nobody looks
+  s+=`<path d="M216 404V384Q216 378 219 376V368H223V376Q226 378 226 384V404Z" fill="${PAL.patinaDk}" opacity=".85"/><path d="M216 404V384Q216 378 219 376V368H223V376Q226 378 226 384V404Z" fill="${PAL.ink0}" opacity=".35"/>`
+   +`<path d="M224.4 383V401" stroke="${PAL.moon}" stroke-width="1" opacity=".55"/><circle cx="224.6" cy="386" r="1.1" fill="${PAL.moon}" opacity=".8"/>`
+   +`<path d="M232 404L236 396H252L248 404Z" fill="${PAL.paper}" opacity=".28"/><path d="M236 396H252" stroke="${PAL.moon}" stroke-width=".6" opacity=".35"/>`;
+  // legs, apron, drawer
+  for(const x of [60,250])s+=`<rect x="${x}" y="338" width="10" height="72" fill="${PAL.bronzeDeep}"/><rect x="${x}" y="338" width="10" height="72" fill="${PAL.ink1}" opacity=".5"/><path d="M${x+9.4} 340V409" stroke="${PAL.moonDk}" stroke-width=".7" opacity=".22"/>`;
+  s+=`<rect x="56" y="336" width="210" height="14" fill="${PAL.bronzeDeep}"/><rect x="56" y="336" width="210" height="14" fill="${PAL.ink1}" opacity=".45"/>`
+   +`<rect x="118" y="339" width="78" height="9" fill="none" stroke="${PAL.ink0}" stroke-width="1.2"/><circle cx="157" cy="343.5" r="1.6" fill="${PAL.bronzeDk}"/>`;
+  // the top: worn planks, grain, edge catching a little moon from the right
+  s+=`<path d="M48 336L58 326H266L274 336Z" fill="${PAL.bronzeDeep}"/><path d="M48 336L58 326H266L274 336Z" fill="${PAL.bronzeDk}" opacity=".25"/>`;
+  for(let i=0;i<9;i++){const y=327.5+r()*7.5,x=60+r()*150;s+=`<path d="M${x.toFixed(1)} ${y.toFixed(1)}q${(16+r()*20).toFixed(1)} ${(r()-.5).toFixed(1)} ${(40+r()*40).toFixed(1)} 0" stroke="${PAL.ink0}" stroke-width=".6" fill="none" opacity=".4"/>`}
+  s+=`<path d="M48 336H274V338.6H48Z" fill="${PAL.ink0}" opacity=".7"/><path d="M58 326.4H266L273.6 335.6" stroke="${PAL.stone}" stroke-width=".8" fill="none" opacity=".3"/>`;
+  // an enamel mug, a pen, a stub of pencil
+  s+=`<path d="M228 316h10v11h-10z" fill="${PAL.stoneDk}"/><path d="M238 319q4 0 4 3.5t-4 3.5" stroke="${PAL.stoneDk}" stroke-width="1.4" fill="none"/><ellipse cx="233" cy="316" rx="5" ry="1.4" fill="${PAL.ink0}"/><path d="M237.4 317v9" stroke="${PAL.moon}" stroke-width=".7" opacity=".4"/>`;
+  // the logbook: open, two pages swelling up from the spine, ruled, the oxblood margin, a hand that slopes towards the end
+  s+=`<path d="M104 331L112 318Q130 314 151 319L151 333Q130 329 104 331Z" fill="${PAL.paper}" opacity=".62"/>`
+   +`<path d="M151 319Q172 314 192 318L200 331Q174 329 151 333Z" fill="${PAL.paper}" opacity=".7"/>`
+   +`<path d="M104 331Q130 329 151 333Q174 329 200 331L201 333Q174 331 151 335Q130 331 103 333Z" fill="${PAL.paperRule}" opacity=".35"/>`
+   +`<path d="M114 321.5Q131 318 149 322M113 324.5Q131 321 149 325M111 327.5Q130 324.5 149 328M155 322Q173 318 190 321.5M156 325Q174 321.5 192 324.5M157 328Q175 324.5 194 327.5" stroke="${PAL.paperInk}" stroke-width=".7" fill="none" opacity=".5"/>`
+   +`<path d="M118 318.6L114 331" stroke="${PAL.oxblood}" stroke-width=".8" opacity=".6"/><path d="M151 319V333" stroke="${PAL.ink0}" stroke-width="1" opacity=".55"/>`
+   +`<path d="M160 327.6l5 1.5 6 -1 5 2 6 -.5" stroke="${PAL.paperInk}" stroke-width=".8" fill="none" opacity=".55"/>`
+   +`<path d="M178 333L210 326" stroke="${PAL.ink0}" stroke-width="2.2" stroke-linecap="round"/><path d="M178 333L184 331.7" stroke="${PAL.gold}" stroke-width="1.2" opacity=".5"/>`
+   +`<path d="M192 318L200 331" stroke="${PAL.moon}" stroke-width=".7" opacity=".35"/>`;
+  return s},
+ /* the ARGOS console: an ugly grey box screwed to a 130-year-old wall. Its screen says what the flags say. */
+ scr(){const a=S.f.argos,lt=lit();
+  return a==='kill'?{m:'dead',t:'ΑΝΕΝΕΡΓΟ'}:a==='advisor'?{m:'adv',t:'ΣΥΜΒΟΥΛΟΣ'}:a==='restore'?{m:'red',t:'ΕΠΑΝΑΦΟΡΑ'}:lt?{m:'red',t:'ΧΕΙΡΟΚΙΝΗΤΟ'}:{m:'red',t:'ΚΛΕΙΔΩΜΕΝΟ'}},
+ argos(){const st=this.scr(),dead=st.m==='dead',col=st.m==='adv'?PAL.argosAdv:PAL.argosTxt;
+  let s=`<path d="M300 262Q302 300 300 338" stroke="${PAL.ink0}" stroke-width="3.4" fill="none"/><path d="M292 186V36" stroke="${PAL.ink0}" stroke-width="2.6"/><path d="M291.2 186V40" stroke="${PAL.slateVein}" stroke-width=".5" opacity=".3"/>`
+   +`<path d="M334 224H360" stroke="${PAL.ink0}" stroke-width="3"/><path d="M334 223.2H360" stroke="${PAL.slateVein}" stroke-width=".5" opacity=".35"/>`;
+  if(!dead)s+=`<radialGradient id="inScr"><stop offset="0" stop-color="${st.m==='adv'?PAL.argosAdv:PAL.argosGlow}" stop-opacity=".22"/><stop offset="1" stop-color="${st.m==='adv'?PAL.argosAdv:PAL.argosGlow}" stop-opacity="0"/></radialGradient><ellipse cx="292" cy="222" rx="74" ry="60" fill="url(#inScr)"/>`;
+  s+=`<rect x="250" y="190" width="84" height="72" rx="2" fill="${PAL.slate}"/><rect x="250" y="190" width="84" height="72" rx="2" fill="${PAL.stoneDk}" opacity=".38"/>`
+   +`<path d="M250.6 261V190.6H333" stroke="${PAL.moonDk}" stroke-width=".8" fill="none" opacity=".35"/><path d="M251 262H334V190" stroke="${PAL.ink0}" stroke-width="1.2" fill="none" opacity=".7"/>`
+   +[[254,194],[330,194],[254,258],[330,258]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.1" fill="${PAL.slateVein}" opacity=".6"/>`).join('')
+   +`<path d="M327 250h4M327 253h4M327 256h4" stroke="${PAL.ink0}" stroke-width="1.2"/>`
+   +`<rect x="256" y="197" width="72" height="50" rx="1.5" fill="${PAL.slateDk}"/>`;
+  if(dead)s+=`<rect x="259" y="200" width="66" height="44" fill="${PAL.ink0}"/>`   // black glass: only a burnt-in ghost of its last words
+   +`<text x="292" y="217" font-size="10" font-family="DejaVu Sans Mono, monospace" font-weight="700" text-anchor="middle" fill="${PAL.slateVein}" opacity=".16" letter-spacing="1">ΑΡΓΟΣ</text>`
+   +`<text x="292" y="232" font-size="6.6" font-family="DejaVu Sans Mono, monospace" text-anchor="middle" fill="${PAL.slateVein}" opacity=".22" textLength="42" lengthAdjust="spacingAndGlyphs">${st.t}</text>`
+   +`<path d="M262 242L300 200H312L270 244Z" fill="${PAL.moon}" opacity=".06"/>`;
+  else s+=`<rect x="259" y="200" width="66" height="44" fill="${st.m==='adv'?PAL.ink2:PAL.argosDeep}"/>`
+   +`<text x="292" y="217" font-size="10" font-family="DejaVu Sans Mono, monospace" font-weight="700" text-anchor="middle" fill="${col}" letter-spacing="1">ΑΡΓΟΣ</text>`
+   +`<text x="292" y="232" font-size="6.6" font-family="DejaVu Sans Mono, monospace" text-anchor="middle" fill="${col}" opacity=".85" textLength="${Math.min(60,st.t.length*5.2).toFixed(0)}" lengthAdjust="spacingAndGlyphs">${st.t}</text>`
+   +`<path d="M262 238H${st.m==='adv'?300:280}" stroke="${col}" stroke-width="1" opacity=".5"/><rect x="${st.m==='adv'?302:282}" y="236" width="3" height="4" fill="${col}" opacity=".8"/>`
+   +Array.from({length:11},(_,i)=>`M259 ${201+i*4}H325`).reduce((d,p)=>d+p,`<path d="`)+`" stroke="${PAL.ink0}" stroke-width=".8" opacity=".35"/>`;
+  // the LED socket (the light itself is live: sc.eye), a paper tape, a maker's badge
+  s+=`<circle cx="292" cy="252" r="3.6" fill="${PAL.ink0}"/><circle cx="292" cy="252" r="2.2" fill="${dead?PAL.ink2:PAL.argosDeep}"/>`
+   +`<g transform="rotate(-4 293 189)"><rect x="268" y="185" width="50" height="7" fill="${PAL.paper}" opacity=".5"/><text x="293" y="190.4" font-size="4.6" font-family="${FONT}" font-weight="700" text-anchor="middle" fill="${PAL.oxblood}" opacity=".75" textLength="44" lengthAdjust="spacingAndGlyphs">ΜΗΝ ΤΟ ΚΛΕΙΝΕΤΕ — Μ.Α.</text></g>`
+   +`<text x="256" y="258" font-size="4.2" font-family="${FONT}" letter-spacing=".6" fill="${PAL.stone}" opacity=".4">ΝΗΡΕΥΣ</text>`;
+  return s},
+ /* the switchboard: slate, an enamel plate, the fuse carrier, a voltmeter, three porcelain levers */
+ panel(){const lt=lit(),fuse=S.f.fuseIn;
+  let s=`<path d="M398 186V36M408 186V36M418 186V36" stroke="${PAL.ink0}" stroke-width="3"/><path d="M397.3 186V40M407.3 186V40M417.3 186V40" stroke="${PAL.slateVein}" stroke-width=".5" opacity=".3"/>`
+   +[60,110,160].map(y=>`<rect x="394" y="${y}" width="28" height="4" fill="${PAL.ink2}"/>`).join('');
+  s+=`<rect x="358" y="184" width="104" height="118" rx="2" fill="${PAL.ink0}"/><rect x="360" y="186" width="100" height="114" fill="${PAL.slate}"/>`
+   +`<rect x="360" y="186" width="100" height="114" fill="${PAL.slateVein}" filter="url(#aStone)" opacity=".22"/>`
+   +`<path d="M360.6 299V186.6H459" stroke="${PAL.moonDk}" stroke-width=".9" fill="none" opacity=".3"/>`
+   +`<path d="M372 196l18 30M430 280l16 -40M368 288l10 -6" stroke="${PAL.slateVein}" stroke-width=".5" opacity=".35"/>`
+   +[[364,190],[456,190],[364,296],[456,296]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.3" fill="${PAL.bronzeDk}"/>`).join('')
+   +`<rect x="384" y="190" width="52" height="9" rx="1" fill="${PAL.lime}" opacity=".55"/><text x="410" y="197" font-size="6" font-family="Advent Pro, ${FONT}" font-weight="700" text-anchor="middle" fill="${PAL.paperInk}" textLength="40" lengthAdjust="spacingAndGlyphs">ΚΕΝΤΡΙΚΗ</text>`;
+  // the fuse carrier: empty and scorched, or the new 63 A fuse seated
+  s+=`<rect x="392" y="204" width="36" height="20" rx="2" fill="${PAL.slateDk}"/><path d="M392.5 223.5V204.5H427.5" stroke="${PAL.ink0}" stroke-width="1" fill="none"/>`;
+  if(fuse)s+=`<rect x="394" y="209" width="5" height="10" fill="${PAL.stoneDk}"/><rect x="421" y="209" width="5" height="10" fill="${PAL.stoneDk}"/><rect x="398" y="207" width="24" height="14" rx="2" fill="${PAL.lime}" opacity=".78"/><path d="M399 208H421" stroke="${PAL.salt}" stroke-width=".8" opacity=".6"/><text x="410" y="216.5" font-size="5.5" font-family="${FONT}" font-weight="700" text-anchor="middle" fill="${PAL.paperInk}">63 A</text>`;
+  else s+=`<path d="M396 210l6 3 -3 4 7 2M418 208l4 6 -5 3" stroke="${PAL.ink0}" stroke-width="2" fill="none"/><ellipse cx="410" cy="226" rx="16" ry="4" fill="${PAL.ink0}" opacity=".6"/><path d="M402 212h3M413 217h4" stroke="${PAL.stoneDk}" stroke-width="1" opacity=".5"/>`;
+  // the voltmeter: its needle at rest or up
+  s+=`<circle cx="446" cy="214" r="9" fill="${PAL.ink0}"/><circle cx="446" cy="214" r="7.4" fill="${PAL.paper}" opacity=".4"/><path d="M440 212A6.5 6.5 0 0 1 452 212" stroke="${PAL.paperInk}" stroke-width=".6" fill="none"/>`
+   +`<path d="M446 217L${lt?449.5:440} ${lt?208.5:213}" stroke="${PAL.ink0}" stroke-width="1"/><path d="M439.6 209A8 8 0 0 1 452 208" stroke="${PAL.moon}" stroke-width=".6" fill="none" opacity=".35"/>`;
+  // the pilot lamp at left: dead glass, or gold when the lamp burns
+  s+=`<circle cx="374" cy="214" r="4.5" fill="${PAL.ink0}"/><circle cx="374" cy="214" r="3" fill="${lt?PAL.lamp:PAL.bronzeDeep}"/>`+(lt?`<circle cx="374" cy="214" r="9" fill="url(#aWarm)"/>`:'');
+  // the three levers: Α λυχνία, Β τροφοδοσία, Γ περιστροφή (down = off, up = on)
+  ['Α','Β','Γ'].forEach((l,i)=>{const x=381+i*29;
+   s+=`<rect x="${x-7}" y="236" width="14" height="38" rx="2" fill="${PAL.slateDk}"/><path d="M${x-6.5} 273.5V236.5H${x+6.5}" stroke="${PAL.ink0}" stroke-width="1" fill="none"/><rect x="${x-1.5}" y="240" width="3" height="30" fill="${PAL.ink0}"/>`
+    +`<path d="M${x} 255L${x} ${lt?243:267}" stroke="${PAL.slateVein}" stroke-width="2.4"/><rect x="${x-5.5}" y="${lt?238:263}" width="11" height="8" rx="3.5" fill="${PAL.lime}" opacity=".82"/><path d="M${x-4} ${lt?239.2:264.2}H${x+3}" stroke="${PAL.salt}" stroke-width=".8" opacity=".7"/>`
+    +`<circle cx="${x}" cy="231" r="1.8" fill="${lt?PAL.lamp:PAL.ink0}"/>`
+    +`<text x="${x}" y="290" font-size="10" font-family="Advent Pro, ${FONT}" font-weight="700" text-anchor="middle" fill="${PAL.chalk}" opacity=".75">${l}</text>`});
+  s+=`<path d="M362 298L458 298" stroke="${PAL.ink0}" stroke-width="2"/>`;
+  return s},
+ /* the spiral stair: cast-iron treads round a column, a handrail helix, everything above the third turn swallowed by the dark */
+ C:722,R:74,
+ tread(i){const th=-1.1+i*.58;return {th,y:420-i*30.5}},
+ stair(){const lt=lit(),C=this.C,R=this.R,f=.24,n=14;let back='',front='',rb='',rf='';
+  const P=(th,y,rr=R)=>[(C+rr*Math.sin(th)),(y+rr*Math.cos(th)*f)];
+  for(let i=0;i<n;i++){const {th,y}=this.tread(i),a=th-.28,b=th+.28,p1=P(a,y),p2=P(th,y),p3=P(b,y),fr=Math.cos(th)>-.15;
+   const top=`M${C} ${y}L${p1[0].toFixed(1)} ${p1[1].toFixed(1)}Q${p2[0].toFixed(1)} ${(p2[1]+.6).toFixed(1)} ${p3[0].toFixed(1)} ${p3[1].toFixed(1)}Z`;
+   const edge=`M${p1[0].toFixed(1)} ${p1[1].toFixed(1)}Q${p2[0].toFixed(1)} ${(p2[1]+.6).toFixed(1)} ${p3[0].toFixed(1)} ${p3[1].toFixed(1)}`;
+   const k=1-i/n;   // light from the stairwell is strongest on the high treads
+   let m=`<path d="${top}" fill="${PAL.ink2}" transform="translate(0 3)"/><path d="${top}" fill="${fr?PAL.ink3:PAL.ink2}"/><path d="${top}" fill="url(#aX)" opacity=".6"/>`
+    +(lt?`<path d="${top}" fill="${PAL.lamp}" opacity="${(.06+.3*(1-k)).toFixed(2)}"/>`:'')
+    +`<path d="${edge}" stroke="${PAL.ink0}" stroke-width="3" fill="none" transform="translate(0 1.6)"/>`
+    +`<path d="${edge}" stroke="${lt?PAL.lampHi:PAL.moon}" stroke-width=".9" fill="none" opacity="${(lt?.25+.6*(1-k):(fr?.2:.1)+.3*k).toFixed(2)}"/>`
+    +`<circle cx="${((C+p2[0])/2).toFixed(1)}" cy="${((y+p2[1])/2).toFixed(1)}" r="1.6" fill="${PAL.ink0}"/>`;
+   // baluster from the tread's outer edge up to the rail
+   m+=`<path d="M${p2[0].toFixed(1)} ${p2[1].toFixed(1)}V${(p2[1]-34).toFixed(1)}" stroke="${PAL.ink1}" stroke-width="1.6"/>`;
+   if(fr)front+=m;else back+=m}
+  // the handrail helix, split into the part behind the column and the part in front
+  let seg=null,fl=null;const th0=-1.1,th1=-1.1+(n-1)*.58;
+  for(let th=th0;th<=th1+.01;th+=.08){const y=420-(th-th0)/.58*30.5-34,p=P(th,y),fr=Math.cos(th)>-.15;
+   if(fl!==fr){if(seg){if(fl)rf+=seg;else rb+=seg}seg=`M${p[0].toFixed(1)} ${p[1].toFixed(1)}`;fl=fr}else seg+=`L${p[0].toFixed(1)} ${p[1].toFixed(1)}`}
+  if(seg){if(fl)rf+=seg;else rb+=seg}
+  const rail=(d,o)=>`<path d="${d}" stroke="${PAL.ink0}" stroke-width="3.2" fill="none"/><path d="${d}" stroke="${lt?PAL.lampHi:PAL.moonDk}" stroke-width=".8" fill="none" opacity="${o}" transform="translate(0 -1)"/>`;
+  let s=`<radialGradient id="inSt"><stop offset="0" stop-color="${PAL.moon}" stop-opacity=".08"/><stop offset="1" stop-color="${PAL.moon}" stop-opacity="0"/></radialGradient><ellipse cx="${C-10}" cy="380" rx="110" ry="90" fill="url(#inSt)"/>`+back+rail(rb,lt?.35:.2);
+  s+=`<rect x="${C-4}" y="30" width="8" height="396" fill="${PAL.ink2}"/><rect x="${C-4}" y="30" width="8" height="396" fill="url(#aH)"/><path d="M${C-3.4} 34V424" stroke="${lt?PAL.lampHi:PAL.moonDk}" stroke-width=".8" opacity="${lt?.4:.25}"/>`
+   +`<ellipse cx="${C}" cy="425" rx="13" ry="3.4" fill="${PAL.ink1}"/><path d="M${C-12} 424.4Q${C} 421 ${C+12} 424.4" stroke="${PAL.moonDk}" stroke-width=".7" fill="none" opacity=".3"/>`;
+  s+=front+rail(rf,lt?.55:.42);
+  // the dark the stair climbs into (lifted, warm, when the lamp room above is alive)
+  s+=`<linearGradient id="inUp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${PAL.ink0}" stop-opacity="${lt?.25:1}"/><stop offset=".55" stop-color="${PAL.ink0}" stop-opacity="${lt?.1:.75}"/><stop offset="1" stop-color="${PAL.ink0}" stop-opacity="0"/></linearGradient>`
+   +`<rect x="636" y="-10" width="180" height="${lt?250:330}" fill="url(#inUp)"/>`;
+  if(lt)s+=`<filter id="inSoft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="7"/></filter><linearGradient id="inWellD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${PAL.lampHi}" stop-opacity=".42"/><stop offset=".5" stop-color="${PAL.lamp}" stop-opacity=".12"/><stop offset="1" stop-color="${PAL.lamp}" stop-opacity="0"/></linearGradient>`
+   +`<path d="M650 30H800L812 440H612Z" fill="url(#inWellD)" filter="url(#inSoft)"/>`;
+  return s},
+ stairSil(){let s='';const C=this.C,R=this.R;for(let i=0;i<4;i++){const {th,y}=this.tread(i),a=th-.28,b=th+.28;
+   s+=`<path d="M${C} ${y}L${(C+R*Math.sin(a)).toFixed(1)} ${(y+R*Math.cos(a)*.24).toFixed(1)}L${(C+R*Math.sin(b)).toFixed(1)} ${(y+R*Math.cos(b)*.24+3).toFixed(1)}Z" fill="${PAL.ink0}"/>`}
+  return s+`<rect x="${C-4}" y="300" width="8" height="126" fill="${PAL.ink0}"/>`},
+ floor(){const r=rng(3140);let s=`<path d="${this.floorD()}" fill="${PAL.bronzeDeep}"/><path d="${this.floorD()}" fill="${PAL.ink1}" opacity=".55"/>`;
+  const VP=[400,236],bx=(xb,y)=>VP[0]+(xb-VP[0])*(y-VP[1])/(500-VP[1]);
+  // boards running away from us towards the wall, alternating tones, grain, knots, staggered butt joints
+  for(let i=-12;i<=12;i++){const x0=400+i*54,x1=x0+54,yb=this.base(bx(x0+27,404))+1;
+   const a=bx(x0,yb),b=bx(x1,yb);s+=`<path d="M${x0} 500L${a.toFixed(1)} ${yb.toFixed(1)}L${b.toFixed(1)} ${yb.toFixed(1)}L${x1} 500Z" fill="${[PAL.ink2,PAL.bronzeDeep,PAL.ink3,PAL.bronzeDk][(r()*4)|0]}" opacity="${(.18+r()*.22).toFixed(2)}"/>`;
+   for(let g=0;g<4;g++){const u=.15+r()*.7,xx0=x0+(x1-x0)*u,y0=420+r()*60,y1=y0+12+r()*26;const p=y=>[bx(xx0,y)+((xx0-400)*(0))|0,y];
+    const X=y=>VP[0]+(xx0-VP[0])*(y-VP[1])/(500-VP[1]);s+=`<path d="M${X(y0).toFixed(1)} ${y0.toFixed(1)}Q${(X((y0+y1)/2)+1.2).toFixed(1)} ${((y0+y1)/2).toFixed(1)} ${X(y1).toFixed(1)} ${y1.toFixed(1)}" stroke="${r()>.5?PAL.ink0:PAL.bronzeDk}" stroke-width=".6" fill="none" opacity=".35"/>`}
+   if(r()>.4){const y=418+r()*70,X=xb=>VP[0]+(xb-VP[0])*(y-VP[1])/(500-VP[1]);s+=`<path d="M${X(x0).toFixed(1)} ${y.toFixed(1)}H${X(x1).toFixed(1)}" stroke="${PAL.ink0}" stroke-width="1.2" opacity=".75"/>`}
+   if(r()>.7){const y=430+r()*55,X=VP[0]+(x0+20-VP[0])*(y-VP[1])/(500-VP[1]);s+=`<ellipse cx="${X.toFixed(1)}" cy="${y.toFixed(1)}" rx="2.6" ry="1.2" fill="${PAL.ink0}" opacity=".6"/>`}
+   s+=`<path d="M${x0} 500L${a.toFixed(1)} ${yb.toFixed(1)}" stroke="${PAL.ink0}" stroke-width="1.3" opacity=".85"/>`}
+  s+=`<path d="${this.floorD()}" fill="url(#aH)" opacity=".35"/><path d="${this.floorD()}" fill="url(#aQuay)"/>`
+   +`<linearGradient id="inFl" x1="0" x2="1"><stop offset="0" stop-color="${PAL.ink0}" stop-opacity=".8"/><stop offset=".35" stop-color="${PAL.ink0}" stop-opacity=".2"/><stop offset=".7" stop-color="${PAL.ink0}" stop-opacity=".15"/><stop offset="1" stop-color="${PAL.ink0}" stop-opacity=".75"/></linearGradient><path d="${this.floorD()}" fill="url(#inFl)"/>`
+   +`<rect x="-10" y="470" width="820" height="40" fill="url(#aX)" opacity=".7"/>`;
+  // the machine's nerve: ΑΡΓΟΣ's cable runs down the wall, along the skirting and out under the door
+  s+=`<path d="M300 338Q302 404 290 408Q200 414 120 413Q60 414 30 418" stroke="${PAL.ink0}" stroke-width="3.4" fill="none"/><path d="M290 407.2Q200 413.2 120 412.2Q60 413.2 30 417.2" stroke="${PAL.slateVein}" stroke-width=".6" fill="none" opacity=".35"/>`;
+  // the dust and boot marks of the night: small muddy prints (Nikos) towards the panel
+  for(const [x,y] of [[352,432],[364,426],[376,436],[388,429]])s+=`<ellipse cx="${x}" cy="${y}" rx="3.2" ry="1.6" fill="${PAL.ink0}" opacity=".55"/>`;
+  return s},
+ seams(){const VP=[400,236],out=[];for(let i=-12;i<=12;i++){const x0=400+i*54,yb=this.base(VP[0]+(x0+27-VP[0])*(404-VP[1])/(500-VP[1]))+1;out.push([[x0,500],[VP[0]+(x0-VP[0])*(yb-VP[1])/(500-VP[1]),yb]])}return out},
+ litWash(){ // lit: warm light falling down the stairwell, the stair's shadow thrown long across the curved wall
+  return `<radialGradient id="inLit" gradientUnits="userSpaceOnUse" cx="706" cy="70" r="520"><stop offset="0" stop-color="${PAL.lampHi}" stop-opacity=".62"/><stop offset=".22" stop-color="${PAL.lamp}" stop-opacity=".3"/><stop offset=".55" stop-color="${PAL.lamp}" stop-opacity=".1"/><stop offset="1" stop-color="${PAL.lamp}" stop-opacity=".02"/></radialGradient>`
+   +`<rect x="-10" y="-10" width="820" height="520" fill="url(#inLit)"/>`
+   +`<g filter="url(#inSoft)" fill="${PAL.ink0}" opacity=".42"><path d="M690 40L520 330L498 326L676 30Z"/><path d="M700 150L600 404L572 404L686 140Z"/><path d="M660 0L470 210L452 202L648 -10Z"/></g>`
+   +`<ellipse cx="680" cy="436" rx="150" ry="34" fill="url(#aWarm)" opacity=".8"/><ellipse cx="560" cy="300" rx="200" ry="150" fill="url(#aWarm)" opacity=".18"/>`},
+ chairM:'',barrelM:''
+};
+IN.barrelM=`<ellipse cx="506" cy="447" rx="27" ry="5" fill="${PAL.ink0}" opacity=".6"/>`
+ +`<path d="M487 444V405Q508 399 529 405V444Q508 451 487 444Z" fill="${PAL.ink3}"/>`
+ +`<path d="M487 444V405Q508 399 529 405V444Q508 451 487 444Z" fill="${PAL.rust}" opacity=".32"/>`
+ +`<path d="M487 444V405Q498 402 504 402V447Q494 447 487 444Z" fill="url(#aH)"/><path d="M487 444V405Q494 403 497 403V446Q491 446 487 444Z" fill="url(#aX)"/>`
+ +`<path d="M487 416Q508 422 529 416M487 433Q508 439 529 433" stroke="${PAL.ink0}" stroke-width="2.6" fill="none"/><path d="M512 420.6Q521 419.6 529 417M512 437.6Q521 436.6 529 434" stroke="${PAL.moon}" stroke-width=".8" fill="none" opacity=".45"/>`
+ +`<path d="M499 408v14M519 424v14M509 437v8" stroke="${PAL.rust}" stroke-width="2.4" opacity=".6"/>`
+ +`<path d="M527.6 407V443" stroke="${PAL.moon}" stroke-width="1.6" opacity=".5"/>`
+ +`<ellipse cx="508" cy="405" rx="21" ry="5" fill="${PAL.stoneDk}"/><ellipse cx="508" cy="405" rx="21" ry="5" fill="${PAL.ink2}" opacity=".45"/>`
+ +`<path d="M512 400.4Q526 401.4 529 405" stroke="${PAL.moon}" stroke-width="1" fill="none" opacity=".6"/><ellipse cx="514" cy="404" rx="4" ry="1.5" fill="${PAL.ink0}"/>`
+ +`<text x="508" y="429" font-size="4.4" font-family="${FONT}" font-weight="700" letter-spacing=".5" text-anchor="middle" fill="${PAL.paper}" opacity=".18">ΠΕΤΡΕΛΑΙΟ</text>`;
+IN.chairM=`<path d="M156 504V440h9v64ZM209 504V440h9v64Z" fill="${PAL.bronzeDeep}"/><path d="M156 504V440h9v64ZM209 504V440h9v64Z" fill="${PAL.ink1}" opacity=".55"/>`
+ +`<path d="M164.2 442V504M217.2 442V504" stroke="${PAL.moonDk}" stroke-width=".8" opacity=".3"/>`
+ +`<path d="M151 446Q187 428 223 446V436Q187 420 151 436Z" fill="${PAL.bronzeDeep}"/><path d="M151 446Q187 428 223 446V436Q187 420 151 436Z" fill="${PAL.ink1}" opacity=".35"/>`
+ +`<path d="M152 436Q187 421 222 436" stroke="${PAL.stone}" stroke-width=".9" fill="none" opacity=".3"/><path d="M158 441Q187 429 216 441" stroke="${PAL.ink0}" stroke-width=".6" fill="none" opacity=".6"/>`
+ +`<path d="M165 470Q187 462 209 470V476Q187 468 165 476Z" fill="${PAL.bronzeDeep}"/><path d="M165 470Q187 462 209 470" stroke="${PAL.stone}" stroke-width=".7" fill="none" opacity=".22"/>`
+ +`<path d="M170 445V466M181 441V464M193 441V464M204 445V466" stroke="${PAL.bronzeDeep}" stroke-width="3.4"/><path d="M170 445V466M181 441V464M193 441V464M204 445V466" stroke="${PAL.ink0}" stroke-width="3.4" opacity=".45"/>`
+ +`<path d="M156 504V452h9v52ZM209 504V452h9v52Z" fill="url(#aH)" opacity=".6"/>`;
+
+/* ---------- Γ3β: the beach, the same kit as the harbour, the cape and the interior ----------
+   A cove under the cape's shoulder. Layers: sky+water | <!--far--> the horizon haze, a far islet, the far cape with the dark
+   lighthouse on it (matte oxblood bands, the same ink-red as on the cape; parallax ±6; the live beam rides on it: lamp.par) |
+   <!--mid--> two sea stacks under the moon (±3) | live sea | <!--sea--> the wet sand that holds the moon (its broken reflection,
+   the swash running up and draining back and, lit, the beam's glint are drawn live by render.js: sc.shore), the seaweed
+   tide line, dry sand with seeded ripples and grain, the footprints and a drag mark towards the cave, rocks at the
+   waterline, the cliff with the cave's black arch (front layer: it is walked to, so it never moves), the blue plank from the
+   «Γαλήνη», the captain's sack (the one strong warm colour, only while it lies there), the harbour sign.
+   Occluders: the keel-up rowboat (hull, base 438) and a wet rock at the camera (brock, base 520). */
+const BC={
+ moon:[300,98],      // Reviewer Γ3β note 5: low enough that the clock pill never touches it at 390 px
+ wl:x=>334+2.5*Math.sin(x/88+.4)+1.5*Math.sin(x/37+1.1),      // the waterline: where the swash stops
+ tl:x=>373+4*Math.sin(x/120+1.3)+2*Math.sin(x/47),            // the tide line: wet sand above it, dry below
+ trace(f,x0,x1,st=8,dy=0){let d='';for(let x=x0;x<=x1+.01;x+=st)d+=(d?'L':'M')+x+' '+(f(x)+dy).toFixed(1);return d},
+ wlPts(){const a=[];for(let x=250;x<=812;x+=8)a.push([x,+this.wl(x).toFixed(1)]);return a},
+ cliffE:(()=>{const r=rng(907),a=[];for(let y=-12;y<432;y+=10+r()*8){const u=(y+12)/444;let x=74+152*Math.pow(u,.72)+(r()-.5)*8;if(r()>.8)x-=9;a.push([+x.toFixed(1),+y.toFixed(1)])}a.push([226,432]);return a})(),
+ get cliffD(){return 'M-12 -12'+this.cliffE.map(p=>'L'+p.join(' ')).join('')+'L-12 448Z'},
+ crag(x,y,w,h,s){const r=rng(s),j=v=>(v*(.8+r()*.4)).toFixed(1);return `M${x} ${y}L${x+w*.06} ${y-h*.55}L${j(x+w*.22)} ${y-h*.92}L${j(x+w*.5)} ${y-h}L${j(x+w*.74)} ${y-h*.82}L${x+w*.92} ${y-h*.4}L${x+w} ${y}Z`},
+ caveD:'M58 426Q61 334 90 294Q108 270 128 268Q150 270 168 296Q193 334 196 426Z',
+ hullD:'M597 441Q603 418 618 404Q630 393 650 389Q680 385 711 388Q715 410 716 441Z',
+ brockD:'M460 504Q468 484 494 478Q520 468 544 478Q562 488 570 504Z',
+ plankD:'M384 365H461L465 366.6L462.4 368.6L469.6 370.6L464.6 372.8L467.4 376H384Z',
+ sackD:'M540 387Q534 377 541 368Q550 359 566 360Q580 360 586 366L593 363.4Q597 365 596 370.6L593 374.6Q593 381 586 386Q564 392 540 387Z',
+ sea(){const [mx]=this.moon;   // base layer: the moonlit stretch of open water (the live lines and reflections go over it)
+  return `<radialGradient id="bcSea"><stop offset="0" stop-color="${PAL.moon}" stop-opacity=".09"/><stop offset="1" stop-color="${PAL.moon}" stop-opacity="0"/></radialGradient>
+  <ellipse cx="${mx}" cy="262" rx="230" ry="34" fill="url(#bcSea)"/>`},
+ far(){const lt=lit(),r=rng(612);let s='';
+  s+=`<rect x="-12" y="236" width="824" height="12" fill="${PAL.moon}" opacity=".035"/>`;
+  const isl='M346 247Q364 241 386 240Q404 235 424 238Q442 240 456 247Z',isl2='M478 247Q490 243.4 502 243.6L512 247Z';
+  s+=rim(isl,PAL.ink2,.2,1)+`<path d="${isl}" fill="url(#aH)" opacity=".4"/>`+rim(isl2,PAL.ink2,.18,.8);
+  const cape='M548 247Q584 245 610 236Q636 224 660 213Q684 203 712 204Q744 206 770 216Q796 226 830 230V247Z';
+  s+=rim(cape,PAL.ink1,.34,1.3)+`<path d="${cape}" fill="url(#aH)" mask="url(#aMDn)" opacity=".7"/>`;
+  for(let i=0;i<10;i++){const x=600+r()*220,y=222+r()*14;s+=`<path d="M${x.toFixed(1)} ${y.toFixed(1)}l${(-2+r()*3).toFixed(1)} ${(8+r()*14).toFixed(1)}" stroke="${PAL.ink3}" stroke-width="1" opacity=".5"/>`}
+  s+=`<path d="M622 230Q646 216 668 210Q690 204 712 205" stroke="${PAL.moonDk}" stroke-width=".8" fill="none" opacity=".3"/>`;
+  // the lighthouse, far up on its cape: lime-wash in moonlight, two matte ink-red bands, its lamp dark (gold when it lives)
+  if(lt)s+=`<circle cx="690" cy="154" r="92" fill="url(#gGlow)" opacity=".3"/>`;
+  s+=`<path d="M668 206V199H680V206Z" fill="${PAL.ink2}"/><path d="M668 199.4H680" stroke="${PAL.moon}" stroke-width=".7" opacity=".35"/>`
+   +rim('M684.6 206L686 160H694L695.4 206Z',PAL.stone,.4,.9,'opacity=".6"')
+   +`<path d="M690.6 160H694L695.4 206H690.8Z" fill="${PAL.ink1}" opacity=".55"/>`;
+  for(const [y1,y2] of [[170,177],[186,193]]){const d=`M685.6 ${y1}H694.4L694.6 ${y2}H685.4Z`;s+=`<path d="${d}" fill="${PAL.ink2}" opacity=".86"/><path d="${d}" fill="${PAL.oxbloodDk}" opacity=".34"/>`}
+  s+=`<path d="M682 160H698" stroke="${PAL.ink0}" stroke-width="1.8"/><path d="M682 157H698M683.5 157V160M696.5 157V160" stroke="${PAL.ink3}" stroke-width=".7"/>`
+   +`<rect x="684.5" y="149" width="11" height="8.5" fill="${lt?PAL.lampCore:PAL.ink3}"/>`+(lt?'':`<path d="M686 150.5L689 156" stroke="${PAL.moonDk}" stroke-width=".7" opacity=".5"/>`)
+   +`<path d="M688 149V157.5M692 149V157.5" stroke="${PAL.ink1}" stroke-width=".7"/>`
+   +rim('M683.5 149L690 141.5L696.5 149Z',PAL.ink1,.4,.8)+`<rect x="689.4" y="138" width="1.2" height="4" fill="${PAL.ink1}"/>`;
+  return s},
+ mid(){   // two sea stacks out in the bay, right under the moon: black, hatched, silver on top
+  const a='M226 248L229 233Q232 220 241 217Q250 219 252 231L256 248Z',b='M262 248Q268 240 280 238Q294 235 304 241L314 248Z',c='M318 248Q322 245 328 245L334 248Z';
+  return rim(a,PAL.ink1,.36,1)+`<path d="${a}" fill="url(#aH)" opacity=".6"/><path d="M233 232l2 14M245 222l-1 22" stroke="${PAL.ink0}" stroke-width="1" opacity=".7"/>`
+   +rim(b,PAL.ink1,.3,1)+`<path d="${b}" fill="url(#aH)" opacity=".5"/>`+rim(c,PAL.ink1,.22,.8)},
+ sand(){const r=rng(4210),W=this.wl,T=this.tl;
+  const top=this.trace(W,-12,812),wet=top+'L'+this.trace(T,-12,812).slice(1).split('L').reverse().join('L')+'Z',dry=this.trace(T,-12,812)+'L812 500H-12Z';
+  let s=`<linearGradient id="bcWet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${PAL.moon}" stop-opacity=".2"/><stop offset=".35" stop-color="${PAL.moon}" stop-opacity=".07"/><stop offset="1" stop-color="${PAL.moon}" stop-opacity="0"/></linearGradient>`
+   +`<linearGradient id="bcDry" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${PAL.moon}" stop-opacity=".07"/><stop offset=".25" stop-color="${PAL.moon}" stop-opacity=".02"/><stop offset=".5" stop-color="${PAL.ink0}" stop-opacity=".12"/><stop offset="1" stop-color="${PAL.ink0}" stop-opacity=".62"/></linearGradient>`
+   +`<filter id="bcGrain" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".85 .95" numOctaves="2" seed="11"/><feColorMatrix type="matrix" values="0 0 0 0 .74 0 0 0 0 .71 0 0 0 0 .64 0 0 0 12 -7.9"/><feComposite in2="SourceGraphic" operator="in"/></filter>`;
+  // dry sand: ink under a thin wash of sand, salt-and-pepper grain, darker towards us
+  s+=`<path d="${dry}" fill="${PAL.ink2}"/><path d="${dry}" fill="${PAL.sand}" opacity=".5"/><path d="${dry}" fill="${PAL.stoneDk}" filter="url(#aStone)" opacity=".18"/>`
+   +`<rect x="-12" y="360" width="824" height="140" fill="${PAL.ink3}" filter="url(#bcGrain)" opacity=".3"/>`;
+  // wind ripples: short arcs, perspective-spaced, the windward lip catching the moon, the lee side in ink
+  let rp='',rl='';
+  for(let y=388,k=0;y<500;k++){const g=5+k*1.6;let x=-20-r()*30;
+   while(x<812){const w=26+r()*44,yy=y+(r()-.5)*2.4,h=1.2+k*.25;
+    if(!(x+w>590&&x<722&&yy>380&&yy<446)){rp+=`M${x.toFixed(1)} ${yy.toFixed(1)}q${(w/2).toFixed(1)} ${(-h).toFixed(1)} ${w.toFixed(1)} ${(r()*1.2-.6).toFixed(1)}`;
+     rl+=`M${(x+w*.12).toFixed(1)} ${(yy-.9).toFixed(1)}q${(w*.38).toFixed(1)} ${(-h).toFixed(1)} ${(w*.76).toFixed(1)} 0`}
+    x+=w+4+r()*16}
+   y+=g}
+  s+=`<path d="${rp}" stroke="${PAL.ink0}" stroke-width="1.1" fill="none" opacity=".55"/><path d="${rl}" stroke="${PAL.moon}" stroke-width=".55" fill="none" opacity=".13"/>`;
+  s+=`<path d="${dry}" fill="url(#bcDry)"/>`;
+  // wet sand: darker, glossy, holding the sky — the moon's reflection in it is live (sc.shore)
+  s+=`<path d="${wet}" fill="${PAL.ink1}"/><path d="${wet}" fill="${PAL.sea1}" opacity=".75"/><path d="${wet}" fill="${PAL.sand}" opacity=".12"/><path d="${wet}" fill="url(#bcWet)"/>`;
+  for(let i=0;i<26;i++){const x=r()*800,y=W(x)+5+r()*(T(x)-W(x)-8),w=14+r()*60;s+=`<path d="M${x.toFixed(1)} ${y.toFixed(1)}h${w.toFixed(1)}" stroke="${PAL.moon}" stroke-width=".6" opacity="${(.04+r()*.08).toFixed(2)}"/>`}
+  let pl='',rn='';
+  for(let i=0;i<14;i++){const x=r()*800,y=W(x)+8+r()*(T(x)-W(x)-14),w=12+r()*44,h=1.6+r()*2.6;pl+=`M${x.toFixed(1)} ${y.toFixed(1)}q${(w*.5).toFixed(1)} ${(-h).toFixed(1)} ${w.toFixed(1)} 0q${(-w*.5).toFixed(1)} ${(h*.9).toFixed(1)} ${(-w).toFixed(1)} 0z`}
+  for(let i=0;i<22;i++){const x=r()*800,y=T(x)-2-r()*6;rn+=`M${x.toFixed(1)} ${y.toFixed(1)}q${((r()-.5)*6).toFixed(1)} ${(-5-r()*6).toFixed(1)} ${((r()-.5)*4).toFixed(1)} ${(-12-r()*10).toFixed(1)}`}
+  s+=`<path d="${this.trace(W,-12,812,8,3)}" stroke="${PAL.ink0}" stroke-width="5" fill="none" opacity=".35"/><path d="${pl}" fill="${PAL.sea2}" opacity=".35"/><path d="${pl}" fill="none" stroke="${PAL.moon}" stroke-width=".5" opacity=".18"/>`
+   +`<path d="${rn}" stroke="${PAL.ink0}" stroke-width="1" fill="none" opacity=".35"/><path d="${top}" stroke="${PAL.ink0}" stroke-width="1.4" fill="none" opacity=".45"/>`;
+  // the tide line: a damp dark seam, the night's seaweed laid along it, a few glints
+  s+=`<path d="${this.trace(T,-12,812)}" stroke="${PAL.ink0}" stroke-width="3" fill="none" opacity=".4"/><path d="${this.trace(T,-12,812,8,2.4)}" stroke="${PAL.sand}" stroke-width=".8" fill="none" opacity=".18"/>`;
+  let wd='',wg='';
+  for(let i=0;i<46;i++){const x=200+r()*600,y=T(x)-1+(r()-.5)*4,n=2+((r()*3)|0);
+   for(let j=0;j<n;j++){const l=6+r()*16,a=(r()-.5)*.5,c=(r()-.5)*7;wd+=`M${x.toFixed(1)} ${y.toFixed(1)}q${(l/2).toFixed(1)} ${c.toFixed(1)} ${(l*Math.cos(a)).toFixed(1)} ${(l*Math.sin(a)).toFixed(1)}`}
+   if(r()>.7)wg+=`M${(x+2).toFixed(1)} ${(y-.8).toFixed(1)}h${(2+r()*5).toFixed(1)}`}
+  s+=`<path d="${wd}" stroke="${PAL.ink0}" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".85"/><path d="${wd}" stroke="${PAL.patinaDk}" stroke-width="1.1" fill="none" stroke-linecap="round" opacity=".45"/><path d="${wg}" stroke="${PAL.moon}" stroke-width=".7" opacity=".35"/>`;
+  // shells and pebbles, sparse
+  for(let i=0;i<30;i++){const x=150+r()*650,y=T(x)+4+r()*(120-(T(x)-372)),sz=.6+r()*1.6+(y-380)*.012;if(x>590&&x<722&&y<446)continue;
+   if(r()>.55)s+=`<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${(sz*1.4).toFixed(1)}" ry="${(sz*.8).toFixed(1)}" fill="${PAL.ink0}" opacity=".7"/><ellipse cx="${(x-.3).toFixed(1)}" cy="${(y-.5).toFixed(1)}" rx="${(sz*1.1).toFixed(1)}" ry="${(sz*.5).toFixed(1)}" fill="${PAL.ink3}"/><path d="M${(x-sz).toFixed(1)} ${(y-sz*.5).toFixed(1)}h${(sz*.9).toFixed(1)}" stroke="${PAL.moon}" stroke-width=".5" opacity=".45"/>`;
+   else s+=`<path d="M${x.toFixed(1)} ${y.toFixed(1)}q${sz.toFixed(1)} ${(-sz*1.4).toFixed(1)} ${(sz*2).toFixed(1)} 0z" fill="${PAL.lime}" opacity="${(.16+r()*.14).toFixed(2)}"/>`}
+  return s},
+ prints(){   // someone came from the harbour and went into the cave, dragging something heavy beside him
+  const A=[674,471],B=[236,421],n=13,ang=Math.atan2(B[1]-A[1],B[0]-A[0])*180/Math.PI,r=rng(533);
+  const sole='M-6 0Q-6.2 -2.3 -2.4 -2.5Q3.6 -2.9 6.4 -1.5Q8 0 6.4 1.5Q3.6 2.9 -2.4 2.5Q-6.2 2.3 -6 0Z',heel='M-11.6 0Q-11.6 -2 -9.4 -2.1Q-7.4 -2 -7.4 0Q-7.4 2 -9.4 2.1Q-11.6 2 -11.6 0Z';
+  let g1='',g2='';for(let i=0;i<=22;i++){const u=i/22,x=666+(240-666)*u,y=464+(417-464)*u+Math.sin(u*19)*1.2;g1+=(i?'L':'M')+x.toFixed(1)+' '+(y-3.4*(1-u*.4)).toFixed(1);g2+=(i?'L':'M')+(x+2).toFixed(1)+' '+(y+3.2*(1-u*.4)+Math.sin(u*31)*.8).toFixed(1)}
+  let s=`<path d="${g1}${g2}" stroke="${PAL.ink0}" stroke-width="2.4" fill="none" opacity=".34" stroke-linejoin="round"/><path d="${g1}" stroke="${PAL.moon}" stroke-width=".6" fill="none" opacity=".12" transform="translate(0 -1.3)"/>`;
+  for(let i=0;i<n;i++){const u=(i+(r()-.5)*.25)/(n-1),x=A[0]+(B[0]-A[0])*u,y0=A[1]+(B[1]-A[1])*u,side=i%2?1:-1,k=.8+(y0-415)*.011,y=y0+side*2.6*k;
+   const a=(ang+(r()-.5)*14).toFixed(1),T=`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${k.toFixed(2)} ${(k*.56).toFixed(2)}) rotate(${a})`,smear=i===5||i===9;
+   s+=`<g transform="translate(0 ${(-.9*k).toFixed(2)})"><g transform="${T}"><path d="${sole}${heel}" fill="${PAL.moon}" opacity=".2"/></g></g>`
+    +`<g transform="${T}"><path d="${sole}${heel}" fill="${PAL.ink0}" opacity="${smear?.45:.72}"/><path d="M-6 -1.2Q0 -2.6 6 -1" stroke="${PAL.ink0}" stroke-width="1.2" fill="none" opacity=".6"/>${smear?`<path d="M6 0h7" stroke="${PAL.ink0}" stroke-width="2.4" opacity=".35"/>`:''}${r()>.6?`<ellipse cx="1" cy="0" rx="2.6" ry="1" fill="${PAL.moon}" opacity=".16"/>`:''}</g>`}
+  return s},
+ rocks(){const r=rng(318);let s='';
+  // rocks at the waterline below the cliff, and the low reef at the right end that hides the way to the harbour
+  for(const [x,y,w,h] of [[194,349,42,30],[228,345,26,19],[250,347,15,10],[736,344,40,20],[764,340,52,30],[718,348,18,10]]){
+   const d=this.crag(x,y,w,h,x);
+   s+=rim(d,PAL.ink1,.34,1)+`<path d="${d}" fill="url(#aH)" opacity=".7"/><path d="M${x+w*.2} ${y-h*.7}Q${x+w*.42} ${y-h*1.02} ${x+w*.66} ${y-h*.9}" stroke="${PAL.moon}" stroke-width=".8" fill="none" opacity=".35"/>`
+    +`<path d="M${x-2} ${y+.5}Q${x+w/2} ${y-2.6} ${x+w+2} ${y+.5}" stroke="${PAL.salt}" stroke-width="1" fill="none" opacity="${(.18+r()*.14).toFixed(2)}"/>`}
+  return s},
+ cliff(){const r=rng(2611),C=this.cliffD,K=this.caveD;
+  let s=`<clipPath id="bcClC"><path d="${C}"/></clipPath>`
+   +`<linearGradient id="bcCl" x1="0" x2="1"><stop offset="0" stop-color="${PAL.ink0}" stop-opacity=".9"/><stop offset=".5" stop-color="${PAL.ink0}" stop-opacity=".4"/><stop offset=".82" stop-color="${PAL.moon}" stop-opacity=".02"/><stop offset="1" stop-color="${PAL.moon}" stop-opacity=".1"/></linearGradient>`
+   +`<radialGradient id="bcCave" cx=".55" cy=".62" r=".6"><stop offset="0" stop-color="#000"/><stop offset=".7" stop-color="${PAL.ink0}"/><stop offset="1" stop-color="${PAL.ink1}"/></radialGradient>`;
+  // the moon stands to the right of the cliff: its rim light is on the sea face (top-right), not top-left
+  s+=`<path d="${C}" fill="${PAL.moon}" opacity=".3" transform="translate(1.3 -1.3)"/><path d="${C}" fill="${PAL.ink2}"/>`
+   +`<path d="${C}" fill="${PAL.stoneDk}" filter="url(#aStone)" opacity=".34"/>`;
+  let st='',fa='',fl='',lip='';
+  // faceted rock: seeded planes, most of them sunk in ink, the ones on the sea face catching a little moon on their lip
+  for(let i=0;i<120;i++){const x=-14+r()*246,y=-14+r()*456,w=8+r()*30,h=6+r()*26,k=(r()-.5)*12,d=`M${x.toFixed(1)} ${y.toFixed(1)}l${w.toFixed(1)} ${(k*.4).toFixed(1)}l${(k*.5).toFixed(1)} ${h.toFixed(1)}l${(-w*.9).toFixed(1)} ${(r()*4).toFixed(1)}z`;
+   if(r()>.3)fa+=d;else fl+=d;if(x>70&&r()>.5)lip+=`M${x.toFixed(1)} ${y.toFixed(1)}l${w.toFixed(1)} ${(k*.4).toFixed(1)}`}
+  // bedding broken into blocks, dipping a little towards the sea
+  for(let y=-6;y<452;y+=14+r()*14){let x=-14-r()*30;while(x<236){const l=18+r()*52;st+=`M${x.toFixed(1)} ${y.toFixed(1)}l${l.toFixed(1)} ${(l*(.1+r()*.12)).toFixed(1)}`;x+=l+6+r()*20}}
+  s+=`<g clip-path="url(#bcClC)"><path d="${fl}" fill="${PAL.moon}" opacity=".05"/><path d="${fa}" fill="${PAL.ink0}" opacity=".42"/><path d="${lip}" stroke="${PAL.moon}" stroke-width=".7" opacity=".22"/><path d="${st}" stroke="${PAL.ink0}" stroke-width="1.3" fill="none" opacity=".4"/>`
+   +`<path d="${C}" fill="url(#bcCl)"/><rect x="-14" y="-14" width="260" height="470" fill="url(#aH)" opacity=".5"/><rect x="-14" y="-14" width="130" height="470" fill="url(#aX)" opacity=".6"/>`
+   +`<rect x="-14" y="380" width="250" height="70" fill="url(#aSaltDn)" filter="url(#aSalt)" opacity=".4"/></g>`;
+  const E=this.cliffE;s+=`<path d="M${E.map(p=>p.join(' ')).join('L')}" stroke="${PAL.moon}" stroke-width="1" fill="none" opacity=".36" stroke-linejoin="bevel" transform="translate(.6 -.4)"/>`;
+  // φρύγανα on the top of the cliff, black against the sky
+  for(const [x,y,k] of []){const X=v=>(x+v*k).toFixed(1),Y=v=>(y+v*k).toFixed(1);
+   s+=`<path d="M${X(-9)} ${Y(2)}Q${X(-8)} ${Y(-7)} ${X(-1)} ${Y(-8)}Q${X(7)} ${Y(-8)} ${X(9)} ${Y(2)}Z" fill="${PAL.ink0}"/><path d="M${X(-5)} ${Y(-6)}l-2 -4M${X(1)} ${Y(-8)}l1 -4M${X(5)} ${Y(-6)}l3 -3" stroke="${PAL.ink0}" stroke-width=".8"/><path d="M${X(-1)} ${Y(-8)}Q${X(7)} ${Y(-8)} ${X(9)} ${Y(1)}" stroke="${PAL.moonDk}" stroke-width=".7" fill="none" opacity=".35"/>`}
+  // the cave: a deep black arch, teeth of rock hanging in it, its lip silver where the moon finds it, sand running in
+  s+=`<path d="${K}" fill="${PAL.ink3}" transform="translate(1.6 -1.6)" opacity=".8"/><path d="${K}" fill="url(#bcCave)"/>`
+   +`<path d="M90 294Q108 270 128 268Q150 270 168 296Q186 322 193 370" stroke="${PAL.moon}" stroke-width="1" fill="none" opacity=".3" transform="translate(1 -1.4)"/>`
+   +`<path d="M98 286l5 15 4 -18M118 271l3 11 4 -12M140 271l4 17 5 -15M160 286l2 9 4 -6" fill="${PAL.ink2}"/><path d="M140 271l4 17" stroke="${PAL.moonDk}" stroke-width=".6" opacity=".35"/>`
+   +`<path d="M66 426Q120 404 190 426Z" fill="${PAL.ink2}"/><path d="M66 426Q120 404 190 426Z" fill="${PAL.sand}" opacity=".3"/><path d="M84 420Q124 408 176 420" stroke="${PAL.moon}" stroke-width=".7" fill="none" opacity=".12"/>`;
+  // boulders fallen at its foot, and the dark foreground corner
+  for(const [x,y,w,h,q] of [[190,431,30,13,1],[148,437,22,9,2],[-12,448,92,36,3],[66,454,42,19,4],[-12,504,160,34,5]]){const d=this.crag(x,y,w,h,q);
+   s+=rim(d,PAL.ink1,.3,1)+`<path d="${d}" fill="url(#aX)" opacity=".65"/><path d="${d}" fill="url(#aH)" opacity=".5"/>`}
+  return s},
+ plank(){const r=rng(1931),P=this.plankD;let ch='';
+  for(let i=0;i<9;i++){const x=388+r()*70,y=365.6+r()*6,w=3+r()*9;ch+=`M${x.toFixed(1)} ${y.toFixed(1)}h${w.toFixed(1)}l${(-r()*2).toFixed(1)} ${(1+r()*2).toFixed(1)}h${(-w*.7).toFixed(1)}z`}
+  return `<ellipse cx="427" cy="380" rx="47" ry="4.4" fill="${PAL.ink0}" opacity=".55"/><g transform="rotate(8 426 372)">`
+   +rim(P,PAL.bronzeDeep,.42,1)+`<path d="${P}" fill="${PAL.ink1}" opacity=".3"/>`
+   +`<path d="M385 365.6H460V373H385Z" fill="${PAL.sea3}" opacity=".58"/><path d="M385 365.6H460V373H385Z" fill="${PAL.sea2}" opacity=".3"/>`
+   +`<path d="${ch}" fill="${PAL.bronzeDeep}" opacity=".9"/>`
+   +`<path d="M386 368h30M420 369.6h38M388 371.4h22M432 367.2h24" stroke="${PAL.ink0}" stroke-width=".5" opacity=".45"/>`
+   +`<path d="M384 373.2H466V376H384Z" fill="${PAL.ink0}" opacity=".55"/><path d="M384 373H466V376H384Z" fill="${PAL.sea1}" opacity=".35"/>`
+   +`<path d="M384 365.4H461" stroke="${PAL.moon}" stroke-width=".9" opacity=".5"/>`
+   +[396,428,452].map(x=>`<circle cx="${x}" cy="369.4" r="1" fill="${PAL.salt}" opacity=".85"/><path d="M${x-2.2} 369.4h4.4M${x} 367.2v4.4" stroke="${PAL.moon}" stroke-width=".35" opacity=".7"/>`).join('')
+   +`</g><path d="M392 378Q404 374 412 378M446 383Q456 378 466 382" stroke="${PAL.ink0}" stroke-width="1.6" fill="none" opacity=".7"/><path d="M392 378Q404 374 412 378" stroke="${PAL.patinaDk}" stroke-width=".8" fill="none" opacity=".5"/>`},
+ sack(){const D=this.sackD;   // the captain's canvas sack, fallen on its side: dull ochre canvas (≤ .35 saturation), wet dark
+  // along the sand, its neck gathered and tied with a drawstring whose loose end trails off on the sand
+  return `<linearGradient id="bcSk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${PAL.ink0}" stop-opacity="0"/><stop offset=".5" stop-color="${PAL.ink0}" stop-opacity=".1"/><stop offset="1" stop-color="${PAL.ink0}" stop-opacity=".7"/></linearGradient>`
+   +`<ellipse cx="565" cy="388" rx="31" ry="3.6" fill="${PAL.ink0}" opacity=".6"/>`
+   +rim(D,PAL.ink2,.3,1)+`<path d="${D}" fill="${PAL.bronzeDk}" opacity=".6"/><path d="${D}" fill="${PAL.stone}" opacity=".2"/><path d="${D}" fill="${PAL.stoneDk}" filter="url(#aStone)" opacity=".22"/>`
+   // canvas folds running to the gathered neck; the far half in hatched shadow
+   +`<path d="M544 370Q560 372 586 367M541 378Q562 381 588 375M552 363Q566 366 584 364" stroke="${PAL.ink0}" stroke-width="1" fill="none" opacity=".38"/><path d="M546 366Q560 361 576 362" stroke="${PAL.gold}" stroke-width=".8" fill="none" opacity=".3"/>`
+   +`<path d="M540 387Q534 377 541 368Q545 380 566 382Q580 382 588 378Q590 384 586 386Q564 392 540 387Z" fill="url(#aH)" opacity=".7"/>`
+   // the stencil, half worn
+   +`<text x="551" y="377" font-size="4.4" font-family="${FONT}" font-weight="700" letter-spacing=".4" fill="${PAL.paper}" opacity=".22" textLength="20" transform="rotate(-3 561 377)">ΓΑΛΗΝΗ</text>`
+   +`<path d="${D}" fill="url(#bcSk)"/><path d="M541 384Q564 389 586 385" stroke="${PAL.moon}" stroke-width=".5" fill="none" opacity=".2"/>`
+   // the gathered neck: puckered canvas, the drawstring wound round it twice and knotted, the loose end on the sand
+   +`<path d="M586 366L593 363.4Q597 365 596 370.6L593 374.6Q590 375 587 374Z" fill="${PAL.bronzeDk}" opacity=".55"/><path d="M588 366l1.4 7.6M590.6 364.6l1 9M593.2 364l.6 9.6" stroke="${PAL.ink0}" stroke-width=".8" opacity=".55"/>`
+   +`<path d="M586.4 366.4Q589.4 370.6 586.6 374M588.2 365.6Q591.4 370 588.4 374.4" stroke="${PAL.ink0}" stroke-width="2.2" fill="none"/><path d="M586.4 366.4Q589.4 370.6 586.6 374M588.2 365.6Q591.4 370 588.4 374.4" stroke="${PAL.stone}" stroke-width=".9" fill="none" opacity=".55"/>`
+   +`<circle cx="588.6" cy="375.2" r="1.5" fill="${PAL.stone}" opacity=".6"/>`
+   +`<path d="M588.6 376Q590 382 597 383Q606 384 612 380Q617 377 621 379" stroke="${PAL.ink0}" stroke-width="2" fill="none"/><path d="M588.6 375.6Q590 381.6 597 382.6Q606 383.6 612 379.6Q617 376.6 621 378.6" stroke="${PAL.stone}" stroke-width=".7" fill="none" opacity=".4"/>`},
+ hull(){const r=rng(1958),D=this.hullD;
+  let s=`<ellipse cx="656" cy="442" rx="66" ry="5.5" fill="${PAL.ink0}" opacity=".55"/><clipPath id="bcHc"><path d="${D}"/></clipPath>`;
+  s+=rim(D,PAL.ink2,.36,1.3)+`<g clip-path="url(#bcHc)"><path d="${D}" fill="${PAL.sea2}" opacity=".42"/><path d="${D}" fill="${PAL.stoneDk}" filter="url(#aStone)" opacity=".34"/>`;
+  // old paint worn through to the wood in patches
+  for(let i=0;i<12;i++){const x=608+r()*100,y=394+r()*42,w=5+r()*16,h=2+r()*3;s+=`<path d="M${x.toFixed(1)} ${y.toFixed(1)}q${(w/2).toFixed(1)} ${(-h).toFixed(1)} ${w.toFixed(1)} ${(r()*2-1).toFixed(1)}q${(-w/2).toFixed(1)} ${(h*.8).toFixed(1)} ${(-w).toFixed(1)} 0z" fill="${PAL.bronzeDeep}" opacity=".75"/>`}
+  // the strakes: planks running from the stem (bow, left) to the transom (right), tarred seams, a moonlit upper edge each
+  for(let i=1;i<7;i++){const u=i/7,sx=626-29*u,sy=396+45*u,tx=711+4.6*u,ty=388+53*u,cy=(sy+ty)/2-7*(1-u)-2,d=`M${sx.toFixed(1)} ${sy.toFixed(1)}Q656 ${cy.toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)}`;
+   s+=`<path d="${d}" stroke="${PAL.moon}" stroke-width=".6" fill="none" opacity=".18" transform="translate(0 1.3)"/><path d="${d}" stroke="${PAL.ink0}" stroke-width="1.4" fill="none" opacity=".85"/>`}
+  for(let i=0;i<8;i++){const x=630+r()*76,y=398+r()*38;s+=`<path d="M${x.toFixed(1)} ${y.toFixed(1)}v4.6" stroke="${PAL.ink0}" stroke-width="1.1" opacity=".6"/>`}
+  // a sprung plank: a black gap between two strakes, one splinter lifting
+  s+=`<path d="M636 421Q650 415.6 666 416.4L665 420Q650 419.6 637 424.6Z" fill="${PAL.ink0}"/><path d="M640 419.4Q652 415 664 415.4" stroke="${PAL.moon}" stroke-width=".6" fill="none" opacity=".4"/><path d="M660 416.6l9 -4 -6 5.4z" fill="${PAL.bronzeDeep}"/>`;
+  // the transom (the shadow side), ink hatching, salt crust where the sea once reached it, a name half gone
+  s+=`<path d="M703 388.6L711 388Q715 410 716 441H706Q707 412 703 388.6Z" fill="${PAL.ink0}" opacity=".75"/><rect x="664" y="380" width="60" height="66" fill="url(#aH)" opacity=".7"/><rect x="594" y="426" width="130" height="20" fill="url(#aX)" opacity=".5"/>`
+   +`<rect x="594" y="418" width="130" height="26" fill="url(#aSaltDn)" filter="url(#aSalt)" opacity=".6"/>`
+   +`<text x="664" y="432" font-size="6" font-family="${FONT}" font-weight="700" letter-spacing=".6" fill="${PAL.paper}" opacity=".17" transform="rotate(-3 664 432)" textLength="26">ΣΥΡ 112</text></g>`;
+  // the stem and the keel, black on top, silver along their spine; the stem post stands a little proud of the sand
+  s+=`<path d="M598 441Q603 418 618 404Q630 393 650 389Q680 385 711 388" stroke="${PAL.ink0}" stroke-width="3.2" fill="none"/><path d="M599 438Q603 418 617.4 403.4Q629.4 392.4 650 388Q680 384 709 386.6" stroke="${PAL.moon}" stroke-width=".9" fill="none" opacity=".5"/>`
+   +`<path d="M600 441l-5 -6 3 -1z" fill="${PAL.ink0}"/>`;
+  // sand drifted against it (part of the occluder: it sorts with the hull)
+  s+=`<path d="M588 447Q600 433 620 437Q642 441 660 439Q692 434 726 447Z" fill="${PAL.ink2}"/><path d="M588 447Q600 433 620 437Q642 441 660 439Q692 434 726 447Z" fill="${PAL.sand}" opacity=".44"/>`
+   +`<path d="M594 441Q606 432.6 620 436.6Q644 441 664 438.4Q690 434.4 716 441" stroke="${PAL.moon}" stroke-width=".6" fill="none" opacity=".2"/>`;
+  return s},
+ brock(){const D=this.brockD;
+  return rim(D,PAL.ink1,.34,1.2)+`<path d="${D}" fill="${PAL.stoneDk}" filter="url(#aStone)" opacity=".34"/>`
+   +`<path d="M520 470Q546 476 560 490Q566 498 570 504H520Z" fill="url(#aH)" opacity=".9"/><path d="M460 504Q470 488 486 484L500 504Z" fill="url(#aX)" opacity=".6"/>`
+   +`<path d="M486 492Q500 484 516 490M530 480l4 10" stroke="${PAL.ink0}" stroke-width="1.6" fill="none" opacity=".8"/>`
+   +`<path d="M472 487Q494 474 524 472" stroke="${PAL.moon}" stroke-width="1.4" fill="none" opacity=".5"/><path d="M500 476.5Q512 473.5 520 474" stroke="${PAL.salt}" stroke-width=".9" fill="none" opacity=".55"/><path d="M482 485l3 -1.6M538 478.6l3 1" stroke="${PAL.moon}" stroke-width=".8" opacity=".5"/>`
+   +`<path d="M536 478Q552 484 560 496M544 480Q556 490 558 504" stroke="${PAL.ink0}" stroke-width="2.6" fill="none"/><path d="M536 478Q552 484 560 496" stroke="${PAL.patinaDk}" stroke-width="1.2" fill="none" opacity=".6"/>`
+   +`<path d="M478 486Q490 478 504 478Q498 486 486 500M510 476Q522 474 530 478Q526 490 522 504M484 483Q488 492 480 504" stroke="${PAL.ink0}" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M478 486Q490 478 504 478Q498 486 486 500M510 476Q522 474 530 478Q526 490 522 504" stroke="${PAL.patinaDk}" stroke-width="1.1" fill="none" opacity=".6"/>`
+   +`<rect x="460" y="492" width="110" height="12" fill="url(#aSaltDn)" filter="url(#aSalt)" opacity=".5"/>`}
+};
+
+/* ---------- Γ3γ: the sea cave, the same kit as the beach ----------
+   Inside the cliff the beach looked up at. Its ONE light is the lantern in Aris's hand (js/render.js: the darkness sheet,
+   the warm falloff, the shadows thrown away from it by the stalagmite, the boulder and Nikos, the drips glinting near it,
+   its reflection in the tide pool). The art is therefore painted «as if lit»: stone that reads where the lantern reaches
+   and sinks into the darkness everywhere else. The one contrast: the mouth on the right, where the night sea and a sliver
+   of the moon are seen and a cold wedge of moonlight lies on the wet floor (exempt from the darkness: sc.mouth).
+   Layers: outside — sky, moon, sea (base) | <!--far--> a far islet seen through the mouth (parallax ±4) | <!--sea--> the
+   cave itself: slate walls with strata, ink hatching, salt and damp; the ceiling's overhang with seeded stalactites (the
+   ones that drip: CV.drips); the floor of wet stone and sand, the tide pool, the drag mark from the sea to Lefteris.
+   Occluders: the stalagmite (pillar, base 440) and a boulder at the camera (crock, base 520). Lefteris is one low, quiet,
+   horizontal shape wrapped in a jacket: no face, no hands, no detail of a body (§5.5). */
+const CV={
+ fl:x=>404+4*Math.sin(x/97+.6)+2.5*Math.sin(x/41),                       // the foot of the walls: the floor begins here
+ roof(x){let y=128+18*Math.sin(x/110+1)+9*Math.sin(x/37);if(x>560)y+=Math.min((x-560)*.6,70);return Math.min(y,x>700?200:999)},  // the overhang's lip
+ trace(f,x0,x1,st=8){let d='';for(let x=x0;x<=x1+.01;x+=st)d+=(d?'L':'M')+x+' '+f(x).toFixed(1);return d},
+ /* the mouth: a ragged arch, its edge broken into seeded teeth that hang black against the night (CV.mouthE: the edge) */
+ mouthE:(()=>{const r=rng(5311),B=[[690,434],[688,404],[690,376],[694,350],[700,326],[707,304],[716,286],[727,270],[740,257],[754,247],[769,239],[786,233],[800,229],[812,227]],a=[];
+  for(let i=0;i<B.length;i++){const [x,y]=B[i];a.push([+(x+(r()-.5)*5).toFixed(1),+(y+(r()-.5)*4).toFixed(1)]);
+   if(i>3&&i<B.length-1&&r()>.35){const [nx,ny]=B[i+1],u=.3+r()*.4,tx=x+(nx-x)*u,ty=y+(ny-y)*u,L=(i>7?10:5)+r()*(i>7?20:8);   // a tooth hanging into the opening
+    a.push([+(tx-1.5).toFixed(1),+(ty+1).toFixed(1)],[+(tx+1+(r()-.5)*3).toFixed(1),+(ty+L).toFixed(1)],[+(tx+3.5).toFixed(1),+(ty+1.4).toFixed(1)])}}
+  return a})(),
+ get mouthD(){return 'M'+this.mouthE.map(p=>p.join(' ')).join('L')+'V434Z'},
+ wedge:[[700,430],[812,426],[812,500],[574,500],[606,472]],               // the moonlight lying on the floor, in from the mouth
+ pool:{x:628,y:482,rx:66,ry:11},
+ /* stalactites: [x, length, width]; the seven that drip are fixed (the pool's three above its water), the rest seeded */
+ big:[[176,96,30],[262,74,24],[430,88,28],[520,70,22],[598,104,32],[646,84,26],[684,62,20]],
+ tites(){const r=rng(733),a=this.big.map(b=>[...b,1]);
+  for(let x=-6;x<800;x+=8+r()*22){if(a.some(b=>Math.abs(b[0]-x)<9))continue;const L=8+r()*(r()>.75?70:30);a.push([+x.toFixed(1),+L.toFixed(1),+(6+L*.3+r()*6).toFixed(1),0])}
+  return a},
+ /* drip points for render.js: [x, tip y, landing y, 1 = lands in the pool] */
+ drips(){const P=this.pool;return this.big.map(([x,L])=>{const inP=Math.abs(x-P.x)<P.rx-6;
+  return [x,+(this.roof(x)+L).toFixed(1),inP?P.y+(x%7)-3:+(this.fl(x)+(x<300?28:x<460?20:24)).toFixed(1),inP?1:0]})},
+ out(){   // what is outside the mouth: the night sky, a sliver of the moon behind the arch, the sea under it
+  const r=rng(919);let s=`<rect width="800" height="500" fill="${PAL.ink0}"/><rect x="672" y="200" width="140" height="136" fill="url(#gSky)"/>`;
+  for(let i=0;i<14;i++)s+=`<circle cx="${(690+r()*118).toFixed(1)}" cy="${(214+r()*100).toFixed(1)}" r="${(.4+r()*.8).toFixed(1)}" fill="${PAL.moon}" opacity="${(.3+r()*.5).toFixed(2)}"/>`;
+  s+=`<radialGradient id="cvHalo"><stop offset="0" stop-color="${PAL.moon}" stop-opacity=".34"/><stop offset=".4" stop-color="${PAL.moon}" stop-opacity=".08"/><stop offset="1" stop-color="${PAL.moon}" stop-opacity="0"/></radialGradient>`
+   +`<circle cx="742" cy="254" r="70" fill="url(#cvHalo)"/><circle cx="742" cy="254" r="13" fill="${PAL.moonDisc}"/><circle cx="738" cy="251" r="3" fill="${PAL.stone}" opacity=".5"/>`
+   +`<rect x="672" y="330" width="140" height="104" fill="url(#gSea)"/><rect x="672" y="328" width="140" height="4" fill="${PAL.moon}" opacity=".08"/>`;
+  // the moon's path on the sea, broken into dashes (the live shimmer goes over it: sc.mouth)
+  for(let i=0;i<22;i++){const y=334+i*3.6,w=3+i*.9+r()*6;s+=`<rect x="${(742-w/2+(r()-.5)*(4+i*.8)).toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${(1+i*.04).toFixed(1)}" fill="${PAL.moon}" opacity="${(.34-i*.012).toFixed(2)}"/>`}
+  return s},
+ far(){const d='M748 332Q760 325 776 325Q790 322 806 327L814 332Z';return rim(d,PAL.ink2,.25,.8)+`<path d="${d}" fill="url(#aH)" opacity=".5"/>`},
+ wall(){const r=rng(4471),W=`M-12 -12H812V500H-12Z${this.mouthD}`;
+  let s=`<clipPath id="cvW"><path d="${W}" fill-rule="evenodd" clip-rule="evenodd"/></clipPath>`
+   +`<linearGradient id="cvL" x1="0" x2="1"><stop offset="0" stop-color="${PAL.ink0}" stop-opacity=".62"/><stop offset=".55" stop-color="${PAL.ink0}" stop-opacity=".12"/><stop offset=".86" stop-color="${PAL.ink0}" stop-opacity="0"/><stop offset="1" stop-color="${PAL.moon}" stop-opacity=".04"/></linearGradient>`
+   +`<radialGradient id="cvJamb" cx="752" cy="330" r="150" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${PAL.moon}" stop-opacity=".16"/><stop offset="1" stop-color="${PAL.moon}" stop-opacity="0"/></radialGradient>`;
+  s+=`<path d="${W}" fill-rule="evenodd" fill="${PAL.slate}"/><g clip-path="url(#cvW)"><rect x="-12" y="-12" width="824" height="512" fill="${PAL.stoneDk}" filter="url(#aStone)" opacity=".42"/>`;
+  // the rock: a jumble of seeded slabs and bosses (irregular polygons), each pale on its upper lip and sinking into ink below,
+  // the seams between them black; then thin broken bedding lines dipping towards the sea, and cracks
+  s+=`<linearGradient id="cvMs" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="${PAL.stone}" stop-opacity=".3"/><stop offset=".35" stop-color="${PAL.stone}" stop-opacity=".07"/><stop offset="1" stop-color="${PAL.ink0}" stop-opacity=".5"/></linearGradient>`;
+  const slab=(cx,cy,w,h)=>{const n=7+((r()*4)|0),q=[];for(let k=0;k<n;k++){const a=k/n*6.283+(r()-.5)*.5,f=.72+r()*.36;q.push([cx+Math.cos(a)*w*f,cy+Math.sin(a)*h*f*(Math.sin(a)<0?.8:1.1)])}return q};
+  let ms='',up='',dn='',tn=['','',''],rc='';const S=[];
+  for(let i=0;i<120;i++){const w=10+Math.pow(r(),1.8)*70,h=w*(.35+r()*.4);S.push([-30+r()*860,30+r()*390,w,h])}
+  S.sort((A,B)=>A[1]-B[1]);
+  for(const [cx,cy,w,h] of S){const q=slab(cx,cy,w,h),d='M'+q.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join('L')+'Z';
+   tn[(r()*3)|0]+=d;ms+=d;if(r()>.9)rc+=d;
+   const top=q.filter(p=>p[1]<cy-h*.2),bot=q.filter(p=>p[1]>cy+h*.1);
+   if(top.length>1)up+='M'+top.sort((A,B)=>A[0]-B[0]).map(p=>p[0].toFixed(1)+' '+(p[1]+.8).toFixed(1)).join('L');
+   if(bot.length>1)dn+='M'+bot.sort((A,B)=>A[0]-B[0]).map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join('L')}
+  s+=`<path d="${tn[0]}" fill="${PAL.ink3}" opacity=".7"/><path d="${tn[1]}" fill="${PAL.stoneDk}" opacity=".3"/><path d="${tn[2]}" fill="${PAL.ink2}" opacity=".8"/>`
+   +`<path d="${ms}" fill="url(#cvMs)"/><path d="${dn}" fill="none" stroke="${PAL.ink0}" stroke-width="6" opacity=".22" stroke-linejoin="round" stroke-linecap="round" transform="translate(0 2)"/><path d="${dn}" fill="none" stroke="${PAL.ink0}" stroke-width="1.6" opacity=".6" stroke-linejoin="round" stroke-linecap="round"/><path d="${ms}" fill="none" stroke="${PAL.ink0}" stroke-width=".7" opacity=".35"/>`
+   +`<path d="${up}" stroke="${PAL.slateVein}" stroke-width="1" fill="none" opacity=".45" stroke-linejoin="round"/><path d="${rc}" fill="${PAL.ink0}" opacity=".55"/>`;
+  let st='';
+  for(let y=56;y<404;y+=12+r()*16){let x=-14;while(x<820){const l=20+r()*70,yy=y+(x-400)*.07+(r()-.5)*4;if(r()>.35)st+=`M${x.toFixed(1)} ${yy.toFixed(1)}q${(l/2).toFixed(1)} ${((r()-.5)*4).toFixed(1)} ${l.toFixed(1)} ${(l*.07).toFixed(1)}`;x+=l+4+r()*30}}
+  s+=`<path d="${st}" stroke="${PAL.ink0}" stroke-width="1.1" fill="none" opacity=".45"/><path d="${st}" stroke="${PAL.slateVein}" stroke-width=".5" fill="none" opacity=".18" transform="translate(0 1.2)"/>`;
+  let ck='';for(let i=0;i<10;i++){let x=r()*800,y=60+r()*300,d=`M${x.toFixed(1)} ${y.toFixed(1)}`;for(let j=0;j<5;j++){x+=(r()-.5)*14;y+=8+r()*16;d+=`L${x.toFixed(1)} ${y.toFixed(1)}`;if(r()>.7)ck+=`M${x.toFixed(1)} ${y.toFixed(1)}l${((r()-.5)*16).toFixed(1)} ${(4+r()*8).toFixed(1)}`}ck+=d}
+  s+=`<path d="${ck}" stroke="${PAL.ink0}" stroke-width="1.2" fill="none" opacity=".5"/>`;
+  // damp: dark seeps running down from the strata, wet gloss along a few of them (more towards the mouth)
+  let sp='',gl='';
+  for(let i=0;i<40;i++){const x=r()<.4?520+r()*190:r()*700,y=90+r()*220,L=40+r()*150;let d=`M${x.toFixed(1)} ${y.toFixed(1)}`;
+   for(let j=1;j<=5;j++)d+=`L${(x+(r()-.5)*5).toFixed(1)} ${(y+L*j/5).toFixed(1)}`;sp+=d;if(r()>.55)gl+=d}
+  s+=`<path d="${sp}" stroke="${PAL.ink0}" stroke-width="3.2" fill="none" opacity=".34" stroke-linecap="round"/><path d="${sp}" stroke="${PAL.sea2}" stroke-width="1.2" fill="none" opacity=".22"/><path d="${gl}" stroke="${PAL.moonDk}" stroke-width=".6" fill="none" opacity=".18" transform="translate(-1 0)"/>`;
+  // salt crust low on the walls (the sea comes in here at high tide) and on the jamb of the mouth
+  s+=`<rect x="-12" y="330" width="824" height="84" fill="url(#aSaltDn)" filter="url(#aSalt)" opacity=".42"/><rect x="650" y="220" width="70" height="214" fill="url(#aSaltUp)" filter="url(#aSalt)" opacity=".3"/>`
+   +`<path d="${this.trace(x=>this.fl(x)-26,-12,812,12)}" stroke="${PAL.salt}" stroke-width=".8" fill="none" opacity=".12"/>`;
+  // ink: hatching over everything, cross-hatched deep on the side away from the mouth; the jamb catches the moon
+  s+=`<rect x="-12" y="-12" width="824" height="512" fill="url(#aH)" opacity=".42"/><rect x="-12" y="-12" width="330" height="512" fill="url(#aX)" opacity=".5"/>`
+   +`<rect x="-12" y="-12" width="824" height="512" fill="url(#cvL)"/><rect x="560" y="180" width="252" height="260" fill="url(#cvJamb)"/></g>`;
+  // the arch of the mouth: a band of rock in shadow around the hole, its inner edge silver (backlit by the night outside)
+  s+=`<path d="${this.mouthD}" fill="none" stroke="${PAL.ink0}" stroke-width="16" opacity=".55" clip-path="url(#cvW)"/>`
+   +`<path d="M${this.mouthE.map(p=>p.join(' ')).join('L')}" stroke="${PAL.moon}" stroke-width=".8" fill="none" opacity=".34" stroke-linejoin="bevel" transform="translate(.5 .3)"/>`
+   +`<path d="M696 420Q694 380 702 346M712 300Q722 280 734 266" stroke="${PAL.salt}" stroke-width=".8" fill="none" opacity=".3" transform="translate(-2 0)"/>`;
+  return s},
+ ceiling(){const r=rng(6203),R=x=>this.roof(x),D=`M-12 -12H812V${R(812).toFixed(1)}`+Array.from({length:103},(_,i)=>{const x=804-i*8;return `L${x} ${R(x).toFixed(1)}`}).join('')+'Z';
+  let s=`<linearGradient id="cvTt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${PAL.ink0}" stop-opacity=".72"/><stop offset=".7" stop-color="${PAL.ink0}" stop-opacity=".1"/><stop offset="1" stop-color="${PAL.ink0}" stop-opacity=".45"/></linearGradient>`;
+  s+=`<path d="${D}" fill="${PAL.ink1}" opacity=".62"/><path d="${D}" fill="url(#aX)" opacity=".6"/><path d="${this.trace(R,-12,812)}" stroke="${PAL.slateVein}" stroke-width="1" fill="none" opacity=".3" transform="translate(0 .8)"/>`;
+  // the stalactites: hung from the lip, ringed by the years of dripping, a salt bead at each tip
+  let body='',sil='',rings='',lp='',mr='',beads='',lit='';
+  for(const [x,L,w] of this.tites()){const y=R(x)-3,dx=(r()-.5)*w*.3,tip=y+L+3,d=`M${(x-w/2).toFixed(1)} ${y.toFixed(1)}Q${(x-w*.22).toFixed(1)} ${(y+L*.55).toFixed(1)} ${(x+dx).toFixed(1)} ${tip.toFixed(1)}Q${(x+w*.28).toFixed(1)} ${(y+L*.5).toFixed(1)} ${(x+w/2).toFixed(1)} ${y.toFixed(1)}Z`;
+   if(x>692)sil+=d;else body+=d;
+   lp+=`M${(x-w/2+.6).toFixed(1)} ${(y+1).toFixed(1)}Q${(x-w*.2).toFixed(1)} ${(y+L*.55).toFixed(1)} ${(x+dx).toFixed(1)} ${(tip-1).toFixed(1)}`;
+   lit+=`M${(x-w/2+1).toFixed(1)} ${y.toFixed(1)}Q${(x-w*.22+1).toFixed(1)} ${(y+L*.55).toFixed(1)} ${(x+dx).toFixed(1)} ${(tip-2).toFixed(1)}Q${(x-w*.05).toFixed(1)} ${(y+L*.5).toFixed(1)} ${(x-w*.12).toFixed(1)} ${y.toFixed(1)}Z`;
+   if(x>560)mr+=`M${(x+w/2-.6).toFixed(1)} ${(y+2).toFixed(1)}Q${(x+w*.26).toFixed(1)} ${(y+L*.5).toFixed(1)} ${(x+dx+.4).toFixed(1)} ${(tip-2).toFixed(1)}`;
+   for(let k=1;k<=Math.min(4,L/14);k++){const yy=y+L*k/5,hw=w/2*(1-k/5.4);rings+=`M${(x+dx*k/5-hw).toFixed(1)} ${yy.toFixed(1)}q${hw.toFixed(1)} ${(1.6).toFixed(1)} ${(hw*2).toFixed(1)} 0`}
+   if(L>20)beads+=`<ellipse cx="${(x+dx).toFixed(1)}" cy="${(tip+.4).toFixed(1)}" rx=".9" ry="1.3" fill="${PAL.lime}" opacity=".45"/>`}
+  s+=`<path d="${body}" fill="${PAL.ink0}" opacity=".6" transform="translate(2.4 1.6)"/><path d="${body}" fill="${PAL.slate}"/><path d="${body}" fill="${PAL.stoneDk}" filter="url(#aStone)" opacity=".5"/><path d="${body}" fill="url(#cvTt)"/><path d="${body}" fill="url(#aH)" opacity=".7"/>`
+   +`<path d="${body}" fill="none" stroke="${PAL.ink0}" stroke-width="1" opacity=".7"/>`
+   +`<path d="${lit}" fill="${PAL.stone}" opacity=".26"/><path d="${sil}" fill="${PAL.ink1}"/><path d="${rings}" stroke="${PAL.ink0}" stroke-width="1" fill="none" opacity=".55"/>`
+   +`<path d="${lp}" stroke="${PAL.slateVein}" stroke-width=".8" fill="none" opacity=".38"/><path d="${mr}" stroke="${PAL.moon}" stroke-width=".7" fill="none" opacity=".3"/>${beads}`;
+  return s},
+ floor(){const r=rng(2287),F=x=>this.fl(x),P=this.pool,D=this.trace(F,-12,812)+'L812 500H-12Z';
+  let s=`<linearGradient id="cvFl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${PAL.ink0}" stop-opacity=".35"/><stop offset=".18" stop-color="${PAL.ink0}" stop-opacity="0"/><stop offset=".7" stop-color="${PAL.ink0}" stop-opacity=".18"/><stop offset="1" stop-color="${PAL.ink0}" stop-opacity=".66"/></linearGradient>`
+   +`<linearGradient id="cvMw" x1="1" y1="0" x2="0" y2=".6"><stop offset="0" stop-color="${PAL.moon}" stop-opacity=".2"/><stop offset=".6" stop-color="${PAL.moon}" stop-opacity=".06"/><stop offset="1" stop-color="${PAL.moon}" stop-opacity="0"/></linearGradient>`
+   +`<radialGradient id="cvPool" cx=".72" cy=".35" r=".8"><stop offset="0" stop-color="${PAL.moon}" stop-opacity=".16"/><stop offset=".6" stop-color="${PAL.sea2}" stop-opacity=".12"/><stop offset="1" stop-color="${PAL.ink0}" stop-opacity=".3"/></radialGradient>`;
+  // wet sand and stone: ink under a wash of sand, the stone grain, darker at the wall's foot and towards us
+  s+=`<path d="${D}" fill="${PAL.ink2}"/><path d="${D}" fill="${PAL.sand}" opacity=".42"/><path d="${D}" fill="${PAL.stoneDk}" filter="url(#aStone)" opacity=".24"/>`
+   +`<path d="${this.trace(F,-12,812)}" stroke="${PAL.ink0}" stroke-width="5" fill="none" opacity=".55"/>`;
+  // wet patches holding a little light, ripples of sand left by the tide
+  let wp='',rp='';
+  for(let i=0;i<18;i++){const x=r()*800,y=F(x)+8+r()*70,w=14+r()*50;if(Math.abs(x-P.x)<P.rx+20&&y>P.y-20)continue;wp+=`M${x.toFixed(1)} ${y.toFixed(1)}q${(w/2).toFixed(1)} ${(-2-r()*2).toFixed(1)} ${w.toFixed(1)} 0q${(-w/2).toFixed(1)} ${(2+r()*2).toFixed(1)} ${(-w).toFixed(1)} 0z`}
+  for(let y=422;y<500;y+=5+(y-420)*.09){let x=-10-r()*30;while(x<812){const w=20+r()*40;if(!(Math.abs(x+w/2-P.x)<P.rx+10&&Math.abs(y-P.y)<P.ry+6))rp+=`M${x.toFixed(1)} ${(y+(r()-.5)*2).toFixed(1)}q${(w/2).toFixed(1)} -1.4 ${w.toFixed(1)} 0`;x+=w+6+r()*22}}
+  s+=`<path d="${rp}" stroke="${PAL.ink0}" stroke-width="1" fill="none" opacity=".4"/><path d="${rp}" stroke="${PAL.stone}" stroke-width=".5" fill="none" opacity=".08" transform="translate(0 -1)"/>`
+   +`<path d="${wp}" fill="${PAL.sea1}" opacity=".55"/><path d="${wp}" fill="none" stroke="${PAL.moonDk}" stroke-width=".5" opacity=".16"/>`;
+  // the moonlight lying on the floor, in from the mouth (render.js lifts the darkness here: sc.mouth.wedge)
+  s+=`<path d="M${this.wedge.map(p=>p.join(' ')).join('L')}Z" fill="url(#cvMw)"/>`;
+  // the drag mark from the sea to where Lefteris lies, and the small bare feet that walked beside it
+  let g1='',g2='';for(let i=0;i<=20;i++){const u=i/20,x=800+(588-800)*u,y=446+(464-446)*u+Math.sin(u*14)*1.4;g1+=(i?'L':'M')+x.toFixed(1)+' '+(y-3).toFixed(1);g2+=(i?'L':'M')+(x+1).toFixed(1)+' '+(y+3.2+Math.sin(u*23)*.7).toFixed(1)}
+  s+=`<path d="${g1}${g2}" stroke="${PAL.ink0}" stroke-width="2.4" fill="none" opacity=".45" stroke-linejoin="round"/><path d="${g1}" stroke="${PAL.moon}" stroke-width=".6" fill="none" opacity=".14" transform="translate(0 -1.2)"/>`;
+  for(let i=0;i<7;i++){const u=(i+.5)/7,x=790+(600-790)*u,y=440+(456-440)*u+(i%2?5:-1),k=.8+(y-430)*.01;
+   s+=`<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${(3.4*k).toFixed(1)}" ry="${(1.4*k).toFixed(1)}" fill="${PAL.ink0}" opacity=".6"/><ellipse cx="${(x-4*k).toFixed(1)}" cy="${y.toFixed(1)}" rx="${(1.5*k).toFixed(1)}" ry="${(1.1*k).toFixed(1)}" fill="${PAL.ink0}" opacity=".55"/>`}
+  // seaweed and salt where the sea comes in over the threshold
+  let wd='';for(let i=0;i<26;i++){const x=694+r()*116,y=F(x)+4+r()*14,n=2+((r()*3)|0);for(let j=0;j<n;j++){const l=5+r()*12,a=(r()-.5)*.6;wd+=`M${x.toFixed(1)} ${y.toFixed(1)}q${(l/2).toFixed(1)} ${((r()-.5)*5).toFixed(1)} ${(l*Math.cos(a)).toFixed(1)} ${(l*Math.sin(a)).toFixed(1)}`}}
+  s+=`<path d="${wd}" stroke="${PAL.ink0}" stroke-width="2" fill="none" stroke-linecap="round" opacity=".8"/><path d="${wd}" stroke="${PAL.patinaDk}" stroke-width="1" fill="none" stroke-linecap="round" opacity=".45"/>`;
+  // stones in perspective, wet on top
+  for(let i=0;i<70;i++){const x=r()*800,y=F(x)+5+r()*(498-F(x)),q=.45+(y-404)/90,rx=(2.6+r()*8)*q,ry=rx*(.3+r()*.12);
+   if(((x-P.x)/(P.rx+rx+4))**2+((y-P.y)/(P.ry+ry+4))**2<1)continue;
+   s+=`<ellipse cx="${x.toFixed(1)}" cy="${(y+ry*.4).toFixed(1)}" rx="${(rx*1.05).toFixed(1)}" ry="${(ry*.9).toFixed(1)}" fill="${PAL.ink0}" opacity=".55"/><ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${rx.toFixed(1)}" ry="${ry.toFixed(1)}" fill="${PAL.slate}"/>`
+    +`<path d="M${(x-rx*.7).toFixed(1)} ${(y-ry*.45).toFixed(1)}q${(rx*.6).toFixed(1)} ${(-ry*.5).toFixed(1)} ${(rx*1.2).toFixed(1)} 0" stroke="${PAL.slateVein}" stroke-width=".7" fill="none" opacity=".5"/>`}
+  // a broken oar from the «Γαλήνη», thrown down by the wall
+  s+=`<g transform="rotate(-7 236 432)"><path d="M196 430H262V434H196Z" fill="${PAL.bronzeDeep}"/><path d="M196 430.4H262" stroke="${PAL.gold}" stroke-width=".6" opacity=".3"/><path d="M172 427Q186 425 198 429V435Q186 439 172 436Z" fill="${PAL.bronzeDeep}"/><path d="M172 427Q186 425 198 429" stroke="${PAL.gold}" stroke-width=".6" fill="none" opacity=".25"/><path d="M262 429l4 2 -3 1 4 2 -5 0z" fill="${PAL.bronzeDeep}"/><path d="M174 432h20" stroke="${PAL.sea3}" stroke-width="2" opacity=".3"/></g>`
+   +`<ellipse cx="226" cy="438" rx="44" ry="3" fill="${PAL.ink0}" opacity=".4"/>`;
+  // the tide pool: black water in a ring of wet stones (its live reflections: sc.pool)
+  const E=`<ellipse cx="${P.x}" cy="${P.y}" rx="${P.rx}" ry="${P.ry}"`;
+  s+=`${E} fill="${PAL.ink0}"/>${E} fill="${PAL.sea1}" opacity=".8"/>${E} fill="url(#cvPool)"/>${E} fill="none" stroke="${PAL.ink0}" stroke-width="3.4" opacity=".7"/>`
+   +`<path d="M${P.x-P.rx+4} ${P.y-2}Q${P.x} ${P.y-P.ry-2.4} ${P.x+P.rx-4} ${P.y-2}" stroke="${PAL.moonDk}" stroke-width=".8" fill="none" opacity=".3"/>`;
+  for(let i=0;i<16;i++){const a=i/16*6.283+r()*.3,x=P.x+Math.cos(a)*(P.rx+2),y=P.y+Math.sin(a)*(P.ry+1.5),rx=2.4+r()*3.6;
+   s+=`<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${rx.toFixed(1)}" ry="${(rx*.42).toFixed(1)}" fill="${PAL.slate}"/><path d="M${(x-rx*.6).toFixed(1)} ${(y-rx*.2).toFixed(1)}h${(rx*1.1).toFixed(1)}" stroke="${PAL.moon}" stroke-width=".5" opacity=".3"/>`}
+  s+=`<path d="${D}" fill="url(#cvFl)"/><path d="${D}" fill="url(#aH)" opacity=".3"/>`;
+  return s},
+ pillarM:(()=>{const B='M634 442Q640 424 646 410Q652 396 651 384Q655 372 662 366Q666 356 673 351Q682 347 684 357Q687 370 683 384Q690 398 692 414Q696 430 702 442Z';
+  const r=rng(667);let rings='';for(let y=362;y<436;y+=9+r()*9){const k=(y-350)/92,x0=650-k*6+r()*4,x1=682+k*10-r()*4,m=x0+(x1-x0)*(.3+r()*.4);rings+=`M${x0.toFixed(1)} ${(y+r()*2).toFixed(1)}Q${m.toFixed(1)} ${(y+2+r()*2.4).toFixed(1)} ${x1.toFixed(1)} ${(y-1+r()*2).toFixed(1)}`}
+  return `<ellipse cx="666" cy="443" rx="38" ry="4.5" fill="${PAL.ink0}" opacity=".42"/>`
+   +`<path d="${B}" fill="${PAL.slate}"/><path d="${B}" fill="${PAL.stoneDk}" filter="url(#aStone)" opacity=".5"/>`
+   +`<path d="${rings}" stroke="${PAL.ink0}" stroke-width="1.3" fill="none" opacity=".6"/><path d="${rings}" stroke="${PAL.slateVein}" stroke-width=".6" fill="none" opacity=".35" transform="translate(0 1.3)"/>`
+   +`<path d="M676 352Q687 372 684 386Q692 400 694 418Q697 432 702 442H676Z" fill="url(#aH)" opacity=".9"/><path d="M680 360Q689 380 686 390Q694 404 696 424Q698 434 702 442H684Z" fill="${PAL.ink0}" opacity=".5"/>`
+   +`<path d="M651 384Q655 372 662 366Q666 356 673 351" stroke="${PAL.slateVein}" stroke-width="1.4" fill="none" opacity=".55"/><path d="M648 404Q646 420 642 434" stroke="${PAL.moonDk}" stroke-width=".8" fill="none" opacity=".2"/>`
+   +`<path d="M684 357Q687 370 683 384Q690 398 692 414Q696 430 702 442" stroke="${PAL.moon}" stroke-width=".9" fill="none" opacity=".34"/>`
+   +`<ellipse cx="674" cy="350.5" rx="2.2" ry="1.2" fill="${PAL.lime}" opacity=".35"/>`
+   +`<path d="M626 446Q644 432 664 436Q684 430 706 446Z" fill="${PAL.ink2}"/><path d="M626 446Q644 432 664 436Q684 430 706 446Z" fill="${PAL.sand}" opacity=".3"/><path d="M632 441Q646 434 662 437" stroke="${PAL.slateVein}" stroke-width=".6" fill="none" opacity=".35"/>`})(),
+ crockM:(()=>{const B='M106 504Q114 482 136 473Q156 462 184 465Q204 455 228 465Q250 474 262 504Z';
+  return `<path d="${B}" fill="${PAL.ink1}"/><path d="${B}" fill="${PAL.stoneDk}" filter="url(#aStone)" opacity=".22"/>`
+   +`<path d="M184 465Q204 455 228 465Q250 474 262 504H200Q206 482 184 465Z" fill="url(#aX)" opacity=".8"/><path d="${B}" fill="url(#aH)" opacity=".6"/>`
+   +`<path d="M118 488Q140 470 166 466M186 466Q206 456 228 466" stroke="${PAL.slateVein}" stroke-width="1.1" fill="none" opacity=".4"/><path d="M150 482Q170 476 194 480M214 474l6 18" stroke="${PAL.ink0}" stroke-width="1.6" fill="none" opacity=".7"/>`
+   +`<path d="M226 467Q244 476 254 494" stroke="${PAL.sea2}" stroke-width="1.6" fill="none" opacity=".45"/><rect x="104" y="490" width="160" height="14" fill="url(#aSaltDn)" filter="url(#aSalt)" opacity=".35"/>`})()
+};
+
+const SC={
+harbor:{name:'Το λιμάνι',w:[30,770,405,488],s:[.78,1.05],
+ /* the quay (stone from y≈387): from the café corner to the signpost; Kyra-Maria, the crate and the small bollard block it */
+ walk:[[24,405],[400,404],[778,405],[778,488],[24,488]],
+ holes:[foot('maria',215,422,30,7),foot('crate',610,438,44,8),foot('bollard',515,409,16,4)],
+ bg:()=>`${skyAt(330,HB.moon[0],HB.moon[1])}<rect y="299" width="800" height="91" fill="url(#gSea)"/>
+ <!--far-->${HB.far()}<!--mid-->${HB.mid()}<!--sea-->
+ ${rim(HB.rocks,PAL.ink1,.3,1.3)}<path d="${HB.rocks}" fill="url(#aH)" mask="url(#aMDn)" opacity=".9"/><path d="M200 382Q260 370 300 376Q340 368 380 384" stroke="${PAL.sea3}" stroke-width="1" fill="none" opacity=".25"/>
+ ${HB.boat()}
+ ${HB.quay()}
+ ${HB.cafe()}
+ ${HB.plaque()}
+ ${HB.net}
+ <path d="M486 482Q440 494 382 488Q336 484 306 500" stroke="${PAL.ink0}" stroke-width="5" fill="none" opacity=".8"/><path d="M486 481Q440 493 382 487Q336 483 306 499" stroke="${PAL.bronzeDk}" stroke-width="2.6" fill="none" opacity=".85"/><path d="M486 480Q440 492 382 486" stroke="${PAL.moonDk}" stroke-width=".7" fill="none" opacity=".35"/>
+ ${sign(748,410,'Φάρος')}${sign(36,430,'Παραλία',1)}`,
+ /* live layers (js/render.js). moon: its own position here (halo, reflection column, glints, cloud dimming);
+    par: parallax boxes of the <!--far-->/<!--mid--> layers (k = max shift in px with Aris's x; the front layer never moves, so
+    hotspots, walk mesh and occluders stay put); refl: warm reflections in the water (layer = the parallax layer they ride on);
+    warm: live flicker of human light; touch: what the turning beam lights as it sweeps past (§5.2) */
+ fogCut:()=>HB.cafeD,   // Γ5: near silhouettes the weather's fog bands pass behind (js/atmo.js)
+ sea:[300,390],moon:HB.moon,lamp:{x:691,y:166,r:620,w:68,k:1,par:'far',gy:398,tower:'M679 158L691 146L703 158V171H698V236H684V171H679Z'},ghosts:[[520,342,.62,1]],fog:[[290,.15,9],[340,.1,-14]],
+ par:{far:{k:6,box:[-12,60,824,240]},mid:{k:3,box:[-14,150,470,150]}},
+ refl:[{x:167,y0:301,y1:338,w:4,a:.5},{x:232.5,y0:301,y1:352,w:2.5,a:.4,layer:'mid'},{x:400.5,y0:301,y1:356,w:2.5,a:.42,layer:'mid'}],
+ warm:[{x:46,y:276,r:70,a:.12},{x:133,y:386,r:30,a:.1}],
+ touch:()=>[
+  {id:'cafe',m:`<path d="${HB.cafeD}" fill="${PAL.ink0}"/>`,box:[-8,170,192,218],base:386},
+  {id:'boat',m:HB.boat(),box:[214,248,170,136],base:372},
+  {id:'plaque',m:`<path d="${HB.plaqueD}" fill="${PAL.ink0}"/><path d="M400 390H464V399H400Z" fill="${PAL.ink0}"/>`,box:[398,296,68,106],base:399},
+  {id:'net',m:HB.net,box:[646,372,72,28],base:398},
+  {id:'crate',occ:'crate',m:HB.crateBody,box:[574,384,72,58],base:438}
+ ],
+ npc:()=>[{id:'maria',x:215,y:422,box:[-30,-108,60,112],rig:'maria'}],   // Γ4β: a live rig (render.js)
+ occ:()=>[
+  {id:'crate',base:438,box:[574,344,76,98],m:`${HB.crateBody}${S.f.lantern?'':`<g transform="translate(612,394)"><circle cy="-14" r="30" fill="url(#gGlow)"/><path d="M-6 -24Q0 -34 6 -24" stroke="${PAL.ink2}" stroke-width="2" fill="none"/><rect x="-7" y="-24" width="14" height="19" rx="2" fill="url(#aWin)" stroke="${PAL.ink2}" stroke-width="2"/><path d="M0 -10q-2.5 -3 0 -7q2.5 4 0 7z" fill="${PAL.lampCore}"/><rect x="-9" y="-6" width="18" height="5" fill="${PAL.ink2}"/></g>`}`},
+  {id:'bollard',base:410,box:[506,388,18,24],m:`<path d="M510 410V396Q510 392 515 392Q520 392 520 396V410Z" fill="${PAL.ink2}"/><ellipse cx="515" cy="393" rx="6" ry="2" fill="${PAL.ink3}"/><path d="M509.6 409V396Q510 392.4 515 392.2" stroke="${PAL.moon}" stroke-width=".9" fill="none" opacity=".45"/><rect x="510" y="402" width="10" height="8" fill="url(#aSaltDn)" opacity=".6"/>`},
+  /* foreground mooring bollard at the quay's front edge: always in front of Aris */
+  {id:'mooring',base:498,box:[474,446,54,56],m:`<path d="M482 502V472Q482 460 500 458Q518 460 518 472V502Z" fill="${PAL.ink1}"/><path d="M485 500V473Q486 464 494 461" stroke="${PAL.moonDk}" stroke-width="1.4" fill="none" opacity=".45"/><ellipse cx="500" cy="459" rx="22" ry="7" fill="${PAL.ink2}"/><ellipse cx="500" cy="457" rx="15" ry="4" fill="${PAL.ink3}"/><path d="M479 457Q484 452 496 451" stroke="${PAL.moon}" stroke-width="1" fill="none" opacity=".4"/><path d="M481 476Q500 485 519 476M481 484Q500 493 519 484" stroke="${PAL.bronzeDeep}" stroke-width="4" fill="none"/><path d="M481 476Q500 485 519 476" stroke="${PAL.bronzeDk}" stroke-width="1.5" fill="none"/><rect x="482" y="486" width="36" height="16" fill="url(#aX)"/>`}
+ ],
+ /* hotspots: r = [x,y,w,h] hit box, at = walk-to point, k = action kind for the context cursor (look|take|use|talk|exit),
+    ex = short examine line (touch long-press «Εξέτασε»; never changes flags/inventory/time),
+    sc = truthy when go() really changes scene: only then a double-click/double-tap on an exit jumps at once (else it is a run) */
+ hs:()=>[
+  {id:'boat',k:'look',ex:'Η «Γαλήνη» γέρνει στα βράχια σαν να αφουγκράζεται κάτι κάτω από το νερό. Το όνομά της μοιάζει απόψε με κοροϊδία.',r:[248,262,126,108],n:'Η «Γαλήνη»',at:[300,412],go:boat,use:{lantern:boatLamp}},
+  {id:'maria',k:'talk',ex:'Μαύρα ρούχα, μαύρο μαντίλι. Κοιτάζει τη θάλασσα σαν να περιμένει να της επιστρέψει κάτι που της χρωστάει.',r:[188,326,56,100],n:'Κυρά-Μαρία',at:[262,440],go:mariaTalk},
+  {id:'plaque',k:'look',ex:'Πέτρα για τους πνιγμένους, φαγωμένη από το αλάτι. Σε αυτό το νησί οι νεκροί έχουν πάντα την καλύτερη θέση στην προκυμαία.',r:[398,296,68,104],n:'Μνημείο',at:[432,425],go:plaque},
+  {id:'crate',k:S.f.lantern?'look':'take',ex:S.f.lantern?'Βρεγμένα δίχτυα που μυρίζουν σαν κάτι που έμεινε πολύ καιρό στον βυθό.':'Πάνω στο κιβώτιο ένα φανάρι καίει μόνο του. Κάποιος το άφησε αναμμένο — κι έφυγε βιαστικά.',r:[572,360,76,82],n:'Κιβώτιο',at:[612,456],go:crate},
+  {id:'far',k:'look',ex:lit()?'Το φως γυρίζει. Κι όμως, για μια στιγμή, μου φάνηκε πως σταμάτησε πάνω μου.':'Σβηστός. Ένα μαύρο δόντι πάνω στον κάβο, που δαγκώνει τον ουρανό.',r:[668,142,46,96],n:'Ο φάρος',at:null,go:()=>say([[A,lit()?'Ο φάρος γυρίζει ξανά. Το φως του αγγίζει τη «Γαλήνη».':'Ο φάρος, πάνω στον κάβο. Σβηστός σαν πεθαμένο μάτι.']])},
+  {id:'toTower',k:'exit',sc:1,ex:'Το μονοπάτι ανεβαίνει στον κάβο. Ο αέρας εκεί πάνω σφυρίζει σαν να φωνάζει κάποιον με το όνομά του.',r:[712,392,88,74],n:'Προς τον φάρο',at:[772,452],go:()=>goto('tower',124,462)},
+  {id:'toBeach',k:'exit',sc:1,ex:'Ο δρόμος για την παραλία. Από εκεί έρχεται μυρωδιά από φύκια — και κάτι πιο βαρύ.',r:[0,420,76,64],n:'Προς την παραλία',at:[32,460],go:()=>goto('beach',690,458)}
+ ]},
+tower:{name:'Ο κάβος',w:[30,770,432,488],s:[.8,1.05],
+ /* the cape path: rises a little to the lighthouse door, falls towards the railing; the boulder blocks its feet zone */
+ walk:[[24,440],[150,434],[400,430],[520,430],[680,432],[776,438],[776,488],[24,488]],
+ holes:[foot('rock',288,463,64,6)],
+ bg:()=>`${skyAt(330,CP.moon[0],CP.moon[1])}<rect y="298" width="800" height="72" fill="url(#gSea)"/>
+ <!--far-->${CP.far()}<!--mid-->${CP.mid()}<!--sea-->
+ ${CP.plateau()}
+ ${CP.shed()}
+ ${CP.tower()}
+ ${sign(36,432,'Λιμάνι',1)}`,
+ /* live layers (js/render.js), the same system as the harbour. lamp: the tower stands on the walked ground (front layer),
+    so lamp.par is null (no parallax shift); q: where along the painted cone its light spills down onto the cape (a third
+    of the way out: near the tower), gy: the ground it falls on. touch: rock, railing, store and door (§5.2) */
+ fogCut:()=>SC.tower.lamp.tower+CP.shedD,   // Γ5: the tower and the store stand in front of the fog bands
+ sea:[300,366],moon:CP.moon,
+ lamp:{x:460,y:76,r:900,w:80,k:1,par:null,q:.32,gy:470,tower:'M424 56Q460 20 496 56V88H512V112H494L514 422H406L426 112H408V88H424Z'},
+ fog:[[318,.16,7],[350,.12,-11]],
+ par:{far:{k:6,box:[-12,276,824,28]},mid:{k:3,box:[-14,222,856,82]}},
+ refl:[{x:34.8,y0:301,y1:322,w:1.6,a:.4,layer:'far'},{x:58.8,y0:301,y1:318,w:1.4,a:.32,layer:'far'},{x:118.8,y0:301,y1:324,w:1.6,a:.38,layer:'far'}],
+ warm:[{x:46,y:291,r:16,a:.05,layer:'far'},{x:119,y:290,r:12,a:.05,layer:'far'}],
+ eye:[628,383.5,.42],
+ touch:()=>[
+  {id:'rock',occ:'rock',m:CP.rockM,box:[228,410,116,62],base:464},
+  {id:'rail',occ:'rail',m:CP.railM,box:[540,446,262,58],base:520},
+  {id:'shed',m:`<path d="${CP.shedD}" fill="${PAL.ink0}"/>`,box:[594,312,132,112],base:420},
+  {id:'door',m:`<path d="${CP.doorD}" fill="${PAL.ink0}"/>`,box:[430,326,60,100],base:424,flat:1}
+ ],
+ occ:()=>[
+  /* a boulder beside the path: Aris walks behind it when his feet are above y=464 */
+  {id:'rock',base:464,box:[228,410,116,62],m:CP.rockM},
+  /* cliff-edge railing at the very front: always in front of Aris */
+  {id:'rail',base:520,box:[540,446,262,58],m:CP.railM}
+ ],
+ hs:()=>[
+  {id:'door',k:S.f.unlocked?'exit':'use',sc:!!S.f.unlocked,ex:S.f.unlocked?'Η πόρτα είναι μισάνοιχτη. Μέσα, το σκοτάδι μυρίζει πετρέλαιο και παλιό χαρτί.':'Σιδερένια πόρτα, ηλεκτρονική κλειδαριά. Τέσσερα πλήκτρα είναι πιο γυαλισμένα από τα άλλα.',r:[432,334,76,90],n:S.f.unlocked?'Είσοδος':'Πόρτα με κωδικό',at:[462,440],go:door},
+  {id:'lamp',k:'look',ex:lit()?'Η λυχνία γυρίζει. Το φως της με προσπερνά κάθε οχτώ δευτερόλεπτα, σαν να με μετράει.':'Το γυαλί της λυχνίας είναι σκοτεινό. Σαν μάτι που έκλεισε — ή που κάνει πως κοιμάται.',r:[420,40,82,72],n:'Η λυχνία',at:null,go:()=>say([[A,lit()?'Η λυχνία γυρίζει. Το φως φτάνει ως τα ανοιχτά.':'Η λυχνία είναι σκοτεινή. Από εδώ κάτω δεν φαίνεται γιατί.']])},
+  {id:'shed',k:'use',ex:S.f.walls?'Πίσω από τη χαραμάδα, κόκκινα λαμπάκια αναβοσβήνουν. Ο ρυθμός τους δεν αλλάζει ποτέ.':'Χαμηλή αποθήκη με λουκέτο. Από τις χαραμάδες βγαίνει ζεστός αέρας — ζεστός, μέσα στη νύχτα.',r:[598,322,124,100],n:'Αποθήκη',at:[660,448],go:shed},
+  {id:'toHarbor',k:'exit',sc:1,ex:'Κάτω, τα φώτα του λιμανιού. Τόσο λίγα, που μπορώ να τα μετρήσω ένα ένα.',r:[0,420,80,70],n:'Προς το λιμάνι',at:[36,462],go:()=>goto('harbor',680,454)}
+ ]},
+inside:{name:'Μέσα στον φάρο',w:[40,640,412,488],s:[.92,1.1],
+ /* the floor in front of the desk/panel, up to the foot of the stairs; the oil drum blocks its base (the chair stands at the camera, base 520, outside the floor) */
+ walk:[[40,412],[640,412],[646,488],[36,488]],
+ holes:[foot('barrel',508,446,34,6)],
+ bg:()=>`${IN.floor()}${IN.wall()}${IN.ceiling()}${IN.window()}${IN.door()}${IN.notice()}${IN.lamp()}${IN.desk()}${IN.argos()}${IN.panel()}${IN.stair()}${lit()?IN.litWash():''}
+ ${sign(40,430,'Έξοδος',1)}`,
+ /* live layers (js/render.js). eye: the console's LED (4th slot: it breathes, 3.2 s, it does not blink); red: the screen's
+    breathing glow on the wall (small range, never on a face; both gone when ΑΡΓΟΣ is killed). shaft: the moonlight through the
+    window — body poly, floor pool, cuts (the drum's shadow), the axis/width the dust motes drift in; litK: how much of it is
+    left when the lamp burns; sweep: while lit, the turning beam passes the window every 8 s (skewed copy in lamp-hi, touching
+    sc.touch by distance to where it falls). Nothing here has parallax. */
+ eye:[292,252,.8,1],red:[{x:292,y:222,r:58,a:.2}],dark:()=>lit()?0:.06,
+ shaft:{ap:IN.winA,top:150,poly:[[566,164],[590,148],[614,152],[614,236],[518,418],[466,470],[392,470]],pool:[[470,418],[518,418],[466,470],[392,470]],
+  cuts:[[[490,444],[528,444],[496,476],[448,476]],[[484,406],[503,401],[503,449],[484,446]]],lines:IN.seams(),axis:[[590,196],[460,444]],w:[40,84],a:1,litK:.45,motes:54,seed:73,
+  sweep:{k:.45,x:590,px:455,py:444,reach:130,a:.8}},
+ touch:()=>[
+  {id:'barrel',occ:'barrel',m:IN.barrelM,box:[478,396,58,58],base:446},
+  {id:'desk',m:`<path d="M48 336L58 326H266L274 336V410H48Z" fill="${PAL.ink0}"/>`,box:[44,314,234,100],base:410,flat:1,w:.7},
+  {id:'stairs',m:IN.stairSil(),box:[640,290,160,150],base:432,flat:1,w:.6}
+ ],
+ occ:()=>[
+  /* the oil drum for the lamp, standing in the moonlight: Aris walks behind it when his feet are above y=446 */
+  {id:'barrel',base:446,box:[478,396,58,58],m:IN.barrelM},
+  /* the keeper's chair at the very front: always in front of Aris */
+  {id:'chair',base:520,box:[148,428,78,76],m:IN.chairM}
+ ],
+ hs:()=>[
+  {id:'log',k:'look',ex:'Το ημερολόγιο του φύλακα, ανοιχτό. Τα γράμματα γέρνουν όλο και πιο πολύ προς το τέλος της σελίδας.',r:[90,304,124,40],n:'Ημερολόγιο φάρου',at:[116,434],go:logbook},
+  {id:'bottle',k:'look',ex:S.f.bottle?'Το άδειο μπουκάλι, εκεί που το βρήκα. Δεν είναι δικό μου να το πετάξω.':'Κάτι γυαλίζει κάτω από το γραφείο. Κάποιος το έσπρωξε εκεί για να μη φαίνεται.',r:[206,362,50,44],n:'Κάτω από το γραφείο',at:[264,440],go:bottle},
+  {id:'argos',k:'talk',ex:S.f.argos==='kill'?'Η οθόνη είναι μαύρη. Βλέπω μόνο το είδωλό μου. Δεν είμαι σίγουρος ότι είναι μόνο αυτό.':'Μια οθόνη με ένα όνομα: ΑΡΓΟΣ. Το λαμπάκι από κάτω δεν αναβοσβήνει. Κοιτάζει.',r:[246,188,92,76],n:'ΑΡΓΟΣ',at:[292,434],go:argosConsole},
+  {id:'box',k:'use',ex:lit()?'Ο πίνακας βουίζει χαμηλά, σαν κάτι που κοιμάται ελαφριά.':'Ο ηλεκτρικός πίνακας. Μυρίζει καμένο πλαστικό, κι ο αέρας γύρω του είναι πιο κρύος.',r:[352,182,116,124],n:'Ηλεκτρικός πίνακας',at:[410,432],go:fusebox,use:{fuse:putFuse}},
+  {id:'stairs',k:'look',ex:'Σιδερένια σκάλα που χάνεται στο σκοτάδι. Κάθε σκαλί τρίζει μια στιγμή πριν το πατήσει κανείς.',r:[650,110,140,300],n:'Σκάλα προς τη λυχνία',at:[630,440],go:()=>say([[A,lit()?'Από πάνω ακούγεται ο μηχανισμός να γυρίζει. Όλα καλά.':'Η σκάλα ανεβαίνει στη λυχνία. Χωρίς ρεύμα, δεν έχει νόημα να ανέβω.']])},
+  {id:'win',k:'look',ex:lit()?'Έξω η δέσμη σαρώνει τα νερά. Μέσα, το τζάμι κρατάει το είδωλό μου λίγο περισσότερο απ\' όσο πρέπει.':'Το τζάμι είναι μαύρο σαν νερό. Αν κοιτάξω πολύ, κάτι θα κοιτάξει πίσω.',r:[548,124,86,120],n:'Παράθυρο',at:null,go:()=>say(lit()?[[A,'Η δέσμη σαρώνει τη θάλασσα.']]:[['','Στο τζάμι, το είδωλό σου. Γυρίζεις το κεφάλι.'],['','Το είδωλο γυρίζει μισό δευτερόλεπτο αργότερα.'],[A,'Κούραση. Μόνο κούραση.']])},
+  {id:'out',k:'exit',sc:1,ex:'Η έξοδος. Ο αέρας απ\' έξω σπρώχνει την πόρτα, σαν να θέλει να μπει.',r:[0,420,80,70],n:'Έξοδος',at:[46,462],go:()=>goto('tower',462,446)}
+ ]},
+beach:{name:'Η παραλία',w:[150,780,398,488],s:[.8,1.05],
+ /* the sand below the wet line, hugging the foot of the cliff (cave mouth) on the left; the keel-up rowboat blocks its base */
+ walk:[[232,397],[500,392],[780,398],[780,488],[150,488],[150,440],[226,428]],
+ holes:[foot('hull',657,439,70,7)],
+ bg:()=>`${skyAt(260,BC.moon[0],BC.moon[1])}<rect y="245" width="800" height="100" fill="url(#gSea)"/>${BC.sea()}
+ <!--far-->${BC.far()}<!--mid-->${BC.mid()}<!--sea-->
+ ${BC.sand()}${BC.prints()}${BC.rocks()}${BC.cliff()}${BC.plank()}${S.f.bagTaken?'':BC.sack()}
+ ${sign(756,412,'Λιμάνι')}`,
+ /* live layers (js/render.js), the harbour's system. lamp: the far lighthouse rides on the far parallax layer (par), q=1: its
+    light falls where the tip of the cone is (a distant lamp, as from the harbour), gy: the sand it falls on. shore: the
+    waterline (pts), the swash that runs up the wet sand (run px, period T s; frozen under reduced motion), the wet band
+    (wet: y range) that holds the moon's broken reflection and, lit, the beam's glint. touch: hull, plank, sack, cliff (w: weight). */
+ fogCut:()=>BC.cliffD,   // Γ5: the cliff (and the cave in it) stands in front of the fog bands
+ sea:[245,338],moon:BC.moon,
+ lamp:{x:690,y:153,r:640,w:48,k:.8,par:'far',q:1,gy:440,tower:'M682 149L690 140L698 149V160H695L696 206H684L685 160H682Z'},
+ ghosts:[[640,352,.8]],fog:[[262,.14,8],[318,.1,-12]],
+ par:{far:{k:6,box:[-12,40,824,212]},mid:{k:3,box:[-14,206,360,46]}},
+ warm:[{x:804,y:302,r:46,a:.07}],
+ shore:{pts:BC.wlPts(),x0:262,run:9,T:7.5,wet:[342,370],seed:17},
+ touch:()=>[
+  {id:'hull',occ:'hull',m:BC.hull(),box:[586,372,140,76],base:438},
+  {id:'plank',m:`<g transform="rotate(8 426 372)"><path d="${BC.plankD}" fill="${PAL.ink0}"/></g>`,box:[378,354,100,32],base:380,flat:1,w:.9},
+  ...(S.f.bagTaken?[]:[{id:'bag',m:`<path d="${BC.sackD}" fill="${PAL.ink0}"/>`,box:[536,346,60,46],base:388}]),
+  {id:'cliff',m:`<path d="${BC.cliffD} ${BC.caveD}" fill-rule="evenodd" fill="${PAL.ink0}"/>`,box:[-14,-14,246,466],base:432,flat:1,w:.5}
+ ],
+ occ:()=>[
+  /* an old rowboat lying keel-up, half sunk in the sand: Aris passes behind it when his feet are above y=438 */
+  {id:'hull',base:438,box:[586,372,140,76],m:BC.hull()},
+  /* a wet rock right at the camera: always in front of Aris */
+  {id:'brock',base:520,box:[456,462,116,42],m:BC.brock()}
+ ],
+ hs:()=>[
+  {id:'cave',k:'exit',sc:!!S.f.cave,ex:S.f.cave?'Το στόμα της σπηλιάς. Ξέρω πια τι κρύβει — κι όμως το σκοτάδι του δεν μίκρυνε καθόλου.':'Μια σπηλιά στη βάση του βράχου. Το σκοτάδι εκεί μέσα είναι πυκνό, σχεδόν υγρό.',r:[54,262,150,164],n:'Σπηλιά',at:[214,432],go:caveGo,use:{lantern:caveEnter}},
+  {id:'steps',k:'look',ex:'Πατημασιές στη βρεγμένη άμμο. Η θάλασσα δεν τις έχει σβήσει ακόμα. Θα τις σβήσει.',r:[334,426,124,30],n:'Πατημασιές',at:[420,446],go:steps},
+  ...(S.f.bagTaken?[]:[{id:'bag',k:'take',ex:'Ένας πορτοκαλί σάκος, πεταμένος στην άμμο. Μοιάζει να τον ξέβρασε το κύμα — ή κάποιος που βιαζόταν.',r:[532,338,66,52],n:'Σάκος',at:[566,420],go:bag}]),
+  {id:'plank',k:'look',ex:'Ένα σανίδι, ξεβρασμένο. Τα καρφιά του είναι ακόμα γυαλιστερά· δεν πρόλαβαν να σκουριάσουν.',r:[378,346,100,44],n:'Σανίδι',at:[426,420],go:()=>say([['','Ένα σανίδι με γαλάζια μπογιά. Από την κουπαστή της «Γαλήνης».']])},
+  {id:'toHarbor2',k:'exit',sc:1,ex:'Πίσω προς το λιμάνι. Το φως του καφενείου τρεμοπαίζει πάνω από τα βράχια.',r:[728,400,72,58],n:'Προς το λιμάνι',at:[770,452],go:()=>goto('harbor',124,456)}
+ ]},
+cave:{name:'Η σπηλιά',w:[120,770,420,488],s:[.82,1.02],
+ /* the cave floor (its top line dips in the middle); Nikos, Lefteris lying on the sand and the stalagmite block their bases */
+ walk:[[120,422],[400,416],[690,421],[772,424],[772,488],[120,488]],
+ holes:[foot('nikos',300,446,30,7),foot('lefteris',498,461,86,8),foot('pillar',667,441,40,6)],
+ bg:()=>`${CV.out()}<!--far-->${CV.far()}<!--sea-->${CV.wall()}${CV.ceiling()}${CV.floor()}
+ ${sign(756,420,'Έξοδος')}`,
+ /* live layers (js/render.js, Γ3γ). The lantern in Aris's hand is the one light (lantern: the darkness follows it). mouth: the
+    opening on the sea (lifted out of the darkness, with the sea's shimmer and the moon's path in it) and the wedge of moonlight
+    on the floor (wa: how much of the darkness it lifts); pool: the tide pool (its wobbling reflection of the lantern and of the
+    mouth's moonlight at mx, ripples from the drips); drips: [x, tip, landing y, in pool] (frozen at `freeze` s under reduced
+    motion); shadows: what throws a shadow away from the lantern (sb: its ground line; npc: an NPC sprite; a: strength). */
+ par:{far:{k:4,box:[676,300,140,40]}},
+ mouth:{d:CV.mouthD,wedge:CV.wedge,wa:.5,sea:[334,430],mx:742,x0:672,x1:812,lift:[[300,410,58,.32]]},   // lift: where the eyes adapt (Nikos stays a faint silhouette in the dark)
+ pool:{...CV.pool,mx:676},
+ drips:{pts:CV.drips(),seed:41,freeze:1.25},
+ shadows:[{id:'pillar',sb:442},{id:'crock',sb:500},{id:'nikos',npc:1,sb:446,a:.7}],
+ npc:()=>[{id:'nikos',x:300,y:446,box:[-28,-80,56,84],rig:'nikos'},{id:'lefteris',x:438,y:462,box:[-24,-36,172,40],rig:'lefteris'}],   // Γ4β: live rigs (render.js)
+ lantern:true,
+ occ:()=>[
+  /* a stalagmite between the wreck and the sea mouth: Aris passes behind it when his feet are above y=440 (kept right of the Lefteris talk point at x 612) */
+  {id:'pillar',base:440,box:[626,342,80,106],m:CV.pillarM},
+  /* a boulder at the camera: always in front of Aris */
+  {id:'crock',base:520,box:[104,452,162,52],m:CV.crockM}
+ ],
+ hs:()=>[
+  {id:'nikos',k:'talk',ex:'Ένα αγόρι, δεκατεσσάρων χρονών ίσως. Τρέμει, αλλά δεν κλαίει. Σαν να ξέχασε πώς.',r:[268,384,64,66],n:'Νίκος',at:[358,462],go:nikosTalk},
+  {id:'lef',k:'talk',ex:'Ο Λευτέρης, ξαπλωμένος στο υγρό πάτωμα της σπηλιάς. Ανασαίνει ρηχά — αλλά ανασαίνει.',r:[420,420,170,50],n:'Λευτέρης',at:[612,474],go:lefTalk,use:{bag:giveBag}},
+  {id:'out2',k:'exit',sc:1,ex:'Το στόμα της σπηλιάς προς τη θάλασσα. Το φεγγαρόφωτο σταματά ακριβώς στο κατώφλι, σαν να φοβάται να μπει.',r:[712,250,88,186],n:'Έξοδος',at:[766,458],go:()=>goto('beach',256,438)}
+ ]}
+};
+
+/* items: ic = pocket icon / held-item cursor (40x40, kept inside a r≈15 circle so it never spills over the cursor ring);
+   big = the large drawing in the satchel screen (js/bag.js; 160x160, ids made unique per copy there) */
+const ITEMS={
+ lantern:{n:'Φανάρι',d:'Φανάρι πετρελαίου. Ακόμα καίει.',
+  ic:'<svg viewBox="0 0 40 40"><circle cx="20" cy="21" r="12" fill="#ffd37a" opacity=".22"/><path d="M15.5 10.5Q20 3.5 24.5 10.5" stroke="#0b0f10" stroke-width="4" fill="none"/><path d="M15.5 10.5Q20 3.5 24.5 10.5" stroke="#d8bd78" stroke-width="1.8" fill="none"/><path d="M13 10.5h14l-2 3.5H15z" fill="#4a524f" stroke="#0b0f10" stroke-width="1.3" stroke-linejoin="round"/><rect x="14" y="14" width="12" height="13" rx="4" fill="#ffd37a" stroke="#0b0f10" stroke-width="1.6"/><path d="M20 25q-3.2-3 0-7.5q3.2 4.5 0 7.5z" fill="#fff6d8"/><path d="M12.5 27h15l-1.2 5H13.7z" fill="#4a524f" stroke="#0b0f10" stroke-width="1.3" stroke-linejoin="round"/><path d="M14.5 28.6h11" stroke="#d8bd78" stroke-width=".9" opacity=".8"/></svg>',
+  big:`<svg viewBox="0 0 160 160" aria-hidden="true"><defs>
+   <radialGradient id="lH" cx=".5" cy=".55" r=".5"><stop offset="0" stop-color="#ffd37a" stop-opacity=".5"/><stop offset="1" stop-color="#ffd37a" stop-opacity="0"/></radialGradient>
+   <linearGradient id="lM" x1="0" x2="1"><stop offset="0" stop-color="#252a28"/><stop offset=".42" stop-color="#6f7772"/><stop offset=".6" stop-color="#4c5450"/><stop offset="1" stop-color="#1a1e1d"/></linearGradient>
+   <radialGradient id="lG" cx=".5" cy=".62" r=".62"><stop offset="0" stop-color="#fff3c9"/><stop offset=".45" stop-color="#ffcf6a" stop-opacity=".9"/><stop offset="1" stop-color="#9a5a22" stop-opacity=".6"/></radialGradient></defs>
+   <circle cx="80" cy="86" r="74" fill="url(#lH)"/>
+   <circle cx="80" cy="20" r="5.5" fill="none" stroke="#0b0f10" stroke-width="5"/><circle cx="80" cy="20" r="5.5" fill="none" stroke="#a7ada6" stroke-width="2.2"/>
+   <path d="M54 48Q80 4 106 48" stroke="#0b0f10" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M54 48Q80 4 106 48" stroke="#a7ada6" stroke-width="3" fill="none" stroke-linecap="round"/>
+   <path d="M60 48L66 34H94L100 48Z" fill="url(#lM)" stroke="#0b0f10" stroke-width="2.2" stroke-linejoin="round"/><path d="M70 41h4M78 41h4M86 41h4" stroke="#0b0f10" stroke-width="2.4"/>
+   <path d="M50 48H110L105 57H55Z" fill="url(#lM)" stroke="#0b0f10" stroke-width="2.2" stroke-linejoin="round"/>
+   <path d="M60 57Q49 84 60 112H100Q111 84 100 57Z" fill="url(#lG)" stroke="#0b0f10" stroke-width="2.6"/>
+   <path d="M66 63Q59 84 66 104" stroke="#fffbe8" stroke-width="3.2" fill="none" opacity=".55" stroke-linecap="round"/>
+   <path d="M80 100Q69 90 76 79Q80 73 80 66Q87 77 86 86Q91 92 80 100Z" fill="#fff7dc"/><path d="M80 98Q75 92 79 86Q80 83 80 79Q84 86 82.5 90Q84.5 94 80 98Z" fill="#ffb347"/>
+   <rect x="73" y="99" width="14" height="7" rx="1" fill="#3a3f3d" stroke="#0b0f10" stroke-width="1.6"/>
+   <path d="M57 59Q46 84 57 110M103 59Q114 84 103 110M52 84Q80 91 108 84" stroke="#2a2f2d" stroke-width="2.4" fill="none"/>
+   <path d="M54 112H106L113 132Q80 141 47 132Z" fill="url(#lM)" stroke="#0b0f10" stroke-width="2.4" stroke-linejoin="round"/>
+   <path d="M47 132Q80 141 113 132V139Q80 148 47 139Z" fill="#1b1f1e" stroke="#0b0f10" stroke-width="2.2"/>
+   <path d="M57 117Q80 121 103 117" stroke="#d8bd78" stroke-width="1.6" opacity=".75" fill="none"/>
+   <circle cx="117" cy="121" r="5.5" fill="#8a7a50" stroke="#0b0f10" stroke-width="1.8"/><path d="M112 121h-3" stroke="#0b0f10" stroke-width="2.4"/><path d="M114.5 119.5h5" stroke="#3d351f" stroke-width="1.4"/>
+   <circle cx="64" cy="127" r="2.2" fill="#6b3a22" opacity=".8"/><circle cx="95" cy="129" r="1.6" fill="#6b3a22" opacity=".7"/><circle cx="72" cy="136" r="1.4" fill="#6b3a22" opacity=".6"/></svg>`},
+ fuse:{n:'Ασφάλεια',d:'Καινούργια ασφάλεια για τον πίνακα του φάρου.',
+  ic:'<svg viewBox="0 0 40 40"><g transform="rotate(-35 20 20)"><rect x="7.5" y="17" width="6" height="6" rx="1" fill="#b9c0c2" stroke="#0b0f10" stroke-width="1.3"/><rect x="26.5" y="17" width="6" height="6" rx="1" fill="#b9c0c2" stroke="#0b0f10" stroke-width="1.3"/><rect x="12" y="13.5" width="16" height="13" rx="2.5" fill="#e6dfcd" stroke="#0b0f10" stroke-width="1.6"/><path d="M14.5 13.5v13M25.5 13.5v13" stroke="#8d9598" stroke-width="2"/><circle cx="20" cy="20" r="2.4" fill="#b8442f" stroke="#0b0f10" stroke-width=".9"/></g></svg>',
+  big:`<svg viewBox="0 0 160 160" aria-hidden="true"><defs>
+   <linearGradient id="fC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4eee0"/><stop offset=".55" stop-color="#d9d1bd"/><stop offset="1" stop-color="#a99f88"/></linearGradient>
+   <linearGradient id="fM" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfe5e6"/><stop offset=".5" stop-color="#8d9598"/><stop offset="1" stop-color="#4b5254"/></linearGradient>
+   <radialGradient id="fH"><stop offset="0" stop-color="#5fa8a5" stop-opacity=".22"/><stop offset="1" stop-color="#5fa8a5" stop-opacity="0"/></radialGradient></defs>
+   <circle cx="80" cy="80" r="70" fill="url(#fH)"/>
+   <path d="M118 52Q134 30 146 26" stroke="#0b0f10" stroke-width="4" fill="none"/><path d="M118 52Q134 30 146 26" stroke="#c9b48a" stroke-width="1.8" fill="none"/>
+   <g transform="rotate(-24 80 80)">
+    <rect x="10" y="71" width="34" height="18" rx="2.5" fill="url(#fM)" stroke="#0b0f10" stroke-width="2.2"/><circle cx="21" cy="80" r="3.4" fill="#0b0f10"/>
+    <rect x="116" y="71" width="34" height="18" rx="2.5" fill="url(#fM)" stroke="#0b0f10" stroke-width="2.2"/><circle cx="139" cy="80" r="3.4" fill="#0b0f10"/>
+    <rect x="38" y="57" width="12" height="46" rx="2.5" fill="url(#fM)" stroke="#0b0f10" stroke-width="2.2"/><rect x="110" y="57" width="12" height="46" rx="2.5" fill="url(#fM)" stroke="#0b0f10" stroke-width="2.2"/>
+    <rect x="48" y="55" width="64" height="50" rx="7" fill="url(#fC)" stroke="#0b0f10" stroke-width="2.6"/>
+    <path d="M53 60H107" stroke="#fffdf5" stroke-width="2" opacity=".7" stroke-linecap="round"/>
+    <rect x="58" y="65" width="44" height="19" rx="1.5" fill="#f3eddc" stroke="#9c8f73" stroke-width="1.2"/>
+    <text x="80" y="79" font-size="12" font-weight="700" font-family="Noto Sans, DejaVu Sans, sans-serif" text-anchor="middle" fill="#2a2219">63 A</text>
+    <circle cx="80" cy="94" r="4.6" fill="#b8442f" stroke="#0b0f10" stroke-width="1.6"/><circle cx="78.6" cy="92.6" r="1.3" fill="#f1b0a2"/>
+   </g>
+   <g transform="rotate(14 136 36)"><rect x="126" y="18" width="26" height="17" rx="2" fill="#d9cfb6" stroke="#0b0f10" stroke-width="1.6"/><circle cx="130.5" cy="26.5" r="2" fill="#0b0f10"/><path d="M135 24h13M135 29h9" stroke="#7a6a4d" stroke-width="1.4"/></g></svg>`},
+ photo:{n:'Φωτογραφίες',d:'Φωτογραφίες της οθόνης του ΑΡΓΟΥ: τα πραγματικά αρχεία της νύχτας — πριν σβηστούν.',
+  ic:'<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="12" fill="#ff5a48" opacity=".12"/><rect x="12" y="6.5" width="16" height="27" rx="3" fill="#161b1d" stroke="#0b0f10" stroke-width="1.6"/><rect x="12.9" y="7.4" width="14.2" height="25.2" rx="2.3" fill="none" stroke="#8a9796" stroke-width="1"/><rect x="14.6" y="10.5" width="10.8" height="17.5" fill="#2a0c0c"/><path d="M16 14h8M16 17.5h6M16 21h7.5M16 24.5h5" stroke="#ff5a48" stroke-width="1.5"/><circle cx="20" cy="30.6" r=".9" fill="#8a9796"/></svg>',
+  big:`<svg viewBox="0 0 160 160" aria-hidden="true"><defs>
+   <radialGradient id="pR"><stop offset="0" stop-color="#ff5a48" stop-opacity=".2"/><stop offset="1" stop-color="#ff5a48" stop-opacity="0"/></radialGradient>
+   <linearGradient id="pB" x1="0" x2="1"><stop offset="0" stop-color="#0f1314"/><stop offset=".5" stop-color="#262e30"/><stop offset="1" stop-color="#0c0f10"/></linearGradient></defs>
+   <ellipse cx="80" cy="84" rx="62" ry="70" fill="url(#pR)"/>
+   <g transform="rotate(-8 80 80)">
+    <rect x="44" y="12" width="72" height="136" rx="12" fill="url(#pB)" stroke="#0b0f10" stroke-width="2.6"/>
+    <rect x="47" y="15" width="66" height="130" rx="10" fill="none" stroke="#8a9796" stroke-width="1.4" opacity=".7"/>
+    <circle cx="80" cy="22" r="2.2" fill="#2c3a3d"/>
+    <rect x="51" y="30" width="58" height="100" rx="2" fill="#160505"/>
+    <rect x="55" y="38" width="50" height="76" fill="#2a0c0c" transform="skewY(-3)" transform-origin="80 76"/>
+    <path d="M59 50h38M59 58h28M59 66h40M59 74h24M59 82h36M59 90h30M59 98h22" stroke="#ff5a48" stroke-width="2.6" opacity=".92"/>
+    <path d="M55 46l50 26M55 70l50 26M55 94l40 20" stroke="#ff8a7a" stroke-width=".8" opacity=".14"/>
+    <text x="80" y="124" font-size="8" font-family="DejaVu Sans Mono, monospace" text-anchor="middle" fill="#c9b9a8">1 / 3</text>
+    <path d="M51 30H84L51 86Z" fill="#fff" opacity=".05"/>
+    <path d="M109 34L97 50L103 55L89 74" stroke="#cfd8d6" stroke-width="1.1" opacity=".45" fill="none"/>
+    <rect x="114" y="44" width="4" height="16" rx="1.5" fill="#0b0f10"/>
+   </g></svg>`},
+ bag:{n:'Σάκος',d:'Ο σάκος του καπετάνιου, με τον φάκελο για τη Δανάη.',
+  ic:'<svg viewBox="0 0 40 40"><path d="M12.5 15.5h15l2 15q0 3-3 3h-13q-3 0-3-3z" fill="#9a5226" stroke="#0b0f10" stroke-width="1.6" stroke-linejoin="round"/><rect x="12.5" y="8.5" width="15" height="7" rx="2" fill="#6e3818" stroke="#0b0f10" stroke-width="1.4"/><path d="M13 12h14" stroke="#4a230e" stroke-width="1.2"/><path d="M14 19q-1.4 6 0 12" stroke="#d99a66" stroke-width="1.2" opacity=".6" fill="none" stroke-linecap="round"/><path d="M20 15.5v8" stroke="#1f160e" stroke-width="2.6"/><rect x="17.2" y="22.5" width="5.6" height="4.6" rx="1" fill="none" stroke="#d8bd78" stroke-width="1.6"/></svg>',
+  big:`<svg viewBox="0 0 160 160" aria-hidden="true"><defs>
+   <linearGradient id="bG" x1="0" x2="1"><stop offset="0" stop-color="#6a3216"/><stop offset=".3" stop-color="#a4582a"/><stop offset=".7" stop-color="#8c4620"/><stop offset="1" stop-color="#4e230f"/></linearGradient>
+   <radialGradient id="bH"><stop offset="0" stop-color="#d8bd78" stop-opacity=".16"/><stop offset="1" stop-color="#d8bd78" stop-opacity="0"/></radialGradient></defs>
+   <circle cx="80" cy="88" r="70" fill="url(#bH)"/>
+   <ellipse cx="80" cy="148" rx="52" ry="5" fill="#000" opacity=".45"/>
+   <path d="M40 56Q38 50 46 50H114Q122 50 120 56L127 132Q128 146 112 146H48Q32 146 33 132Z" fill="url(#bG)" stroke="#0b0f10" stroke-width="2.6" stroke-linejoin="round"/>
+   <path d="M47 64Q42 98 48 132" stroke="#e0a676" stroke-width="3.2" opacity=".42" fill="none" stroke-linecap="round"/>
+   <path d="M38 118Q80 110 124 120" stroke="#efe3c6" stroke-width="1.6" opacity=".3" fill="none"/><path d="M36 128Q82 122 126 130" stroke="#efe3c6" stroke-width="1.2" opacity=".22" fill="none"/>
+   <text x="80" y="138" font-size="9.5" letter-spacing="2.5" font-weight="700" font-family="Noto Sans, DejaVu Sans, sans-serif" text-anchor="middle" fill="#e6dcc6" opacity=".55">ΓΑΛΗΝΗ</text>
+   <rect x="25" y="34" width="13" height="12" rx="2" fill="#1d1a16" stroke="#0b0f10" stroke-width="1.8"/><rect x="122" y="34" width="13" height="12" rx="2" fill="#1d1a16" stroke="#0b0f10" stroke-width="1.8"/>
+   <path d="M40 28H120Q127 28 127 36V46Q127 53 120 53H40Q33 53 33 46V36Q33 28 40 28Z" fill="#6e3818" stroke="#0b0f10" stroke-width="2.4"/>
+   <path d="M35 36H125M35 44H125" stroke="#4a230e" stroke-width="2"/><path d="M42 31H118" stroke="#b8774a" stroke-width="1.4" opacity=".6"/>
+   <path d="M80 53V100" stroke="#120c08" stroke-width="10"/><path d="M80 53V100" stroke="#3a2c20" stroke-width="6"/>
+   <rect x="69" y="95" width="22" height="18" rx="3" fill="none" stroke="#0b0f10" stroke-width="6"/><rect x="69" y="95" width="22" height="18" rx="3" fill="none" stroke="#d8bd78" stroke-width="3"/><path d="M80 97V111" stroke="#d8bd78" stroke-width="2.2"/>
+   <circle cx="56" cy="142" r="1.6" fill="#c9b48a" opacity=".8"/><circle cx="98" cy="143" r="1.3" fill="#c9b48a" opacity=".8"/><circle cx="112" cy="139" r="1.1" fill="#c9b48a" opacity=".7"/></svg>`}
+};
+
