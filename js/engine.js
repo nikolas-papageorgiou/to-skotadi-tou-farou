@@ -339,7 +339,7 @@ function clock(){const c=$('#clk');if(!c||!S)return;const left=DEAD-S.t;
  c.textContent=S.f.lit?hm(Math.min(S.t,999)):S.f.late?hm(S.t)+' · πολύ αργά':`${hm(S.t)} · επόμενο σκάφος ${hm(DEAD)}`;
  c.classList.toggle('hot',!S.f.lit&&!S.f.late&&left<=25)}
 function tick(n){if(!S||S.f.lit)return;const was=S.t;S.t+=n;if(was<DEAD-25&&S.t>=DEAD-25)whisper('Ακούγεται μια μηχανή. Κάπου στα ανοιχτά.');if(S.t>=DEAD&&!S.f.late)S.f.late=1;clock()}
-function lateCheck(){if(S.f.late!==1)return false;S.f.late=2;sfx('beat');S.log.push('Άργησες: στις 03:40 ο «Άγιος Νικόλαος» χτύπησε στα βράχια, όσο εσύ έψαχνες ακόμα.');
+function lateCheck(){if(S.f.late!==1)return false;S.f.late=2;sfx('beat');SND.moment('late');S.log.push('Άργησες: στις 03:40 ο «Άγιος Νικόλαος» χτύπησε στα βράχια, όσο εσύ έψαχνες ακόμα.');
  say([['','03:40. Από τα ανοιχτά, ένα κόρνο. Μακρύ. Μετά άλλο ένα, πιο κοντά.'],['','Και μετά, ο ήχος από ξύλο που σπάει.'],[A,'Όχι. Όχι, όχι, όχι...'],['','Σιωπή. Μόνο το κύμα.']]);return true}
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 let whT=0,idleS=0,nextW=14;

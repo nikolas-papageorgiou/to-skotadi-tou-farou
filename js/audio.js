@@ -2,7 +2,8 @@
    Graph:  sources → bus[amb|mus|sfx|voice] (level) → duck[ch] → master (level) → compressor/limiter → mute → destination
      amb   — the island, one bed per place (Δ2: sea, wind, rain, the cave's reverb, the lamp's hum, the store's fans; SND.scene(id),
              SND.amb() reports it), the whispers
-     mus   — music: only the verdict stings for now (§5.7: music only when the lighthouse lights and at the verdict); SND.mood() is the Δ5 hook
+     mus   — (Δ5) adaptive music: five moods crossfading with the place, the story's moments and the clock, sinking under ΑΡΓΟΣ;
+             the verdict stings over the end themes — SND.mood(), SND.moment(name), SND.music() reports it
      sfx   — foley: satchel, paper, keys, levers, the heartbeat… and (Δ3) footsteps per surface, doors, keypad, fuse, lantern,
              logbook, the phone, the camera — positioned in the scene (sfx(k,{x}), SND.step(surface,{x,run}))
      voice — ΑΡΓΟΣ: (Δ4) his 50 Hz signature, the computed glitch at each of his lines, his synthetic metallic voice (and the warm
@@ -45,7 +46,7 @@ const SND=(()=>{
   N.comp.connect(N.mute);
   N.master=AC.createGain();N.master.gain.value=gainOf('master');N.master.connect(N.comp);master=N.master;
   CH.forEach(c=>{const d=AC.createGain();d.gain.value=1;d.connect(N.master);const b=AC.createGain();b.gain.value=gainOf(c);b.connect(d);N.bus[c]=b;N.duck[c]=d});
-  ambStart();applyDuck();
+  ambStart();musBuild();applyDuck();
  }
  /* ---------- Δ2: the island, scene by scene (everything here lands on the amb bus) ----------
    Graph:  bed layers → bed.out (crossfade) → N.ambIn (the judgement draws the world back) → bus amb → duck → master…
@@ -230,6 +231,138 @@ const SND=(()=>{
   a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(g,t+dur*.3);a.gain.setValueAtTime(g,t+dur*.55);a.gain.linearRampToValueAtTime(0,t+dur);lp.connect(a);a.connect(dest||N.bus.mus);
   fs.forEach(f=>[-1,1].forEach(s=>{const o=AC.createOscillator();o.type='triangle';o.frequency.value=f*(1+s*.0025);o.connect(lp);o.start(t);o.stop(t+dur+.05)}))}
 
+ /* ---------- Δ5: adaptive music (the music bus) ----------
+   Graph:  notes → mood group[calm|mystery|horror|drama|happy] (crossfade) → MM.hush (ΑΡΓΟΣ / the silence before a revelation)
+           → MM.tone (lowpass: opens with the clock) → MM.lvl (level: +5 dB from 02:10 to 03:40) → bus mus → duck → master…
+   Generative and seeded (one PRNG per mood), scheduled with a look-ahead timer like the island's beds; every note is a «voice»
+   that frees its nodes when its sources end (MM.live counts them, MAXV caps them). Material (all synthesised, D as the centre):
+     calm    — open fifths in the pad (no third), a sparse D-Dorian lyre (Karplus–Strong) phrase, much space between
+     mystery — low bowed tones, glassy harmonics far apart (A, E, B♭, E♭: nothing resolves), a bowed tritone now and then
+     horror  — a low cluster that rubs a minor second (D–E♭ over A), sul-ponticello scrapes of bowed noise, irregular low pulses,
+               a bowed D that sags a semitone — psychological, never a jump-scare
+     drama   — a heartbeat ostinato (52 → 82 bpm with the clock), a bowed line climbing D–F–G–A–B♭, a low open fifth
+     happy   — the major third, kept for the good moments (the lamp relit, «Καθαρή συνείδηση»): D–F♯–A lyre arpeggios over D–A–F♯
+   Which mood (musWant): the title → mystery; the end card → its verdict (clean happy, forgiven calm, lost drama — under the
+   verdict stings 'end-*'); the conscience's judgement → drama; a story moment (SND.moment / SND.mood(m,{hold})) for its hold;
+   else the place: harbor/tower/inside mystery, beach calm, the cave horror until Nikos is found; from 03:15 (S.t ≥ 195) the
+   open air turns to drama, after 03:40 (S.f.late) everything is drama at full intensity; once the lamp is lit the island is calm
+   (ΑΡΓΟΣ's room stays mystery unless he was shut down). A change crossfades in 2–4 s, equal power (sin/cos, as linear segments
+   from the value computed here, not read back from the param). §5.7: ΑΡΓΟΣ never gets music — while his line is on screen the
+   music sinks to −24 dB; a revelation opens with 0.8–1.6 s of near silence (−34 dB), then the new mood comes in. */
+ const MUS_MS=200,MLOOK=1.2,MAXV=40,HUSH_ARGOS=.06,HUSH_GAP=.02,PRESS=195;
+ const MM={groups:{},cur:null,target:null,why:'',xf:{t0:0,d:0,from:null,to:null},timer:0,live:0,made:0,notes:0,I:0,ov:null,gapUntil:0,nextXf:0,
+   hush:null,tone:null,lvl:null,hushV:1,switches:0,vs:new Set()};
+ const wall=()=>performance.now()/1000;
+ const SS=()=>typeof S!=='undefined'&&S?S:null;
+ /* the story's moments: the mood, how long it holds (s), the silence before it (s), the crossfade (s) */
+ const MOM={reveal:{m:'horror',hold:35,gap:1.6,xf:2.5},argos:{m:'horror',hold:30,gap:0,xf:2.5},threat:{m:'horror',hold:45,gap:1.2,xf:2.5},
+   call:{m:'mystery',hold:40,gap:.8,xf:3},lit:{m:'happy',hold:50,gap:1.2,xf:3.5},late:{m:'drama',hold:60,gap:1.5,xf:2.5},report:{m:'drama',hold:90,gap:0,xf:3}};
+ /* a voice: its own gain (and pan) into dest; freed when its last source ends */
+ function mv(dest,g,pv){const V={src:0,n:[],s:[],out:AC.createGain(),done:false};V.out.gain.value=g;
+  if(pv){const p=AC.createStereoPanner();p.pan.value=pv;V.out.connect(p);p.connect(dest);V.n.push(p)}else V.out.connect(dest);
+  MM.live++;MM.made++;MM.notes++;MM.vs.add(V);return V}
+ function mvEnd(V){if(--V.src>0||V.done)return;V.done=true;MM.live--;MM.vs.delete(V);V.n.forEach(x=>{try{x.disconnect()}catch(e){}});try{V.out.disconnect()}catch(e){}V.n.length=0;V.s.length=0}
+ function mvSrc(V,s,t,end){V.src++;V.n.push(s);V.s.push(s);s.onended=()=>mvEnd(V);s.start(t);s.stop(end)}
+ const full=()=>MM.live>=MAXV;
+ /* the instruments */
+ function iPluck(d,t,f,g,pv){if(full())return;const V=mv(d,g,pv),s=AC.createBufferSource(),lp=AC.createBiquadFilter(),e=AC.createGain();s.buffer=ksBuf(f,3.2);
+  lp.type='lowpass';lp.frequency.value=Math.min(4800,f*6);e.gain.setValueAtTime(1,t);e.gain.setTargetAtTime(0,t+1.9,.3);s.connect(lp);lp.connect(e);e.connect(V.out);V.n.push(lp,e);mvSrc(V,s,t,t+3.1)}
+ function iBow(d,t,f,dur,g,o){if(full())return;o=o||{};const V=mv(d,g,o.pan),a=AC.createOscillator(),b=AC.createOscillator(),lp=AC.createBiquadFilter(),e=AC.createGain(),vib=AC.createOscillator(),vg=AC.createGain();
+  a.type='sawtooth';b.type='sawtooth';a.frequency.setValueAtTime(f,t);b.frequency.setValueAtTime(f*1.004,t);
+  if(o.to){[a,b].forEach((x,i)=>{const k=i?1.004:1;x.frequency.setValueAtTime(f*k,t+dur*.45);x.frequency.exponentialRampToValueAtTime(o.to*k,t+dur*.85)})}   // the bowed note sags
+  lp.type='lowpass';lp.frequency.value=o.cut||f*4;lp.Q.value=.7;vib.frequency.value=4.3+Math.random()*.6;vg.gain.setValueAtTime(0,t);vg.gain.linearRampToValueAtTime(f*.005,t+dur*.5);
+  vib.connect(vg);vg.connect(a.frequency);vg.connect(b.frequency);
+  const at=Math.min(dur*.5,o.att||Math.min(2.5,dur*.35));e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(1,t+at);e.gain.setValueAtTime(1,t+Math.max(at,dur*.62));e.gain.linearRampToValueAtTime(0,t+dur);
+  a.connect(lp);b.connect(lp);lp.connect(e);e.connect(V.out);V.n.push(lp,e,vg);[a,b,vib].forEach(x=>mvSrc(V,x,t,t+dur+.05))}
+ function iPad(d,t,fs,dur,g,o){if(full())return;o=o||{};const V=mv(d,g,0),lp=AC.createBiquadFilter(),e=AC.createGain();lp.type='lowpass';lp.frequency.value=o.cut||900;
+  e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(1,t+dur*.35);e.gain.setValueAtTime(1,t+dur*.6);e.gain.linearRampToValueAtTime(0,t+dur);lp.connect(e);e.connect(V.out);V.n.push(lp,e);
+  fs.forEach((f,i)=>[-1,1].forEach(s=>{const x=AC.createOscillator();x.type=(o.types&&o.types[i])||'triangle';x.frequency.value=f*(1+s*(o.det||.0025));x.connect(lp);mvSrc(V,x,t,t+dur+.05)}))}
+ /* glass: a soft sine with two faint upper partials, a long ring */
+ function iGlass(d,t,f,dur,g,pv){if(full())return;const V=mv(d,g,pv),e=AC.createGain();e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(1,t+.25);e.gain.setTargetAtTime(0,t+.3,dur/4.5);e.connect(V.out);V.n.push(e);
+  [[1,1],[2.003,.3],[3.01,.12]].forEach(([k,v])=>{const x=AC.createOscillator(),xg=AC.createGain();x.frequency.value=f*k;xg.gain.value=v;x.connect(xg);xg.connect(e);V.n.push(xg);mvSrc(V,x,t,t+dur)})}
+ /* a low pulse (a heartbeat's half): a sine falling into its pitch, felt more than heard */
+ function iThump(d,t,f,g){if(full())return;const V=mv(d,g,0),x=AC.createOscillator(),e=AC.createGain();x.frequency.setValueAtTime(f*1.9,t);x.frequency.exponentialRampToValueAtTime(f,t+.09);
+  e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(1,t+.012);e.gain.setTargetAtTime(0,t+.02,.09);x.connect(e);e.connect(V.out);V.n.push(e);mvSrc(V,x,t,t+.6)}
+ /* a scrape: bowed noise near the bridge — a narrow band that drifts down, a trembling bow pressure */
+ function iScrape(d,t,dur,g,f,pv){if(full())return;const V=mv(d,g,pv),s=AC.createBufferSource(),bp=AC.createBiquadFilter(),hp=AC.createBiquadFilter(),e=AC.createGain(),tr=AC.createGain(),lfo=AC.createOscillator(),lg=AC.createGain();
+  s.buffer=A_.white;s.loop=true;bp.type='bandpass';bp.Q.value=9;bp.frequency.setValueAtTime(f,t);bp.frequency.exponentialRampToValueAtTime(f*.78,t+dur);hp.type='highpass';hp.frequency.value=900;
+  e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(1,t+dur*.45);e.gain.linearRampToValueAtTime(0,t+dur);tr.gain.value=.7;lfo.frequency.value=7+Math.random()*4;lg.gain.value=.3;lfo.connect(lg);lg.connect(tr.gain);
+  s.connect(bp);bp.connect(hp);hp.connect(tr);tr.connect(e);e.connect(V.out);V.n.push(bp,hp,e,tr,lg);mvSrc(V,s,t,t+dur+.02);mvSrc(V,lfo,t,t+dur+.02)}
+ /* the moods: event streams {next, first, fn(t, I) → next t}; I = intensity 0..1 */
+ const MUSE={
+  calm(G){const r=G.r,d=G.g;let k=0;const PADS=[[50,57],[43,50,57],[50,57,64],[45,52]];
+   return [{fn(t,I){iPad(d,t,PADS[k++%PADS.length].map(Hz),13,.04,{cut:650+500*I});return t+between(r,8.5,11)}},
+    {first:1.5,fn(t,I){const SC=[62,64,67,69,72,74];let i=Math.floor(r()*SC.length),x=t;const n=2+Math.floor(r()*3+I*1.5);
+      for(let j=0;j<n;j++){iPluck(d,x,Hz(SC[i]),.065*(j?.85:1),between(r,-.35,.35));i=Math.max(0,Math.min(SC.length-1,i+(r()<.5?-1:1)*(r()<.7?1:2)));x+=between(r,.45,.85)}
+      return x+between(r,4.5,9)*(1-.4*I)}}]},
+  mystery(G){const r=G.r,d=G.g;let k=0;const LOW=[38,33,34,38,31],GL=[81,88,82,75,87];
+   return [{fn(t,I){iBow(d,t,Hz(LOW[k++%LOW.length]),between(r,9,12),.05,{cut:260+200*I});return t+between(r,7,11)}},
+    {first:1,fn(t,I){if(r()<.75)iGlass(d,t,Hz(GL[Math.floor(r()*GL.length)]),3.5,.03,between(r,-.7,.7));return t+between(r,2.5,7)*(1-.35*I)}},
+    {first:8,fn(t,I){iBow(d,t,Hz(50),7,.022,{cut:700,pan:-.3});iBow(d,t+1.2,Hz(56),6,.018,{cut:700,pan:.3});return t+between(r,18,26)}}]},   // D against G♯: the tritone
+  horror(G){const r=G.r,d=G.g;
+   return [{fn(t,I){iPad(d,t,[Hz(38),Hz(39),Hz(33)],13,.032,{cut:200+220*I,types:['triangle','sawtooth','triangle'],det:.004});return t+between(r,9,11)}},
+    {first:2,fn(t,I){iScrape(d,t,between(r,2.5,5),.035,between(r,1400,3200),between(r,-.8,.8));return t+between(r,4,10)*(1-.4*I)}},
+    {first:1,fn(t,I){iThump(d,t,between(r,40,48),.15);if(r()<.35)iThump(d,t+between(r,.25,.45),42,.09);return t+between(r,1.3,4.2)*(1-.35*I)}},
+    {first:6,fn(t,I){iBow(d,t,Hz(50),8,.03,{to:Hz(49),cut:500,pan:between(r,-.4,.4)});return t+between(r,12,20)}}]},
+  drama(G){const r=G.r,d=G.g;let k=0;const LINE=[50,53,55,57,58,57,55,53];
+   return [{fn(t,I){iThump(d,t,46,.15);iThump(d,t+.27,43,.095);return t+60/(52+30*I)}},
+    {first:1.5,fn(t,I){const m=LINE[k++%LINE.length];iBow(d,t,Hz(m),5.5,.03,{cut:600+1000*I});if(I>.5)iBow(d,t,Hz(m-12),5.5,.018,{cut:400});return t+between(r,4.5,6)*(1-.3*I)}},
+    {fn(t,I){iPad(d,t,[Hz(38),Hz(45)],12,.028,{cut:300+200*I});return t+10}}]},
+  happy(G){const r=G.r,d=G.g;
+   return [{fn(t){iPad(d,t,[Hz(50),Hz(57),Hz(66)],12,.045,{cut:1200});return t+9}},
+    {first:.8,fn(t){const A=[62,66,69,74].concat(r()<.5?[76]:[78,76]);A.forEach((m,i)=>iPluck(d,t+i*.4,Hz(m),.085*(1-i*.06),i%2?.25:-.25));return t+between(r,5,8)}},
+    {first:.3,fn(t){iBow(d,t,Hz(38),11,.03,{cut:400});return t+12}}]}
+ };
+ /* the crossfade: each group's gain follows a sin (in) / cos (out) curve from the value it has now */
+ function gv(G,t){if(!G.d||t>=G.t0+G.d)return G.b;if(t<=G.t0)return G.a;const p=(t-G.t0)/G.d;
+  return G.b>=G.a?G.a+(G.b-G.a)*Math.sin(p*Math.PI/2):G.b+(G.a-G.b)*Math.cos(p*Math.PI/2)}
+ function fadeTo(G,v,d){const now=AC.currentTime,c=gv(G,now);G.a=c;G.b=v;G.t0=now;G.d=d;const p=G.g.gain;
+  try{p.cancelScheduledValues(now);p.setValueAtTime(c,now);for(let i=1;i<=12;i++){const t=now+d*i/12;p.linearRampToValueAtTime(gv(G,t),t)}}catch(e){p.value=v}}
+ function musSwitch(m,d){const now=AC.currentTime;MM.xf={t0:now,d,from:MM.cur,to:m};MM.cur=m;MM.switches++;
+  MOODS.forEach(k=>{const G=MM.groups[k],v=k===m?1:0;if(Math.abs(G.b-v)<1e-4&&Math.abs(gv(G,now)-v)<1e-4)return;fadeTo(G,v,d);if(v)G.ev.forEach(e=>{e.next=0})})}
+ function sceneMood(id){const s=SS(),f=(s&&s.f)||{},t=s?s.t:130;
+  if(id==='cave')return f.lit?'calm':f.metN?'mystery':'horror';
+  if(f.lit)return id==='inside'&&f.argos!=='kill'?'mystery':'calm';
+  if(f.late||(t>=PRESS&&id!=='inside'))return 'drama';
+  return {beach:'calm'}[id]||'mystery'}
+ function musWant(){if(document.querySelector('#start.show')){MM.ov=null;return ['mystery','title']}
+  const s=SS();if(document.querySelector('#end.show')){const v=s&&s.f&&s.f.verdict;return [{clean:'happy',forgiven:'calm',lost:'drama'}[v]||'calm','end']}
+  const sg=$id('stage');if(sg&&sg.classList.contains('judge'))return ['drama','judge'];
+  if(MM.ov&&wall()<MM.ov.until)return [MM.ov.mood,'moment:'+MM.ov.name];
+  const id=st.scene||(s&&s.scene);return [sceneMood(BEDS[id]?id:'harbor'),'scene:'+(id||'harbor')]}
+ function musI(why){const s=SS();if(why==='title')return .1;if(why==='end')return .25;if(!s||!s.f)return 0;if(s.f.late)return 1;if(s.f.lit)return .15;
+  const I=Math.max(0,Math.min(1,(s.t-130)/90));return why==='judge'?Math.max(.6,I):I}
+ function musTick(){if(!AC||!MM.hush)return;const now=AC.currentTime,w=wall();if(MM.ov&&w>=MM.ov.until)MM.ov=null;
+  const[m,why]=musWant();MM.target=m;st.mood=m;MM.why=why;const gap=w<MM.gapUntil;
+  if(m!==MM.cur&&!gap){musSwitch(m,MM.cur?(MM.nextXf||(why==='end'?3.5:3)):2.5);MM.nextXf=0}
+  const I=musI(why);MM.I=I;tgt(MM.tone.frequency,Math.round(1500+4500*I),1.2);tgt(MM.lvl.gain,r3(Math.pow(10,(-2.5+5*I)/20)),1.5);
+  const hv=gap?HUSH_GAP:st.argos?HUSH_ARGOS:1;if(hv!==MM.hushV){MM.hushV=hv;ramp(MM.hush.gain,hv,hv<1?(gap?.08:.12):.6)}
+  if(!sndOn||AC.state!=='running')return;
+  const H=now+MLOOK;MOODS.forEach(k=>{const G=MM.groups[k];if(Math.max(gv(G,now),G.b)<.003)return;
+   G.ev.forEach(e=>{let n=0;if(e.next<now-.5)e.next=now+.03+(e.first||0);while(e.next<H&&n++<12){try{e.next=e.fn(Math.max(e.next,now+.02),I)}catch(err){e.next=H+1}}})})}
+ function musBuild(){MM.hush=AC.createGain();MM.tone=AC.createBiquadFilter();MM.lvl=AC.createGain();MM.tone.type='lowpass';MM.tone.frequency.value=1500;MM.tone.Q.value=.5;MM.lvl.gain.value=.75;
+  MM.hush.connect(MM.tone);MM.tone.connect(MM.lvl);MM.lvl.connect(N.bus.mus);
+  MOODS.forEach(m=>{const g=AC.createGain();g.gain.value=0;g.connect(MM.hush);const G=MM.groups[m]={id:m,g,a:0,b:0,t0:0,d:0,r:rng(hash('mus-'+m)+((Date.now()/1000)|0))};G.ev=MUSE[m](G);G.ev.forEach(e=>{e.next=0})});
+  MM.timer=setInterval(()=>{try{musTick()}catch(e){}},MUS_MS);musTick()}
+ /* every music voice stops now (the mute) */
+ function musStop(){if(!AC)return;const now=AC.currentTime;MM.vs.forEach(V=>{try{V.out.gain.cancelScheduledValues(now);V.out.gain.setTargetAtTime(0,now,.01)}catch(e){}V.s.forEach(s=>{try{s.stop(now+.06)}catch(e){}})});
+  MOODS.forEach(k=>{const G=MM.groups[k];if(G)G.ev.forEach(e=>{e.next=0})})}
+ /* a story moment (or a mood held for o.hold seconds; mood(null) gives the music back to the place) */
+ function moment(name){const M_=MOM[name]||(MOODS.includes(name)?{m:name,hold:30,gap:0,xf:3}:null);if(!M_)return false;
+  MM.ov={name,mood:M_.m,until:wall()+M_.gap+M_.hold};if(M_.gap)MM.gapUntil=wall()+M_.gap;MM.nextXf=M_.xf;musTick();return true}
+ /* the «Μουσική» slider: a short phrase of the mood that plays now (straight on the bus) */
+ function musPreview(t){const d=N.bus.mus,m=MM.cur||MM.target||'calm';
+  if(m==='happy')[62,66,69].forEach((x,i)=>iPluck(d,t+i*.3,Hz(x),.16,0));
+  else if(m==='horror'){iPad(d,t,[Hz(38),Hz(39)],2.2,.07,{cut:300});iThump(d,t+.2,44,.35)}
+  else if(m==='drama'){iThump(d,t,46,.4);iThump(d,t+.27,43,.26);iBow(d,t+.1,Hz(53),1.8,.05,{cut:900,att:.3})}
+  else if(m==='mystery'){iGlass(d,t,Hz(81),1.8,.05,.2);iBow(d,t,Hz(38),2,.06,{cut:320,att:.4})}
+  else{iPluck(d,t,Hz(69),.18,0);iPluck(d,t+.22,Hz(74),.14,0)}}
+ function musState(){const now=AC?AC.currentTime:0,o={cur:MM.cur,target:MM.target,why:MM.why,xf:1,xfDur:r3(MM.xf.d),from:MM.xf.from,switches:MM.switches,
+   intensity:r3(MM.I),live:MM.live,made:MM.made,notes:MM.notes,gains:{},hush:MM.hush?r3(MM.hush.gain.value):1,gap:wall()<MM.gapUntil,
+   moment:MM.ov?{name:MM.ov.name,mood:MM.ov.mood,left:Math.round(MM.ov.until-wall())}:null,tone:MM.tone?Math.round(MM.tone.frequency.value):0,lvl:MM.lvl?r3(MM.lvl.gain.value):0,max:MAXV};
+  if(AC&&MM.xf.d)o.xf=r3(Math.max(0,Math.min(1,(now-MM.xf.t0)/MM.xf.d)));
+  MOODS.forEach(k=>{const G=MM.groups[k];o.gains[k]=G?r3(G.g.gain.value):0});return o}
+
  /* ---------- cues: the title's failing lamp, the verdict stings, the start of an ΑΡΓΟΣ line ---------- */
  const Hz=m=>440*Math.pow(2,(m-69)/12);   // MIDI → Hz (D3 = 50, A3 = 57, D4 = 62)
  const CUES={
@@ -244,7 +377,7 @@ const SND=(()=>{
   'end-forgiven'(t){pad(t,[Hz(50),Hz(57)],9,.04,null,700);bow(t+.3,Hz(38),7.5,.04);[69,67,69,74].forEach((m,i)=>pluck(t+1+i*.85,Hz(m),.2));pluck(t+5,Hz(62),.14)},
   /* lost: night and rain — a low bowed string rubbing a minor second, one far pluck that nobody answers */
   'end-lost'(t){bow(t,Hz(38),7,.045,null,380);bow(t+1.4,Hz(39),5.2,.022,null,360);pad(t,[Hz(26),Hz(33)],8,.03,null,260);pluck(t+3.2,Hz(81),.07)},
-  'preview-mus'(t){pluck(t,Hz(69),.2);pluck(t+.18,Hz(76),.14)},
+  'preview-mus'(t){musPreview(t)},   // Δ5: a phrase of the mood that plays now
   /* the «Περιβάλλον» slider: one short wave crossing from left to right */
   'preview-amb'(t){wave(null,N.bus.amb,t,{dur:1.3,att:.45,g:.14,f0:240,f1:1400,q:.7,pan0:-.6,pan1:.6})}
  };
@@ -263,7 +396,7 @@ const SND=(()=>{
   if(on!==st.duck||AC){st.duck=on;applyDuck()}}
  let endShown=false;
  function endSync(){const e=$id('end');const sh=!!(e&&e.classList.contains('show'));
-  if(sh&&!endShown){const v=typeof S!=='undefined'&&S&&S.f&&S.f.verdict;if(v){mood({clean:'happy',forgiven:'calm',lost:'drama'}[v]||null);cue('end-'+v)}}
+  if(sh&&!endShown){const v=typeof S!=='undefined'&&S&&S.f&&S.f.verdict;if(v){musTick();cue('end-'+v)}}   // Δ5: the end theme (musWant) under the verdict sting
   endShown=sh;sync()}
  function watch(){const D=$id('dlg');if(D)new MutationObserver(sync).observe(D,{attributes:true,attributeFilter:['data-who','class']});
   const T=$id('txt');if(T)new MutationObserver(sync).observe(T,{childList:true,characterData:true,subtree:true});
@@ -524,7 +657,7 @@ const SND=(()=>{
   if(!ready())return false;
   const now=AC.currentTime,k=GPULSE[c]||0;
   if(c==='dead')sigDie();
-  if(mode==='argos'){cue('argos-line');if(k)glitchBurst(now+.09,k);sigTo(SIG_TALK,.12);VO.cur=speak(t,'argos',{delay:.11})}
+  if(mode==='argos'){cue('argos-line');if(k)glitchBurst(now+.09,k);sigTo(SIG_TALK,.12);VO.cur=speak(t,'argos',{delay:.11});if(!VO.cur)sigTo(SIG_REST,.5)}   // a line without vowels («...»): no voice → the signature rests
   else if(mode==='mimic'){sigTo(0,.3);const C=VO.cur=speak(t,'mimic',{kEnd:.3+.35*VO.mimics++});
    if(C){const G=sigStart();clearTimeout(G.timer);G.lvl=.02*C.kEnd;try{G.g.setTargetAtTime(.02*C.kEnd,C.t0+(C.tEnd-C.t0)*.6,.9)}catch(e){}}}
   else if(mode==='unmask'){glitchBurst(now+.01,Math.max(.6,k));sigTo(SIG_REST,.4);VO.cur=speak('Είμαι ο μηχανικός της Νηρεύς. Ξέρω τι λένε τα αρχεία.','unmask',{delay:.3})}
@@ -568,13 +701,16 @@ const SND=(()=>{
   try{AC=new (window.AudioContext||window.webkitAudioContext)();build();sync()}catch(e){AC=null;master=null}}
  function set(ch,v){if(!(ch in lv))return null;lv[ch]=clamp(v);applyLevels();save();ui();return lv[ch]}
  function get(ch){return ch in lv?lv[ch]:null}
- function mute(on){sndOn=!on;if(!sndOn&&AC){hush();sigStop(true)}applyLevels();save();ui();return !sndOn}
- function mood(m){if(m===undefined)return st.mood;st.mood=MOODS.includes(m)?m:null;return st.mood}
- function scene(id){if(id!==undefined){st.scene=id;ambSync()}return st.scene}   // Δ2: the game's place → the ambience bed (crossfade)
+ function mute(on){sndOn=!on;if(!sndOn&&AC){hush();sigStop(true);musStop()}applyLevels();save();ui();return !sndOn}
+ /* Δ5: mood() → the target mood; mood(m,{hold,gap,xf}) holds m (default until mood(null)); mood(null) gives it back to the place */
+ function mood(m,o){if(m===undefined)return st.mood;o=o||{};
+  if(MOODS.includes(m)){MM.ov={name:m,mood:m,until:wall()+(o.gap||0)+(o.hold>0?o.hold:1e9)};if(o.gap)MM.gapUntil=wall()+o.gap;MM.nextXf=o.xf||0}else MM.ov=null;
+  if(AC)musTick();else st.mood=MOODS.includes(m)?m:null;return st.mood}
+ function scene(id){if(id!==undefined){st.scene=id;ambSync();if(AC)musTick()}return st.scene}   // Δ2: the game's place → the ambience bed (crossfade)
  function duck(on,argos){if(on===undefined)return st.duck;st.duck=!!on;st.argos=!!(on&&argos);applyDuck();return st.duck}
  const r3=x=>Math.round(x*1000)/1000,db=x=>x>0?Math.round(20*Math.log10(x)*10)/10:-120;
  function state(){const o={ctx:AC?AC.state:'none',on:sndOn,levels:Object.assign({},lv),defaults:Object.assign({},DEF),
-   buses:AC?CH.filter(c=>N.bus[c]):[],master:!!N.master,comp:!!N.comp,duck:st.duck,argos:st.argos,mood:st.mood,scene:st.scene,cue:st.cue,cues:st.cues,gains:{},duckDb:{},eff:{},amb:amb()};
+   buses:AC?CH.filter(c=>N.bus[c]):[],master:!!N.master,comp:!!N.comp,duck:st.duck,argos:st.argos,mood:st.mood,scene:st.scene,cue:st.cue,cues:st.cues,gains:{},duckDb:{},eff:{},amb:amb(),music:musState()};
   if(AC){const m=N.master.gain.value*N.mute.gain.value;o.gains.master=r3(N.master.gain.value);o.gains.mute=r3(N.mute.gain.value);
    CH.forEach(c=>{const b=N.bus[c].gain.value,d=N.duck[c].gain.value;o.gains[c]=r3(b);o.duckDb[c]=db(d);o.eff[c]=r3(b*d*m)})}
   return o}
@@ -612,7 +748,7 @@ const SND=(()=>{
   ui();watch()}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();
  return {ctx:()=>AC,bus:n=>n==='master'?N.master:N.bus[n]||null,channels:CH.slice(),names:Object.assign({},NAME),route:k=>ROUTE[k]||'sfx',
-  init,set,get,mute,muted:()=>!sndOn,duck,ducked:()=>st.duck,mood,moods:MOODS.slice(),scene,amb,cue,cues:Object.keys(CUES),ready,state,open,close,isOpen,
+  init,set,get,mute,muted:()=>!sndOn,duck,ducked:()=>st.duck,mood,moods:MOODS.slice(),music:musState,moment,moments:Object.keys(MOM),scene,amb,cue,cues:Object.keys(CUES),ready,state,open,close,isOpen,
   step,surfaceAt,foley,foleyKeys:Object.keys(FOLEY),foleyStats,panOf,
   /* Δ4 */ whisper,argos:{line,hush,state:voState,preview:vPreview,syllables,
    glitch:k=>{if(!ready())return false;glitchBurst(AC.currentTime+.005,k);return true},sig:()=>{if(!ready())return false;sigShot();return true}}};

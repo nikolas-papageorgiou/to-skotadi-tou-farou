@@ -69,6 +69,10 @@ human lines make no voice and duck the voice bus; the mimicked «Μάρκος Α
 not ducked), the screen's «ΣΥΝΘΕΤΙΚΗ» line unmasks it; narration cues (purge…) glitch without a voice; «dead» kills the signature;
 whispers travel across the stereo field (pan changes over time, some cross from one ear to the other) on the amb bus; 30 skipped
 lines leave no node alive; nothing while muted; the «Φωνή ΑΡΓΟΥ» slider preview; shots argos-speak-1280/390. Run alone: --only argos
+check_music (Δ5, js/audio.js SND.music()/moment(); autoplay Chromium): the mood per place, a revelation (near silence, then horror
+in a 2–4 s equal-power crossfade), the music ≤ −18 dB under ΑΡΓΟΣ, intensity/filter/level rising with the clock (+3…6 dB), late →
+drama, lit → happy, the end themes per verdict, voices bounded after 30 rapid switches, mute silences, RMS −45…−18 dBFS and no
+clipping on the mus bus (AnalyserNode). Run alone: --only music
 
 Usage (from any directory):
     python3 tests/playthrough.py            # all paths against ./index.html
@@ -4168,6 +4172,195 @@ def run_argos(browser, base_url, page_path, label):
         b2.close()
 
 
+# --- Δ5: adaptive music --------------------------------------------------------
+# samples SND.music() every 50 ms into window.__musLog; an AnalyserNode on the mus bus (pre-duck) measures RMS / peak
+MUS_LOG_JS = """() => { if (window.__musT) clearInterval(window.__musT); window.__musLog = [];
+  window.__musT = setInterval(() => { const m = SND.music(); window.__musLog.push({t: SND.ctx().currentTime, cur: m.cur, target: m.target,
+    xf: m.xf, gains: m.gains, hush: m.hush, gap: m.gap, live: m.live}); if (window.__musLog.length > 2000) window.__musLog.shift(); }, 50); return true; }"""
+MUS_METER_JS = """(secs) => new Promise(res => { const ac = SND.ctx(), an = ac.createAnalyser(); an.fftSize = 2048; SND.bus('mus').connect(an);
+  const buf = new Float32Array(an.fftSize); let ss = 0, n = 0, pk = 0, blocks = [];
+  const T = setInterval(() => { an.getFloatTimeDomainData(buf); let s = 0; for (const x of buf) { s += x * x; pk = Math.max(pk, Math.abs(x)); }
+    ss += s; n += buf.length; blocks.push(s / buf.length); }, 45);
+  setTimeout(() => { clearInterval(T); try { SND.bus('mus').disconnect(an); } catch (e) {}
+    const db = x => x > 0 ? Math.round(10 * Math.log10(x) * 10) / 10 : -120;
+    res({rms: db(ss / Math.max(1, n)), peak: pk > 0 ? Math.round(20 * Math.log10(pk) * 10) / 10 : -120, loud: db(Math.max(...blocks, 0))}); }, secs * 1000); })"""
+
+
+def _mus(pg):
+    return pg.evaluate("() => SND.music()")
+
+
+def _wait_mus(pg, cond, what, timeout=6000):
+    try:
+        pg.wait_for_function(f"() => {{ const m = SND.music(); return {cond}; }}", timeout=timeout)
+    except Exception:
+        raise TestFailure(f"music: {what} ({_mus(pg)})")
+
+
+def _xf_time(pg, mood, since):
+    """seconds (audio clock) from `since` until the group `mood` first reaches ≥ 0.97 in the log"""
+    log = pg.evaluate("() => window.__musLog")
+    for e in log:
+        if e["t"] >= since and e["gains"][mood] >= .97:
+            return round(e["t"] - since, 2)
+    return None
+
+
+def check_music(g):
+    """Δ5: the adaptive music on the mus bus — the mood per place, a story moment (silence, then a 2–4 s equal-power crossfade),
+    near-silence while ΑΡΓΟΣ speaks, the intensity rising with the clock, the end themes per verdict, voices bounded after rapid
+    mood changes, nothing scheduled while muted, the level on the bus (AnalyserNode) in a sane range, the slider preview."""
+    pg = g.page
+    m0 = _mus(pg)
+    if m0["cur"] is not None or pg.evaluate("() => SND.moods.join()") != "calm,mystery,horror,drama,happy":
+        raise TestFailure(f"music: before any gesture ({m0})")
+    pg.click("#bNew")
+    pg.wait_for_selector("#start", state="hidden")
+    pg.wait_for_function("() => SND.state().ctx === 'running'", timeout=5000)
+    g.expect("idle")
+    pg.evaluate(MUS_LOG_JS)
+    # 1. the harbor at 02:10: mystery, faded in, quiet intensity
+    _wait_mus(pg, "m.cur === 'mystery' && m.gains.mystery > .97 && m.why === 'scene:harbor'", "harbor → mystery")
+    m = _mus(pg)
+    if m["intensity"] > .05 or any(v > .02 for k, v in m["gains"].items() if k != "mystery") or m["hush"] < .95:
+        raise TestFailure(f"music: harbor state ({m})")
+    # 2. the level on the bus (mystery, 02:10)
+    lv = pg.evaluate(MUS_METER_JS, 9)
+    if not -45 <= lv["rms"] <= -18 or lv["peak"] > -3 or _mus(pg)["live"] < 1:
+        raise TestFailure(f"music: harbor level {lv} ({_mus(pg)})")
+    print(f"    music: harbor mystery RMS {lv['rms']} dBFS, peak {lv['peak']}, loudest block {lv['loud']}, voices {_mus(pg)['live']}")
+    # 3. the mood per place (SND.scene names the place, as goto() does)
+    want = {"harbor": "mystery", "tower": "mystery", "inside": "mystery", "beach": "calm", "cave": "horror"}
+    got = pg.evaluate("""(ids) => { const o = {}; for (const id of ids) { SND.scene(id); o[id] = SND.music().target; } SND.scene('harbor'); return o; }""", list(want))
+    if got != want:
+        raise TestFailure(f"music: mood per place {got}, want {want}")
+    pg.evaluate("() => { S.f.metN = 1; SND.scene('cave'); }")
+    if _mus(pg)["target"] != "mystery":
+        raise TestFailure("music: the cave after Nikos is found should be mystery")
+    pg.evaluate("() => { S.f.metN = 0; SND.scene('harbor'); }")
+    # a real place change: the beach → calm, crossfade 2–4 s
+    t0 = pg.evaluate("() => { goto('beach', 400, 450); return SND.ctx().currentTime; }")
+    _wait_mus(pg, "m.cur === 'calm' && m.xf >= 1", "beach → calm", 6000)
+    dt = _xf_time(pg, "calm", t0)
+    m = _mus(pg)
+    if dt is None or not 1.8 <= dt <= 4.2 or not 2 <= m["xfDur"] <= 4 or m["from"] != "mystery" or m["gains"]["mystery"] > .03:
+        raise TestFailure(f"music: beach crossfade {dt}s ({m})")
+    # equal power at the middle of the crossfade: gains a, b with a² + b² ≈ 1 (sin/cos)
+    log = pg.evaluate("() => window.__musLog")
+    mid = [e for e in log if e["t"] >= t0 and .3 < e["gains"]["calm"] < .8 and e["gains"]["mystery"] > .2]
+    if not mid or any(abs(e["gains"]["calm"] ** 2 + e["gains"]["mystery"] ** 2 - 1) > .12 for e in mid):
+        raise TestFailure(f"music: crossfade not equal power ({[(e['gains']['calm'], e['gains']['mystery']) for e in mid][:6]})")
+    lv = pg.evaluate(MUS_METER_JS, 6)
+    if not -45 <= lv["rms"] <= -18 or lv["peak"] > -3:
+        raise TestFailure(f"music: calm level {lv}")
+    print(f"    music: per place {got}; beach mystery → calm in {dt}s (equal power, {len(mid)} samples mid-fade); calm RMS {lv['rms']} peak {lv['peak']}")
+    pg.evaluate("() => goto('harbor', 400, 450)")
+    _wait_mus(pg, "m.cur === 'mystery' && m.xf >= 1", "back at the harbor", 6000)
+    # 4. a story moment: a revelation — near silence first, then horror crossfading in 2–4 s
+    t0 = pg.evaluate("() => { SND.moment('reveal'); return SND.ctx().currentTime; }")
+    pg.wait_for_timeout(400)
+    m = _mus(pg)
+    if not m["gap"] or m["hush"] > .05 or m["cur"] != "mystery" or m["target"] != "horror" or (m["moment"] or {}).get("name") != "reveal":
+        raise TestFailure(f"music: the silence before the revelation ({m})")
+    _wait_mus(pg, "m.cur === 'horror' && m.xf >= 1 && m.hush > .9", "reveal → horror", 7000)
+    log = pg.evaluate("() => window.__musLog")
+    sw = next((e["t"] for e in log if e["t"] >= t0 and e["cur"] == "horror"), None)
+    dt = _xf_time(pg, "horror", sw - .06) if sw else None
+    if sw is None or not 1.2 <= sw - t0 <= 2.1 or dt is None or not 1.8 <= dt <= 4.2:
+        raise TestFailure(f"music: revelation timing: silence {sw and round(sw - t0, 2)}s, crossfade {dt}s")
+    lv = pg.evaluate(MUS_METER_JS, 5)
+    if not -45 <= lv["rms"] <= -18 or lv["peak"] > -3:
+        raise TestFailure(f"music: horror level {lv}")
+    print(f"    music: reveal: {round(sw - t0, 2)}s of near silence, horror in {dt}s, RMS {lv['rms']} peak {lv['peak']}")
+    # 5. ΑΡΓΟΣ speaks: the music sinks (≤ −18 dB) and comes back at idle
+    pg.evaluate("() => say([['ΑΡΓΟΣ', 'Η παρουσία σας δεν είναι απαραίτητη. Όλα λειτουργούν κανονικά. Συμβάντα απόψε: μηδέν.']])")
+    _wait_mus(pg, "m.hush <= Math.pow(10, -18 / 20)", "music under ΑΡΓΟΣ", 2000)
+    hdb = round(20 * __import__("math").log10(max(1e-6, _mus(pg)["hush"])), 1)
+    pg.wait_for_timeout(600)
+    if _mus(pg)["hush"] > .07:
+        raise TestFailure(f"music: rose again while ΑΡΓΟΣ's line is on screen ({_mus(pg)})")
+    pg.click("#dlg")
+    g.expect("idle")
+    _wait_mus(pg, "m.hush > .9", "music back after ΑΡΓΟΣ", 4000)
+    print(f"    music: under ΑΡΓΟΣ {hdb} dB, back at idle")
+    pg.evaluate("() => SND.mood(null)")
+    # 6. the clock: intensity, the filter and the level rise towards 03:40 (≤ +6 dB); late → drama at the darkest
+    pg.evaluate("() => { S.t = 130; clock(); }")
+    _wait_mus(pg, "m.intensity < .02", "intensity at 02:10")
+    pg.wait_for_timeout(1800)
+    a = _mus(pg)
+    pg.evaluate("() => { S.t = 205; clock(); }")
+    _wait_mus(pg, "m.intensity > .8 && m.target === 'drama'", "03:25: intensity and drama in the open air")
+    pg.wait_for_timeout(5200)
+    b = _mus(pg)
+    import math
+    up = round(20 * math.log10(b["lvl"] / a["lvl"]), 1)
+    if not 3 <= up <= 6.1 or b["tone"] <= a["tone"] + 1500:
+        raise TestFailure(f"music: intensity does not lift (02:10 {a['lvl']}/{a['tone']} Hz → 03:25 {b['lvl']}/{b['tone']} Hz, {up} dB)")
+    pg.evaluate("() => { S.t = 222; S.f.late = 1; clock(); }")
+    _wait_mus(pg, "m.intensity === 1 && m.target === 'drama'", "late: darkest")
+    lv = pg.evaluate(MUS_METER_JS, 5)
+    if not -45 <= lv["rms"] <= -18 or lv["peak"] > -3:
+        raise TestFailure(f"music: drama level {lv}")
+    print(f"    music: clock lifts {up} dB, lowpass {a['tone']} → {b['tone']} Hz; late drama RMS {lv['rms']} peak {lv['peak']}")
+    # 7. the lamp relit: the happy theme (the major third)
+    pg.evaluate("() => { S.f.late = 0; S.t = 180; S.f.lit = 1; SND.moment('lit'); clock(); }")
+    _wait_mus(pg, "m.cur === 'happy' && m.xf >= 1", "lit → happy", 8000)
+    lv = pg.evaluate(MUS_METER_JS, 6)
+    if not -45 <= lv["rms"] <= -18 or lv["peak"] > -3:
+        raise TestFailure(f"music: happy level {lv}")
+    print(f"    music: lit → happy, RMS {lv['rms']} peak {lv['peak']}")
+    pg.evaluate("() => SND.mood(null)")
+    _wait_mus(pg, "m.target === 'calm'", "lit harbor → calm")
+    # 8. the end themes per verdict, under the stings
+    for v, mood in (("clean", "happy"), ("forgiven", "calm"), ("lost", "drama")):
+        pg.evaluate("() => $('#end').classList.remove('show')")
+        pg.wait_for_timeout(150)
+        _show_ending(pg, v, {})
+        s = _snd(pg)
+        if s["cue"] != "end-" + v or s["mood"] != mood or s["music"]["why"] != "end":
+            raise TestFailure(f"music: ending {v}: cue {s['cue']}, mood {s['mood']} ({s['music']})")
+        _wait_mus(pg, f"m.cur === '{mood}'", f"end theme {v}", 3000)
+    pg.click("#end [data-close=end]")
+    print("    music: end themes clean → happy, forgiven → calm, lost → drama (with their stings)")
+    pg.evaluate("() => { $('#start').classList.remove('show'); $('#end').classList.remove('show'); S = fresh(); SND.scene('harbor'); }")
+    # 9. 30 rapid mood changes: the voices stay bounded
+    mx = pg.evaluate("""() => new Promise(res => { const M = SND.moods; let i = 0, mx = 0;
+      const T = setInterval(() => { SND.mood(M[(i * 3 + (i >> 2)) % 5]); mx = Math.max(mx, SND.music().live); if (++i >= 30) { clearInterval(T);
+        let k = 0; const U = setInterval(() => { mx = Math.max(mx, SND.music().live); if (++k > 40) { clearInterval(U); res(mx); } }, 50); } }, 60); })""")
+    m = _mus(pg)
+    if mx > m["max"] or m["switches"] < 25:
+        raise TestFailure(f"music: voices after rapid switches {mx} (cap {m['max']}; {m})")
+    lv = pg.evaluate(MUS_METER_JS, 2)
+    if lv["peak"] > -1:
+        raise TestFailure(f"music: clipping after rapid switches {lv}")
+    pg.evaluate("() => SND.mood(null)")
+    print(f"    music: 30 rapid switches → at most {mx} voices (cap {m['max']}), peak {lv['peak']}")
+    # 10. mute: every music voice stops, nothing new is scheduled
+    pg.evaluate("() => SND.mute(true)")
+    _wait_mus(pg, "m.live === 0", "voices after mute", 2000)
+    n0 = _mus(pg)["notes"]
+    pg.wait_for_timeout(2500)
+    if _mus(pg)["notes"] != n0:
+        raise TestFailure("music: notes scheduled while muted")
+    pg.evaluate("() => SND.mute(false)")
+    _wait_mus(pg, "m.notes > " + str(n0), "music again after unmute", 4000)
+    # 11. the «Μουσική» slider preview: a phrase of the mood now, on the mus bus
+    pg.evaluate(AUDIO_SPY_JS)
+    hits = pg.evaluate("() => { __spy.hits = []; const ok = SND.cue('preview-mus'); return [ok, [...new Set(__spy.hits)].join(',')]; }")
+    if not hits[0] or hits[1] != "mus":
+        raise TestFailure(f"music: preview-mus {hits}")
+    print(f"    music: mute silences ({n0} notes so far), preview on the mus bus")
+
+
+def run_music(browser, base_url, page_path, label):
+    b2 = browser.browser_type.launch(headless=True, args=AUDIO_FLAGS)
+    try:
+        return _run_simple(b2, base_url, page_path, label, "music", check_music)
+    finally:
+        b2.close()
+
+
 def run_path(browser, base_url, page_path, label, name, shots):
     g = Game(browser, base_url, page_path, label, shots=shots)
     g.path = name
@@ -4204,7 +4397,7 @@ def main():
     ap.add_argument("--orig", action="store_true", help="also replay against orig/index.html and compare")
     ap.add_argument("--headed", action="store_true")
     ap.add_argument("--no-nav", action="store_true", help="skip the walk-mesh check (check_nav)")
-    ap.add_argument("--only", default="", help="debug: run only these checks (comma list, e.g. rig) and no story paths")
+    ap.add_argument("--only", default="", help="debug: run only these checks (comma list, e.g. rig) and no story paths; --only paths runs only the story paths")
     args = ap.parse_args()
     names = [p.strip() for p in args.paths.split(",") if p.strip()]
     only = [p.strip() for p in args.only.split(",") if p.strip()]
@@ -4223,12 +4416,13 @@ def main():
                       ("beach", run_beach), ("cave", run_cave), ("rig", run_rig), ("npc", run_npc),
                       ("gl", run_gl), ("light", run_light), ("nogl", run_nogl), ("atmo", run_atmo),
                       ("title", run_title), ("endings", run_endings), ("audio", run_audio),
-                      ("ambience", run_ambience), ("foley", run_foley), ("argos", run_argos)]
+                      ("ambience", run_ambience), ("foley", run_foley), ("argos", run_argos),
+                      ("music", run_music)]
             for cname, fn in checks:
                 if (only and cname not in only) or (cname == "nav" and args.no_nav):
                     continue
                 results.append(fn(browser, base, "index.html", "split"))
-            if only:
+            if only and only != ["paths"]:   # --only paths: no checks, just the story paths (--paths)
                 names = []
             for n in names:
                 results.append(run_path(browser, base, "index.html", "split", n, shots=True))
