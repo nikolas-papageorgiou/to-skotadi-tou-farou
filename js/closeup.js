@@ -6,6 +6,8 @@
            sw    — the old slate switchboard, three lever switches Α/Β/Γ (interactive: [data-s] with .on, #swm)
            stone — the harbour monument, carved inscription, 17 names, the fresh «Λ. Μ.» (passive)
            argos — the ARGOS console: CRT screen, red eye, log lines typed and purged in step with the dialogue (passive)
+           lock  — Ε1: the store's four-wheel padlock (interactive: [data-w] wheels, [data-wu]/[data-wd] arrows, [data-pull])
+           wall  — Ε1: Markos's notes above the racks, lit red from below (passive)
    Interactive close-ups wait for the player; passive ones run beside the dialogue in #dlg and close themselves when
    the dialogue goes idle (engine idle()). Close: «Πίσω» (#cuBack), Esc, right click, a click on the letterbox bars
    (or, in an interactive one, on the background outside the device). Walking, clock and whispers stand still while
@@ -17,9 +19,9 @@ const CU=(()=>{
  const el=$('#cu'),art=$('#cuArt'),ttl=$('#cuT'),sub=$('#cuSub'),back=$('#cuBack');
  const RMQ=matchMedia('(prefers-reduced-motion: reduce)');
  let kind=null,tok=0,typeQ=[],typing=0,scrMode='',lastTouch=-1e9,retFocus=null,pend=null,amode='';
- const ACT={pad:1,sw:1};
- const HS={pad:['tower','door'],sw:['inside','box'],argos:['inside','argos'],stone:['harbor','plaque']};
- const TTL={pad:'Η κλειδαριά της πόρτας',sw:'Ο ηλεκτρικός πίνακας',stone:'Το μνημείο των πνιγμένων',argos:'ΑΡΓΟΣ'};
+ const ACT={pad:1,sw:1,lock:1};
+ const HS={pad:['tower','door'],sw:['inside','box'],argos:['inside','argos'],stone:['harbor','plaque'],lock:['tower','shed'],wall:['store','wall']};
+ const TTL={pad:'Η κλειδαριά της πόρτας',sw:'Ο ηλεκτρικός πίνακας',stone:'Το μνημείο των πνιγμένων',argos:'ΑΡΓΟΣ',lock:'Το λουκέτο της αποθήκης',wall:'Ο τοίχος του Μάρκου'};
  const P=(x,y,w,h)=>`left:${(x/8).toFixed(3)}%;top:${(y/5).toFixed(3)}%;width:${(w/8).toFixed(3)}%;height:${(h/5).toFixed(3)}%`;
  /* deterministic noise for specks, so a close-up looks the same every time */
  const mb=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -359,8 +361,141 @@ const CU=(()=>{
   if(c)cue(c,t);
  }
 
+
+ /* ================= 5. Ε1 the padlock on the store (four wheels; code clued in the logbook, js/story.js) =================
+    A brand-new polished brass padlock (Markos's, not Stathis's) on the store's old steel door: rust, a rusted hasp, a chain;
+    at the left edge the vent's red LED — the machine watching. Four knurled wheels in windows ([data-w], tap the upper half
+    = +1, the lower half = −1, or drag up/down), engraved arrows above/below ([data-wu]/[data-wd]), «Τράβα» ([data-pull]).
+    Keyboard: ←/→ choose a wheel, ↑/↓ turn it, a digit sets it (and moves on), Enter pulls, Backspace goes back. */
+ const LW=[274,358,442,526],LWW=70,LWY=242,LWH=116;
+ function wheel(v,i,cls){ /* one knurled brass wheel in its window: the digit in front, its neighbours rolling away above/below */
+  const p=(v+9)%10,n=(v+1)%10;
+  let kn='';for(let y=4;y<LWH;y+=5)kn+=`<path d="M0 ${y}H6M64 ${y}H70" stroke="#2a1c08" stroke-width="1.6" opacity=".7"/>`;
+  return `<svg viewBox="0 0 ${LWW} ${LWH}" aria-hidden="true"><defs><linearGradient id="cuWh${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#140d04"/><stop offset=".2" stop-color="#6e5526"/><stop offset=".45" stop-color="#e8cf8a"/><stop offset=".55" stop-color="#cdb072"/><stop offset=".8" stop-color="#5e4a22"/><stop offset="1" stop-color="#120b03"/></linearGradient></defs>
+  <rect x="0" y="0" width="${LWW}" height="${LWH}" rx="6" fill="url(#cuWh${i})"/>${kn}
+  <g class="dg ${cls||''}"><text x="35" y="22" font-size="26" text-anchor="middle" font-family="Advent Pro,Noto Sans,sans-serif" font-weight="700" fill="#1e1306" opacity=".35" transform="translate(35 10) scale(1 .62) translate(-35 -10)">${p}</text>
+   <text x="35.8" y="${LWH/2+17.5}" font-size="50" text-anchor="middle" font-family="Advent Pro,Noto Sans,sans-serif" font-weight="700" fill="#fff0c0" opacity=".35">${v}</text>
+   <text x="35" y="${LWH/2+16}" font-size="50" text-anchor="middle" font-family="Advent Pro,Noto Sans,sans-serif" font-weight="700" fill="#1e1306">${v}</text>
+   <text x="35" y="${LWH-4}" font-size="26" text-anchor="middle" font-family="Advent Pro,Noto Sans,sans-serif" font-weight="700" fill="#1e1306" opacity=".35" transform="translate(35 ${LWH-10}) scale(1 .62) translate(-35 -${LWH-10})">${n}</text></g>
+  <path d="M8 ${LWH/2-30}H62M8 ${LWH/2+30}H62" stroke="#1a1004" stroke-width="1.2" opacity=".55"/>
+  <rect x="1" y="1" width="${LWW-2}" height="${LWH-2}" rx="6" fill="none" stroke="#1a1004" stroke-width="2"/></svg>`;
+ }
+ const arrowCap=up=>`<svg viewBox="0 0 70 52" aria-hidden="true"><path d="${up?'M35 12L56 40H14Z':'M35 40L56 12H14Z'}" fill="#2a1c08" opacity=".55" transform="translate(1.4 1.6)"/><path d="${up?'M35 12L56 40H14Z':'M35 40L56 12H14Z'}" fill="url(#cuLkTri)" stroke="#1a1004" stroke-width="1.5"/></svg>`;
+ function lockArt(){
+  const R=mb(2310);
+  let rust='';for(let i=0;i<9;i++){const x=40+R()*720,l=60+R()*180,y=R()*220;rust+=`<path d="M${(x-3).toFixed(0)} ${y.toFixed(0)}Q${(x-4).toFixed(0)} ${(y+l/2).toFixed(0)} ${(x-1).toFixed(0)} ${(y+l).toFixed(0)}H${(x+3).toFixed(0)}Q${(x+5).toFixed(0)} ${(y+l/2).toFixed(0)} ${(x+3).toFixed(0)} ${y.toFixed(0)}Z" fill="url(#cuStreak)" filter="url(#cuSoft)" opacity="${(.4+R()*.5).toFixed(2)}"/>`}
+  let links='';{const P=u=>[352-u*330,124+u*250+Math.sin(u*3.1)*36];   // a heavy chain from the hasp, sagging down to the left
+   for(let j=0;j<11;j++){const u=j/10.4,[x,y]=P(u),[x2,y2]=P(u+.02),a=Math.atan2(y2-y,x2-x)*180/Math.PI,face=j%2===0;
+    links+=face?`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a.toFixed(1)})"><ellipse rx="21" ry="11" fill="none" stroke="#000" stroke-width="9" opacity=".55" transform="translate(2 4)"/><ellipse rx="21" ry="11" fill="none" stroke="url(#cuChain)" stroke-width="7"/><ellipse rx="21" ry="11" fill="none" stroke="#d8e2e2" stroke-width="1.2" opacity=".3" transform="translate(-1 -2)"/></g>`
+     :`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a.toFixed(1)})"><rect x="-22" y="-4.5" width="44" height="9" rx="4.5" fill="#000" opacity=".55" transform="translate(2 4)"/><rect x="-22" y="-4.5" width="44" height="9" rx="4.5" fill="url(#cuChain)"/><path d="M-18 -3H18" stroke="#d8e2e2" stroke-width="1" opacity=".3"/></g>`}}
+  const defs=commonDefs+flake('cuRustL','.03 .045',19,'3','-1.1')+flake('cuPaintL','.01 .016',6,'9','-3.6')+flake('cuVerdL','.05',33,'8','-5.4')+grain('cuGritL','.85',.14)+
+   `<linearGradient id="cuDoorL" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a3134"/><stop offset="1" stop-color="#0a0d0e"/></linearGradient>
+   <linearGradient id="cuLkB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0d690"/><stop offset=".35" stop-color="#b89350"/><stop offset=".75" stop-color="#7c602c"/><stop offset="1" stop-color="#3a2a10"/></linearGradient>
+   <linearGradient id="cuLkTri" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8cf8a"/><stop offset="1" stop-color="#7c602c"/></linearGradient>
+   <linearGradient id="cuShk" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3c4649"/><stop offset=".35" stop-color="#d9e3e4"/><stop offset=".6" stop-color="#8d999b"/><stop offset="1" stop-color="#1c2224"/></linearGradient>
+   <linearGradient id="cuChain" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6d6a60"/><stop offset=".5" stop-color="#3a3832"/><stop offset="1" stop-color="#6a2c10"/></linearGradient>
+   <radialGradient id="cuMoonK" cx=".15" cy="0" r="1"><stop offset="0" stop-color="${PAL.moon}" stop-opacity=".34"/><stop offset=".5" stop-color="${PAL.moonDk}" stop-opacity=".07"/><stop offset="1" stop-color="${PAL.moonDk}" stop-opacity="0"/></radialGradient>
+   <radialGradient id="cuRedK" cx="0" cy=".42" r=".5"><stop offset="0" stop-color="${PAL.argosGlow}" stop-opacity=".42"/><stop offset="1" stop-color="${PAL.argosGlow}" stop-opacity="0"/></radialGradient>
+   <radialGradient id="cuVigK" cx=".5" cy=".52" r=".62"><stop offset=".3" stop-color="#000" stop-opacity="0"/><stop offset=".75" stop-color="#000" stop-opacity=".6"/><stop offset="1" stop-color="#000" stop-opacity=".95"/></radialGradient>`;
+  const body=`<rect width="800" height="500" fill="url(#cuDoorL)"/>
+  <rect width="800" height="500" fill="#6a2c10" filter="url(#cuRustL)" opacity=".5"/>
+  <rect width="800" height="500" fill="#4a5256" filter="url(#cuPaintL)" opacity=".8"/>
+  ${rust}
+  <path d="M0 64H800M0 448H800" stroke="#000" stroke-width="4" opacity=".6"/><path d="M0 62H800M0 446H800" stroke="#9fb8c0" stroke-width="1" opacity=".22"/>
+  ${[60,150,650,740].map(x=>`<circle cx="${x}" cy="63" r="6" fill="url(#cuRiv)"/><circle cx="${x}" cy="447" r="6" fill="url(#cuRiv)"/>`).join('')}
+  <rect x="0" y="150" width="70" height="210" fill="#0d1112"/>${[0,1,2,3,4,5,6].map(i=>`<path d="M0 ${168+i*26}H70" stroke="#000" stroke-width="7"/><path d="M0 ${164+i*26}H70" stroke="#6a767e" stroke-width="1" opacity=".35"/>`).join('')}
+  <rect width="800" height="500" fill="#fff" filter="url(#cuGritL)"/>
+  <g class="hasp"><rect x="226" y="110" width="124" height="56" rx="6" fill="#2a2420"/><rect x="226" y="110" width="124" height="56" rx="6" fill="#6a2c10" filter="url(#cuRustL)" opacity=".8"/>${screw(242,124,7,20)}${screw(334,152,7,-30)}
+   <rect x="348" y="108" width="104" height="38" rx="10" fill="#2a2420"/><rect x="348" y="108" width="104" height="38" rx="10" fill="#6a2c10" filter="url(#cuRustL)" opacity=".8"/><rect x="372" y="117" width="56" height="20" rx="8" fill="#050403"/></g>
+  <g class="chain">${links}</g>
+  <g class="shk dev"><path d="M306 220V160Q306 96 400 96Q494 96 494 160V220" stroke="#000" stroke-width="40" fill="none" opacity=".5" transform="translate(5 8)"/>
+   <path d="M306 220V160Q306 96 400 96Q494 96 494 160V220" stroke="url(#cuShk)" stroke-width="36" fill="none"/>
+   <path d="M295 214V162Q297 110 380 104" stroke="#f4f8f8" stroke-width="3" fill="none" opacity=".5"/></g>
+  <g class="lkb dev">
+   <rect x="208" y="190" width="400" height="262" rx="34" fill="#000" opacity=".7" filter="url(#cuBlur6)"/>
+   <rect x="196" y="176" width="408" height="262" rx="34" fill="url(#cuLkB)"/>
+   <rect x="196" y="176" width="408" height="262" rx="34" fill="#2a5a4c" filter="url(#cuVerdL)" opacity=".5"/>
+   <rect x="196" y="176" width="408" height="262" rx="34" fill="#000" filter="url(#cuGritL)" opacity=".5"/>
+   <rect x="198" y="178" width="404" height="258" rx="32" fill="none" stroke="#fff4cc" stroke-width="3" opacity=".42"/>
+   <rect x="196" y="176" width="408" height="262" rx="34" fill="none" stroke="#1a1004" stroke-width="2.5"/>
+   <rect x="${LW[0]-LWW/2-12}" y="${LWY-50}" width="${LW[3]-LW[0]+LWW+24}" height="${LWH+100}" rx="16" fill="#1a1004" opacity=".55"/>
+   ${LW.map(x=>`<rect x="${x-LWW/2-4}" y="${LWY-4}" width="${LWW+8}" height="${LWH+8}" rx="8" fill="#0a0602"/>`).join('')}
+   ${engr(400,424,'ΑΣΦΑΛΕΙΑΣ · ΤΕΣΣΑΡΩΝ ΨΗΦΙΩΝ',12,'middle',2.5)}
+   <path d="M232 200L276 192M524 192L568 200" stroke="#fff4cc" stroke-width="2" opacity=".35" stroke-linecap="round"/></g>
+  <rect width="800" height="500" fill="url(#cuMoonK)" style="mix-blend-mode:screen"/>
+  <rect width="800" height="500" fill="url(#cuRedK)" style="mix-blend-mode:screen"/>
+  <rect width="800" height="500" fill="url(#cuVigK)"/>`;
+  const fx=`<defs><radialGradient id="cuVentE"><stop offset="0" stop-color="#ff5a40"/><stop offset="1" stop-color="#ff2a10" stop-opacity="0"/></radialGradient></defs>
+   <g class="aeye"><circle cx="46" cy="384" r="22" fill="url(#cuVentE)"/><circle cx="46" cy="384" r="4.5" fill="#ff4a30"/></g>`;
+  const btn=(attr,x,y,w,h,inner,lab,cls)=>`<button class="${cls}" ${attr} style="${P(x,y,w,h)}" aria-label="${lab}">${inner}</button>`;
+  const wheels=LW.map((x,i)=>btn(`data-w="${i}" data-v="0"`,x-LWW/2,LWY,LWW,LWH,wheel(0,i),`Ροδέλα ${i+1}`,'cu-wheel')).join('');
+  const ups=LW.map((x,i)=>btn(`data-wu="${i}"`,x-LWW/2,LWY-46,LWW,44,arrowCap(1),`Ροδέλα ${i+1}: πάνω`,'cu-warr')).join('');
+  const dns=LW.map((x,i)=>btn(`data-wd="${i}"`,x-LWW/2,LWY+LWH+2,LWW,44,arrowCap(0),`Ροδέλα ${i+1}: κάτω`,'cu-warr')).join('');
+  return svg('cu-bg',body,defs)+svg('cu-fx',fx)+`<div class="dev cu-wheels" id="wheels">${ups}${wheels}${dns}</div>`
+   +`<button class="dev cu-pull" data-pull="1" style="${P(622,282,150,60)}">Τράβα</button>`
+   +`<div class="cu-flash"></div>`;
+ }
+ let drag=null,dragged=0;
+ function lock(st,v,o){ /* 'show' (draw the wheels) | 'turn' ({i,d}: roll one wheel) | 'bad' ({say}) | 'ok' */
+  if(kind!=='lock')return;o=o||{};
+  if(st==='show'||st==='turn'){document.querySelectorAll('#cu [data-w]').forEach(b=>{const i=+b.dataset.w,c=st==='turn'&&o.i===i&&o.d?(o.d>0?'ru':'rd'):'';b.innerHTML=wheel(v[i],i,c)});
+   if(st==='turn'&&o.d)sfx('dial',{x:LW[o.i]});return}
+  if(st==='bad'){art.classList.remove('bad');void art.offsetWidth;art.classList.add('bad');sfx('rattle');sub.textContent=o.say||'';sub.classList.add('hint');return}
+  if(st==='ok'){art.classList.add('ok');el.classList.remove('ready');sfx('chain');sub.classList.remove('hint');sub.textContent='Ο κρίκος ανοίγει.'}
+ }
+ /* drag a wheel up/down: one step per 16 px (the click that ends a drag does not turn it again) */
+ el.addEventListener('pointerdown',e=>{if(kind!=='lock'||!el.classList.contains('ready'))return;const w=e.target.closest('[data-w]');dragged=0;if(!w)return;drag={i:+w.dataset.w,y:e.clientY,id:e.pointerId,n:0}});
+ el.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const h=el.getBoundingClientRect().height,step=Math.max(10,h*.032),dy=e.clientY-drag.y;
+  if(Math.abs(dy)>=step){const d=dy<0?1:-1;drag.y=e.clientY;drag.n++;dragged=1;if(typeof lockStep==='function')lockStep(drag.i,d)}});
+ ['pointerup','pointercancel'].forEach(k=>el.addEventListener(k,e=>{if(drag&&e.pointerId===drag.id){if(drag.n)setTimeout(()=>{dragged=0},0);drag=null}}));
+ el.addEventListener('focusin',e=>{const w=e.target.closest&&e.target.closest('[data-w]');if(w&&kind==='lock'&&typeof lockSel!=='undefined')lockSel=+w.dataset.w});
+
+ /* ================= 6. Ε1 Markos's wall in the store (passive: it runs beside the dialogue) =================
+    plywood, a crowd of notes in one hurried hand, matte oxblood pins and thread; the racks' red breath from below, a little moon.
+    The last note has no signature and its letters shake (§7: the one moment Markos was afraid). */
+ const WN=[
+  {x:38,y:58,w:226,h:106,r:-4,t:['«Οι επενδυτές θέλουν','νούμερα, όχι δικαιολογίες.»'],s:'Μ.Α.'},
+  {x:288,y:40,w:236,h:126,r:3,t:['«Κανείς δεν θυμάται','ποιος έφταιξε. Όλοι θυμούνται','ποιος παρέδωσε.»'],s:'Μ.Α.'},
+  {x:548,y:56,w:214,h:100,r:-2,t:['«Ό,τι δεν μετράς,','δεν σε κρίνει.»'],s:'Μ.Α.',u:1},
+  {x:300,y:192,w:204,h:124,r:-1,big:1},
+  {x:52,y:196,w:216,h:96,r:5,t:['«Η αλήθεια είναι','θέμα χρονισμού.»'],s:'Μ.Α.'},
+  {x:532,y:184,w:232,h:122,r:4,old:1,t:['Δοκιμή 3 & 4: αποτυχία.','ΝΑ ΜΗΝ ΜΠΟΥΝ','στην παρουσίαση.']},
+  {x:80,y:316,w:214,h:104,r:-6,t:['Στάθης =','ανθρώπινο ρίσκο.'],s:'Μ.Α.'},
+  {x:516,y:330,w:250,h:112,r:-3,shake:1,t:['Οκτ. — «Ξεκουραστείτε,','κύριε Στάθη. Εγώ προσέχω.»','Δεν του το έμαθα αυτό.','Ή μήπως ναι;']}];
+ function wallArt(){
+  const R=mb(1410),hand='Noto Sans,DejaVu Sans,sans-serif';
+  let ply='';for(let i=0;i<16;i++){const y=R()*500;ply+=`<path d="M0 ${y.toFixed(0)}Q200 ${(y+(R()-.5)*14).toFixed(0)} 400 ${(y+(R()-.5)*10).toFixed(0)}T800 ${(y+(R()-.5)*14).toFixed(0)}" stroke="#1a1208" stroke-width="${(.8+R()*1.6).toFixed(1)}" fill="none" opacity=".5"/>`}
+  const notes=WN.map((n,i)=>{const cx=n.x+n.w/2,cy=n.y+n.h/2,fill=n.old?'#c8b27a':i%3===1?'#e2d6b8':'#d9cfb6';
+   let g=`<g transform="rotate(${n.r} ${cx} ${cy})"><rect x="${n.x+5}" y="${n.y+7}" width="${n.w}" height="${n.h}" fill="#000" opacity=".55" filter="url(#cuSoft)"/>
+    <rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" fill="${fill}"/><rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" fill="#000" filter="url(#cuGritW)" opacity="${n.old?.5:.3}"/>`;
+   if(n.big)g+=`<text x="${cx}" y="${n.y+46}" font-size="30" text-anchor="middle" font-family="Advent Pro,Noto Sans,sans-serif" font-weight="700" fill="#2a2219" letter-spacing="3">ΣΥΜΒΑΝΤΑ</text>
+    <text x="${cx}" y="${n.y+106}" font-size="60" text-anchor="middle" font-family="Advent Pro,Noto Sans,sans-serif" font-weight="700" fill="#2a2219">0</text>
+    <ellipse cx="${cx}" cy="${n.y+86}" rx="30" ry="34" fill="none" stroke="${PAL.oxblood}" stroke-width="3.2" opacity=".8" transform="rotate(-8 ${cx} ${n.y+86})"/><path d="M${cx-34} ${n.y+60}q4 -6 12 -4" stroke="${PAL.oxblood}" stroke-width="3" fill="none" opacity=".8"/>`;
+   else{const sz=n.t.length>3?17:n.t.length>2?19:21,lh=sz*1.28,y0=Math.max(n.y+sz+14,n.y+(n.h-(n.t.length-1)*lh)/2+sz*.32-(n.s?8:0));
+    n.t.forEach((t,j)=>{const jit=n.shake?`transform="rotate(${((R()-.5)*3).toFixed(1)} ${n.x+14} ${(y0+j*lh).toFixed(0)})"`:'';
+     g+=`<text x="${n.x+14}" y="${(y0+j*lh).toFixed(1)}" font-size="${sz}" font-family="${hand}" font-style="italic" fill="#2a2219" opacity="${n.shake?.82:.92}" ${jit} textLength="${Math.min(n.w-26,t.length*sz*.5).toFixed(0)}" lengthAdjust="spacingAndGlyphs">${t}</text>`});
+    if(n.u)g+=`<path d="M${n.x+14} ${(y0+lh+7).toFixed(0)}q60 4 ${n.w-40} -2" stroke="${PAL.oxblood}" stroke-width="2.4" fill="none" opacity=".75"/>`;
+    if(n.s)g+=`<text x="${n.x+n.w-14}" y="${n.y+n.h-12}" font-size="16" text-anchor="end" font-family="${hand}" font-style="italic" font-weight="700" fill="#2a2219">— ${n.s}</text>`}
+   g+=`<circle cx="${cx}" cy="${n.y+10}" r="7" fill="${PAL.oxbloodDk}"/><circle cx="${cx-2}" cy="${n.y+8}" r="2.2" fill="#e9e1cf" opacity=".35"/></g>`;
+   return g}).join('');
+  const defs=commonDefs+grain('cuGritW','.8',.18)+
+   `<linearGradient id="cuPly" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a3820"/><stop offset="1" stop-color="#1e150a"/></linearGradient>
+   <linearGradient id="cuRedUp" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${PAL.argosGlow}" stop-opacity=".55"/><stop offset=".45" stop-color="${PAL.argosGlow}" stop-opacity=".12"/><stop offset="1" stop-color="${PAL.argosGlow}" stop-opacity="0"/></linearGradient>
+   <radialGradient id="cuMoonW" cx=".05" cy="0" r=".9"><stop offset="0" stop-color="${PAL.moon}" stop-opacity=".26"/><stop offset="1" stop-color="${PAL.moon}" stop-opacity="0"/></radialGradient>
+   <radialGradient id="cuVigW" cx=".5" cy=".45" r=".7"><stop offset=".35" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".9"/></radialGradient>`;
+  const body=`<rect width="800" height="500" fill="url(#cuPly)"/>${ply}<rect width="800" height="500" fill="#000" filter="url(#cuGritW)" opacity=".6"/>
+  ${notes}
+  <path d="M406 52Q420 150 402 202M402 202Q520 210 640 192" stroke="${PAL.oxbloodDk}" stroke-width="1.6" fill="none" opacity=".7"/>
+  <rect x="0" y="452" width="800" height="48" fill="#060707"/>${[110,300,490,680].map(x=>`<circle cx="${x}" cy="470" r="11" fill="#000"/><path d="M${x-8} 470h16M${x} 462v16" stroke="#3a4448" stroke-width="1.2"/>`).join('')}
+  <rect width="800" height="500" fill="url(#cuRedUp)" style="mix-blend-mode:screen"/>
+  <rect width="800" height="500" fill="url(#cuMoonW)" style="mix-blend-mode:screen"/>
+  <rect width="800" height="500" fill="url(#cuVigW)"/>`;
+  const fx=`<g class="wleds">${[60,170,250,360,440,560,640,750].map((x,i)=>`<circle cx="${x}" cy="${486-(i%2)*6}" r="3" fill="#ff4a30" class="wl${i%3}"/><circle cx="${x+12}" cy="${486-(i%2)*6}" r="3" fill="#ff4a30" class="wl${i%3}"/>`).join('')}</g>`;
+  return svg('cu-bg',body,defs)+svg('cu-fx',fx);
+ }
+
  /* ---------- open / close ---------- */
- const BUILD={pad:padArt,sw:swArt,stone:stoneArt,argos:()=>argosArt(amode)}; /* the ARGOS mode is read once, when the console opens */
+ const BUILD={pad:padArt,sw:swArt,stone:stoneArt,argos:()=>argosArt(amode),lock:lockArt,wall:wallArt}; /* the ARGOS mode is read once, when the console opens */
  function origin(k){
   const [sc,id]=HS[k];let cx=50,cy=50;
   if(S&&S.scene===sc){const h=SC[sc].hs().find(o=>o.id===id);if(h){cx=(h.r[0]+h.r[2]/2)/8;cy=(h.r[1]+h.r[3]/2)/5}}
@@ -373,12 +508,14 @@ const CU=(()=>{
   if(!cross)retFocus=document.activeElement;
   pend=null;amode=k==='argos'?argosMode():'';if(k==='argos'&&amode!=='dead'&&!RMQ.matches)pend=[];
   art.className='cu-art cu-'+k;art.innerHTML=BUILD[k](o||{});
-  el.dataset.cu=k;ttl.textContent=TTL[k];
+  el.dataset.cu=k;ttl.textContent=TTL[k];sub.classList.remove('hint');sub.setAttribute('aria-live',k==='lock'?'polite':'off');
   sub.innerHTML=k==='sw'?'<span id="swm" aria-live="polite"></span>':'';
   if(k==='pad')sub.textContent='Τέσσερα ψηφία. Το πληκτρολόγιο είναι παλιό και σκουριασμένο.';
   if(k==='sw')$('#swm').textContent='Τρεις διακόπτες. Με τη σωστή σειρά — αλλιώς ο πίνακας «πέφτει».';
   if(k==='stone')sub.textContent=o&&o.fresh?'Κάτω από το τελευταίο όνομα, η πέτρα είναι ακόμα άσπρη από το κόψιμο.':'Δεκαεπτά ονόματα. Από κάτω, η πέτρα είναι λεία.';
   if(k==='argos')sub.textContent='';
+  if(k==='lock')sub.textContent='Τέσσερις ροδέλες. Γύρισέ τες (πάτα, σύρε ή βέλη) και τράβα τον κρίκο.';
+  if(k==='wall')sub.textContent='Το ίδιο βιαστικό γράψιμο σε όλα. Υπογραφή: Μ.Α.';
   el.setAttribute('aria-hidden','false');
   if(!cross){origin(k);stage.classList.add('cu-cam');void stage.offsetWidth;stage.classList.add('cu-push');el.classList.add('on');sfx('whoosh')}
   else origin(k);
@@ -386,6 +523,7 @@ const CU=(()=>{
   later(cross?90:430,()=>{
    el.classList.add('art');
    if(k==='stone')sfx('grit');
+   if(k==='wall')sfx('paper');
    if(k==='argos'){const m=amode;scrMode=m;if(m!=='dead'){sfx('crt');later(260,()=>{scrReset(m);const q=pend;pend=null;q&&q.forEach(a=>line(...a))})}else{scrReset('dead')}}
    later(320,()=>{el.classList.add('ready');
     if(ACT[k]){const f=art.querySelector('button');f&&f.focus({preventScroll:true})}else back.focus({preventScroll:true})});
@@ -405,7 +543,7 @@ const CU=(()=>{
  el.addEventListener('click',e=>{
   if(!kind||!el.classList.contains('art'))return;
   if(e.target.closest('#cuBack')||e.target.closest('.cu-bar'))return userClose();
-  if(e.target.closest('button'))return; /* the puzzle buttons ([data-d], [data-s]) are handled in story.js */
+  if(!e.target.isConnected||e.target.closest('button'))return; /* the puzzle buttons ([data-d], [data-s], Ε1 [data-w]…) are handled in story.js (a wheel redraws itself under the click: its old target is detached) */
   if(ACT[kind]){if(!e.target.closest('.dev'))userClose();return}
   if(next)next(); /* passive close-up: the picture belongs to the dialogue — a click moves it on */
  });
@@ -417,6 +555,15 @@ const CU=(()=>{
   if(kind==='pad'&&el.classList.contains('ready')){
    const m=/^[0-9]$/.test(e.key)?e.key:e.key==='Enter'?'OK':e.key==='Backspace'?'C':null;
    if(m){const b=art.querySelector(`[data-d="${m}"]`);if(b){e.preventDefault();b.click()}}
+  }
+  if(kind==='lock'&&el.classList.contains('ready')&&typeof lockStep==='function'){ /* Ε1: the padlock's wheels from the keyboard */
+   const i=typeof lockSel==='number'?lockSel:0;let done=true;
+   if(e.key==='ArrowUp')lockStep(i,1);else if(e.key==='ArrowDown')lockStep(i,-1);
+   else if(e.key==='ArrowLeft')lockFocus(i-1);else if(e.key==='ArrowRight')lockFocus(i+1);
+   else if(/^[0-9]$/.test(e.key)){lockSet(i,+e.key);lockFocus(i+1)}   /* the 4th wheel wraps to the 1st */
+   else if(e.key==='Backspace')lockFocus(i-1);
+   else if(e.key==='Enter')lockPull();else done=false;
+   if(done){e.preventDefault();return}
   }
   if(e.key==='Tab'){ /* keep the keyboard inside the close-up */
    const F=[...el.querySelectorAll('button')].filter(b=>b.offsetParent);if(!F.length)return;const i=F.indexOf(document.activeElement);
@@ -444,7 +591,7 @@ const CU=(()=>{
   if(st==='reset')sfx('drop');
   if(st==='hum'){art.classList.add('hum');el.classList.remove('ready');sfx('hum')} /* the lamp is coming: no more input */
  }
- return {open,close,is:()=>!!kind,kind:()=>kind,line,cue,pad,sw,act:()=>!!(kind&&ACT[kind])};
+ return {open,close,is:()=>!!kind,kind:()=>kind,line,cue,pad,sw,lock,dragged:()=>!!dragged,act:()=>!!(kind&&ACT[kind])};
 })();
 const cuOpen=(k,o)=>CU.open(k,o),cuClose=now=>CU.close(now),cuIsOpen=()=>CU.is(),cuKind=()=>CU.kind();
 const cuLine=(w,t,c)=>CU.line(w,t,c);

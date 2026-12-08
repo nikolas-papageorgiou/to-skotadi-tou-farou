@@ -288,6 +288,21 @@ const RND=(()=>{
   ctx.globalCompositeOperation='lighter';ctx.globalAlpha=a*(adv?.3:.5)*br;ctx.save();ctx.translate(e[0],e[1]);ctx.scale(16*k,16*k);ctx.fillStyle=adv?T.adv:T.eye;ctx.fillRect(-1,-1,2,2);ctx.restore();
   ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
  }
+ /* Ε1: the store's server LEDs (sc.leds: [x, y, period s, phase, duty, pair]) — pairs like eyes, each on a rhythm that never
+    changes (a pure function of t: the same blink every lap); all on under reduced motion; dark once ΑΡΓΟΣ is shut down.
+    A dot (fillRect) and a small additive halo per lit LED: ~80 rects, no allocation per frame. */
+ const LED={n:0,total:0,sig:0};
+ function leds(t,L){
+  LED.total=L.length;LED.n=0;LED.sig=0;if(S.f.argos==='kill')return;
+  const rm=RMQ.matches,adv=S.f.argos==='advisor';
+  ctx.fillStyle=adv?PAL.argosAdv:PAL.argosHot;
+  for(let i=0;i<L.length;i++){const d=L[i],on=rm||((t/d[2]+d[3])%1)<d[4];if(!on)continue;LED.n++;LED.sig=(LED.sig*31+i+1)%1000003;
+   ctx.globalAlpha=d[5]?1:.7;if(d[5])ctx.fillRect(d[0]-1.6,d[1]-1.3,3.2,2.6);else ctx.fillRect(d[0]-1,d[1]-.8,2,1.6)}
+  ctx.globalCompositeOperation='lighter';ctx.fillStyle=adv?T.adv:T.eye;
+  for(let i=0;i<L.length;i++){const d=L[i];if(!(rm||((t/d[2]+d[3])%1)<d[4]))continue;
+   ctx.globalAlpha=d[5]?.3:.12;ctx.save();ctx.translate(d[0],d[1]);ctx.scale(d[5]?10:6,d[5]?7:4);ctx.fillRect(-1,-1,2,2);ctx.restore()}
+  ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
+ }
  /* ΑΡΓΟΣ breathes (§5.2): 3.2 s, a small range, a hard falloff; steady under reduced motion */
  const breath=t=>RMQ.matches?.8:.62+.38*(.5+.5*Math.sin(t*1.9635));
  function redGlow(t,list){
@@ -1157,6 +1172,7 @@ const RND=(()=>{
   if(sc.ghosts)ghosts(t,sc.ghosts,false);
   if(sc.fog)fog(t,sc.fog);
   if(HASA)ATMO.back(E);   // Γ5: far/mid rain, splashes, fog bands, spray (outdoors); rain on the window (inside)
+  if(sc.leds)leds(t,sc.leds);else LED.n=LED.total=0;   // Ε1: the store's racks
   if(sc.red)redGlow(t,sc.red);
   if(sc.eye)eye(t,sc.eye);
   /* 3. depth-sorted characters + foreground occluders */
@@ -1195,7 +1211,7 @@ const RND=(()=>{
    bb[0]=L.w*(1+.7*f)/500;bb[1]=a.s;bb[2]=a.s<0&&L.tower?towerHW(L)/800:0;bb[3]=Math.min(1,.03+.22*g*g+.75*f4)*(a.s<0&&L.tower?.15:1)*(FS<1?.6:1)}
   if(sc.lantern&&CVD.lx){ln[0]=CVD.lx/800;ln[1]=1-CVD.ly/500;ln[2]=CVD.fl||1;ln[3]=CVD.cov?0:1-(CVD.ncov||0)}
   if(sc.moon){mo[0]=sc.moon[0]/800;mo[1]=1-sc.moon[1]/500;mo[2]=MG}
-  else if(sc.shaft){mo[0]=590/800;mo[1]=1-186/500;mo[2]=.5*(lit()?sc.shaft.litK||.45:1)}
+  else if(sc.shaft){const c=sc.shaft.src||[590,186];mo[0]=c[0]/800;mo[1]=1-c[1]/500;mo[2]=.5*(lit()?sc.shaft.litK||.45:1)}   // Ε1: the store's moon comes in through its door (src)
   else if(sc.mouth){mo[0]=sc.mouth.mx/800;mo[1]=1-372/500;mo[2]=.32}
   return GLL;
  }
@@ -1209,6 +1225,7 @@ const RND=(()=>{
   par:()=>({...PX}),moonLight:()=>ML,moonGlow:()=>MG,
   spill:()=>({...SP}),
   motes:()=>({...SW}),
+  leds:()=>({...LED}),   // Ε1 tests: LEDs lit in the last frame (n of total) and a signature of which (it changes as they blink)
   shore:()=>({...SWH}),
   rig:()=>{const R=RIG,P=R.P||{};return JSON.parse(JSON.stringify({ph:R.ph,amp:R.amp,run:R.run,vf:R.vf,face:R.face,glance:R.glance,dist:R.dist,hemX:R.hemX,lit:R.lit,
    hand:P.hand,neck:P.neck,head:P.head,feet:P.feet,knees:P.knees,lantern:[lx,ly],cost:R.nc?R.cost/R.nc:0,frames:R.nc}))},   // Γ4α tests: gait phase / blend (amp, run), visual facing, glance, lights on him, joints in world px, ms per hero draw

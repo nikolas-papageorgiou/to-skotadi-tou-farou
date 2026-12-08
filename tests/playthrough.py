@@ -73,6 +73,13 @@ check_music (Δ5, js/audio.js SND.music()/moment(); autoplay Chromium): the mood
 in a 2–4 s equal-power crossfade), the music ≤ −18 dB under ΑΡΓΟΣ, intensity/filter/level rising with the clock (+3…6 dB), late →
 drama, lit → happy, the end themes per verdict, voices bounded after 30 rapid switches, mute silences, RMS −45…−18 dBFS and no
 clipping on the mus bus (AnalyserNode). Run alone: --only music
+check_store (Ε1): the store on the cape — the first touch (rattle, breathing), the padlock close-up (wheels by arrows, wheel halves,
+drag, keyboard digits/arrows/Enter; wrong codes shake and hint, 1887 refused, Esc keeps it shut; 0000 opens it), the store scene
+(painted, darkness rule, ≥60 red LEDs blinking on fixed rhythms, all on under reduced motion, dark when ΑΡΓΟΣ is shut down; the
+battery cabinet occludes Aris, the cable drum always in front), Markos's wall (passive close-up, S.f.walls + the notes document),
+the hatch (S.f.hatch, the breath under the floor), the shed as an exit afterwards, save/load, an old save without the new flags,
+the lit beam through the door; then a 390x844 touch phone opens the padlock by taps. The clean path opens it by mouse, the dark
+path by keyboard after a wrong 1887; shots lock-*.png, wall-*.png, *-store-*.png. Run alone: --only store
 
 Usage (from any directory):
     python3 tests/playthrough.py            # all paths against ./index.html
@@ -155,7 +162,7 @@ STATE_JS = """() => {
   if (ov) return 'ov:' + ov.id;
   const cu = document.querySelector('#cu.on');  // B5 close-up: null while the camera moves; the keypad/switches wait for input
   if (cu && !cu.classList.contains('ready')) return null;
-  if (cu && (cu.dataset.cu === 'pad' || cu.dataset.cu === 'sw')) return 'cu:' + cu.dataset.cu;
+  if (cu && (cu.dataset.cu === 'pad' || cu.dataset.cu === 'sw' || cu.dataset.cu === 'lock')) return 'cu:' + cu.dataset.cu;
   if (document.querySelectorAll('#opts .opt').length) return 'opts';
   if (!document.querySelector('#more').hidden) return 'more';
   if (document.querySelector('#dlg.idle')) return 'idle';
@@ -179,7 +186,7 @@ CANVAS_JS = """() => {
   }
   return cols.size >= 6 && lit >= 5 ? {scene: S.scene, colours: cols.size, lit: lit} : null;
 }"""
-ALL_SCENES = {"harbor", "tower", "inside", "beach", "cave"}
+ALL_SCENES = {"harbor", "tower", "inside", "beach", "cave", "store"}
 
 # Pixel occlusion test: puts the (idle) hero at (x, y), waits two frames and
 # returns the mean RGB of a logical rectangle [rx, ry, rw, rh] of #cv.
@@ -442,6 +449,27 @@ class Game:
             self.page.click(f'#keys [data-d="{d}"]')
         self.page.click('#keys [data-d="OK"]')
 
+    def padlock(self, code, keys=False):
+        """Ε1: set the store's four wheels to `code` and pull — by the arrows/wheels (mouse) or by the keyboard."""
+        pg = self.page
+        pg.wait_for_selector('#cu.ready[data-cu="lock"]')
+        if keys:
+            pg.focus('#cu [data-w="0"]')
+            for d in code:
+                pg.keyboard.press(d)
+            pg.keyboard.press("Enter")
+            return
+        for i, d in enumerate(code):
+            for _ in range(10):
+                v = int(pg.get_attribute(f'#cu [data-w="{i}"]', "data-v"))
+                if v == int(d):
+                    break
+                up = (int(d) - v) % 10 <= 5
+                pg.click(f'#cu [data-w{"u" if up else "d"}="{i}"]')
+            else:
+                raise TestFailure(f"padlock: wheel {i} never reached {d}")
+        pg.click('#cu [data-pull]')
+
     def switches(self, order):
         self.page.wait_for_selector('#cu.ready[data-cu="sw"]')
         for s in order:
@@ -537,8 +565,34 @@ def into_lighthouse_first_time(g):
     g.hit("log")
 
 
-def to_beach(g):
-    g.go("out", "Ο κάβος")
+def visit_store(g, shots, keys=False, wrong=None):
+    """Ε1: from the cape — the padlock (a wrong code first if given), the store, Markos's wall, the hatch, back out."""
+    if g.page.evaluate("() => !S.f.shed"):
+        g.hit("shed")              # the first touch: the padlock rattles, something breathes inside
+    g.hit("shed", expect="cu:lock")
+    if wrong:
+        g.padlock(wrong, keys=keys)
+        g.page.wait_for_function("() => document.getElementById('cuSub').classList.contains('hint')")
+        if g.page.evaluate("() => S.f.storeOpen"):
+            raise TestFailure(f"padlock: the wrong code {wrong} opened the store")
+    g.padlock("0000", keys=keys)
+    g.expect("idle")
+    if g.scene() != "Η αποθήκη":
+        raise TestFailure(f"padlock 0000 did not take Aris into the store (scene {g.scene()!r})")
+    g.check_canvas()
+    g.check_occlusion("ups", [176, 390, 24, 40], away=(420, 440), behind=(186, 440), front=(186, 468))
+    if shots and g.path == "clean":
+        g.shoot("store")
+    g.hit("wall")
+    g.hit("hatch")
+    if not g.page.evaluate("() => S.f.walls === 1 && S.f.hatch === 1 && S.docs.includes('notes')"):
+        raise TestFailure("store: the wall / hatch did not set S.f.walls, S.f.hatch and the notes document")
+    g.go("toCape", "Ο κάβος")
+
+
+def to_beach(g, from_cape=False):
+    if not from_cape:
+        g.go("out", "Ο κάβος")
     g.go("toHarbor", "Το λιμάνι")
     g.go("toBeach", "Η παραλία")
     # the keel-up rowboat on the beach hides Aris's legs only when he stands behind it
@@ -568,7 +622,9 @@ def path_clean(g, shots, late=False):
         g.shoot("mid-argos")
     g.choose(OPT["photo"])
     g.require_item("photo")
-    to_beach(g)
+    g.go("out", "Ο κάβος")
+    visit_store(g, shots)          # Ε1: the padlock by mouse, the store, Markos's wall
+    to_beach(g, from_cape=True)
     g.hit("bag", expect="opts")
     g.choose(OPT["bagKeep"])
     g.require_item("bag")
@@ -612,7 +668,9 @@ def path_dark(g, shots):
     g.hit("argos", expect="opts")
     g.choose(OPT["whyLie"])
     g.require_item("photo", present=False)
-    to_beach(g)
+    g.go("out", "Ο κάβος")
+    visit_store(g, shots, keys=True, wrong="1887")   # Ε1: the keyboard, Stathis's code refused first
+    to_beach(g, from_cape=True)
     if shots:
         g.shoot("mid-beach")
     g.hit("bag", expect="opts")
@@ -686,7 +744,7 @@ def check_nav(g):
     if missing:
         raise TestFailure(f"nav: no spawn point found for scenes {sorted(missing)}")
     problems = []
-    for sc in ["harbor", "tower", "inside", "beach", "cave"]:
+    for sc in ["harbor", "tower", "inside", "beach", "cave", "store"]:
         first = spawns[sc][0]
         g.page.evaluate("([sc, x, y]) => { busy = false; goto(sc, x, y); }", [sc, first[0], first[1]])
         g.check_canvas()
@@ -920,9 +978,11 @@ def check_touch(g):
         pg.wait_for_timeout(120)
 
     def dtap(x, y):
-        tap(x, y)
-        pg.wait_for_timeout(70)
-        tap(x, y)
+        # the two taps back to back (four CDP touch events, no page round trips in between): under headless WebGL load a
+        # wait_for_timeout between them could push the 2nd pointerup past DTAP (380 ms) and make the check flaky
+        for kind in ("touchStart", "touchEnd", "touchStart", "touchEnd"):
+            touch(kind, x, y)
+        pg.wait_for_timeout(40)
 
     def snap():
         return pg.evaluate("() => JSON.stringify([S.f, S.inv, S.eth, S.t, S.notes, S.log])")
@@ -1241,11 +1301,15 @@ def check_satchel(g):
     pg.click('#inv [data-k="lantern"]')
     pg.wait_for_selector('#inv [data-k="lantern"]:not(.on)')
 
-    # the folder fills from the story: Markos's wall (shed twice), the logbook, the ARGOS photos
+    # the folder fills from the story: Markos's wall (Ε1: through the padlock, in the store), the logbook, the ARGOS photos
     g.go("toHarbor2", "Το λιμάνι")
     g.go("toTower", "Ο κάβος")
     g.hit("shed")
-    g.hit("shed")
+    g.hit("shed", expect="cu:lock")
+    g.padlock("0000")
+    g.expect("idle")
+    g.hit("wall")
+    g.go("toCape", "Ο κάβος")
     g.hit("door", expect="cu:pad")
     g.keypad("1887")
     g.expect("idle")
@@ -1961,6 +2025,265 @@ SWASH_JS = """(ms) => new Promise(done => { let lo = 1e9, hi = -1e9; const t0 = 
     if (performance.now() - t0 > ms) return done([lo, hi]); requestAnimationFrame(f); })(); })"""
 # The far lighthouse's two bands (left of its shadowed half) on the beach.
 BEACH_BANDS = [[686.2, 171, 4.2, 5], [686.2, 187, 4.2, 5]]
+
+
+# --- Ε1: the store on the cape (padlock, servers, Markos's wall, the hatch) ------------------------------
+REDS_JS = """() => {   // share of reddish emissive pixels over the racks (the LEDs and their glow) in #cv
+  const c = document.querySelector('#cv'), k = c.width / 800, d = c.getContext('2d').getImageData(Math.round(232 * k), Math.round(268 * k), Math.round(336 * k), Math.round(144 * k)).data;
+  let red = 0, n = 0; for (let i = 0; i < d.length; i += 16) { n++; if (d[i] > 120 && d[i] > d[i + 1] * 2 && d[i] > d[i + 2] * 2) red++; } return red / n; }"""
+
+
+def check_store(g):
+    """Ε1: the first touch on the store (rattle + breathing), the padlock close-up (wheels by arrows, by a tap on a wheel's
+    upper/lower half, by dragging, by the keyboard; a wrong code shakes and hints, Stathis's 1887 is refused, Esc leaves it shut;
+    0000 opens it), the store scene (painted, the darkness rule, red LEDs that blink on a fixed rhythm — all lit under reduced
+    motion, dark once ΑΡΓΟΣ is shut down — the battery cabinet occluding Aris, the drum always in front), Markos's wall in a
+    passive close-up (S.f.walls, the notes document), the hatch (S.f.hatch, the breath under the floor), the exit and the shed
+    as an exit afterwards, save/load in the store and an old save without the new flags, the lit beam touching the store;
+    shots store-*.png, lock-*.png, wall-*.png. Also a phone with touch opens the padlock by taps."""
+    pg = g.page
+    pg.click("#bNew")
+    pg.wait_for_selector("#start", state="hidden")
+    g.expect("idle")
+    pg.evaluate("() => { busy = false; goto('tower', 600, 452); }")
+    g.expect("idle")
+    # 1. the first touch: the breathing beat, the shed stays shut
+    f0 = pg.evaluate("() => SND.foleyStats().count")
+    g.hit("shed")
+    if pg.evaluate("() => [S.f.shed, !!S.f.storeOpen, cuIsOpen()]") != [1, False, False]:
+        raise TestFailure("store: the first touch on the shed should only rattle and breathe")
+    if pg.evaluate("() => SND.foleyStats().count.rattle || 0") <= f0.get("rattle", 0):
+        raise TestFailure("store: no rattle on the first touch")
+    # 2. the padlock close-up
+    g.hit("shed", expect="cu:lock")
+    vals = lambda: [pg.get_attribute(f'#cu [data-w="{i}"]', "data-v") for i in range(4)]
+    if vals() != ["3", "8", "1", "4"]:
+        raise TestFailure(f"padlock: wheels start at {vals()} (want 3 8 1 4)")
+    if "ροδέλες" not in pg.inner_text("#cuSub") or pg.inner_text("#cuT") != "Το λουκέτο της αποθήκης":
+        raise TestFailure("padlock: title / instructions missing")
+    if g.shots_on:
+        pg.wait_for_timeout(400)
+        SHOTS.mkdir(exist_ok=True)
+        pg.screenshot(path=str(SHOTS / "lock-1280.png"))
+    d0 = pg.evaluate("() => SND.foleyStats().count.dial || 0")
+    pg.click('#cu [data-wu="0"]')
+    pg.click('#cu [data-wd="1"]')
+    if vals()[:2] != ["4", "7"]:
+        raise TestFailure(f"padlock: the arrows do not turn the wheels ({vals()})")
+    box = pg.locator('#cu [data-w="2"]').bounding_box()
+    pg.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] * .25)   # upper half: on
+    pg.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] * .8)    # lower half: back
+    pg.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] * .8)
+    if vals()[2] != "0":
+        raise TestFailure(f"padlock: tapping a wheel's halves ({vals()})")
+    b3 = pg.locator('#cu [data-w="3"]').bounding_box()
+    cx, cy = b3["x"] + b3["width"] / 2, b3["y"] + b3["height"] / 2
+    pg.mouse.move(cx, cy); pg.mouse.down()
+    for k in range(1, 9):
+        pg.mouse.move(cx, cy - k * 7)
+    pg.mouse.up()
+    v3 = int(vals()[3])
+    if v3 == 4:
+        raise TestFailure("padlock: dragging a wheel does not turn it")
+    if pg.evaluate("() => SND.foleyStats().count.dial || 0") < d0 + 5:
+        raise TestFailure("padlock: the wheels make no detent clicks")
+    # a wrong code: shake, rattle, the shackle stays; the second miss hints at the logbook (not read yet)
+    r0 = pg.evaluate("() => SND.foleyStats().count.rattle || 0")
+    pg.click('#cu [data-pull]')
+    pg.wait_for_selector("#cuArt.cu-lock.bad")
+    pg.click('#cu [data-pull]')
+    if pg.evaluate("() => [!!S.f.storeOpen, SND.foleyStats().count.rattle || 0]") != [False, r0 + 2]:
+        raise TestFailure("padlock: a wrong code opened it or did not rattle")
+    if "ημερολόγιο" not in pg.inner_text("#cuSub"):
+        raise TestFailure(f"padlock: no hint after two misses ({pg.inner_text('#cuSub')!r})")
+    if g.shots_on:
+        pg.screenshot(path=str(SHOTS / "lock-hint-1280.png"))
+    # Esc leaves it shut and the wheels where they were
+    before = vals()
+    pg.keyboard.press("Escape")
+    pg.wait_for_function("() => !cuIsOpen()", timeout=3000)
+    g.expect("idle")
+    g.hit("shed", expect="cu:lock")
+    if vals() != before:
+        raise TestFailure(f"padlock: the wheels moved while it was closed ({before} -> {vals()})")
+    # the keyboard: digits set and move on, Enter pulls; 1887 is refused with its own line; arrows; then 0000
+    pg.evaluate("() => { S.f.log = 1; }")   # as if the logbook were read: the hints change
+    pg.focus('#cu [data-w="0"]')
+    for k in "1887":
+        pg.keyboard.press(k)
+    pg.keyboard.press("Enter")
+    pg.wait_for_function("() => document.getElementById('cuSub').textContent.includes('Στάθης')")
+    if vals() != ["1", "8", "8", "7"]:
+        raise TestFailure(f"padlock: typed digits {vals()}")
+    if pg.evaluate("() => document.activeElement && document.activeElement.dataset.w") != "0":
+        raise TestFailure("padlock: after a wrong pull the keyboard focus should go back to the first wheel")
+    pg.keyboard.press("ArrowLeft")    # wraps to wheel 4
+    pg.keyboard.press("ArrowUp")      # wheel 4: 7 → 8
+    pg.keyboard.press("ArrowLeft")    # wheel 3
+    pg.keyboard.press("ArrowDown")    # 8 → 7
+    if vals() != ["1", "8", "7", "8"]:
+        raise TestFailure(f"padlock: arrow keys {vals()}")
+    pg.keyboard.press("ArrowLeft"); pg.keyboard.press("ArrowLeft")
+    for k in "0000":
+        pg.keyboard.press(k)
+    if vals() != ["0", "0", "0", "0"]:
+        raise TestFailure(f"padlock: 0000 by keys gave {vals()}")
+    c0 = pg.evaluate("() => SND.foleyStats().count.chain || 0")
+    pg.keyboard.press("Enter")
+    pg.wait_for_selector("#cuArt.cu-lock.ok")
+    if g.shots_on:
+        pg.wait_for_timeout(700)
+        pg.screenshot(path=str(SHOTS / "lock-open-1280.png"))
+    g.expect("idle")
+    if g.scene() != "Η αποθήκη" or pg.evaluate("() => [S.f.storeOpen, S.f.storeIn, SND.foleyStats().count.chain || 0]") != [1, 1, c0 + 1]:
+        raise TestFailure(f"padlock: 0000 did not open the store ({g.scene()!r}, {pg.evaluate('() => [S.f.storeOpen, S.f.storeIn]')})")
+    if not any("άνεμος" in n or "ανεμιστήρες" in n for n in pg.evaluate("() => S.notes")):
+        raise TestFailure("store: the entry note is missing")
+    # 3. the scene: painted, dark, its red eyes blinking on a fixed rhythm
+    g.check_canvas()
+    pg.wait_for_function("() => RND.ready()")
+    pg.evaluate("() => { moving = false; hx = 120; hy = 470; place(); }")
+    pg.wait_for_timeout(500)
+    dk = pg.evaluate(DARK_JS)
+    if dk["dark"] < .70:
+        raise TestFailure(f"store darkness rule: only {dk['dark']:.0%} of the frame is dark (L*<33)")
+    red = pg.evaluate(REDS_JS)
+    if red < .004:
+        raise TestFailure(f"store: the racks show no red light ({red:.4f})")
+    sig = set(); ns = []
+    for _ in range(8):
+        L = pg.evaluate("() => RND.leds()")
+        sig.add(L["sig"]); ns.append(L["n"]); pg.wait_for_timeout(260)
+    if L["total"] < 60 or len(sig) < 3 or min(ns) < L["total"] * .4:
+        raise TestFailure(f"store: LEDs {L['total']} lit {ns}, signatures {len(sig)} (want ≥ 60 blinking, mostly on)")
+    pg.emulate_media(reduced_motion="reduce")
+    pg.wait_for_timeout(300)
+    L = pg.evaluate("() => RND.leds()")
+    pg.emulate_media(reduced_motion="no-preference")
+    if L["n"] != L["total"]:
+        raise TestFailure(f"store: under reduced motion every LED should stay on ({L})")
+    print(f"  [store] darkness {dk['dark']:.0%}, red over the racks {red:.1%}, LEDs {L['total']} lit {min(ns)}–{max(ns)}, {len(sig)} rhythms seen")
+    # depth: the battery cabinet occludes, the drum is always in front
+    g.check_depth("ups", 440, 466)
+    if pg.evaluate("() => RND.order(489).slice(-1)[0]") != "drum":
+        raise TestFailure(f"store: the cable drum is not in front of Aris ({pg.evaluate('() => RND.order(489)')})")
+    g.path = "store"
+    g.check_occlusion("ups", [176, 390, 24, 40], away=(420, 440), behind=(186, 440), front=(186, 468))
+    if g.shots_on:
+        pg.evaluate("() => { hx = 330; hy = 440; face = 1; place(); }")
+        pg.wait_for_timeout(500)
+        g.shoot("store")
+    # 4. Markos's wall: a passive close-up beside the dialogue; S.f.walls, its notes and the satchel's document
+    n0 = pg.evaluate("() => S.notes.length")
+    pg.click('#hs [data-h="wall"]')
+    pg.wait_for_selector('#cu.ready[data-cu="wall"]', timeout=STEP_TIMEOUT)
+    if pg.locator("#cuArt.cu-wall text").count() < 12:
+        raise TestFailure("wall: the close-up has no notes")
+    if g.shots_on:
+        pg.wait_for_timeout(300)
+        pg.screenshot(path=str(SHOTS / "wall-1280.png"))
+        pg.set_viewport_size({"width": 390, "height": 844}); pg.wait_for_timeout(300)
+        pg.screenshot(path=str(SHOTS / "wall-390.png"))
+        pg.set_viewport_size({"width": 1280, "height": 800})
+    g.expect("idle")
+    pg.wait_for_function("() => !cuIsOpen()", timeout=3000)
+    got = pg.evaluate("() => [S.f.walls, S.docs.includes('notes'), S.notes.length]")
+    if got[:2] != [1, True] or got[2] < n0 + 1:
+        raise TestFailure(f"wall: flags/notes/document {got}")
+    # 5. the hatch (Ε4 starts below it: nothing is revealed), the racks, the batteries
+    pg.click('#hs [data-h="hatch"]')
+    txt = ""
+    for _ in range(12):
+        s0 = g.state()
+        txt += g.dlg_text()
+        if s0 != "more":
+            break
+        pg.click("#dlg")
+    g.expect("idle")
+    if not pg.evaluate("() => S.f.hatch === 1") or "ανάσα" not in txt:
+        raise TestFailure(f"hatch: flag or the breath line missing ({txt[-200:]!r})")
+    if "ΑΡΓΟΣ" not in txt:
+        raise TestFailure("hatch: ΑΡΓΟΣ does not answer at the hatch")
+    g.hit("racks")
+    g.hit("ups")
+    pg.evaluate("() => give('lantern')")
+    g.use("lantern", "hatch")
+    # 6. out and back in through the shed, which is now an exit
+    g.go("toCape", "Ο κάβος")
+    k = pg.evaluate("() => { const h = document.querySelector('#hs [data-h=\"shed\"]'); return [h.dataset.k2, h.dataset.sc]; }")
+    if k != ["exit", "1"]:
+        raise TestFailure(f"store: the opened shed should be an exit ({k})")
+    g.go("shed", "Η αποθήκη")
+    # 7. save/load in the store; an old save without the new flags still loads (and the shed is locked again)
+    pg.evaluate("() => save()")
+    pg.reload(); pg.wait_for_selector("#start.show"); pg.click("#bCont"); pg.wait_for_selector("#start", state="hidden")
+    g.expect("idle")
+    if g.scene() != "Η αποθήκη":
+        raise TestFailure(f"store: «Συνέχεια» did not come back to the store ({g.scene()!r})")
+    pg.evaluate("""() => { const s = JSON.parse(localStorage.getItem(KEY)); s.scene = 'tower'; s.x = 600; s.y = 452;
+        for (const k of ['storeOpen', 'storeIn', 'walls', 'hatch', 'racks', 'shed']) delete s.f[k]; s.docs = (s.docs || []).filter(d => d !== 'notes');
+        localStorage.setItem(KEY, JSON.stringify(s)); }""")
+    pg.reload(); pg.wait_for_selector("#start.show"); pg.click("#bCont"); pg.wait_for_selector("#start", state="hidden")
+    g.expect("idle")
+    k = pg.evaluate("() => document.querySelector('#hs [data-h=\"shed\"]').dataset.k2")
+    if g.scene() != "Ο κάβος" or k != "use":
+        raise TestFailure(f"store: an old save loads wrong ({g.scene()!r}, shed {k})")
+    # 8. lit: the beam sweeps past the doorway and touches the store; shut down: the LEDs go dark
+    pg.evaluate("() => { busy = false; S.f.lit = 1; S.f.storeOpen = 1; goto('store', 300, 470); }")
+    g.expect("idle")
+    try:
+        pg.wait_for_function("() => RND.touch('ups') > .25 || RND.touch('racks') > .25", timeout=10000)
+    except Exception:
+        raise TestFailure("store: the lit beam never touches the store through the door")
+    if g.shots_on:
+        g.shoot("store-lit")
+    pg.evaluate("() => { S.f.argos = 'kill'; }")
+    pg.wait_for_timeout(200)
+    if pg.evaluate("() => RND.leds().n") != 0:
+        raise TestFailure("store: LEDs still lit after ΑΡΓΟΣ was shut down")
+    print("  [store] padlock: arrows, wheel halves, drag, keys, hints, Esc; 0000 opens; wall/hatch/racks/ups; exit/shed; save/load; lit sweep; kill dark")
+
+
+def check_store_touch(g):
+    """Ε1 on a phone with touch: a tap on the shed opens the padlock, taps on the arrows turn the wheels, a tap pulls it open."""
+    pg = g.page
+    pg.tap("#bNew")
+    pg.wait_for_selector("#start", state="hidden")
+    g.expect("idle")
+    pg.evaluate("() => { busy = false; S.f.shed = 1; goto('tower', 600, 452); }")
+    g.expect("idle")
+    pg.wait_for_timeout(900)
+    box = pg.locator('#hs [data-h="shed"]').bounding_box()
+    pg.tap('#hs [data-h="shed"]', position={"x": box["width"] / 2, "y": box["height"] / 2})
+    pg.wait_for_selector('#cu.ready[data-cu="lock"]', timeout=STEP_TIMEOUT)
+    if g.shots_on:
+        pg.wait_for_timeout(300)
+        pg.screenshot(path=str(SHOTS / "lock-390.png"))
+    for sel, n in (('[data-wd="0"]', 3), ('[data-wu="1"]', 2), ('[data-wd="2"]', 1), ('[data-wd="3"]', 4)):
+        for _ in range(n):
+            pg.tap("#cu " + sel)
+            pg.wait_for_timeout(60)
+    v = [pg.get_attribute(f'#cu [data-w="{i}"]', "data-v") for i in range(4)]
+    if v != ["0", "0", "0", "0"]:
+        raise TestFailure(f"lock (touch): wheels {v}")
+    pg.tap("#cu [data-pull]")
+    g.expect("idle")
+    if g.scene() != "Η αποθήκη":
+        raise TestFailure("lock (touch): the store did not open")
+    if g.shots_on:
+        pg.wait_for_timeout(400)
+        pg.screenshot(path=str(SHOTS / "store-touch-390.png"))
+    print("  [store] touch: the padlock opened by taps on a 390x844 phone")
+
+
+def run_store(browser, base_url, page_path, label):
+    r = _run_simple(browser, base_url, page_path, label, "store", check_store)
+    if r["ok"]:
+        t = _run_simple(browser, base_url, page_path, label, "store", check_store_touch, ctx_opts=TOUCH_CTX)
+        r["ok"] = t["ok"]; r["errors"] += t["errors"]; r["secs"] += t["secs"]
+        if t.get("fail"):
+            r["fail"] = "touch: " + t["fail"]
+    return r
 
 
 def check_beach(g):
@@ -3685,7 +4008,7 @@ def check_ambience(g):
     a = _amb(pg)
     if a["scene"] is not None or a["beds"]:
         raise TestFailure(f"ambience: a bed before any gesture ({a})")
-    if sorted(a["places"]) != sorted(["title", "harbor", "tower", "inside", "beach", "cave", "end"]):
+    if sorted(a["places"]) != sorted(["title", "harbor", "tower", "inside", "store", "beach", "cave", "end"]):
         raise TestFailure(f"ambience: places {a['places']}")
     pg.click("#bNew")
     pg.wait_for_selector("#start", state="hidden")
@@ -3772,6 +4095,19 @@ def check_ambience(g):
     print(f"    ambience: hum inside {h_in}, from the cape {a['humGain']}; glass rain < outside")
     pg.evaluate("() => { S.f.lit = 0; }")
     _wait_amb(pg, "!a.hum && a.humGain < .002", "hum does not stop when the lamp goes dark")
+    # 4b. Ε1 the store: fans at full (wherever Aris stands), the racks' 50 Hz mains, relay ticks on a fixed pattern, the breath under the floor
+    pg.evaluate("() => { S.f.storeOpen = 1; goto('store', 112, 462); hx = 112; }")
+    a = _wait_amb(pg, "a.scene === 'store' && !a.xf && a.beds.length === 1", "store bed")
+    L = _layers(a)
+    if not {"fans", "mains", "relay", "under", "sea", "wind", "rain"} <= set(L):
+        raise TestFailure(f"ambience: store layers {L}")
+    a = _wait_amb(pg, "a.beds[0].layers.fans > .06", "store fans not at full level")
+    e0, u0 = a["events"], a["under"]
+    a = _wait_amb(pg, f"a.events >= {e0 + 4}", "no relay ticks in the store", 6000)
+    if not pg.evaluate("() => SND.under()"):
+        raise TestFailure("ambience: SND.under() did not play the breath under the floor")
+    a = _wait_amb(pg, f"a.under > {u0}", "the breath under the floor was not counted", 3000)
+    print(f"    ambience: store {sorted(L)} fans {a['beds'][0]['layers']['fans']} under {a['under']}")
     # 5. beach and cave: wash on sand; the cave's reverb (convolver) and drips; scenes reached by goto() as the story does
     pg.evaluate("() => goto('beach', 700, 450)")
     a = _wait_amb(pg, "a.scene === 'beach' && !a.xf && a.beds.length === 1 && !a.convolver", "beach bed")
@@ -3850,6 +4186,7 @@ FOLEY_WALK = {   # place: (flags js, left point, right point)
     "inside": ("", (130, 462), (600, 462)),
     "beach": ("", (180, 446), (690, 458)),
     "cave": ("S.f.cave = 1; S.f.metN = 1;", (130, 474), (640, 470)),
+    "store": ("S.f.storeOpen = 1;", (110, 470), (630, 466)),
 }
 
 
@@ -3872,7 +4209,7 @@ def check_foley(g):
     the sfx bus; story moments (door, keypad) play theirs; voices freed after use; nothing while muted; ambience beds capped at 2."""
     pg = g.page
     st = pg.evaluate("() => SND.foleyStats()")
-    if st["surfaces"] != ["stone", "sand", "wood", "water"] or st["map"] != {"harbor": "stone", "tower": "stone", "beach": "sand", "inside": "wood", "cave": "water"}:
+    if st["surfaces"] != ["stone", "sand", "wood", "water"] or st["map"] != {"harbor": "stone", "tower": "stone", "beach": "sand", "inside": "wood", "cave": "water", "store": "wood"}:
         raise TestFailure(f"foley: surfaces / map ({st})")
     pg.click("#bNew")
     pg.wait_for_selector("#start", state="hidden")
@@ -3929,7 +4266,7 @@ def check_foley(g):
     # 4. every foley key once: sources made, on the sfx bus only, no throw
     pg.evaluate(AUDIO_SPY_JS)
     keys = pg.evaluate("() => SND.foleyKeys")
-    if sorted(keys) != sorted(["door", "rattle", "keypad", "fuse", "lantern", "paper", "book", "print", "vibrate", "photo"]):
+    if sorted(keys) != sorted(["door", "rattle", "dial", "chain", "keypad", "fuse", "lantern", "paper", "book", "print", "vibrate", "photo"]):
         raise TestFailure(f"foley: keys {keys}")
     res = pg.evaluate("""(keys) => keys.map(k => { const n0 = __spy.n; __spy.hits = []; let ok;
         try { ok = sfx(k, {x: 200}); } catch (e) { return [k, 'threw ' + e, '']; }
@@ -4230,7 +4567,7 @@ def check_music(g):
         raise TestFailure(f"music: harbor level {lv} ({_mus(pg)})")
     print(f"    music: harbor mystery RMS {lv['rms']} dBFS, peak {lv['peak']}, loudest block {lv['loud']}, voices {_mus(pg)['live']}")
     # 3. the mood per place (SND.scene names the place, as goto() does)
-    want = {"harbor": "mystery", "tower": "mystery", "inside": "mystery", "beach": "calm", "cave": "horror"}
+    want = {"harbor": "mystery", "tower": "mystery", "inside": "mystery", "beach": "calm", "cave": "horror", "store": "horror"}
     got = pg.evaluate("""(ids) => { const o = {}; for (const id of ids) { SND.scene(id); o[id] = SND.music().target; } SND.scene('harbor'); return o; }""", list(want))
     if got != want:
         raise TestFailure(f"music: mood per place {got}, want {want}")
@@ -4412,7 +4749,7 @@ def main():
         with sync_playwright() as pw:
             browser = pw.chromium.launch(headless=not args.headed)
             checks = [("nav", run_nav), ("cursor", run_cursor), ("touch", run_touch), ("satchel", run_satchel),
-                      ("closeup", run_closeup), ("harbor", run_harbor), ("cape", run_cape), ("interior", run_interior),
+                      ("closeup", run_closeup), ("harbor", run_harbor), ("cape", run_cape), ("interior", run_interior), ("store", run_store),
                       ("beach", run_beach), ("cave", run_cave), ("rig", run_rig), ("npc", run_npc),
                       ("gl", run_gl), ("light", run_light), ("nogl", run_nogl), ("atmo", run_atmo),
                       ("title", run_title), ("endings", run_endings), ("audio", run_audio),

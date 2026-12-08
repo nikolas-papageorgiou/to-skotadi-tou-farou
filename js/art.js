@@ -286,8 +286,12 @@ const CP={
   // the machine on the roof: a grey box with a fan (ΑΡΓΟΣ is a cheap grey box — that is what makes him frightening)
   s+=`<rect x="676" y="317" width="32" height="17" fill="${PAL.slate}"/><path d="M676 317.6H708" stroke="${PAL.moon}" stroke-width=".8" opacity=".4"/><circle cx="692" cy="325.5" r="6" fill="${PAL.slateDk}"/><path d="M686 325.5H698M692 319.5V331.5M687.8 321.3L696.2 329.7M696.2 321.3L687.8 329.7" stroke="${PAL.slateVein}" stroke-width=".6" opacity=".6"/>`
    +`<path d="M690 314Q686 306 692 298Q698 290 692 282M698 314Q702 304 698 296" stroke="${PAL.moonDk}" stroke-width="2.4" fill="none" opacity=".07"/>`;
-  // steel door, rust running from the hinges, a padlock
-  s+=`<rect x="640" y="364" width="32" height="56" fill="${PAL.slate}"/><rect x="640" y="364" width="32" height="56" fill="url(#aH)" opacity=".55"/><path d="M640.5 420V364.5H672" stroke="${PAL.moonDk}" stroke-width=".8" fill="none" opacity=".45"/>`
+  // steel door, rust running from the hinges, a padlock — Ε1: once opened, the door stands ajar on the red dark of the racks
+  if(S.f.storeOpen)s+=`<rect x="640" y="364" width="32" height="56" fill="${PAL.ink0}"/><rect x="640" y="364" width="32" height="56" fill="${PAL.argosDeep}" opacity=".85"/>`
+   +[0,1,2,3,4].map(i=>`<rect x="${652+(i%2)*6}" y="${372+i*9}" width="1.6" height="1.2" fill="${PAL.argos}" opacity="${i%3?.55:.9}"/>`).join('')
+   +`<path d="M640 364L630 360V424L640 420Z" fill="${PAL.slate}"/><path d="M630.5 360.5V423" stroke="${PAL.moonDk}" stroke-width=".8" opacity=".45"/>`
+   +`<path d="M664.5 397V390.5A2.5 2.5 0 0 1 669.5 390.5V392" stroke="${PAL.bronzeDk}" stroke-width="1.2" fill="none" transform="translate(0 -6)"/><rect x="663.5" y="396" width="7" height="6" rx="1" fill="${PAL.bronzeDk}"/>`;
+  else s+=`<rect x="640" y="364" width="32" height="56" fill="${PAL.slate}"/><rect x="640" y="364" width="32" height="56" fill="url(#aH)" opacity=".55"/><path d="M640.5 420V364.5H672" stroke="${PAL.moonDk}" stroke-width=".8" fill="none" opacity=".45"/>`
    +`<path d="M642 370v20M642 398v18M647 372v12" stroke="${PAL.rust}" stroke-width="1.6" opacity=".55"/><path d="M640 372h4M640 406h4" stroke="${PAL.ink0}" stroke-width="2.4"/>`
    +`<rect x="663" y="384" width="8" height="3" fill="${PAL.ink1}"/><path d="M664.5 392V388.5A2.5 2.5 0 0 1 669.5 388.5V392" stroke="${PAL.bronzeDk}" stroke-width="1.2" fill="none"/><rect x="663.5" y="391" width="7" height="6" rx="1" fill="${PAL.bronzeDk}"/><path d="M664 391.5h5" stroke="${PAL.gold}" stroke-width=".6" opacity=".6"/>`;
   // the louvred vent that breathes warm air (its LED is the live sc.eye), a barred slit
@@ -904,6 +908,216 @@ const CV={
    +`<path d="M226 467Q244 476 254 494" stroke="${PAL.sea2}" stroke-width="1.6" fill="none" opacity=".45"/><rect x="104" y="490" width="160" height="14" fill="url(#aSaltDn)" filter="url(#aSalt)" opacity=".35"/>`})()
 };
 
+/* ---------- Ε1: inside the store on the cape — ΑΡΓΟΣ's servers, Markos's wall, the hatch nobody opens ----------
+   A cramped timber shed on a rubble plinth, under a pitched roof (one-point perspective, VP 400,250; the back wall is the
+   plane k=1, p(X,Y,k) carries a point of it towards the camera). On the back wall, three cheap black server racks — their red
+   LEDs, in pairs like eyes, blink live (sc.leds, js/render.js) in a rhythm that never changes; above them the plywood board
+   with Markos's notes, lit from below by the racks' red breath (sc.red). At the back right, a steel floor hatch with a magnetic
+   lock (its LED is the live sc.eye): it opens only for ΑΡΓΟΣ (Ε4 starts there — nothing behind it is shown here). Left, the
+   open door: the cape's moonlight falls in through it (sc.shaft, with dust; while the lamp burns the beam sweeps past the
+   doorway every 8 s). Occluders: the battery cabinet standing on the floor (ups, base 452: Aris walks behind and in front of it)
+   and a wooden cable drum at the camera (drum, base 520). Everything here is front layer (no parallax). */
+const ST={
+ p(X,Y,k){return [400+k*(X-400),250+k*(Y-250)]},
+ gy(x){return x<400?214-(x-90)*64/310:150+(x-400)*64/310},     // the top of the back wall: the gable under the roof
+ f:n=>n.toFixed(1),
+ wallD:'M90 402V214L400 150L710 214V402Z',
+ doorA:'M65 288L65 414L3 445L3 295Z',                           // the doorway in the left wall (the cape's night beyond)
+ hatchQ(){const a=this.p(585,402,1.02),b=this.p(685,402,1.02),c=this.p(685,402,1.16),d=this.p(585,402,1.16);return [a,b,c,d]},
+ /* the night beyond the door: moonlit cape, a strip of sea, the lighthouse's foot in the dark */
+ outside(){const lt=lit();
+  return `<linearGradient id="stOut" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${PAL.ink1}"/><stop offset=".55" stop-color="${PAL.sea0}"/><stop offset="1" stop-color="${PAL.ink0}"/></linearGradient>`
+   +`<path d="${this.doorA}" fill="url(#stOut)"/>`
+   +`<path d="M3 360L65 352V364L3 374Z" fill="${PAL.sea2}" opacity=".55"/><path d="M3 362L65 354" stroke="${PAL.moon}" stroke-width=".8" opacity=".45"/>`
+   +`<path d="M3 384Q30 372 65 376V414L3 445Z" fill="${PAL.ink1}"/><path d="M3 385Q30 373 65 377" stroke="${PAL.moonDk}" stroke-width=".9" fill="none" opacity=".5"/>`
+   +`<path d="M14 384L20 300H32L36 378Z" fill="${PAL.ink2}"/><path d="M20.4 300L14.6 382" stroke="${PAL.moon}" stroke-width=".8" opacity=".4"/>`   // the tower's foot, close by
+   +(lt?`<path d="M3 296L65 289V320L3 332Z" fill="${PAL.lamp}" opacity=".07"/>`:'')},
+ /* the back wall: a rubble plinth, then upright boards to the gable; seams, a few cracks where the moon gets in */
+ back(){const r=rng(2026);let s=`<path d="${this.wallD}" fill="${PAL.ink2}"/>`;
+  // boards
+  let x=90;const slits=[];
+  while(x<710){const w=Math.min(710-x,21+r()*9),x2=x+w,c=[PAL.ink3,PAL.bronzeDeep,PAL.ink2,PAL.ink3,PAL.slate][(r()*5)|0];
+   s+=`<path d="M${this.f(x)} 362V${this.f(this.gy(x))}L${this.f(x2)} ${this.f(this.gy(x2))}V362Z" fill="${c}" opacity="${(.45+r()*.4).toFixed(2)}"/>`;
+   for(let g=0;g<3;g++){const gx=x+2+r()*(w-4),y0=this.gy(gx)+4+r()*40,y1=y0+30+r()*90;s+=`<path d="M${this.f(gx)} ${this.f(y0)}Q${this.f(gx+1.4)} ${this.f((y0+y1)/2)} ${this.f(gx-.4)} ${this.f(Math.min(360,y1))}" stroke="${PAL.ink0}" stroke-width=".6" fill="none" opacity=".45"/>`}
+   s+=`<path d="M${this.f(x2)} ${this.f(this.gy(x2))}V362" stroke="${PAL.ink0}" stroke-width="1.6" opacity=".85"/>`;
+   if(r()>.72)slits.push([x2,this.gy(x2)+6+r()*30,40+r()*80]);
+   for(const ny of [236,300,348])if(ny>this.gy(x+w/2)+6)s+=`<circle cx="${this.f(x+w/2)}" cy="${ny+(r()-.5)*3}" r=".9" fill="${PAL.stoneDk}" opacity=".5"/>`;
+   x=x2}
+  // moonlight through the gaps between the boards (thin, broken, the brightest lines on the wall)
+  for(const [sx,y0,l] of slits){s+=`<path d="M${this.f(sx)} ${this.f(y0)}V${this.f(Math.min(358,y0+l))}" stroke="${PAL.moon}" stroke-width=".8" opacity=".34" stroke-dasharray="${(6+r()*14).toFixed(0)} ${(2+r()*5).toFixed(0)}"/>`}
+  // the rubble plinth
+  for(let row=0;row<3;row++){let xx=90-r()*14;const y=364+row*13;
+   while(xx<710){const w=16+r()*22;s+=`<rect x="${this.f(Math.max(90,xx))}" y="${this.f(y+(r()-.5)*2)}" width="${this.f(Math.min(w-2,710-Math.max(90,xx)))}" height="${this.f(10+r()*3)}" rx="3" fill="${[PAL.ink3,PAL.slate,PAL.stoneDk,PAL.ink2][(r()*4)|0]}" opacity="${(.4+r()*.4).toFixed(2)}"/>`;xx+=w}}
+  s+=`<rect x="90" y="362" width="620" height="40" fill="${PAL.stoneDk}" filter="url(#aStone)" opacity=".22"/><path d="M90 362H710" stroke="${PAL.ink0}" stroke-width="2.4" opacity=".8"/>`
+   +`<rect x="90" y="378" width="620" height="24" fill="url(#aSaltDn)" filter="url(#aSalt)" opacity=".25"/>`;
+  // darkness: the top lost under the roof, the corners hatched
+  s+=`<linearGradient id="stTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${PAL.ink0}" stop-opacity=".9"/><stop offset=".45" stop-color="${PAL.ink0}" stop-opacity=".35"/><stop offset="1" stop-color="${PAL.ink0}" stop-opacity=".2"/></linearGradient>`
+   +`<path d="${this.wallD}" fill="url(#stTop)"/><path d="M90 402V214L240 183V402Z" fill="url(#aH)" opacity=".55"/><path d="M560 402V183L710 214V402Z" fill="url(#aH)" opacity=".5"/>`;
+  return s},
+ /* the roof: two timber planes meeting at the ridge, rafters running to us, purlins; a dead bulb on a wire */
+ roof(){const r=rng(77);let s='';
+  const L=`M90 214L400 150L400 -10H-10V202Z`,R=`M710 214L400 150L400 -10H810V202Z`;
+  s+=`<path d="${L}" fill="${PAL.ink1}"/><path d="${R}" fill="${PAL.ink1}"/>`;
+  // boards of the roof (lines through the vanishing point)
+  for(let i=0;i<=16;i++){const u=i/16;for(const side of [-1,1]){const X=side<0?90+u*310:710-u*310,Y=side<0?214-u*64:214-u*64,k=(Y-250)?(-10-250)/(Y-250):3,e=this.p(X,Y,Math.min(3,k));
+    s+=`<path d="M${this.f(X)} ${this.f(Y)}L${this.f(e[0])} ${this.f(e[1])}" stroke="${PAL.ink0}" stroke-width="${i%4?.7:2.6}" opacity="${i%4?.5:.9}"/>`}}
+  // purlins (beams across the roof at depths k)
+  for(const k of [1.18,1.45,1.85]){const a=this.p(90,214,k),b=this.p(400,150,k),c=this.p(710,214,k);
+   s+=`<path d="M${this.f(a[0])} ${this.f(a[1])}L${this.f(b[0])} ${this.f(b[1])}L${this.f(c[0])} ${this.f(c[1])}" stroke="${PAL.ink0}" stroke-width="${(5*k).toFixed(1)}" fill="none"/>`
+    +`<path d="M${this.f(a[0])} ${this.f(a[1]+2.6*k)}L${this.f(b[0])} ${this.f(b[1]+2.6*k)}L${this.f(c[0])} ${this.f(c[1]+2.6*k)}" stroke="${PAL.bronzeDeep}" stroke-width="${(1.6*k).toFixed(1)}" fill="none" opacity=".7"/>`}
+  s+=`<path d="M400 150V-10" stroke="${PAL.ink0}" stroke-width="7"/><path d="M398 150V-10" stroke="${PAL.moonDk}" stroke-width=".6" opacity=".18"/>`;
+  s+=`<path d="${L}" fill="url(#aX)" opacity=".55"/><path d="${R}" fill="url(#aX)" opacity=".55"/>`;
+  // the tin over the boards has rusted through in places: pinpricks of moonlight, like a sky that has been nailed shut
+  for(let i=0;i<26;i++){const x=20+r()*760,y=6+r()*150;if(y>this.gy(x)-14)continue;s+=`<circle cx="${this.f(x)}" cy="${this.f(y)}" r="${(.5+r()*.8).toFixed(1)}" fill="${PAL.moon}" opacity="${(.25+r()*.45).toFixed(2)}"/>`}
+  // the gable edge: where the roof meets the back wall
+  s+=`<path d="M90 214L400 150L710 214" stroke="${PAL.ink0}" stroke-width="4" fill="none"/>`;
+  return s},
+ /* the cable tray along the ridge: ΑΡΓΟΣ's nerves gathered and led down over the board to the racks; a dead bulb on its flex */
+ cables(){let s='';
+  // ΑΡΓΟΣ's nerves: fat bundles out of the racks' tops, up the wall at both ends of the notes and into the dark of the roof
+  for(const [x0,dir] of [[236,-1],[564,1]])for(let i=0;i<4;i++){const x=x0+dir*i*3.4,top=this.gy(x)-4;
+   s+=`<path d="M${this.f(x)} 272V${this.f(top)}L${this.f(x+dir*(40+i*6))} ${this.f(top-30)}" stroke="${PAL.ink0}" stroke-width="3.4" fill="none"/><path d="M${this.f(x-.8*dir)} 272V${this.f(top)}" stroke="${PAL.slateVein}" stroke-width=".5" opacity=".28"/>`}
+  for(const [x0,x1] of [[262,236],[538,564]])for(let i=0;i<3;i++)s+=`<path d="M${x0+i*4} 270Q${x0+i*4} 262 ${x1+(x1<300?-i*3.4:i*3.4)} 262" stroke="${PAL.ink0}" stroke-width="3" fill="none"/>`;
+  // a bare bulb on its flex, dead: the light switch here belongs to the machine
+  s+=`<path d="M300 171V232" stroke="${PAL.ink0}" stroke-width="1.2"/><rect x="297.5" y="232" width="5" height="6" fill="${PAL.ink3}"/><path d="M300 238m-5 4a5 6 0 1 0 10 0a5 6 0 1 0 -10 0" fill="${PAL.ink2}"/><path d="M297 240Q296 244 297.5 247" stroke="${PAL.moon}" stroke-width=".7" fill="none" opacity=".35"/>`;
+  return s},
+ /* the side walls: boards in perspective; the left one has the doorway (its frame catches the moon), the right one a broken board */
+ sides(){const r=rng(415);let s='';
+  const LW='M90 214V402L-10 451V202Z',RW='M710 214V402L810 451V202Z';
+  s+=`<path d="${LW}" fill="${PAL.ink2}"/><path d="${RW}" fill="${PAL.ink2}"/>`;
+  for(let i=0;i<8;i++){const k=1+i*.05,x=400+k*(90-400),xr=400+k*(710-400),yt=250+k*(214-250),yb=250+k*(402-250);
+   s+=`<path d="M${this.f(x)} ${this.f(yt)}V${this.f(yb)}" stroke="${PAL.ink0}" stroke-width="1.2" opacity=".7"/><path d="M${this.f(xr)} ${this.f(yt)}V${this.f(yb)}" stroke="${PAL.ink0}" stroke-width="1.2" opacity=".7"/>`}
+  s+=`<path d="${LW}" fill="${PAL.bronzeDeep}" opacity=".25"/><path d="${RW}" fill="${PAL.bronzeDeep}" opacity=".2"/><path d="${LW}" fill="url(#aX)" opacity=".7"/><path d="${RW}" fill="url(#aX)" opacity=".75"/>`;
+  // the doorway: the night, then a timber frame lit on its inner edge
+  s+=this.outside()
+   +`<path d="M65 288V414" stroke="${PAL.ink0}" stroke-width="5"/><path d="M67.5 290V414" stroke="${PAL.moon}" stroke-width="1.2" opacity=".42"/>`
+   +`<path d="M3 295L65 288" stroke="${PAL.ink0}" stroke-width="5"/><path d="M5 298.4L64 291.6" stroke="${PAL.moonDk}" stroke-width=".8" opacity=".35"/>`
+   +`<path d="M3 445L65 414" stroke="${PAL.ink0}" stroke-width="3"/>`;
+  // the steel door, swung in against the wall towards us, its padlock hanging open from the hasp
+  s+=`<path d="M3 295L-10 297V452L3 445Z" fill="${PAL.slate}"/><path d="M2.4 297V444" stroke="${PAL.moonDk}" stroke-width=".8" opacity=".4"/>`;
+  // the right wall: a broken board, a thin blade of moon
+  s+=`<path d="M752 256L760 254V420L752 414Z" fill="${PAL.ink0}"/><path d="M754.5 262V412" stroke="${PAL.moon}" stroke-width="1" opacity=".3" stroke-dasharray="22 5 40 7 30 4"/>`;
+  return s},
+ /* the floor: wide boards running away from us, scuffed; a worn path from the door to the back right — somebody comes here often */
+ floor(){const r=rng(3912);const D='M90 402H710L810 451V500H-10V451Z';let s=`<path d="${D}" fill="${PAL.bronzeDeep}"/><path d="${D}" fill="${PAL.ink1}" opacity=".6"/>`;
+  for(let i=-13;i<=13;i++){const X=400+i*24,a=this.p(X,402,1),b=this.p(X,402,1.66),c=this.p(X+24,402,1.66),d=this.p(X+24,402,1);
+   s+=`<path d="M${this.f(a[0])} ${this.f(a[1])}L${this.f(b[0])} ${this.f(b[1])}L${this.f(c[0])} ${this.f(c[1])}L${this.f(d[0])} ${this.f(d[1])}Z" fill="${[PAL.ink2,PAL.bronzeDeep,PAL.ink3,PAL.bronzeDk][(r()*4)|0]}" opacity="${(.16+r()*.2).toFixed(2)}"/>`
+    +`<path d="M${this.f(a[0])} ${this.f(a[1])}L${this.f(b[0])} ${this.f(b[1])}" stroke="${PAL.ink0}" stroke-width="1.2" opacity=".8"/>`;
+   if(r()>.45){const k=1.06+r()*.5,e=this.p(X,402,k),g=this.p(X+24,402,k);s+=`<path d="M${this.f(e[0])} ${this.f(e[1])}L${this.f(g[0])} ${this.f(g[1])}" stroke="${PAL.ink0}" stroke-width="1" opacity=".7"/>`}}
+  // the worn path: door → hatch (lighter, smoothed by feet), a few scuffs
+  s+=`<path d="M20 448Q200 440 380 426Q500 416 600 410" stroke="${PAL.stone}" stroke-width="16" fill="none" opacity=".045" stroke-linecap="round"/>`;
+  for(const [x,y] of [[170,436],[262,431],[350,425],[452,419],[548,414]])s+=`<ellipse cx="${x}" cy="${y}" rx="5" ry="1.4" fill="${PAL.ink0}" opacity=".45"/>`;
+  s+=`<path d="${D}" fill="url(#aH)" opacity=".3"/><path d="${D}" fill="url(#aQuay)"/>`
+   +`<linearGradient id="stFl" x1="0" x2="1"><stop offset="0" stop-color="${PAL.ink0}" stop-opacity=".55"/><stop offset=".3" stop-color="${PAL.ink0}" stop-opacity=".1"/><stop offset=".7" stop-color="${PAL.ink0}" stop-opacity=".15"/><stop offset="1" stop-color="${PAL.ink0}" stop-opacity=".8"/></linearGradient><path d="${D}" fill="url(#stFl)"/>`
+   +`<rect x="-10" y="476" width="820" height="30" fill="url(#aX)" opacity=".6"/>`;
+  // the cable to the tower: from the racks along the skirting and out under the door
+  s+=`<path d="M244 404Q160 412 96 410Q60 420 30 440" stroke="${PAL.ink0}" stroke-width="3.6" fill="none"/><path d="M244 403Q160 411 96 409" stroke="${PAL.slateVein}" stroke-width=".6" fill="none" opacity=".35"/>`;
+  return s},
+ seams(){const out=[];for(let i=-13;i<=13;i++){const X=400+i*24,a=this.p(X,402,1),b=this.p(X,402,1.66);out.push([[+a[0].toFixed(1),+a[1].toFixed(1)],[+b[0].toFixed(1),+b[1].toFixed(1)]])}return out},
+ /* the hatch: a steel plate let into the floor, hinged at the back, no handle, no keyhole; hazard paint worn to the metal */
+ hatch(){const [a,b,c,d]=this.hatchQ(),P=q=>q.map(v=>this.f(v)).join(' ');const Q=`M${P(a)}L${P(b)}L${P(c)}L${P(d)}Z`;
+  const m=(u,v)=>[a[0]+(b[0]-a[0])*u+(d[0]-a[0])*v+((c[0]-d[0])-(b[0]-a[0]))*u*v,a[1]+(d[1]-a[1])*v];
+  let s=`<path d="M${P([a[0]-3,a[1]-1.5])}L${P([b[0]+3,b[1]-1.5])}L${P([c[0]+4,c[1]+2])}L${P([d[0]-4,d[1]+2])}Z" fill="${PAL.ink0}"/>`
+   +`<path d="${Q}" fill="${PAL.slate}"/><path d="${Q}" fill="${PAL.slateVein}" filter="url(#aStone)" opacity=".25"/>`;
+  // diamond tread
+  for(let v=.12;v<.95;v+=.16)for(let u=.06;u<.96;u+=.07){const q=m(u+(Math.round(v*6.25)%2)*.035,v);s+=`<path d="M${this.f(q[0]-1.6)} ${this.f(q[1])}l3.2 -.9" stroke="${PAL.ink0}" stroke-width=".9" opacity=".6"/>`}
+  // worn hazard bands along the front edge (bronze and ink, never bright)
+  for(let u=0;u<1;u+=.08){const p0=m(u,.84),p1=m(u+.04,.84),p2=m(u+.055,1),p3=m(u+.015,1);s+=`<path d="M${P(p0)}L${P(p1)}L${P(p2)}L${P(p3)}Z" fill="${PAL.bronzeDk}" opacity=".45"/>`}
+  // hinges at the back, the stencil
+  for(const u of [.18,.82]){const h=m(u,0);s+=`<rect x="${this.f(h[0]-7)}" y="${this.f(h[1]-2.5)}" width="14" height="4.5" rx="1" fill="${PAL.ink1}"/><path d="M${this.f(h[0]-6)} ${this.f(h[1]-2.4)}h12" stroke="${PAL.moonDk}" stroke-width=".6" opacity=".4"/>`}
+  const t=m(.5,.5);s+=`<text x="${this.f(t[0])}" y="${this.f(t[1]+2)}" font-size="7" font-family="Advent Pro, ${FONT}" font-weight="700" text-anchor="middle" fill="${PAL.stone}" opacity=".28" letter-spacing="1">Β-1</text>`;
+  s+=`<path d="M${P(a)}L${P(b)}" stroke="${PAL.moonDk}" stroke-width=".7" opacity=".3"/>`;
+  // the magnetic lock on the wall above it: a grey box, a label, a conduit down into the floor at the hatch's back edge
+  s+=`<path d="M650 350V402" stroke="${PAL.ink0}" stroke-width="3.2"/><path d="M649 350V402" stroke="${PAL.slateVein}" stroke-width=".5" opacity=".35"/>`
+   +`<rect x="632" y="318" width="38" height="32" rx="1.5" fill="${PAL.slate}"/><rect x="632" y="318" width="38" height="32" rx="1.5" fill="${PAL.stoneDk}" opacity=".3"/><path d="M632.6 349V318.6H669" stroke="${PAL.moonDk}" stroke-width=".7" fill="none" opacity=".4"/>`
+   +`<circle cx="651" cy="328" r="3.2" fill="${PAL.ink0}"/><circle cx="651" cy="328" r="2" fill="${PAL.argosDeep}"/>`
+   +`<rect x="636" y="337" width="30" height="7" fill="${PAL.paper}" opacity=".32"/><text x="651" y="342.4" font-size="4.6" font-family="${FONT}" font-weight="700" text-anchor="middle" fill="${PAL.paperInk}" opacity=".8" textLength="27" lengthAdjust="spacingAndGlyphs">ΑΣΦΑΛΙΣΗ: ΑΡΓΟΣ</text>`;
+  return s},
+ /* one server rack: back plane x X0..X1 against the wall, front face at k=1.06; a perforated door over twelve dark servers */
+ RK:[[242,342],[350,450],[458,558]],RT:266,
+ rack(X0,X1,i){const r=rng(500+i),k=1.06,[fx0,fy0]=this.p(X0,this.RT,k),[fx1,fy1]=this.p(X1,402,k),W=fx1-fx0,H=fy1-fy0;let s='';
+  // the side we see (the one facing the middle of the room)
+  const sx=i===0?X1:X0,fsx=i===0?fx1:fx0,RT=this.RT;if(i!==1)s+=`<path d="M${sx} ${RT}L${this.f(fsx)} ${this.f(fy0)}V${this.f(fy1)}L${sx} 402Z" fill="${PAL.ink1}"/><path d="M${sx} ${RT}L${this.f(fsx)} ${this.f(fy0)}V${this.f(fy1)}L${sx} 402Z" fill="url(#aH)" opacity=".7"/>`;
+  s+=`<rect x="${this.f(fx0)}" y="${this.f(fy0)}" width="${this.f(W)}" height="${this.f(H)}" fill="${PAL.ink1}"/>`;
+  // servers: 12 units, faceplates, drive bays, the LED sockets (the light itself is live)
+  const U=12,uh=(H-14)/U;
+  for(let u=0;u<U;u++){const y=fy0+8+u*uh;s+=`<rect x="${this.f(fx0+6)}" y="${this.f(y+.6)}" width="${this.f(W-12)}" height="${this.f(uh-1.4)}" fill="${[PAL.ink2,PAL.ink3,PAL.slateDk][(r()*3)|0]}"/>`
+    +`<path d="M${this.f(fx0+6)} ${this.f(y+.8)}H${this.f(fx1-6)}" stroke="${PAL.slateVein}" stroke-width=".4" opacity=".3"/>`;
+   for(let b=0;b<5;b++)s+=`<rect x="${this.f(fx0+10+b*9)}" y="${this.f(y+2)}" width="7" height="${this.f(uh-5)}" fill="${PAL.ink0}" opacity=".55"/>`;
+   s+=`<rect x="${this.f(fx1-26)}" y="${this.f(y+uh/2-1.6)}" width="12" height="3.2" rx="1.6" fill="${PAL.ink0}"/>`}
+  // the perforated door (open mesh over the servers), its frame and handle
+  s+=`<rect x="${this.f(fx0+4)}" y="${this.f(fy0+5)}" width="${this.f(W-8)}" height="${this.f(H-9)}" fill="url(#stMesh)" opacity=".85"/>`
+   +`<rect x="${this.f(fx0+1)}" y="${this.f(fy0+1)}" width="${this.f(W-2)}" height="${this.f(H-2)}" fill="none" stroke="${PAL.ink0}" stroke-width="3"/>`
+   +`<path d="M${this.f(fx0+1.5)} ${this.f(fy1-2)}V${this.f(fy0+1.5)}H${this.f(fx1-2)}" stroke="${PAL.moonDk}" stroke-width=".7" fill="none" opacity=".28"/>`
+   +`<rect x="${this.f(fx1-8)}" y="${this.f(fy0+H*.42)}" width="3" height="20" rx="1.2" fill="${PAL.slateVein}" opacity=".45"/>`
+   // exhaust fans on the top band, the plinth
+   +[.25,.5,.75].map(f=>`<circle cx="${this.f(fx0+W*f)}" cy="${this.f(fy0+4)}" r="3" fill="${PAL.ink0}"/><path d="M${this.f(fx0+W*f-2.4)} ${this.f(fy0+4)}h4.8" stroke="${PAL.slateVein}" stroke-width=".5" opacity=".4"/>`).join('')
+   +`<rect x="${this.f(fx0-1)}" y="${this.f(fy1-3)}" width="${this.f(W+2)}" height="5" fill="${PAL.ink0}"/>`;
+  return s},
+ racks(){let s=`<pattern id="stMesh" width="3.2" height="3.2" patternUnits="userSpaceOnUse"><path d="M0 0H3.2V3.2H0ZM1.6 .62a.98 .98 0 1 0 .01 0Z" fill-rule="evenodd" fill="${PAL.ink0}" opacity=".62"/></pattern>`;
+  this.RK.forEach(([a,b],i)=>{s+=this.rack(a,b,i)});
+  // the sign taped to the middle door: printed in haste, the tape gone yellow
+  s+=`<g transform="rotate(-3 395 300)"><rect x="366" y="292" width="62" height="17" fill="${PAL.paper}" opacity=".6"/><rect x="362" y="290" width="9" height="4" fill="${PAL.gold}" opacity=".35"/><rect x="423" y="290" width="9" height="4" fill="${PAL.gold}" opacity=".35"/>`
+   +`<text x="397" y="300" font-size="6.2" font-family="Advent Pro, ${FONT}" font-weight="700" text-anchor="middle" fill="${PAL.oxbloodDk}" textLength="54" lengthAdjust="spacingAndGlyphs">ΜΗΝ ΑΓΓΙΖΕΤΕ</text>`
+   +`<text x="397" y="306.6" font-size="5" font-family="Advent Pro, ${FONT}" font-weight="700" text-anchor="middle" fill="${PAL.paperInk}" textLength="34" lengthAdjust="spacingAndGlyphs">— ΜΑΘΑΙΝΕΙ —</text></g>`;
+  // the red they throw on the floor in front of them (baked, faint; the live breath is sc.red)
+  s+=`<radialGradient id="stRedF"><stop offset="0" stop-color="${PAL.argosGlow}" stop-opacity=".2"/><stop offset="1" stop-color="${PAL.argosGlow}" stop-opacity="0"/></radialGradient><ellipse cx="400" cy="420" rx="230" ry="26" fill="url(#stRedF)"/>`;
+  return s},
+ /* Markos's board above the racks: plywood, a crowd of notes in one hurried hand, matte oxblood pins; one sheet older than all */
+ /* Markos's wall: the whole gable above the racks crowded with notes in one hurried hand, matte oxblood pins and thread; in the
+    middle the circled «ΣΥΜΒΑΝΤΑ 0»; one sheet older and yellower than the rest (the hidden tests) */
+ notes(){if(this._n)return this._n;const r=rng(1410),out=[];
+  for(let row=0;row<4;row++)for(let col=0;col<15;col++){const w=24+r()*10,h=17+r()*8,x=144+col*34+(r()-.5)*6+(row%2)*12,y=162+row*26+(r()-.5)*5;
+   if(x+w>652||y<this.gy(x)+6||y<this.gy(x+w)+6||y+h>264)continue;if(x+w>364&&x<444&&y+h>170&&y<222)continue;if(r()<.12)continue;
+   out.push([+x.toFixed(1),+y.toFixed(1),+w.toFixed(1),+h.toFixed(1),+((r()-.5)*14).toFixed(1),out.length===17?'old':''])}
+  out.push([370,172,64,46,-3,'big']);return this._n=out},
+ board(){const r=rng(1410);let s='';
+  for(const [x,y,w,h,rot,kind] of this.notes()){const cx=x+w/2,cy=y+h/2,col=kind==='old'?PAL.gold:PAL.paper;
+   s+=`<g transform="rotate(${rot} ${cx} ${cy})"><rect x="${x+1.2}" y="${y+1.6}" width="${w}" height="${h}" fill="${PAL.ink0}" opacity=".55"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${col}" opacity="${kind==='old'?.4:kind==='big'?.6:(.34+r()*.14).toFixed(2)}"/>`;
+   if(kind==='big')s+=`<text x="${cx}" y="${y+14}" font-size="9" font-family="Advent Pro, ${FONT}" font-weight="700" text-anchor="middle" fill="${PAL.paperInk}" textLength="44" lengthAdjust="spacingAndGlyphs">ΣΥΜΒΑΝΤΑ</text><text x="${cx}" y="${y+40}" font-size="22" font-family="Advent Pro, ${FONT}" font-weight="700" text-anchor="middle" fill="${PAL.paperInk}">0</text><ellipse cx="${cx}" cy="${y+32}" rx="10" ry="11" fill="none" stroke="${PAL.oxblood}" stroke-width="1.5" opacity=".8"/>`;
+   else{const n=Math.max(2,Math.floor(h/6));for(let j=0;j<n;j++){const yy=y+5+j*(h-7)/n,ww=w*(.45+r()*.42);s+=`<path d="M${this.f(x+3)} ${this.f(yy)}q${this.f(ww/3)} ${(r()-.5).toFixed(1)} ${this.f(ww)} ${(r()-.5).toFixed(1)}" stroke="${PAL.paperInk}" stroke-width=".75" fill="none" opacity=".7"/>`}
+    if(r()>.6)s+=`<path d="M${this.f(x+3)} ${this.f(y+h-3)}h${this.f(w*.6)}" stroke="${PAL.oxblood}" stroke-width=".9" opacity=".6"/>`}
+   s+=`<circle cx="${this.f(cx)}" cy="${this.f(y+2.6)}" r="1.8" fill="${PAL.oxbloodDk}"/><circle cx="${this.f(cx-.5)}" cy="${this.f(y+2.1)}" r=".6" fill="${PAL.stone}" opacity=".4"/></g>`}
+  // thread between some of them, as if the numbers were evidence
+  s+=`<path d="M262 216L402 176L532 214M402 176L470 246" stroke="${PAL.oxbloodDk}" stroke-width=".8" fill="none" opacity=".6"/>`;
+  return s},
+ litWash(){ // lit: the turning beam's warmth comes in through the doorway and the cracks
+  return `<radialGradient id="stLit" gradientUnits="userSpaceOnUse" cx="30" cy="360" r="420"><stop offset="0" stop-color="${PAL.lamp}" stop-opacity=".2"/><stop offset=".5" stop-color="${PAL.lamp}" stop-opacity=".05"/><stop offset="1" stop-color="${PAL.lamp}" stop-opacity="0"/></radialGradient><rect x="-10" y="-10" width="820" height="520" fill="url(#stLit)"/>`},
+ /* live LEDs (js/render.js leds()): [x, y, period s, phase 0..1, duty, pair] — pairs like eyes, rhythms that never change */
+ leds(){const out=[],r=rng(9311);
+  this.RK.forEach(([X0,X1],i)=>{const k=1.06,[fx0,fy0]=this.p(X0,this.RT,k),[fx1,fy1]=this.p(X1,402,k),uh=(fy1-fy0-14)/12;
+   for(let u=0;u<12;u++){const y=fy0+8+u*uh+uh/2,per=[1.2,2.4,3.6,4.8,2.4][(r()*5)|0],ph=r(),duty=r()<.2?.5:.86;
+    out.push([+(fx1-23.6).toFixed(1),+y.toFixed(1),per,ph,duty,1],[+(fx1-16.4).toFixed(1),+y.toFixed(1),per,ph,duty,1]);
+    if(r()<.45)out.push([+(fx0+12+r()*36).toFixed(1),+(y-uh*.15).toFixed(1),.3+r()*.3,r(),.5,0])}});
+  // the battery cabinet's row
+  for(let j=0;j<5;j++)out.push([150+j*6,372,4.8,.1*j,.95,0]);
+  return out},
+ upsM:'',drumM:''
+};
+ST.upsM=(()=>{const x0=140,x1=220,y0=339,y1=452,r=rng(66);
+ let s=`<ellipse cx="182" cy="453" rx="48" ry="5" fill="${PAL.ink0}" opacity=".6"/>`
+  +`<path d="M${x1} ${y0}L228 335V447L${x1} ${y1}Z" fill="${PAL.ink1}"/><path d="M${x1} ${y0}L228 335V447L${x1} ${y1}Z" fill="url(#aH)"/>`
+  +`<path d="M${x0} ${y0}L152 335H228L${x1} ${y0}Z" fill="${PAL.ink3}"/><path d="M153 335.6H227" stroke="${PAL.moon}" stroke-width=".7" opacity=".35"/>`
+  +`<rect x="${x0}" y="${y0}" width="${x1-x0}" height="${y1-y0}" fill="${PAL.slate}"/><rect x="${x0}" y="${y0}" width="${x1-x0}" height="${y1-y0}" fill="${PAL.ink1}" opacity=".55"/>`
+  +`<path d="M${x0+.8} ${y1}V${y0+.8}H${x1}" stroke="${PAL.moonDk}" stroke-width="1" fill="none" opacity=".42"/>`
+  // the status window (ΑΡΓΟΣ's red: it says how long the machine outlives the island's power), vents, battery drawers
+  +`<rect x="146" y="352" width="44" height="13" fill="${PAL.argosDeep}"/><text x="168" y="361.4" font-size="6.4" font-family="DejaVu Sans Mono, monospace" text-anchor="middle" fill="${PAL.argosTxt}" opacity=".85" textLength="38" lengthAdjust="spacingAndGlyphs">04:12:00</text>`
+  +[0,1,2,3,4].map(j=>`<rect x="${148+j*6}" y="370" width="4" height="4" fill="${PAL.ink0}"/>`).join('')
+  +[0,1,2,3].map(j=>`<rect x="144" y="${382+j*16}" width="72" height="13" fill="${PAL.ink2}"/><path d="M144 ${382.6+j*16}H216" stroke="${PAL.slateVein}" stroke-width=".5" opacity=".35"/><rect x="174" y="${387+j*16}" width="12" height="3" rx="1.5" fill="${PAL.ink0}"/>`).join('')
+  +`<path d="M${x0} ${y0}H${x1}V${y1}H${x0}Z" fill="url(#aX)" opacity=".35"/>`
+  +`<text x="208" y="361" font-size="5" font-family="${FONT}" font-weight="700" fill="${PAL.stone}" opacity=".35" letter-spacing=".5">UPS</text>`;
+ return s})();
+ST.drumM=(()=>{const cx=735,cy=474,R=80,r=rng(1931);
+ let s=`<path d="M655 506V468Q690 448 735 446Q790 448 812 470V506Z" fill="${PAL.ink0}"/>`;   // the wound cable seen over the near flange
+ s+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="${PAL.moon}" opacity=".3" transform="translate(-1.6 -1.6)"/><circle cx="${cx}" cy="${cy}" r="${R}" fill="${PAL.ink1}"/>`;
+ for(let i=0;i<7;i++){const x=cx-R+i*R*2/7;s+=`<path d="M${x.toFixed(1)} ${cy-R}V${cy+R}" stroke="${PAL.ink0}" stroke-width="1.2" opacity=".75"/>`}
+ s+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="${PAL.bronzeDeep}" opacity=".35"/><circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#aH)" opacity=".7"/>`
+  +`<circle cx="${cx}" cy="${cy}" r="18" fill="${PAL.ink0}"/><circle cx="${cx}" cy="${cy}" r="18" fill="none" stroke="${PAL.slate}" stroke-width="3"/>`
+  +[0,1,2,3,4,5].map(j=>{const a=j*Math.PI/3+.3;return `<circle cx="${(cx+Math.cos(a)*30).toFixed(1)}" cy="${(cy+Math.sin(a)*30).toFixed(1)}" r="2" fill="${PAL.slateVein}" opacity=".45"/>`}).join('')
+  +`<path d="M${cx-R+4} ${cy-10}A${R-4} ${R-4} 0 0 1 ${cx-10} ${cy-R+4}" stroke="${PAL.moon}" stroke-width="1.2" fill="none" opacity=".38"/>`
+  +`<text x="${cx-8}" y="${cy+44}" font-size="7" font-family="${FONT}" font-weight="700" fill="${PAL.stone}" opacity=".2" letter-spacing="1" transform="rotate(-8 ${cx} ${cy})">ΝΗΡΕΥΣ</text>`;
+ return s})();
+
 const SC={
 harbor:{name:'Το λιμάνι',w:[30,770,405,488],s:[.78,1.05],
  /* the quay (stone from y≈387): from the café corner to the signpost; Kyra-Maria, the crate and the small bollard block it */
@@ -990,7 +1204,7 @@ tower:{name:'Ο κάβος',w:[30,770,432,488],s:[.8,1.05],
  hs:()=>[
   {id:'door',k:S.f.unlocked?'exit':'use',sc:!!S.f.unlocked,ex:S.f.unlocked?'Η πόρτα είναι μισάνοιχτη. Μέσα, το σκοτάδι μυρίζει πετρέλαιο και παλιό χαρτί.':'Σιδερένια πόρτα, ηλεκτρονική κλειδαριά. Τέσσερα πλήκτρα είναι πιο γυαλισμένα από τα άλλα.',r:[432,334,76,90],n:S.f.unlocked?'Είσοδος':'Πόρτα με κωδικό',at:[462,440],go:door},
   {id:'lamp',k:'look',ex:lit()?'Η λυχνία γυρίζει. Το φως της με προσπερνά κάθε οχτώ δευτερόλεπτα, σαν να με μετράει.':'Το γυαλί της λυχνίας είναι σκοτεινό. Σαν μάτι που έκλεισε — ή που κάνει πως κοιμάται.',r:[420,40,82,72],n:'Η λυχνία',at:null,go:()=>say([[A,lit()?'Η λυχνία γυρίζει. Το φως φτάνει ως τα ανοιχτά.':'Η λυχνία είναι σκοτεινή. Από εδώ κάτω δεν φαίνεται γιατί.']])},
-  {id:'shed',k:'use',ex:S.f.walls?'Πίσω από τη χαραμάδα, κόκκινα λαμπάκια αναβοσβήνουν. Ο ρυθμός τους δεν αλλάζει ποτέ.':'Χαμηλή αποθήκη με λουκέτο. Από τις χαραμάδες βγαίνει ζεστός αέρας — ζεστός, μέσα στη νύχτα.',r:[598,322,124,100],n:'Αποθήκη',at:[660,448],go:shed},
+  {id:'shed',k:S.f.storeOpen?'exit':'use',sc:!!S.f.storeOpen,ex:S.f.storeOpen?'Η πόρτα της αποθήκης, μισάνοιχτη. Από μέσα, κόκκινα λαμπάκια αναβοσβήνουν. Ο ρυθμός τους δεν αλλάζει ποτέ.':S.f.shed?'Ένα καινούργιο λουκέτο με τέσσερις ροδέλες. Δεν είναι του Στάθη· ο Στάθης δεν θα αγόραζε κάτι τόσο ακριβό.':'Χαμηλή αποθήκη με λουκέτο. Από τις χαραμάδες βγαίνει ζεστός αέρας — ζεστός, μέσα στη νύχτα.',r:[598,322,124,100],n:S.f.storeOpen?'Αποθήκη (είσοδος)':'Αποθήκη',at:[660,448],go:shed},
   {id:'toHarbor',k:'exit',sc:1,ex:'Κάτω, τα φώτα του λιμανιού. Τόσο λίγα, που μπορώ να τα μετρήσω ένα ένα.',r:[0,420,80,70],n:'Προς το λιμάνι',at:[36,462],go:()=>goto('harbor',680,454)}
  ]},
 inside:{name:'Μέσα στον φάρο',w:[40,640,412,488],s:[.92,1.1],
@@ -1027,6 +1241,42 @@ inside:{name:'Μέσα στον φάρο',w:[40,640,412,488],s:[.92,1.1],
   {id:'stairs',k:'look',ex:'Σιδερένια σκάλα που χάνεται στο σκοτάδι. Κάθε σκαλί τρίζει μια στιγμή πριν το πατήσει κανείς.',r:[650,110,140,300],n:'Σκάλα προς τη λυχνία',at:[630,440],go:()=>say([[A,lit()?'Από πάνω ακούγεται ο μηχανισμός να γυρίζει. Όλα καλά.':'Η σκάλα ανεβαίνει στη λυχνία. Χωρίς ρεύμα, δεν έχει νόημα να ανέβω.']])},
   {id:'win',k:'look',ex:lit()?'Έξω η δέσμη σαρώνει τα νερά. Μέσα, το τζάμι κρατάει το είδωλό μου λίγο περισσότερο απ\' όσο πρέπει.':'Το τζάμι είναι μαύρο σαν νερό. Αν κοιτάξω πολύ, κάτι θα κοιτάξει πίσω.',r:[548,124,86,120],n:'Παράθυρο',at:null,go:()=>say(lit()?[[A,'Η δέσμη σαρώνει τη θάλασσα.']]:[['','Στο τζάμι, το είδωλό σου. Γυρίζεις το κεφάλι.'],['','Το είδωλο γυρίζει μισό δευτερόλεπτο αργότερα.'],[A,'Κούραση. Μόνο κούραση.']])},
   {id:'out',k:'exit',sc:1,ex:'Η έξοδος. Ο αέρας απ\' έξω σπρώχνει την πόρτα, σαν να θέλει να μπει.',r:[0,420,80,70],n:'Έξοδος',at:[46,462],go:()=>goto('tower',462,446)}
+ ]},
+store:{name:'Η αποθήκη',w:[24,750,418,490],s:[.8,1.12],
+ /* Ε1: the store on the cape. The floor in front of the racks, round the battery cabinet (its base blocks the feet zone), clear of
+    the steel hatch at the back right and of the cable drum at the camera */
+ walk:[[50,420],[566,418],[574,446],[660,446],[650,490],[24,490]],
+ holes:[foot('ups',182,452,52,6)],
+ bg:()=>`${ST.roof()}${ST.back()}${ST.sides()}${ST.floor()}${ST.board()}${ST.cables()}${ST.hatch()}${ST.racks()}${lit()?ST.litWash():''}
+ ${sign(42,432,'Έξοδος',1)}`,
+ /* live layers (js/render.js). leds: the racks' red LEDs, in pairs like eyes, each on its own fixed rhythm (never changes; still
+    under reduced motion; dark when ΑΡΓΟΣ is shut down); red: their breath on the floor, on Markos's board above them and on the
+    battery cabinet; eye: the magnetic lock's LED over the hatch (it breathes). shaft: the cape's moonlight through the open door
+    (apBox: the doorway's box for the rain seen beyond it; glass:false — no beads, there is no pane; src: where the GL stage puts
+    this moon), with dust in it; lit, the beam sweeps past the doorway every 8 s and touches the battery cabinet, the racks, the hatch. */
+ leds:ST.leds(),eye:[651,328,.45,1],dark:()=>lit()?0:.04,
+ red:[{x:400,y:330,r:175,a:.2,k:.8},{x:400,y:252,r:240,a:.15,k:.42},{x:178,y:356,r:40,a:.14}],
+ shaft:{ap:ST.doorA,apBox:[2,286,64,160],glass:false,src:[34,360],top:290,
+  poly:[[65,292],[65,414],[232,434],[214,488],[0,478],[0,300]],pool:[[65,414],[232,434],[214,488],[0,478],[0,448]],
+  cuts:[],lines:ST.seams(),axis:[[34,330],[160,456]],w:[26,74],a:.6,litK:.5,motes:40,seed:57,
+  sweep:{k:.5,x:30,px:150,py:456,reach:240,a:.7}},
+ touch:()=>[
+  {id:'ups',occ:'ups',m:ST.upsM,box:[136,330,96,128],base:452},
+  {id:'racks',m:`<path d="M232 267H568V412H232Z" fill="${PAL.ink0}"/>`,box:[228,272,344,144],base:412,flat:1,w:.55},
+  {id:'hatch',m:`<path d="M588 405H691L731 427H614Z" fill="${PAL.ink0}"/>`,box:[584,400,152,32],base:428,flat:1,w:.8}
+ ],
+ occ:()=>[
+  /* the battery cabinet standing on the floor: Aris walks behind it when his feet are above y=452 */
+  {id:'ups',base:452,box:[136,330,96,128],m:ST.upsM},
+  /* a wooden cable drum at the very front: always in front of Aris */
+  {id:'drum',base:520,box:[650,386,164,124],m:ST.drumM}
+ ],
+ hs:()=>[
+  {id:'wall',k:'look',ex:S.f.walls?'Τα χαρτάκια του Μάρκου. Το κόκκινο φως από κάτω τα κάνει να μοιάζουν με σελίδες που καίγονται αργά.':'Πάνω από τα ράφια, ένας τοίχος χαρτάκια. Το ίδιο βιαστικό γράψιμο σε όλα.',r:[140,156,520,108],n:'Ο τοίχος του Μάρκου',at:[330,426],go:storeWall},
+  {id:'racks',k:'look',ex:S.f.argos==='kill'?'Σκοτεινά ράφια. Για πρώτη φορά, κανένα μάτι δεν με κοιτάζει από μέσα τους.':'Τα λαμπάκια αναβοσβήνουν σε ζευγάρια. Αν τα κοιτάξεις αρκετά, κάποια ανοιγοκλείνουν μαζί σου.',r:[232,268,336,144],n:'Οι διακομιστές',at:[400,428],go:storeRacks},
+  {id:'hatch',k:'use',ex:'Ατσάλινη καταπακτή στο πάτωμα. Χωρίς χερούλι, χωρίς κλειδαρότρυπα. Μόνο ένα κόκκινο λαμπάκι που δεν κλείνει ποτέ.',r:[580,314,156,118],n:'Καταπακτή',at:[600,458],go:storeHatch,use:{lantern:storeHatchLamp}},
+  {id:'ups',k:'look',ex:'Ένα ντουλάπι με μπαταρίες. Ένας κόκκινος αριθμός μετράει ώρες, λεπτά, δευτερόλεπτα — προς τα πού;',r:[136,334,96,120],n:'Μπαταρίες',at:[186,472],go:storeUps},
+  {id:'toCape',k:'exit',sc:1,ex:'Η πόρτα προς τον κάβο. Έξω, ο αέρας είναι κρύος και καθαρός. Εδώ μέσα, ο αέρας είναι ζεστός και κάποιος τον έχει ήδη αναπνεύσει.',r:[0,282,74,190],n:'Έξοδος',at:[40,468],go:()=>goto('tower',660,448)}
  ]},
 beach:{name:'Η παραλία',w:[150,780,398,488],s:[.8,1.05],
  /* the sand below the wet line, hugging the foot of the cliff (cave mouth) on the left; the keel-up rowboat blocks its base */

@@ -63,7 +63,7 @@ const SND=(()=>{
    One timer (AMB_MS) runs it all while the context exists: a lookahead scheduler for the events (waves, gusts, drips, creaks,
    drops on the glass) and the polling of place / lit / rain / judgement. Noise buffers are made once and shared. */
  const XF=2.4,AMB_MS=250,LOOK=1.6;
- const A_={beds:[],cur:null,timer:0,rain:.1,judge:false,lit:false,seq:0,xfEnd:0,events:0,white:null,white2:null,brown:null,ir:null};
+ const A_={beds:[],cur:null,timer:0,rain:.1,judge:false,lit:false,seq:0,xfEnd:0,events:0,under:0,white:null,white2:null,brown:null,ir:null};
  function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
  const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0};
  function noiseBufs(){if(A_.white)return;const sr=AC.sampleRate,n=sr*4,k=Math.floor(sr*.08);
@@ -151,6 +151,23 @@ const SND=(()=>{
    else{burst(t,.09,{type:'lowpass',f:260,q:1.2,g:.16,shape:'hit'},p);burst(t+between(r,.2,.5),.07,{type:'lowpass',f:240,q:1.2,g:.1,shape:'hit'},p)}
    setTimeout(()=>{try{p.disconnect()}catch(e){}},(t-AC.currentTime+2.5)*1000);A_.events++}
    return t+between(r,5,14)}})}
+ /* Ε1 the store: the racks' mains hum (50 Hz, the island's grid — ΑΡΓΟΣ's own 50 Hz signature stays on the voice bus) */
+ function mains(B,dest,g){const x=layer(B,'mains',g,dest),lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=650;lp.connect(x);B.nodes.push(lp);
+  [[50,'sine',.55],[100,'sine',.35],[150,'triangle',.14],[250,'sawtooth',.035]].forEach(([f,ty,v])=>{const o=AC.createOscillator(),og=AC.createGain();o.type=ty;o.frequency.value=f;og.gain.value=v;o.connect(og);og.connect(lp);o.start();B.nodes.push(o,og)})}
+ /* relays and drive heads: dry ticks in a pattern that repeats exactly, for ever (the never-changing rhythm of the LEDs) */
+ function relays(B,dest){const x=layer(B,'relay',1,dest),PAT=[.42,.18,.9,.42,.18,1.3],PN=[-.35,.3,-.1,.4,-.3,.15];let k=0;
+  B.ev.push({next:AC.currentTime+.3,fn(t){if(sndOn){const s=AC.createBufferSource(),hp=AC.createBiquadFilter(),g=AC.createGain(),p=pan(PN[k%PN.length]);
+    s.buffer=A_.white;hp.type='highpass';hp.frequency.value=k%3?3200:2100;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(k%3?.05:.08,t+.001);g.gain.exponentialRampToValueAtTime(.0004,t+.014);
+    s.connect(hp);hp.connect(g);g.connect(p);p.connect(x);s.start(t,(k*.37)%3,.02);s.onended=()=>{try{p.disconnect()}catch(e){}};A_.events++}
+   return t+PAT[k++%PAT.length]}})}
+ /* a breath under the floor, out of step with the fans: rare and very faint (Ε4 begins down there — nothing is revealed here) */
+ function breathAt(t,dest,k){const s=AC.createBufferSource(),bp=AC.createBiquadFilter(),lp=AC.createBiquadFilter(),g=AC.createGain();s.buffer=A_.white;s.loop=true;
+  bp.type='bandpass';bp.Q.value=1.3;bp.frequency.setValueAtTime(380,t);bp.frequency.linearRampToValueAtTime(560,t+1.1);bp.frequency.linearRampToValueAtTime(330,t+2.9);lp.type='lowpass';lp.frequency.value=900;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.55*k,t+1.05);g.gain.linearRampToValueAtTime(.12*k,t+1.25);g.gain.linearRampToValueAtTime(.7*k,t+1.55);g.gain.linearRampToValueAtTime(0,t+3);
+  s.connect(bp);bp.connect(lp);lp.connect(g);g.connect(dest);s.start(t,Math.random()*3);s.stop(t+3.1);s.onended=()=>{try{g.disconnect()}catch(e){}};A_.under++;A_.events++}
+ function under(B,dest){const x=layer(B,'under',1,dest),r=B.r;B.under=x;
+  B.ev.push({next:AC.currentTime+between(r,28,45),fn(t){if(sndOn)breathAt(t,x,.03);return t+between(r,70,130)}})}
+
  /* the places */
  const BEDS={
   harbor(B){swell(B,B.out,.055,110);const sea=layer(B,'sea',1);
@@ -166,6 +183,11 @@ const SND=(()=>{
    waves(B,sea,r=>{const[a,b]=side(r);return {dur:between(r,6,9),att:between(r,1.5,2.5),g:between(r,.08,.12),f0:90,f1:between(r,240,320),pan0:a*.5,pan1:b*.5,s:[3,5],l:[7,12]}});
    wind(B,B.out,{g:.012,broad:700,whistle:[1580],q:22,wh:.5});   // at the window
    hum(B,B.out,.75);rain(B,B.out,'glass',.03)},
+  store(B){const wood=AC.createBiquadFilter();wood.type='lowpass';wood.frequency.value=420;wood.connect(B.out);B.nodes.push(wood);   // Ε1: the sea through boards
+   swell(B,wood,.05,90);const sea=layer(B,'sea',1,wood);
+   waves(B,sea,r=>{const[a,b]=side(r);return {dur:between(r,6,9),att:between(r,1.5,2.4),g:between(r,.06,.09),f0:110,f1:between(r,320,420),pan0:a*.5,pan1:b*.5,s:[3,5],l:[7,12]}});
+   wind(B,B.out,{g:.014,broad:560,whistle:[1240,1870],q:20,wh:.55});   // through the gaps between the boards
+   fans(B,B.out,.05);mains(B,B.out,.022);relays(B,B.out);under(B,B.out);hum(B,B.out,.25);rain(B,B.out,'glass',.04)},
   beach(B){swell(B,B.out,.07,110);const sea=layer(B,'sea',1);
    waves(B,sea,r=>{const[a,b]=side(r);return {dur:between(r,7,11),att:between(r,1,2),g:between(r,.08,.12),f0:220,f1:between(r,1100,1700),hiss:3200,hissG:between(r,.035,.06),pan0:a,pan1:b,s:[3,5],l:[7,12]}});   // wash on sand, the long hiss back
    wind(B,B.out,{g:.028,broad:360});rain(B,B.out,'out',.08)},
@@ -181,7 +203,7 @@ const SND=(()=>{
    waves(B,sea,r=>{const[a,b]=side(r);return {dur:between(r,8,12),att:between(r,1.5,2.5),g:between(r,.05,.08),f0:200,f1:between(r,700,1100),hiss:2600,hissG:.025,pan0:a,pan1:b,s:[4,6],l:[8,13]}});
    wind(B,B.out,{g:.014,broad:340});rain(B,B.out,'out',v==='lost'?.07:.02)}   // dawn after the storm; for «lost», still night and rain
  };
- const TRIM={harbor:2.2,inside:1.5,cave:3.5,title:1.2,end:1.3};   // bed loudness, matched by ear-ish (RMS on the amb bus ≈ −27…−30 dBFS, peaks under the limiter)
+ const TRIM={harbor:2.2,inside:1.5,cave:3.5,title:1.2,end:1.3,store:1.4};   // bed loudness, matched by ear-ish (RMS on the amb bus ≈ −27…−30 dBFS, peaks under the limiter)
  const PLACES=Object.keys(BEDS);
  function wantAmb(){if(document.querySelector('#start.show'))return 'title';if(document.querySelector('#end.show'))return 'end';
   const id=st.scene||(typeof S!=='undefined'&&S&&S.scene);return BEDS[id]?id:'harbor'}
@@ -203,11 +225,11 @@ const SND=(()=>{
    B.ev.forEach(e=>{let n=0;if(e.next<now-1)e.next=now;while(e.next<H&&n++<40){try{e.next=e.fn(Math.max(e.next,now+.01))}catch(err){e.next=H+1}}});
    const R=B.rainL;if(R){const lv=A_.rain;tgt(R.g.gain,R.k*Math.pow(lv,1.1),.6);if(R.mode==='out')tgt(R.lp.frequency,Math.round(2200+5200*lv),.8)}
    if(B.hum)tgt(B.hum.g.gain,A_.lit?.05*B.hum.k:0,.7);
-   if(B.fan){const near=Math.max(0,1-Math.abs(heroX-660)/420);tgt(B.fan.g.gain,B.fan.base*(.55+.9*Math.round(near*20)/20),.8)}})}
+   if(B.fan){const near=B.id==='store'?1:Math.max(0,1-Math.abs(heroX-660)/420),off=typeof S!=='undefined'&&S&&S.f&&S.f.argos==='kill';tgt(B.fan.g.gain,off?0:B.fan.base*(.55+.9*Math.round(near*20)/20),.8)}})}   // Ε1: inside the store, full; shut down, silent
  function ambStart(){noiseBufs();N.ambIn=AC.createGain();N.ambIn.gain.value=1;N.ambIn.connect(N.bus.amb);ambSync();A_.timer=setInterval(()=>{try{ambTick()}catch(e){}},AMB_MS)}
  /* tests / tools: what the island sounds like now */
  function amb(){const o={scene:A_.cur?A_.cur.id:null,want:AC?wantAmb():null,places:PLACES.slice(),beds:[],xf:false,rain:Math.round(A_.rain*1000)/1000,rainGain:0,hum:false,humGain:0,
-   convolver:!!(A_.cur&&A_.cur.conv),judge:A_.judge,judgeGain:0,lit:A_.lit,events:A_.events,waves:A_.cur?A_.cur.waves:0};
+   convolver:!!(A_.cur&&A_.cur.conv),judge:A_.judge,judgeGain:0,lit:A_.lit,events:A_.events,waves:A_.cur?A_.cur.waves:0,under:A_.under};
   if(!AC)return o;const now=AC.currentTime;o.xf=now<A_.xfEnd||A_.beds.length>1;o.judgeGain=r3(N.ambIn.gain.value);
   A_.beds.forEach(B=>{const L={};for(const k in B.L)L[k]=r3(B.L[k].gain.value);o.beds.push({id:B.id,out:r3(B.out.gain.value),fading:!!B.until,layers:L,waves:B.waves,conv:!!B.conv})});
   const C=A_.cur;if(C){if(C.rainL)o.rainGain=+C.rainL.g.gain.value.toFixed(4);if(C.hum){o.humGain=+C.hum.g.gain.value.toFixed(4);o.hum=A_.lit&&o.humGain>.001}}
@@ -322,6 +344,7 @@ const SND=(()=>{
   MOODS.forEach(k=>{const G=MM.groups[k],v=k===m?1:0;if(Math.abs(G.b-v)<1e-4&&Math.abs(gv(G,now)-v)<1e-4)return;fadeTo(G,v,d);if(v)G.ev.forEach(e=>{e.next=0})})}
  function sceneMood(id){const s=SS(),f=(s&&s.f)||{},t=s?s.t:130;
   if(id==='cave')return f.lit?'calm':f.metN?'mystery':'horror';
+  if(id==='store')return f.late?'drama':f.argos==='kill'?'mystery':'horror';   // Ε1: ΑΡΓΟΣ's own room
   if(f.lit)return id==='inside'&&f.argos!=='kill'?'mystery':'calm';
   if(f.late||(t>=PRESS&&id!=='inside'))return 'drama';
   return {beach:'calm'}[id]||'mystery'}
@@ -410,7 +433,7 @@ const SND=(()=>{
    every node is disconnected (F.live counts the voices alive). Footsteps: one per heel strike of the rig (js/render.js), the
    surface from the place (harbor/tower stone, beach sand, inside wood, cave water), a seeded variation per step (pitch, filter,
    level, timing) and a run variant (harder, shorter, brighter); in the cave ~35% of each step also goes into the cave's convolver. */
- const PAN_MAX=.6,SURF={harbor:'stone',tower:'stone',beach:'sand',inside:'wood',cave:'water'};
+ const PAN_MAX=.6,SURF={harbor:'stone',tower:'stone',beach:'sand',inside:'wood',cave:'water',store:'wood'};
  const F={count:{},steps:0,bySurf:{},last:null,live:0,made:0,rev:0,crackle:null,r:null};
  const panOf=x=>typeof x==='number'&&isFinite(x)?Math.round(Math.max(-PAN_MAX,Math.min(PAN_MAX,(x-400)/400*PAN_MAX))*1000)/1000:0;
  function fBufs(){if(F.crackle)return;noiseBufs();F.r=rng(hash('foley')+((Date.now()/1000)|0));
@@ -474,6 +497,12 @@ const SND=(()=>{
   /* the shed's padlock and chain rattling against the boards */
   rattle(V,t){[0,.07,.16,.21,.33].forEach((d,i)=>{grain(V,t+d,{type:'highpass',f:2600+i*230,q:.8,g:.2,a:.001,len:.025});ping(V,t+d,{f:2100+((i*577)%900),g:.016,len:.07,type:'triangle'})});
    grain(V,t+.02,{type:'lowpass',f:220,q:.8,g:.35,a:.003,len:.1})},
+  /* Ε1: a wheel of the store's padlock turning one detent: a tiny dry click and its brass ring */
+  dial(V,t){grain(V,t,{type:'highpass',f:3000,q:.9,g:.26,a:.001,len:.012});ping(V,t,{f:2450,g:.02,len:.045,type:'triangle'});grain(V,t,{type:'lowpass',f:520,q:.8,g:.14,a:.001,len:.025})},
+  /* Ε1: the padlock opens — the shackle snaps up, the chain slithers through the hasp and falls on the threshold */
+  chain(V,t){grain(V,t,{type:'highpass',f:2500,q:.8,g:.34,a:.001,len:.022});ping(V,t,{f:1760,g:.04,len:.12,type:'triangle'});grain(V,t,{type:'lowpass',f:300,q:.9,g:.3,a:.002,len:.05});
+   for(let i=0;i<10;i++){const d=.28+i*.055+(i%3)*.012;ping(V,t+d,{f:1500+((i*733)%1700),g:.018,len:.06,type:'triangle'});grain(V,t+d,{type:'highpass',f:3400,q:.8,g:.08,a:.001,len:.012})}
+   grain(V,t+.9,{type:'lowpass',f:170,q:.9,g:.6,a:.003,len:.16});grain(V,t+.92,{buf:'c',type:'highpass',f:2600,q:.7,g:.18,a:.002,len:.14})},
   /* a key of the door's keypad: a stiff steel button, its body, the release */
   keypad(V,t,o){const n=+(o&&o.n)||0;grain(V,t,{f:1800+n*55,q:2.5,g:.45,a:.001,len:.018});grain(V,t,{type:'lowpass',f:420,q:.9,g:.4,a:.002,len:.04});
    grain(V,t+.075,{type:'highpass',f:2600,q:.8,g:.1,a:.001,len:.015})},
@@ -502,7 +531,7 @@ const SND=(()=>{
   photo(V,t){ping(V,t,{f:2900,g:.008,len:.04});grain(V,t+.05,{type:'highpass',f:3000,q:.7,g:.28,a:.001,len:.022});grain(V,t+.052,{type:'lowpass',f:700,q:.8,g:.18,a:.002,len:.03});
    grain(V,t+.11,{type:'highpass',f:2400,q:.7,g:.2,a:.001,len:.025})}
  };
- const FGAIN={fuse:1.6,rattle:.35,photo:.5,print:.75};   // matched to the old foley (key, paper, lever: peaks ≈ −22…−15 dB on the sfx bus)
+ const FGAIN={fuse:1.6,rattle:.35,photo:.5,print:.75,dial:.8,chain:.7};   // matched to the old foley (key, paper, lever: peaks ≈ −22…−15 dB on the sfx bus)
  function foley(k,o){if(!FOLEY[k])return false;F.count[k]=(F.count[k]||0)+1;if(!ready())return false;fBufs();
   const V=voice({x:o&&o.x,g:FGAIN[k]||1});try{FOLEY[k](V,AC.currentTime+.01,o||{})}catch(e){}if(!V.src)vEnd(Object.assign(V,{src:1}));return true}
  function foleyStats(){return {count:Object.assign({},F.count),steps:F.steps,bySurf:Object.assign({},F.bySurf),last:F.last?Object.assign({},F.last):null,
@@ -750,6 +779,7 @@ const SND=(()=>{
  return {ctx:()=>AC,bus:n=>n==='master'?N.master:N.bus[n]||null,channels:CH.slice(),names:Object.assign({},NAME),route:k=>ROUTE[k]||'sfx',
   init,set,get,mute,muted:()=>!sndOn,duck,ducked:()=>st.duck,mood,moods:MOODS.slice(),music:musState,moment,moments:Object.keys(MOM),scene,amb,cue,cues:Object.keys(CUES),ready,state,open,close,isOpen,
   step,surfaceAt,foley,foleyKeys:Object.keys(FOLEY),foleyStats,panOf,
+  /* Ε1 */ under:()=>{if(!ready()||!A_.white)return false;const B=A_.cur,d=B&&B.under?B.under:N.ambIn;if(!d)return false;breathAt(AC.currentTime+.6,d,.045);return true},
   /* Δ4 */ whisper,argos:{line,hush,state:voState,preview:vPreview,syllables,
    glitch:k=>{if(!ready())return false;glitchBurst(AC.currentTime+.005,k);return true},sig:()=>{if(!ready())return false;sigShot();return true}}};
 })();

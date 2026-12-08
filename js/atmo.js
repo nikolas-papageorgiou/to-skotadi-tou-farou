@@ -159,12 +159,12 @@ const ATMO=(()=>{
  let AP=null,APsrc='';
  function windowRain(E){
   const Q=E.sc.shaft;if(!Q||!Q.ap||!DBG.rain)return;if(APsrc!==Q.ap){APsrc=Q.ap;AP=new Path2D(Q.ap)}
-  const c=E.ctx,tt=E.tt,X=548,Y=120,W=90,H=128,n=Math.round(40*ST.rain*ST.q);
+  const c=E.ctx,tt=E.tt,[X,Y,W,H]=Q.apBox||[548,120,90,128],n=Math.round(40*ST.rain*ST.q);   // Ε1: apBox — the store's doorway
   c.save();c.clip(AP);
   if(n){const p=new Path2D();for(let i=0;i<n;i++){const d=DROPS[i],f=((d.ph+tt*d.sp*.6/H)%1+1)%1,y=Y-12+f*(H+16),x=X+((d.x*W-(y-Y)*.22)%W+W)%W,l=d.len*.55;p.moveTo(x+.22*l,y-l);p.lineTo(x,y);ST.win++}
    c.strokeStyle=rgba(PAL.rain,.22+.16*ST.rain);c.lineWidth=.7;c.stroke(p)}
   // beads on the glass: they wait, then run (more of them as the rain grows)
-  const nb=Math.max(2,Math.round(BEAD.length*ST.rain));c.fillStyle=E.sweep>.2?PAL.lampHi:PAL.moon;
+  const nb=Q.glass===false?0:Math.max(2,Math.round(BEAD.length*ST.rain));c.fillStyle=E.sweep>.2?PAL.lampHi:PAL.moon;
   for(let i=0;i<nb;i++){const b=BEAD[i],u=((tt/b.T+b.ph)%1+1)%1,run=u<.7?0:(u-.7)/.3,y=Y+18+run*run*(H-24)+b.u*30*(1-run),x=X+8+b.u*(W-16)+run*1.5;
    c.globalAlpha=.28+.25*E.sweep;c.fillRect(x,y,b.s,b.s*1.4);if(run>0){c.globalAlpha=.12;c.fillRect(x+.2,y-run*16,.6,run*16)}ST.win++}
   c.restore();c.globalAlpha=1;
