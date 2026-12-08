@@ -5,7 +5,8 @@
      mus   — music: only the verdict stings for now (§5.7: music only when the lighthouse lights and at the verdict); SND.mood() is the Δ5 hook
      sfx   — foley: satchel, paper, keys, levers, the heartbeat… and (Δ3) footsteps per surface, doors, keypad, fuse, lantern,
              logbook, the phone, the camera — positioned in the scene (sfx(k,{x}), SND.step(surface,{x,run}))
-     voice — ΑΡΓΟΣ: 50 Hz hum, the console's ticks, CRT on/off, glitches (never music)
+     voice — ΑΡΓΟΣ: (Δ4) his 50 Hz signature, the computed glitch at each of his lines, his synthetic metallic voice (and the warm
+             mimicked «Μάρκος» sliding into metal), the console's ticks, CRT on/off (never music) — SND.argos.*
    Ducking (§5.7): while a dialogue line is on #dlg (data-who ≠ idle) amb + mus (and voice, unless ΑΡΓΟΣ himself speaks) drop −9 dB
    (≈0.25 s down, ≈0.8 s up); nothing is ducked while the title or the ending card covers the dialogue.
    Settings: master + 4 channels 0–100 (dB-linear, 0 = silent) and mute, kept in localStorage 'faros-audio'; they work before the
@@ -20,7 +21,7 @@ const SND=(()=>{
  const DUCK=Math.pow(10,-9/20),TC_DOWN=.25/3,TC_UP=.8/3;    // −9 dB; setTargetAtTime reaches ~95% in 3 time constants
  const MOODS=['calm','mystery','horror','drama','happy'];
  /* routing of the existing sfx keys: ΑΡΓΟΣ's sounds on the voice bus, the island's whisper on the ambience, the rest is foley */
- const ROUTE={glitch:'voice',crt:'voice',crtoff:'voice',tick:'voice',hum:'voice',whisper:'amb'};
+ const ROUTE={glitch:'voice',crt:'voice',crtoff:'voice',tick:'voice',sig:'voice',hum:'sfx',whisper:'amb'};   // Δ4: the 1931 board's hum is a human moment (sfx); ΑΡΓΟΣ's 50 Hz is the key 'sig'
  const lv=Object.assign({},DEF);
  const N={bus:{},duck:{},master:null,comp:null,mute:null,ambIn:null};
  const st={duck:false,argos:false,mood:null,scene:null,cue:null,cues:0,lastArgos:''};
@@ -235,7 +236,8 @@ const SND=(()=>{
   'title-flicker'(t){for(let i=0;i<5;i++)burst(t+i*.13+Math.random()*.06,.02,{type:'highpass',f:2800,q:.7,g:.05,shape:'hit'},N.bus.sfx);tone(t,100,.7,.012,'sawtooth',420,false,0,N.bus.sfx)},
   'title-sweep'(t){burst(t,3,{type:'bandpass',f:260,f2:620,q:.8,g:.07,shape:'swell'},N.bus.amb);tone(t+.2,55,2.6,.03,'sine',0,true,0,N.bus.amb)},
   'title-eye'(t){tone(t,50,1.8,.035,'sawtooth',300,true,0,N.bus.voice);tone(t,100,1.8,.015,'sine',0,true,0,N.bus.voice);burst(t+.5,.07,{type:'bandpass',f:1800,q:3,g:.06,shape:'rustle'},N.bus.voice)},
-  'argos-line'(t){[0,.07].forEach((d,i)=>burst(t+d,.05+i*.03,{type:'bandpass',f:1100+Math.random()*2600,q:3,g:.1,shape:'rustle'},N.bus.voice));tone(t,320+Math.random()*500,.05,.018,'square',0,false,0,N.bus.voice)},
+  /* Δ4: the start of an ΑΡΓΟΣ line — the computed glitch (80–200 ms: held noise, stutter, ring-mod, bit-crush); see glitchBurst() */
+  'argos-line'(t){glitchBurst(t,.6+Math.random()*.25,N.bus.voice)},
   /* clean: dawn, the lamp lit by human hands — open fifths, then a rising lyre with the major third arriving last */
   'end-clean'(t){pad(t,[Hz(50),Hz(57),Hz(62)],8,.035);[62,69,74,76,78].forEach((m,i)=>pluck(t+.6+i*.42,Hz(m),.22));pluck(t+3.4,Hz(81),.16);bow(t+1.2,Hz(50),6,.035)},
   /* forgiven: grey dawn — the open fifth only (no third), a slow Dorian turn on the lyre over a bowed low D */
@@ -252,9 +254,13 @@ const SND=(()=>{
  /* ---------- ducking + cues follow the page: #dlg[data-who], the title and the end card ---------- */
  const $id=id=>document.getElementById(id);
  function sync(){const D=$id('dlg');if(!D)return;const who=D.dataset.who||'idle',covered=!!document.querySelector('#start.show,#end.show');
-  const on=who!=='idle'&&!D.classList.contains('idle')&&!covered;ambSync();st.argos=on&&who==='argos';
-  if(on!==st.duck||AC){st.duck=on;applyDuck()}
-  if(st.argos){const tx=($id('txt')||{}).textContent||'';if(tx!==st.lastArgos){st.lastArgos=tx;cue('argos-line')}}else st.lastArgos=''}
+  const on=who!=='idle'&&!D.classList.contains('idle')&&!covered;ambSync();
+  /* Δ4: the voice that speaks now is ΑΡΓΟΣ's (his lines, the mimicked «Μάρκος», the unmasking) → the voice bus is not ducked under it;
+     when the line it belongs to is gone (skipped, idle, a card over it) the voice is cut and the signature dies away */
+  const tx=($id('txt')||{}).textContent||'';
+  if(VO.mode&&(!on||tx!==VO.text)){VO.mode=null;VO.text=null;hush();if(AC)sigTo(0,.25)}
+  st.argos=on&&(who==='argos'||!!VO.mode);
+  if(on!==st.duck||AC){st.duck=on;applyDuck()}}
  let endShown=false;
  function endSync(){const e=$id('end');const sh=!!(e&&e.classList.contains('show'));
   if(sh&&!endShown){const v=typeof S!=='undefined'&&S&&S.f&&S.f.verdict;if(v){mood({clean:'happy',forgiven:'calm',lost:'drama'}[v]||null);cue('end-'+v)}}
@@ -369,12 +375,200 @@ const SND=(()=>{
  function foleyStats(){return {count:Object.assign({},F.count),steps:F.steps,bySurf:Object.assign({},F.bySurf),last:F.last?Object.assign({},F.last):null,
    live:F.live,made:F.made,rev:F.rev,keys:Object.keys(FOLEY),surfaces:Object.keys(STEP),map:Object.assign({},SURF)}}
 
+ /* ---------- Δ4: ΑΡΓΟΣ's voice (voice bus) and the whispers around the player (amb bus) ----------
+   Nothing recorded, no human voice anywhere: oscillators, the shared noise loop and buffers computed here.
+   · the signature (sig): a 50 Hz sawtooth + 100/150/250 Hz and a beating 50.4 Hz, low-passed, a 6.25 Hz flutter — a key of its own
+     on the voice bus (the lamp's 60 Hz hum stays on amb, the 1931 board's `hum` is foley now). It rises while ΑΡΓΟΣ speaks (≈−26 dB),
+     rests low (≈−35 dB) while his words stay on screen, and dies away (then its nodes are stopped and freed) when anyone else speaks.
+   · the glitch (glitchBurst): 80–200 ms computed into a buffer — sample-and-hold noise, a square buzz, dropouts and stutters
+     (the last slice again), ring-modulated, bit-crushed to 2–5 bits. One at the start of every ΑΡΓΟΣ line (the cue 'argos-line'),
+     fired from the same place as the WebGL glitch (engine.js say()/ask() → glCue + voCue), and one on every narration cue that
+     pulses the picture (purge, dead, restore, blink, type — strengths mirrored from js/gl.js PULSE).
+   · the voice (speak): a murmur that «reads» the line — one syllable per vowel group of the Greek text (α→a, ε/αι→e, η/ι/υ/ει/οι→i,
+     ο/ω→o, ου→u; σ/ζ/ξ/ψ hiss, plosives click; commas and full stops pause) at ~8.6 syllables/s, capped at ~5.2 s. Source: a sawtooth
+     + a square an octave up, on stepped pitches (no glide: a machine), ring-modulated by 147 Hz (metal), three bandpass formants
+     (Q 9–14, shifted ×1.12 up), a 4.7 ms comb; sparse typewriter ticks (every 3rd syllable). The page shows it as a cursor ▌ (#dlg.speak).
+     A new line, an idle box, the title/end card or the mute cut it in ~25 ms; every node is freed when its sources end (VO.live → 0).
+   · the mimicry (theme 3): «Μάρκος Αλεξίου» on the phone is ΑΡΓΟΣ. The same synth starts warm (no ring, low-Q formants, vibrato,
+     a falling human contour, 116 Hz) and slides, late in the line, towards the metal (ring, comb, high Q, flat 84 Hz) — further on
+     each of his lines; a faint 50 Hz creeps in under the end. When the screen confesses «ΦΩΝΗ … ΣΥΝΘΕΤΙΚΗ» (cue 'type'), a short
+     replay slides fully from warm to metal in under two seconds.
+   · the whispers (amb bus, as decided in Δ1: they are the island's — and the conscience's — not ΑΡΓΟΣ's, and the «Περιβάλλον»
+     slider names them): breathy formant noise (no voiced source) with syllables and sibilants, 1.5–2.4 s, travelling around the
+     listener on a StereoPanner: an angle θ sweeps 100–250° (pan = sin θ), behind the head (cos θ < 0) it is darker and quieter, and
+     40% of them have a faint echo on the other side — a whisper that passes from one ear to the other. */
+ const VO={lines:0,glitches:0,syl:0,ticks:0,stops:0,live:0,made:0,mode:null,text:null,cur:null,sig:null,mimics:0,lastGlitch:null,tick:null,
+   wh:{count:0,live:0,last:null,cur:null}};
+ const VOW={a:[760,1180,2500],e:[520,1820,2550],i:[300,2250,3000],o:[560,900,2450],u:[330,820,2300]};
+ const GPULSE={purge:.9,dead:.9,restore:.8,blink:.65,type:.35};   // = js/gl.js PULSE
+ const VLEV={argos:.36,mimic:.3,unmask:.3,preview:.36};   // headless: an ΑΡΓΟΣ line ≈ −33 dB RMS, peaks ≈ −14 dB on the voice bus (the glitch ≈ −18 dB)
+ const SIG_TALK=.05,SIG_REST=.018;
+ function vox(dest,g){const V={src:0,n:[],out:AC.createGain(),done:false,end:null};V.out.gain.value=g==null?1:g;V.out.connect(dest);VO.live++;VO.made++;return V}
+ function voxEnd(V){if(--V.src>0||V.done)return;V.done=true;VO.live--;V.n.forEach(x=>{try{x.disconnect()}catch(e){}});try{V.out.disconnect()}catch(e){}V.n.length=0;if(V.end)try{V.end()}catch(e){}}
+ function voxSrc(V,s,t,end,off){V.src++;V.n.push(s);s.onended=()=>voxEnd(V);if(off!==undefined)s.start(t,off);else s.start(t);s.stop(end)}
+ /* the glitch, computed: segments of 4–26 ms, each a dropout, a stutter, held noise or a square buzz, ring-modulated and crushed */
+ function glitchBuf(len){const sr=AC.sampleRate,n=Math.max(64,Math.floor(sr*len)),b=AC.createBuffer(1,n,sr),d=b.getChannelData(0),R=Math.random;let i=0;
+  while(i<n){const seg=Math.max(8,Math.floor(sr*(.004+R()*.022))),mode=R(),q=Math.pow(2,2+Math.floor(R()*4)),hold=1+Math.floor(R()*R()*48),
+    f=60+R()*R()*900,ring=R()<.55?120+R()*1400:0,amp=.45+R()*.55,from=i;let h=0;
+   for(let j=0;j<seg&&i<n;j++,i++){let x;
+    if(mode<.12)x=0;
+    else if(mode<.3&&from>=seg)x=d[i-seg]/amp;
+    else{if(j%hold===0)h=R()*2-1;x=mode<.65?h:.6*(Math.sin(2*Math.PI*f*i/sr)>0?1:-1)+.4*h}
+    if(ring)x*=Math.sin(2*Math.PI*ring*i/sr);
+    d[i]=Math.round(x*amp*q)/q}}
+  const fa=Math.floor(sr*.002),fz=Math.floor(sr*.012);for(let j=0;j<fa&&j<n;j++)d[j]*=j/fa;for(let j=0;j<fz&&j<n;j++)d[n-1-j]*=j/fz;return b}
+ function glitchBurst(t,k,dest){k=Math.max(.2,Math.min(1,k||.6));const len=.08+.12*k*(.6+Math.random()*.4);
+  const V=vox(dest||N.bus.voice,.2*(.5+.5*k)),s=AC.createBufferSource(),hp=AC.createBiquadFilter(),p=AC.createStereoPanner();
+  s.buffer=glitchBuf(len);hp.type='highpass';hp.frequency.value=110;p.pan.value=Math.round((Math.random()*2-1)*250)/1000;
+  s.connect(hp);hp.connect(p);p.connect(V.out);V.n.push(hp,p);voxSrc(V,s,t,t+len+.02);
+  VO.glitches++;VO.lastGlitch={at:r3(t),ms:Math.round(len*1000),k:r3(k)};return V}
+ /* the signature: started on demand, stopped and freed after it has died away */
+ function sigStart(){if(VO.sig)return VO.sig;const V=vox(N.bus.voice,1),g=AC.createGain(),lp=AC.createBiquadFilter(),am=AC.createGain(),fl=AC.createOscillator(),fg=AC.createGain();
+  g.gain.value=0;lp.type='lowpass';lp.frequency.value=340;lp.Q.value=1.8;am.gain.value=1;fl.frequency.value=6.25;fg.gain.value=.12;
+  fl.connect(fg);fg.connect(am.gain);lp.connect(am);am.connect(g);g.connect(V.out);V.n.push(g,lp,am,fg);const osc=[fl];
+  [[50,'sawtooth',.55],[50.4,'sine',.3],[100,'sine',.35],[150,'square',.06],[250,'sine',.05]].forEach(([f,ty,v])=>{const o=AC.createOscillator(),og=AC.createGain();
+   o.type=ty;o.frequency.value=f;og.gain.value=v;o.connect(og);og.connect(lp);V.n.push(og);osc.push(o)});
+  const now=AC.currentTime;osc.forEach(o=>voxSrc(V,o,now,now+86400));
+  return VO.sig={V,g:g.gain,osc,timer:0,lvl:0}}
+ function sigStop(fast){const G=VO.sig;if(!G)return;VO.sig=null;clearTimeout(G.timer);const now=AC.currentTime;
+  if(fast)try{G.g.cancelScheduledValues(now);G.g.setValueAtTime(G.g.value,now);G.g.setTargetAtTime(0,now,.008)}catch(e){}
+  G.osc.forEach(o=>{try{o.stop(now+(fast?.05:.02))}catch(e){}})}
+ function sigTo(v,tc){if(!AC||!N.master)return;if(v>0&&!ready())return;const G=v>0?sigStart():VO.sig;if(!G)return;clearTimeout(G.timer);G.lvl=v;tc=tc||.25;ramp(G.g,v,tc);
+  if(v<=0)G.timer=setTimeout(()=>{if(VO.sig===G&&G.lvl<=0)sigStop()},Math.ceil(tc*5000)+150)}
+ /* ΑΡΓΟΣ shut down (cue 'dead'): the signature sags an octave and more, and dies */
+ function sigDie(){if(!ready())return;const G=sigStart(),now=AC.currentTime;clearTimeout(G.timer);G.lvl=0;
+  try{G.g.cancelScheduledValues(now);G.g.setValueAtTime(Math.max(G.g.value,SIG_TALK),now);G.g.linearRampToValueAtTime(0,now+1.6)}catch(e){}
+  G.osc.forEach((o,i)=>{if(i)try{o.frequency.cancelScheduledValues(now);o.frequency.setValueAtTime(o.frequency.value,now);o.frequency.exponentialRampToValueAtTime(o.frequency.value*.38,now+1.5)}catch(e){}});
+  G.timer=setTimeout(()=>{if(VO.sig===G)sigStop()},1800)}
+ /* a one-shot of the signature (the sfx key 'sig', the «Φωνή ΑΡΓΟΥ» slider's preview): a 1.6 s swell */
+ function sigShot(t){t=t||AC.currentTime+.01;const V=vox(N.bus.voice,1),g=AC.createGain(),lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=340;lp.Q.value=1.8;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(SIG_TALK,t+.35);g.gain.setValueAtTime(SIG_TALK,t+1.1);g.gain.linearRampToValueAtTime(0,t+1.6);lp.connect(g);g.connect(V.out);V.n.push(g,lp);
+  [[50,'sawtooth',.55],[50.4,'sine',.3],[100,'sine',.35],[150,'square',.06]].forEach(([f,ty,v])=>{const o=AC.createOscillator(),og=AC.createGain();o.type=ty;o.frequency.value=f;og.gain.value=v;o.connect(og);og.connect(lp);V.n.push(og);voxSrc(V,o,t,t+1.65)});return V}
+ /* Greek text → syllables {v: vowel, c: consonant kind '' | 's' | 'p', p: pause after} */
+ const FOLD=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/ς/g,'σ');
+ const V1={'α':'a','ε':'e','η':'i','ι':'i','υ':'i','ο':'o','ω':'o','a':'a','e':'e','i':'i','o':'o','u':'u','y':'i'};
+ const ckind=c=>/[σζξψszx]/.test(c)?'s':/[πτκβγδφθχptkbgdfc]/.test(c)?'p':'';
+ function syllables(text){const s=FOLD(text),out=[];let cons='',i=0;const push=(v,n)=>{out.push({v,c:ckind(cons),p:0});cons='';i+=n};
+  while(i<s.length){const c=s[i],c2=s.slice(i,i+2);
+   if(c2==='ου'){push('u',2);continue}if(c2==='αι'){push('e',2);continue}if(c2==='ει'||c2==='οι'||c2==='υι'){push('i',2);continue}
+   if(c2==='αυ'||c2==='ευ'){push(V1[c],2);cons='β';continue}
+   if(V1[c]){push(V1[c],1);continue}
+   if(c>='0'&&c<='9'){cons='τ';push('ieaoiueaoi'[+c],1);continue}
+   if(c==='%'){cons='τ';push('o',1);continue}
+   if(/[.!;…:?]/.test(c)){if(out.length)out[out.length-1].p=Math.max(out[out.length-1].p,.26);cons=''}
+   else if(/[,—–«»"]/.test(c)){if(out.length)out[out.length-1].p=Math.max(out[out.length-1].p,.12);cons=''}
+   else if(!/\s/.test(c))cons+=c;
+   i++}
+  return out}
+ function tickBuf(){if(VO.tick)return VO.tick;const sr=AC.sampleRate,n=Math.floor(sr*.012),b=AC.createBuffer(1,n,sr),d=b.getChannelData(0);let p=0;
+  for(let i=0;i<n;i++){const r=Math.random()*2-1;d[i]=(r-p)*Math.pow(1-i/n,6);p=r}return VO.tick=b}
+ /* the voice of one line. mode: 'argos' | 'mimic' (kEnd: how far into the metal it slides) | 'unmask' | 'preview' */
+ function speak(text,mode,o){o=o||{};const syl=syllables(text);if(!syl.length||!ready())return null;noiseBufs();
+  const M=mode==='argos'||mode==='preview';
+  const P=M?{f0:84,rate:8.6,max:5.2}:{f0:116,rate:6.4,max:mode==='unmask'?1.9:6.8};
+  let dur=0;syl.forEach(x=>dur+=1/P.rate+x.p);let rate=P.rate;if(dur>P.max){const k=Math.min(1.5,dur/P.max);rate*=k;dur/=k}
+  const now=AC.currentTime,t0=now+(o.delay==null?.06:o.delay),stop=t0+Math.min(dur,P.max),tEnd=stop+.12;
+  /* the morph warm → metal: k(t) 0..kEnd; the machine is 1 throughout */
+  const kEnd=M?1:mode==='unmask'?1:Math.max(.2,Math.min(1,o.kEnd||.4)),kA=M?t0:mode==='unmask'?t0+.15:t0+(stop-t0)*.45,kB=M?t0:mode==='unmask'?t0+(stop-t0)*.75:stop;
+  const kAt=t=>M?1:t<=kA?0:t>=kB?kEnd:kEnd*(t-kA)/(kB-kA);
+  const lerp=(a,b,k)=>a+(b-a)*k;
+  const V=vox(N.bus.voice,VLEV[mode]||VLEV.argos);
+  const saw=AC.createOscillator(),sq=AC.createOscillator(),sqg=AC.createGain(),car=AC.createOscillator(),src=AC.createGain(),ring=AC.createGain(),wet=AC.createGain(),dry=AC.createGain();
+  saw.type='sawtooth';sq.type='square';sqg.gain.value=.22;car.frequency.value=147;ring.gain.value=0;car.connect(ring.gain);
+  saw.connect(src);sq.connect(sqg);sqg.connect(src);src.connect(ring);src.connect(dry);ring.connect(wet);
+  const lfo=AC.createOscillator(),lg=AC.createGain();lfo.frequency.value=5.3;lfo.connect(lg);lg.connect(saw.frequency);lg.connect(sq.frequency);
+  const env=AC.createGain();env.gain.value=0;
+  const F=[0,1,2].map(j=>{const b=AC.createBiquadFilter(),g=AC.createGain();b.type='bandpass';b.frequency.value=VOW.a[j];g.gain.value=[1,.6,.32][j];
+   wet.connect(b);dry.connect(b);b.connect(g);g.connect(env);V.n.push(b,g);return b});
+  const comb=AC.createDelay(.05),fb=AC.createGain(),cg=AC.createGain(),hp=AC.createBiquadFilter();comb.delayTime.value=.0047;fb.gain.value=.45;
+  env.connect(comb);comb.connect(fb);fb.connect(comb);comb.connect(cg);cg.connect(hp);env.connect(hp);hp.type='highpass';hp.frequency.value=130;hp.connect(V.out);
+  /* consonants and typewriter ticks: one noise loop through two paths */
+  const nz=AC.createBufferSource();nz.buffer=A_.white;nz.loop=true;const nb=AC.createBiquadFilter(),ng=AC.createGain(),tk=AC.createBiquadFilter(),tg=AC.createGain();
+  nb.type='bandpass';nb.Q.value=1.3;nb.frequency.value=5200;ng.gain.value=0;tk.type='highpass';tk.frequency.value=3800;tg.gain.value=0;
+  nz.connect(nb);nb.connect(ng);ng.connect(hp);nz.connect(tk);tk.connect(tg);tg.connect(V.out);
+  V.n.push(sqg,src,ring,wet,dry,lg,env,comb,fb,cg,hp,nb,ng,tk,tg);
+  /* the morph's parameters, as ramps between kA and kB */
+  const MP=[wet.gain,dry.gain,cg.gain,lg.gain].concat(F.map(b=>b.Q));
+  const mv=k=>[.8*k,1-.72*k,.5*k,M?0:P.f0*.022*(1-k)].concat([0,1,2].map(j=>lerp([4,6,8][j],[9,11,14][j],k)));
+  const k0=mv(kAt(t0));MP.forEach((p,i)=>{p.value=k0[i];p.setValueAtTime(k0[i],now)});
+  [kA,kB].forEach((tk,j)=>{if(j&&kB<=kA)return;if(tk<=now)return;const v=mv(kAt(tk));MP.forEach((p,i)=>{try{p.linearRampToValueAtTime(v[i],tk)}catch(e){}})});
+  /* the syllables */
+  const R=Math.random,STEPS=[1,1,1.06,.94,1,1.12,.89,1];let t=t0,n=0,cnt=0,phrase=0;
+  saw.frequency.setValueAtTime(P.f0,now);sq.frequency.setValueAtTime(P.f0*2,now);
+  for(const x of syl){if(t>=stop)break;const len=1/rate,k=kAt(t),sh=lerp(1,1.12,k),fv=VOW[x.v]||VOW.a;
+   const human=P.f0*(1.08-.16*Math.min(1,phrase/10))*(1+(R()-.5)*.05),metal=84*STEPS[n%STEPS.length],f0=lerp(human,metal,k);
+   if(k>.5){saw.frequency.setValueAtTime(f0,t);sq.frequency.setValueAtTime(f0*2,t)}else{saw.frequency.setTargetAtTime(f0,t,.04);sq.frequency.setTargetAtTime(f0*2,t,.04)}
+   F.forEach((b,j)=>b.frequency.setTargetAtTime(fv[j]*sh,t,lerp(.03,.012,k)));
+   const pk=lerp(.75+R()*.25,1,k),att=lerp(.022,.006,k),rel=lerp(.035,.01,k);
+   env.gain.setTargetAtTime(pk,t,att);env.gain.setTargetAtTime(0,t+len*lerp(.85,.76,k),rel);
+   if(x.c==='s'){nb.frequency.setValueAtTime(5200,t-.06);ng.gain.setTargetAtTime(.5,t-.06,.01);ng.gain.setTargetAtTime(0,t-.008,.008)}
+   else if(x.c==='p'){nb.frequency.setValueAtTime(2600,t-.025);ng.gain.setTargetAtTime(.4,t-.025,.003);ng.gain.setTargetAtTime(0,t-.012,.005)}
+   if(k>.5&&n%3===0){tg.gain.setValueAtTime(0,t);tg.gain.linearRampToValueAtTime(.35,t+.002);tg.gain.setTargetAtTime(0,t+.003,.004);cnt++}
+   n++;phrase=x.p>.2?0:phrase+1;t+=len+x.p}
+  env.gain.setTargetAtTime(0,Math.min(t,stop),.02);
+  const all=[saw,sq,car,lfo,nz];all.forEach(s=>voxSrc(V,s,now,tEnd+.05,s===nz?R()*3:undefined));
+  VO.syl+=n;VO.ticks+=cnt;
+  return {V,mode,t0,tEnd,srcs:all,syl:n,ticks:cnt,kEnd}}
+ const $dlg=()=>document.getElementById('dlg');
+ function speakMark(C){const D=$dlg();if(!D)return;D.classList.add('speak');const ms=Math.max(0,(C.tEnd-AC.currentTime)*1000);
+  clearTimeout(speakMark.t);speakMark.t=setTimeout(()=>{if(VO.cur===C){const d=$dlg();if(d)d.classList.remove('speak');if(VO.mode==='argos')sigTo(SIG_REST,.5)}},ms)}
+ /* cut the voice now (a new line, a skip, idle, a covering card, the mute) */
+ function hush(){const C=VO.cur;VO.cur=null;const D=$dlg();if(D)D.classList.remove('speak');clearTimeout(speakMark.t);if(!C||C.V.done||!AC)return;
+  const now=AC.currentTime;if(now<C.tEnd)VO.stops++;
+  try{const g=C.V.out.gain;g.cancelScheduledValues(now);g.setValueAtTime(g.value,now);g.setTargetAtTime(0,now,.006)}catch(e){}
+  C.srcs.forEach(s=>{try{s.stop(now+.04)}catch(e){}})}
+ /* every dialogue line, from engine.js say()/ask() right after the WebGL glitch cue: who, the text, the close-up/story cue */
+ function line(w,t,c){VO.lines++;
+  const mode=w==='ΑΡΓΟΣ'?'argos':w==='Μάρκος Αλεξίου'?'mimic':(!w&&c==='type'&&/ΣΥΝΘΕΤΙΚ/.test(t||''))?'unmask':null;
+  hush();VO.mode=mode;VO.text=mode?String(t):null;
+  if(!ready())return false;
+  const now=AC.currentTime,k=GPULSE[c]||0;
+  if(c==='dead')sigDie();
+  if(mode==='argos'){cue('argos-line');if(k)glitchBurst(now+.09,k);sigTo(SIG_TALK,.12);VO.cur=speak(t,'argos',{delay:.11})}
+  else if(mode==='mimic'){sigTo(0,.3);const C=VO.cur=speak(t,'mimic',{kEnd:.3+.35*VO.mimics++});
+   if(C){const G=sigStart();clearTimeout(G.timer);G.lvl=.02*C.kEnd;try{G.g.setTargetAtTime(.02*C.kEnd,C.t0+(C.tEnd-C.t0)*.6,.9)}catch(e){}}}
+  else if(mode==='unmask'){glitchBurst(now+.01,Math.max(.6,k));sigTo(SIG_REST,.4);VO.cur=speak('Είμαι ο μηχανικός της Νηρεύς. Ξέρω τι λένε τα αρχεία.','unmask',{delay:.3})}
+  else{if(k)glitchBurst(now+.01,k);if(c!=='dead')sigTo(0,.25)}
+  if(VO.cur)speakMark(VO.cur);
+  return !!VO.cur}
+ function vPreview(){if(!ready())return false;const t=AC.currentTime+.02;glitchBurst(t,.6);sigShot(t+.05);
+  if(!VO.mode){hush();VO.cur=speak('Άργος. Συμβάντα: μηδέν.','preview',{delay:.16})}return true}
+ /* the whispers around the player */
+ function whisper(o){VO.wh.count++;if(!ready())return false;noiseBufs();
+  const R=Math.random,dur=1.5+R()*.9,now=AC.currentTime,t0=now+.02,th0=(R()*2-1)*Math.PI,dir=R()<.5?-1:1,th1=th0+dir*Math.PI*(.55+R()*.85),echo=R()<.4;
+  const V=vox(N.bus.amb,.28);VO.wh.live++;
+  const s=AC.createBufferSource();s.buffer=A_.white;s.loop=true;
+  const b1=AC.createBiquadFilter(),b2=AC.createBiquadFilter(),g1=AC.createGain(),g2=AC.createGain(),env=AC.createGain(),sib=AC.createBiquadFilter(),sg=AC.createGain(),shape=AC.createGain(),lp=AC.createBiquadFilter(),p=AC.createStereoPanner();
+  b1.type='bandpass';b1.Q.value=5;b2.type='bandpass';b2.Q.value=6;b2.frequency.value=2900;g1.gain.value=1;g2.gain.value=.6;env.gain.value=0;
+  sib.type='highpass';sib.frequency.value=4800;sg.gain.value=0;lp.type='lowpass';lp.frequency.value=7000;
+  s.connect(b1);b1.connect(g1);g1.connect(env);s.connect(b2);b2.connect(g2);g2.connect(env);s.connect(sib);sib.connect(sg);sg.connect(shape);env.connect(shape);shape.connect(lp);lp.connect(p);p.connect(V.out);
+  V.n.push(b1,b2,g1,g2,env,sib,sg,shape,lp,p);
+  shape.gain.setValueAtTime(0,t0);shape.gain.linearRampToValueAtTime(1,t0+.25);shape.gain.setValueAtTime(1,t0+dur-.45);shape.gain.linearRampToValueAtTime(0,t0+dur);
+  const vs=['a','e','i','o','u'];let t=t0+.05;
+  while(t<t0+dur-.2){const len=1/(4.5+R()*2.5),v=VOW[vs[Math.floor(R()*5)]];b1.frequency.setTargetAtTime(v[1]*1.05,t,.03);
+   env.gain.setTargetAtTime(.5+R()*.5,t,.02);env.gain.setTargetAtTime(.05,t+len*.7,.03);
+   if(R()<.3){sg.gain.setTargetAtTime(.5,t-.02,.015);sg.gain.setTargetAtTime(0,t+.07,.02)}t+=len}
+  const STEPS=16;p.pan.setValueAtTime(Math.sin(th0)*.92,t0);
+  for(let j=1;j<=STEPS;j++){const tj=t0+dur*j/STEPS,th=th0+(th1-th0)*j/STEPS,back=Math.cos(th)<0;
+   p.pan.linearRampToValueAtTime(Math.sin(th)*.92,tj);lp.frequency.linearRampToValueAtTime(back?2000:7000,tj)}
+  if(echo){const d=AC.createDelay(.5),eg=AC.createGain(),p2=AC.createStereoPanner();d.delayTime.value=.16+R()*.14;eg.gain.value=.35;p2.pan.value=Math.max(-.9,Math.min(.9,-Math.sin(th0)*.8));
+   shape.connect(d);d.connect(eg);eg.connect(p2);p2.connect(V.out);V.n.push(d,eg,p2)}
+  V.end=()=>{VO.wh.live--;if(VO.wh.cur&&VO.wh.cur.p===p)VO.wh.cur=null};
+  voxSrc(V,s,now,t0+dur+(echo?.4:.05),R()*3);
+  VO.wh.last={pan0:r3(Math.sin(th0)*.92),pan1:r3(Math.sin(th1)*.92),dur:r3(dur),echo,cross:Math.sign(Math.sin(th0))!==Math.sign(Math.sin(th1)),t0:r3(t0)};
+  VO.wh.cur={p};return true}
+ function voState(){const G=VO.sig,C=VO.cur,now=AC?AC.currentTime:0;
+  return {lines:VO.lines,glitches:VO.glitches,lastGlitch:VO.lastGlitch,stops:VO.stops,live:VO.live,made:VO.made,mode:VO.mode,syl:VO.syl,ticks:VO.ticks,
+   speaking:!!(C&&!C.V.done&&now<C.tEnd),cur:C?{mode:C.mode,syl:C.syl,ticks:C.ticks,t0:r3(C.t0),tEnd:r3(C.tEnd),kEnd:r3(C.kEnd)}:null,now:r3(now),
+   sig:{on:!!G,gain:G?+G.g.value.toFixed(4):0,lvl:G?G.lvl:0},
+   wh:{count:VO.wh.count,live:VO.wh.live,last:VO.wh.last,pan:VO.wh.cur?r3(VO.wh.cur.p.pan.value):null}}}
+
  /* ---------- public API ---------- */
  function init(){if(AC){if(AC.state!=='running'&&AC.resume)AC.resume().catch(()=>{});return}
   try{AC=new (window.AudioContext||window.webkitAudioContext)();build();sync()}catch(e){AC=null;master=null}}
  function set(ch,v){if(!(ch in lv))return null;lv[ch]=clamp(v);applyLevels();save();ui();return lv[ch]}
  function get(ch){return ch in lv?lv[ch]:null}
- function mute(on){sndOn=!on;applyLevels();save();ui();return !sndOn}
+ function mute(on){sndOn=!on;if(!sndOn&&AC){hush();sigStop(true)}applyLevels();save();ui();return !sndOn}
  function mood(m){if(m===undefined)return st.mood;st.mood=MOODS.includes(m)?m:null;return st.mood}
  function scene(id){if(id!==undefined){st.scene=id;ambSync()}return st.scene}   // Δ2: the game's place → the ambience bed (crossfade)
  function duck(on,argos){if(on===undefined)return st.duck;st.duck=!!on;st.argos=!!(on&&argos);applyDuck();return st.duck}
@@ -387,7 +581,7 @@ const SND=(()=>{
 
  /* ---------- the mixer panel (#mix) and the header controls (#bSnd mute toggle, #bVol opens the panel) ---------- */
  let lastPrev=0;
- const PREV={master:()=>sfx('key'),amb:()=>cue('preview-amb'),mus:()=>cue('preview-mus'),sfx:()=>sfx('key'),voice:()=>sfx('tick')};
+ const PREV={master:()=>sfx('key'),amb:()=>cue('preview-amb'),mus:()=>cue('preview-mus'),sfx:()=>sfx('key'),voice:()=>vPreview()};   // Δ4: the glitch, the 50 Hz signature, two words of the voice
  function ui(){const t='Ήχος: '+(sndOn?'ναι':'όχι');['bSnd','mixMute'].forEach(id=>{const b=$id(id);if(b){b.textContent=t;b.setAttribute('aria-pressed',String(sndOn))}});
   const mx=$id('mix');if(!mx)return;mx.classList.toggle('muted',!sndOn);
   ALL.forEach(c=>{const r=mx.querySelector(`input[data-ch="${c}"]`);if(!r)return;if(+r.value!==lv[c])r.value=lv[c];r.style.setProperty('--p',lv[c]+'%');
@@ -419,7 +613,9 @@ const SND=(()=>{
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();
  return {ctx:()=>AC,bus:n=>n==='master'?N.master:N.bus[n]||null,channels:CH.slice(),names:Object.assign({},NAME),route:k=>ROUTE[k]||'sfx',
   init,set,get,mute,muted:()=>!sndOn,duck,ducked:()=>st.duck,mood,moods:MOODS.slice(),scene,amb,cue,cues:Object.keys(CUES),ready,state,open,close,isOpen,
-  step,surfaceAt,foley,foleyKeys:Object.keys(FOLEY),foleyStats,panOf};
+  step,surfaceAt,foley,foleyKeys:Object.keys(FOLEY),foleyStats,panOf,
+  /* Δ4 */ whisper,argos:{line,hush,state:voState,preview:vPreview,syllables,
+   glitch:k=>{if(!ready())return false;glitchBurst(AC.currentTime+.005,k);return true},sig:()=>{if(!ready())return false;sigShot();return true}}};
 })();
 
 /* legacy entry point: every user gesture that may start the sound calls audio() */
@@ -427,11 +623,12 @@ function audio(){SND.init()}
 /* sfx(k) — the legacy signature still works; sfx(k,{x}) places the sound in the scene (x 0..800 → pan ±0.6). The Δ3 foley keys
    (door, rattle, keypad, fuse, lantern, paper, book, print, vibrate, photo) and footsteps (SND.step) live inside SND. */
 function sfx(k,o){if(SND.foleyKeys.includes(k))return SND.foley(k,o);
+ if(k==='whisper')return SND.whisper(o);   // Δ4: around the listener (amb bus)
+ if(k==='glitch')return SND.argos.glitch(.45);   // Δ4: the computed glitch (voice bus), e.g. each purged row
+ if(k==='sig')return SND.argos.sig();   // Δ4: ΑΡΓΟΣ's 50 Hz signature, a 1.6 s swell (voice bus)
  if(!AC||!sndOn||!master)return;const prev=SND_OUT;let pn=null;try{SND_OUT=SND.bus(SND.route(k));const t=AC.currentTime;
  if(o&&typeof o.x==='number'){pn=AC.createStereoPanner();pn.pan.value=SND.panOf(o.x);pn.connect(SND_OUT);SND_OUT=pn;const q=pn;setTimeout(()=>{try{q.disconnect()}catch(e){}},4000)}
  if(k==='beat'){[0,.28,1,1.28].forEach((dt,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=i%2?48:56;g.gain.setValueAtTime(0,t+dt);g.gain.linearRampToValueAtTime(.5,t+dt+.02);g.gain.exponentialRampToValueAtTime(.001,t+dt+.22);o.connect(g);g.connect(SND_OUT);o.start(t+dt);o.stop(t+dt+.25)})}
- if(k==='whisper'){const len=AC.sampleRate*1.6,b=AC.createBuffer(1,len,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/len)*(.5+.5*Math.sin(i/900));
-  const s=AC.createBufferSource();s.buffer=b;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=2600;f.Q.value=3;const g=AC.createGain();g.gain.value=.09;s.connect(f);f.connect(g);g.connect(SND_OUT);s.start()}
  /* the satchel (B4): leather creak + soft thump + brass buckle click; paper = a few dry rustles */
  if(k==='bagopen'||k==='bagclose'){const op=k==='bagopen';
   burst(t+(op?.07:0),.34,{type:'bandpass',f:op?520:440,f2:op?260:300,q:5,g:.16,shape:'creak'});
@@ -444,7 +641,7 @@ function sfx(k,o){if(SND.foleyKeys.includes(k))return SND.foley(k,o);
  if(k==='key'){burst(t,.03,{type:'highpass',f:2400,q:.9,g:.2,shape:'hit'});tone(t,1750+Math.random()*120,.05,.03,'triangle');burst(t+.012,.05,{type:'lowpass',f:500,q:.7,g:.25,shape:'hit'})}
  if(k==='buzz'){tone(t,118,.42,.07,'sawtooth',900);tone(t,123,.42,.05,'square',600)}
  if(k==='unlock'){tone(t,880,.12,.05,'sine');tone(t+.1,1320,.18,.05,'sine');burst(t+.22,.16,{type:'lowpass',f:320,q:1,g:.6,shape:'hit'});burst(t+.3,.5,{type:'bandpass',f:180,f2:90,q:2,g:.35,shape:'creak'});burst(t+.5,.06,{type:'highpass',f:1800,q:.8,g:.12,shape:'hit'})}
- /* lever: a knife switch thrown home; drop: all of them fall back; spark: an arc; hum: the board under load (ΑΡΓΟΣ's 50 Hz → voice bus) */
+ /* lever: a knife switch thrown home; drop: all of them fall back; spark: an arc; hum: the 1931 board under load (Δ4: sfx bus — ΑΡΓΟΣ's own 50 Hz is 'sig') */
  if(k==='lever'){burst(t,.05,{type:'bandpass',f:900,q:1.2,g:.3,shape:'hit'});burst(t+.03,.14,{type:'lowpass',f:260,q:.8,g:.45,shape:'hit'});tone(t+.03,2600,.08,.02,'triangle')}
  if(k==='drop'){[0,.07,.15].forEach(d=>burst(t+d,.12,{type:'lowpass',f:340,q:.9,g:.35,shape:'hit'}))}
  if(k==='spark'){burst(t,.45,{type:'highpass',f:2200,q:.6,g:.28,shape:'rustle'});burst(t,.08,{type:'lowpass',f:200,q:1,g:.5,shape:'hit'});tone(t,60,.3,.06,'sawtooth',400)}
@@ -453,7 +650,6 @@ function sfx(k,o){if(SND.foleyKeys.includes(k))return SND.foley(k,o);
  if(k==='crt'){burst(t,.05,{type:'lowpass',f:400,q:1,g:.4,shape:'hit'});tone(t+.02,7800,.7,.006,'sine');burst(t+.05,.35,{type:'bandpass',f:3000,q:.7,g:.12,shape:'rustle'})}
  if(k==='crtoff'){tone(t,7800,.4,.006,'sine');tone(t,420,.5,.05,'sine',0,false,90);burst(t,.12,{type:'bandpass',f:2000,q:.8,g:.15,shape:'hit'})}
  if(k==='tick'){burst(t,.015,{type:'highpass',f:4000,q:.7,g:.05,shape:'hit'})}
- if(k==='glitch'){burst(t,.09,{type:'bandpass',f:1200+Math.random()*2400,q:3,g:.16,shape:'rustle'});tone(t,200+Math.random()*600,.06,.025,'square')}
  if(k==='shutter'){burst(t,.025,{type:'highpass',f:3000,q:.7,g:.2,shape:'hit'});burst(t+.06,.03,{type:'highpass',f:2400,q:.7,g:.16,shape:'hit'})}
  /* grit: salt and stone dust under a fingertip */
  if(k==='grit'){[0,.11,.2,.34,.43].forEach((d,i)=>burst(t+d,.08+Math.random()*.06,{type:'bandpass',f:1800+i*400,q:2,g:.07,shape:'rustle'}))}

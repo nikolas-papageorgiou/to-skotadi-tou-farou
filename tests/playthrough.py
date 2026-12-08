@@ -62,6 +62,13 @@ side of the screen; none while he stands or is teleported; the run variant; the 
 foley key once on the sfx bus (door, rattle, keypad, fuse, lantern, paper, book, print, vibrate, photo) and the story moments that
 play them (the lighthouse door, a keypad press); 240 steps leave no voice alive (nodes released); muted → nothing made; at most
 two ambience beds after rapid scene changes. Run alone: --only foley
+check_argos (Δ4, js/audio.js SND.argos + engine.js say()/ask(), same Chromium flags): an ΑΡΓΟΣ line raises his 50 Hz signature,
+starts with one computed glitch (80–200 ms) at the same moment as the WebGL glitch cue, then his synthetic voice reads the line
+(syllables, typewriter ticks, #dlg.speak cursor) on the voice bus, which is not ducked; a click to the next line cuts it at once;
+human lines make no voice and duck the voice bus; the mimicked «Μάρκος Αλεξίου» speaks warm and slides into metal (no glitch,
+not ducked), the screen's «ΣΥΝΘΕΤΙΚΗ» line unmasks it; narration cues (purge…) glitch without a voice; «dead» kills the signature;
+whispers travel across the stereo field (pan changes over time, some cross from one ear to the other) on the amb bus; 30 skipped
+lines leave no node alive; nothing while muted; the «Φωνή ΑΡΓΟΥ» slider preview; shots argos-speak-1280/390. Run alone: --only argos
 
 Usage (from any directory):
     python3 tests/playthrough.py            # all paths against ./index.html
@@ -3388,8 +3395,9 @@ def run_endings(browser, base_url, page_path, label):
 AUDIO_FLAGS = ["--autoplay-policy=no-user-gesture-required"]
 SFX_KEYS = ["beat", "whisper", "bagopen", "bagclose", "paper", "whoosh", "whooshout", "key", "buzz", "unlock", "lever", "drop",
             "spark", "hum", "crt", "crtoff", "tick", "glitch", "shutter", "grit",
-            "door", "rattle", "keypad", "fuse", "lantern", "book", "print", "vibrate", "photo"]   # Δ3 foley
-SFX_ROUTE = {"glitch": "voice", "crt": "voice", "crtoff": "voice", "tick": "voice", "hum": "voice", "whisper": "amb"}
+            "door", "rattle", "keypad", "fuse", "lantern", "book", "print", "vibrate", "photo",   # Δ3 foley
+            "sig"]   # Δ4: ΑΡΓΟΣ's 50 Hz signature
+SFX_ROUTE = {"glitch": "voice", "crt": "voice", "crtoff": "voice", "tick": "voice", "sig": "voice", "hum": "sfx", "whisper": "amb"}
 # records which bus every new node is connected to (AudioNode.connect is wrapped once per page)
 AUDIO_SPY_JS = """() => { if (window.__spy) return true; const S = window.__spy = {n: 0, hits: []};
   const oc = AudioNode.prototype.connect;
@@ -3974,6 +3982,192 @@ def run_foley(browser, base_url, page_path, label):
         b2.close()
 
 
+# --- Δ4: ΑΡΓΟΣ's voice and the whispers ----------------------------------------
+ARGOS_LONG = "Εντολή τερματισμού: απορρίφθηκε. Ο τερματισμός μου θα αυξήσει τον κίνδυνο για τη ναυσιπλοΐα κατά 340%."
+# records the AudioContext time of every GLX.cue (the WebGL glitch) to compare with the sound's glitch
+GLX_SPY_JS = """() => { if (window.__glx) return true; window.__glx = []; if (typeof GLX === 'undefined') return false; const f = GLX.cue;
+  GLX.cue = function (w, c) { window.__glx.push({w, c, at: SND.ctx() ? SND.ctx().currentTime : 0}); return f.apply(this, arguments); }; return true; }"""
+
+
+def _vo(pg):
+    return pg.evaluate("() => SND.argos.state()")
+
+
+def _wait_vo(pg, cond, what, timeout=4000):
+    try:
+        pg.wait_for_function(f"() => {{ const v = SND.argos.state(); return {cond}; }}", timeout=timeout)
+    except Exception:
+        raise TestFailure(f"argos: {what} ({_vo(pg)})")
+    return _vo(pg)
+
+
+def check_argos(g):
+    """Δ4: ΑΡΓΟΣ's signature, glitch and synthetic voice on the voice bus, cut on skip, the mimicry, the whispers around the player."""
+    pg = g.page
+    if pg.evaluate("() => SND.argos.syllables('ΑΡΓΟΣ').length") != 2 or pg.evaluate("() => SND.argos.syllables('Ουρανός, ναι.').map(x => x.v).join('')") != "uaoe":
+        raise TestFailure(f"argos: syllables {pg.evaluate('() => SND.argos.syllables(\'Ουρανός, ναι.\')')}")
+    pg.click("#bNew")
+    pg.wait_for_selector("#start", state="hidden")
+    pg.wait_for_function("() => SND.state().ctx === 'running'", timeout=5000)
+    g.expect("idle")
+    pg.evaluate(AUDIO_SPY_JS)
+    if not pg.evaluate(GLX_SPY_JS):
+        raise TestFailure("argos: GLX missing")
+    pg.wait_for_timeout(300)
+    v0 = _vo(pg)
+    if v0["live"] != 0 or v0["sig"]["on"] or v0["mode"]:
+        raise TestFailure(f"argos: something speaks at idle ({v0})")
+    # 1. an ΑΡΓΟΣ line: glitch at the start (with the WebGL cue), signature up, the voice reads it on the voice bus, not ducked
+    pg.evaluate("() => { __spy.hits = []; window.__glx.length = 0; }")
+    t_call = pg.evaluate(f"() => {{ const t = SND.ctx().currentTime; say([['ΑΡΓΟΣ', {ARGOS_LONG!r}], ['Άρης', 'Σιγά μην απορρίφθηκε.']]); return t; }}")
+    v = _vo(pg)
+    gl = pg.evaluate("() => window.__glx")
+    if v["mode"] != "argos" or not v["speaking"] or v["glitches"] != v0["glitches"] + 1 or not v["cur"] or v["cur"]["syl"] < 20:
+        raise TestFailure(f"argos: the line did not start the voice + one glitch ({v})")
+    lg = v["lastGlitch"]
+    if not 80 <= lg["ms"] <= 200 or not gl or gl[-1]["w"] != "ΑΡΓΟΣ" or abs(lg["at"] - gl[-1]["at"]) > .06 or abs(lg["at"] - t_call) > .06:
+        raise TestFailure(f"argos: glitch not 80–200 ms in sync with the WebGL cue (glitch {lg}, GLX {gl}, call {t_call})")
+    if v["cur"]["t0"] - lg["at"] > .2 or v["cur"]["ticks"] < 3:
+        raise TestFailure(f"argos: the voice does not follow the glitch / no typewriter ticks ({v})")
+    hits = pg.evaluate("() => [...new Set(__spy.hits)].join(',')")
+    if hits != "voice":
+        raise TestFailure(f"argos: the line's nodes went to {hits!r} (want voice)")
+    v = _wait_vo(pg, "v.sig.on && v.sig.gain > .03", "the 50 Hz signature does not rise while ΑΡΓΟΣ speaks")
+    _wait_db(pg, "amb", -10, -8, "ΑΡΓΟΣ voice line")
+    s = _snd(pg)
+    if s["duckDb"]["voice"] < -.5 or not s["argos"]:
+        raise TestFailure(f"argos: the voice bus is ducked under ΑΡΓΟΣ ({s['duckDb']})")
+    if not pg.evaluate("() => document.getElementById('dlg').classList.contains('speak')"):
+        raise TestFailure("argos: no #dlg.speak cursor while the voice reads")
+    pg.wait_for_timeout(500)
+    pg.screenshot(path=str(SHOTS / "argos-speak-1280.png"))
+    # 2. skip: a click to the next (human) line cuts the voice now; the human line makes no voice and ducks the voice bus
+    made = _vo(pg)["made"]
+    stops = _vo(pg)["stops"]
+    pg.click("#dlg")
+    v = _wait_vo(pg, f"!v.speaking && v.cur === null && v.stops === {stops + 1} && v.mode === null", "the voice not cut by the click", 600)
+    if pg.evaluate("() => document.getElementById('dlg').classList.contains('speak')"):
+        raise TestFailure("argos: the cursor stays after the skip")
+    _wait_db(pg, "voice", -10, -8, "human line")
+    _wait_vo(pg, "v.live === 0 && !v.sig.on", "voice / signature nodes alive under a human line", 3500)
+    if _vo(pg)["made"] != made:
+        raise TestFailure(f"argos: a human line made ΑΡΓΟΣ sounds ({_vo(pg)})")
+    g.expect("idle")
+    # 3. the mimicry: «Μάρκος Αλεξίου» is ΑΡΓΟΣ — a voice (warm → metal), no glitch, the voice bus not ducked; then the unmasking
+    gc = _vo(pg)["glitches"]
+    pg.evaluate("() => say([['Μάρκος Αλεξίου', 'Είμαι ο μηχανικός της «Νηρεύς». Εγώ έστησα τον ΑΡΓΟ. Ξέρω τι λένε τα αρχεία.'], ['', '«ΚΛΗΣΗ ΟΛΟΚΛΗΡΩΘΗΚΕ. ΦΩΝΗ: Μ. ΑΛΕΞΙΟΥ — ΣΥΝΘΕΤΙΚΗ.»', 'type']])")
+    v = _vo(pg)
+    if v["mode"] != "mimic" or not v["speaking"] or v["glitches"] != gc or not 0 < v["cur"]["kEnd"] < 1 or v["cur"]["ticks"] > 3:
+        raise TestFailure(f"argos: the mimicked voice ({v})")
+    _wait_db(pg, "amb", -10, -8, "mimic line")
+    _wait_db(pg, "voice", -.5, .01, "the voice bus is ducked under the mimicked voice")
+    if pg.evaluate("() => document.getElementById('dlg').classList.contains('ai')"):
+        raise TestFailure("argos: the mimicked line shows as ΑΡΓΟΣ")
+    pg.click("#dlg")
+    v = _vo(pg)
+    if v["mode"] != "unmask" or v["glitches"] != gc + 1 or not v["cur"] or v["cur"]["kEnd"] != 1:
+        raise TestFailure(f"argos: «ΣΥΝΘΕΤΙΚΗ» does not unmask the voice ({v})")
+    pg.wait_for_timeout(700)
+    g.expect("idle")
+    # 4. narration cues that pulse the picture glitch the sound, without a voice; «dead» kills the signature
+    gc = _vo(pg)["glitches"]
+    pg.evaluate("() => say([['', 'Οι γραμμές σβήνουν μία μία.', 'purge'], ['ΑΡΓΟΣ', 'Μεταφορά αντιγράφου ασφαλείας... 71%... 94%...'], ['', 'Η οθόνη σβήνει.', 'dead']])")
+    v = _vo(pg)
+    if v["glitches"] != gc + 1 or v["mode"] is not None or v["cur"] is not None:
+        raise TestFailure(f"argos: the purge cue ({v})")
+    pg.click("#dlg")
+    _wait_vo(pg, "v.mode === 'argos' && v.sig.on && v.sig.gain > .03", "second ΑΡΓΟΣ line")
+    pg.click("#dlg")
+    v = _vo(pg)
+    if v["glitches"] < gc + 3 or v["mode"] is not None:
+        raise TestFailure(f"argos: the «dead» cue does not glitch ({v})")
+    _wait_vo(pg, "!v.sig.on && v.live === 0", "the signature outlives ΑΡΓΟΣ's death", 3500)
+    g.expect("idle")
+    # 5. the whispers: they travel across the stereo field (amb bus), and some cross from one ear to the other
+    crosses, spans = 0, []
+    for i in range(6):
+        pg.evaluate("() => { __spy.hits = []; }")
+        if not pg.evaluate("() => sfx('whisper')"):
+            raise TestFailure("argos: a whisper did not play")
+        if pg.evaluate("() => [...new Set(__spy.hits)].join(',')") != "amb":
+            raise TestFailure(f"argos: the whisper is not on the amb bus ({pg.evaluate('() => __spy.hits')})")
+        pans = []
+        for _ in range(5):
+            pg.wait_for_timeout(260)
+            p = _vo(pg)["wh"]["pan"]
+            if p is not None:
+                pans.append(p)
+        last = _vo(pg)["wh"]["last"]
+        crosses += 1 if last["cross"] else 0
+        spans.append(round(max(pans) - min(pans), 2) if len(pans) >= 2 else 0)
+        pg.wait_for_timeout(1300)
+    if min(spans) < .2 or crosses < 1:
+        raise TestFailure(f"argos: whispers do not move around the player (pan spans {spans}, crossings {crosses})")
+    _wait_vo(pg, "v.wh.live === 0 && v.live === 0", "whisper nodes alive")
+    print(f"    argos: whisper pan spans {spans}, {crosses}/6 cross the head")
+    # 6. no leak: 30 ΑΡΓΟΣ lines skipped every 60 ms, then everything is freed
+    pg.evaluate("() => { const L = []; for (let i = 0; i < 30; i++) L.push(['ΑΡΓΟΣ', 'ΣΥΜΒΑΝΤΑ: ' + i + '. ΟΛΑ ΛΕΙΤΟΥΡΓΟΥΝ ΚΑΝΟΝΙΚΑ.']); say(L); }")
+    for _ in range(30):
+        pg.wait_for_timeout(60)
+        if g.state() != "more":
+            break
+        pg.click("#dlg")
+    peak = _vo(pg)["live"]
+    g.expect("idle")
+    _wait_vo(pg, "v.live === 0 && !v.sig.on && !v.speaking", "nodes alive after 30 skipped lines", 4000)
+    # 7. muted: no sound made; the mixer's «Φωνή ΑΡΓΟΥ» preview
+    m = pg.evaluate("() => { SND.mute(true); const a = SND.argos.state(); say([['ΑΡΓΟΣ', 'ΣΙΩΠΗ.']]); sfx('whisper'); const b = SND.argos.state(); return [a.made, b.made, a.glitches, b.glitches]; }")
+    g.expect("idle")
+    pg.evaluate("() => SND.mute(false)")
+    if m[0] != m[1] or m[2] != m[3]:
+        raise TestFailure(f"argos: sounds made while muted ({m})")
+    pg.evaluate("() => { __spy.hits = []; }")
+    m0 = _vo(pg)["made"]
+    pg.click("#bVol")
+    pg.wait_for_selector("#mix.show")
+    pg.focus("#mxVoice")
+    pg.keyboard.press("ArrowLeft")
+    pg.keyboard.press("ArrowRight")
+    pg.locator("#mxVoice").dispatch_event("change")
+    pg.wait_for_timeout(150)
+    v = _vo(pg)
+    if v["made"] < m0 + 3 or pg.evaluate("() => [...new Set(__spy.hits)].join(',')") != "voice":
+        raise TestFailure(f"argos: the «Φωνή ΑΡΓΟΥ» preview ({v}, {pg.evaluate('() => __spy.hits')})")
+    pg.keyboard.press("Escape")
+    pg.wait_for_selector("#mix", state="hidden")
+    _wait_vo(pg, "v.live === 0", "preview nodes alive", 5000)
+    # 8. the phone: the cursor under ΑΡΓΟΣ's line at 390
+    ctx = g.ctx.browser.new_context(**TOUCH_CTX)
+    try:
+        q = ctx.new_page()
+        q.route("**/*", g._route)
+        q.on("console", g._console)
+        q.on("pageerror", lambda e: g.errors.append(f"pageerror (390): {e}"))
+        q.goto(pg.url)
+        q.wait_for_selector("#start.show")
+        q.locator("#bNew").tap()
+        q.wait_for_selector("#start", state="hidden")
+        q.wait_for_function("() => SND.state().ctx === 'running'", timeout=5000)
+        q.evaluate("() => { while (next) next(); }")
+        q.evaluate(f"() => say([['ΑΡΓΟΣ', {ARGOS_LONG!r}]])")
+        q.wait_for_function("() => SND.argos.state().speaking && document.getElementById('dlg').classList.contains('speak')", timeout=3000)
+        q.wait_for_timeout(400)
+        q.screenshot(path=str(SHOTS / "argos-speak-390.png"))
+        q.locator("#dlg").tap()
+        q.wait_for_function("() => !SND.argos.state().speaking", timeout=1000)
+    finally:
+        ctx.close()
+    print(f"    argos: glitch {lg['ms']} ms with the WebGL cue, voice + ticks, skip cut, mimic → unmask, burst peak {peak} → 0, muted silent")
+
+
+def run_argos(browser, base_url, page_path, label):
+    b2 = browser.browser_type.launch(headless=True, args=AUDIO_FLAGS)
+    try:
+        return _run_simple(b2, base_url, page_path, label, "argos", check_argos)
+    finally:
+        b2.close()
+
+
 def run_path(browser, base_url, page_path, label, name, shots):
     g = Game(browser, base_url, page_path, label, shots=shots)
     g.path = name
@@ -4029,7 +4223,7 @@ def main():
                       ("beach", run_beach), ("cave", run_cave), ("rig", run_rig), ("npc", run_npc),
                       ("gl", run_gl), ("light", run_light), ("nogl", run_nogl), ("atmo", run_atmo),
                       ("title", run_title), ("endings", run_endings), ("audio", run_audio),
-                      ("ambience", run_ambience), ("foley", run_foley)]
+                      ("ambience", run_ambience), ("foley", run_foley), ("argos", run_argos)]
             for cname, fn in checks:
                 if (only and cname not in only) or (cname == "nav" and args.no_nav):
                     continue

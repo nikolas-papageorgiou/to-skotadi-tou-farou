@@ -84,6 +84,9 @@ body:has(.ov.show) .wh{opacity:0;transition:none}
 .txt{margin:3px 0 0;font-size:16.5px;line-height:1.6;max-width:70ch}
 .nar .txt{font-style:italic}
 .ai .who{color:#6d1810;letter-spacing:.2em}.ai .txt{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;color:#3b1410}
+/* Δ4: while ΑΡΓΟΣ's synthetic voice reads the line, a cursor stands at its end (js/audio.js toggles #dlg.speak) */
+.ai.speak .txt::after{content:"▌";margin-left:.12em;opacity:.7;animation:blinkC .5s steps(2) infinite}
+@media (prefers-reduced-motion:reduce){.ai.speak .txt::after{animation:none}}
 .idle{cursor:default}.idle .who{color:#3f5c5a}
 .more{position:absolute;right:14px;bottom:8px;font-size:13px;color:#7a6a4d}
 /* Γ4β: the speaker's portrait (js/portrait.js) — small, dark, lit from one side; ΑΡΓΟΣ only a screen, the narrator none */

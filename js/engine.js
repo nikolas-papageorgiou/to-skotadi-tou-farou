@@ -297,13 +297,14 @@ function idle(){if(typeof ptHide==='function')ptHide();D.className='dlg idle';D.
     bug 11 — save what the end of a dialogue gave (e.g. Nikos's fuse); B5 — a passive close-up (monument, ARGOS screen) ends with its dialogue */
  queueMicrotask(()=>{if(!S||busy||$('#start').classList.contains('show'))return;save();if(cuIsOpen()&&!CU.act())cuClose()})} /* never while the title card is up: the boot render() must not overwrite the saved game */
 const glCue=(w,c)=>{if(typeof GLX!=='undefined')GLX.cue(w,c)};   // Γ5α2: ΑΡΓΟΣ's lines and console cues pulse the WebGL glitch (js/gl.js)
+const voCue=(w,t,c)=>{try{if(typeof SND!=='undefined'&&SND.argos)SND.argos.line(w,t,c)}catch(e){}};   // Δ4: the same moment heard — ΑΡΓΟΣ's glitch, signature and voice (js/audio.js)
 function say(lines,done){
  busy=true;let i=0;
- const step=()=>{if(i>=lines.length){next=null;busy=false;idle();save();done&&done();return}const[w,t,c,e]=lines[i++];show(w,t,e);cuLine(w,t,c);glCue(w,c);next=step};   // Γ4β: an optional 4th slot = the portrait's expression
+ const step=()=>{if(i>=lines.length){next=null;busy=false;idle();save();done&&done();return}const[w,t,c,e]=lines[i++];show(w,t,e);cuLine(w,t,c);glCue(w,c);voCue(w,t,c);next=step};   // Γ4β: an optional 4th slot = the portrait's expression
  step();
 }
 function ask(w,t,list,pre){
- const go=()=>{busy=true;show(w,t);cuLine(w,t);glCue(w);more.hidden=true;next=null;
+ const go=()=>{busy=true;show(w,t);cuLine(w,t);glCue(w);voCue(w,t);more.hidden=true;next=null;
   list.filter(o=>o.when===undefined||o.when).forEach(o=>{const b=document.createElement('button');b.className='opt';b.textContent=o.t;
    b.onclick=ev=>{ev.stopPropagation();busy=false;idle();o.fn();save()};opts.append(b)});
   dlgView()};
