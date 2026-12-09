@@ -1118,6 +1118,15 @@ const ST={
   // the battery cabinet's row
   for(let j=0;j<5;j++)out.push([150+j*6,372,4.8,.1*j,.95,0]);
   return out},
+ /* Ε5: the company's daily board on a cheap monitor bracketed over the battery cabinet (js/puzzle.js 'dash') — four green tiles,
+    a few dim rows; the only green light in the store, and the only thing in it that looks reassuring */
+ dash(){const x=152,y=279,w=70,h=40;
+  return `<radialGradient id="stGrn"><stop offset="0" stop-color="#3fd08a" stop-opacity=".16"/><stop offset="1" stop-color="#3fd08a" stop-opacity="0"/></radialGradient><ellipse cx="${x+w/2}" cy="${y+h/2}" rx="64" ry="42" fill="url(#stGrn)"/>`
+   +`<path d="M${x+w/2-6} ${y+h+2}L${x+w/2-2} ${y+h+12}H${x+w/2+10}" stroke="${PAL.ink0}" stroke-width="4" fill="none"/><path d="M${x+w-8} ${y+h+3}Q${x+w} ${y+h+22} ${x+w-14} ${y+52}" stroke="${PAL.ink0}" stroke-width="1.6" fill="none"/>`
+   +`<rect x="${x-3}" y="${y-3}" width="${w+6}" height="${h+7}" rx="2.5" fill="${PAL.ink0}"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#06120d"/>`
+   +[0,1,2,3].map(i=>`<rect x="${x+3+i*16.5}" y="${y+4}" width="14" height="9" fill="#3fd08a" opacity="${i?.42:.6}"/><path d="M${x+5+i*16.5} ${y+10}h6" stroke="#d8f5e4" stroke-width="1.2" opacity=".55"/>`).join('')
+   +[0,1,2].map(i=>`<path d="M${x+4} ${y+19+i*6.5}h${[38,52,30][i]}" stroke="#8fe0b4" stroke-width="1.3" opacity=".3"/><path d="M${x+w-10} ${y+19+i*6.5}h5" stroke="#8fe0b4" stroke-width="1.3" opacity=".22"/>`).join('')
+   +`<path d="M${x-2.5} ${y+h+3}V${y-2.5}H${x+w+2}" stroke="${PAL.moon}" stroke-width=".8" fill="none" opacity=".25"/><circle cx="${x+w-3}" cy="${y+h+2}" r="1" fill="#3fd08a" opacity=".8"/>`},
  upsM:'',drumM:''
 };
 ST.upsM=(()=>{const x0=140,x1=220,y0=339,y1=452,r=rng(66);
@@ -1591,7 +1600,7 @@ store:{name:'Η αποθήκη',w:[24,750,418,490],s:[.8,1.12],
     the steel hatch at the back right and of the cable drum at the camera */
  walk:[[50,420],[566,418],[574,446],[660,446],[650,490],[24,490]],
  holes:[foot('ups',182,452,52,6)],
- bg:()=>`${ST.roof()}${ST.back()}${ST.sides()}${ST.floor()}${ST.board()}${ST.cables()}${ST.hatch()}${ST.racks()}${lit()?ST.litWash():''}
+ bg:()=>`${ST.roof()}${ST.back()}${ST.sides()}${ST.floor()}${ST.board()}${ST.cables()}${ST.hatch()}${ST.racks()}${ST.dash()}${lit()?ST.litWash():''}
  ${sign(42,432,'Έξοδος',1)}`,
  /* live layers (js/render.js). leds: the racks' red LEDs, in pairs like eyes, each on its own fixed rhythm (never changes; still
     under reduced motion; dark when ΑΡΓΟΣ is shut down); red: their breath on the floor, on Markos's board above them and on the
@@ -1620,6 +1629,8 @@ store:{name:'Η αποθήκη',w:[24,750,418,490],s:[.8,1.12],
   {id:'racks',k:'look',ex:S.f.argos==='kill'?'Σκοτεινά ράφια. Για πρώτη φορά, κανένα μάτι δεν με κοιτάζει από μέσα τους.':S.f.cough?(S.f.vitals||S.f.vaultIn?'Τα λαμπάκια αναβοσβήνουν σε ζευγάρια. Από κάτω τους, πριν λίγο, ένας άνθρωπος έβηξε.':'Τα λαμπάκια αναβοσβήνουν σε ζευγάρια. Πίσω τους, πριν λίγο, κάτι σαν βήχας. Ή ένας ανεμιστήρας που κόμπιασε.'):'Τα λαμπάκια αναβοσβήνουν σε ζευγάρια. Αν τα κοιτάξεις αρκετά, κάποια ανοιγοκλείνουν μαζί σου.',r:[232,268,336,144],n:'Οι διακομιστές',at:[400,428],go:storeRacks},
   {id:'hatch',k:S.f.hatchOpen?'exit':'use',sc:S.f.hatchOpen?1:0,ex:S.f.hatchOpen?'Η καταπακτή στέκεται όρθια στους μεντεσέδες της. Από κάτω ανεβαίνει κρύος αέρας — φιλτραρισμένος, χωρίς αλάτι.':vaultReady()?'Ατσάλινη καταπακτή. Από κάτω, η ανάσα δεν μοιάζει πια με ανεμιστήρα.':'Ατσάλινη καταπακτή στο πάτωμα. Χωρίς χερούλι, χωρίς κλειδαρότρυπα. Μόνο ένα κόκκινο λαμπάκι που δεν κλείνει ποτέ.',r:[580,314,156,118],n:S.f.hatchOpen?'Καταπακτή (κάτω)':'Καταπακτή',at:[600,458],go:storeHatch,use:{lantern:storeHatchLamp}},   // Ε4: open, it is the way down to the vault
   {id:'ups',k:S.f.hatchUps&&!S.f.hatchOpen?'use':'look',ex:S.f.hatchUps&&!S.f.hatchOpen?'Μέσα στο ντουλάπι, μια κόκκινη γραμμή με ετικέτα «Β-1». Τρέφει την κλειδαριά της καταπακτής, όχι τον φάρο.':'Ένα ντουλάπι με μπαταρίες. Ένας κόκκινος αριθμός μετράει ώρες, λεπτά, δευτερόλεπτα — προς τα πού;',r:[136,334,96,120],n:'Μπαταρίες',at:[186,472],go:storeUps},
+  /* Ε5: the green board of 08:00 (js/puzzle.js) */
+  {id:'dash',k:'look',ex:S.f.green?'Η πράσινη σελίδα. Στο κινητό μου, οι λεπτομέρειές της.':'Μια οθόνη πάνω από τις μπαταρίες. Όλα πάνω της είναι πράσινα — το μόνο πράσινο φως σε όλη την αποθήκη.',r:[144,270,86,58],n:'Η πράσινη οθόνη',at:[250,446],go:dashOpen},
   {id:'toCape',k:'exit',sc:1,ex:'Η πόρτα προς τον κάβο. Έξω, ο αέρας είναι κρύος και καθαρός. Εδώ μέσα, ο αέρας είναι ζεστός και κάποιος τον έχει ήδη αναπνεύσει.',r:[0,282,74,190],n:'Έξοδος',at:[40,468],go:()=>goto('tower',660,448)}
  ]},
 vault:{name:'Η αίθουσα Β′',w:[20,780,414,492],s:[1,1.2],

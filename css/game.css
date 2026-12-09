@@ -619,3 +619,89 @@ body:has(.ov.show) .wh{opacity:0;transition:none}
 .mix-foot p{margin:0;font-size:12.5px;line-height:1.4;color:var(--mut)}
 @media (hover:none) and (pointer:coarse){.mixer input[type=range]{height:44px}.mixer input[type=range]::-webkit-slider-thumb{width:28px;height:28px;margin-top:-12px}}
 @media (max-width:430px){.mixov{padding:136px 12px 12px}.mixer{padding:10px 14px 12px;max-height:calc(100vh - 148px)}}  /* below the two header rows: the open icon stays visible */
+/* ---------- Ε5: two side puzzles (js/puzzle.js) ----------
+   plot — ΑΡΓΟΣ's traffic picture at 23:10: one red phosphor (green in «advisor»), echoes as soft blips, AIS targets as triangles
+   with names; the quarter-hours on the left; text ≥ 11 px at 390, every target ≥ 44 px there (96 units of the 800×500 frame).
+   dash — the company's 08:00 board on a cheap monitor: flat green tiles, collapsed details; the only reassuring colour in the store. */
+.cu-plot{--pc:var(--argos-txt);--pl-deep:var(--argos-deep);color:var(--pc)}
+.cu-plot.m-adv{--pc:#8fe0b4;--pl-deep:#0b2219}
+.cu-plot>svg.cu-bg{color:var(--pc)}
+.cu-plot .pl-bd{position:absolute;border-radius:3.2cqw/5.2cqh}
+.cu-plot .pl-swp{transform-box:view-box;transform-origin:300px 352px;animation:plSwp 6s linear infinite}
+@keyframes plSwp{to{transform:rotate(-360deg)}}
+.cu-plot .pl-trk{opacity:0;transition:opacity 1.2s .3s}
+.cu-plot.ok .pl-trk{opacity:.85}
+.cu-plot .pl-hd,.cu-plot .pl-lb,.cu-plot .pl-st{position:absolute;pointer-events:none;font:500 max(11px,1.45cqw)/1.25 var(--f-mono);letter-spacing:.02em;color:var(--pc);text-shadow:0 0 .7cqw #ff3a1c88;white-space:nowrap}
+.cu-plot.m-adv .pl-hd,.cu-plot.m-adv .pl-lb,.cu-plot.m-adv .pl-st,.cu-plot.m-adv .pl-e span{text-shadow:0 0 .7cqw #3fd08a88}
+.cu-plot .pl-hd{opacity:.85}
+.cu-plot .pl-lb{opacity:.6}
+.cu-plot .pl-lb.z{opacity:.45}
+.cu-plot .pl-st{display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-end;text-align:right;gap:.15em;padding:.4cqw .8cqw;border-right:1px solid currentColor}
+.cu-plot .pl-st .w{animation:plW .5s steps(2) 3}
+@keyframes plW{50%{opacity:.2}}
+.cu-plot .pl-t{position:absolute;padding:0;border:1px solid color-mix(in srgb,var(--pc) 45%,transparent);border-radius:1cqw;background:#0a0302cc;color:var(--pc);font:700 max(12px,1.9cqw)/1 var(--f-mono);letter-spacing:.04em;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;opacity:.7}
+.cu-plot.m-adv .pl-t{background:#020a07cc}
+.cu-plot .pl-t.on{opacity:1;background:color-mix(in srgb,var(--pc) 22%,#0a0302);box-shadow:0 0 1.2cqw color-mix(in srgb,var(--pc) 40%,transparent)}
+.cu-plot .pl-t:hover,.cu-plot .pl-e:hover .blip,.cu-plot .pl-e:hover .tri{filter:brightness(1.4)}
+.cu-plot .pl-t:focus-visible,.cu-plot .pl-e:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.cu-plot .pl-e{position:absolute;padding:0;border:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:left .7s cubic-bezier(.4,0,.2,1),top .7s cubic-bezier(.4,0,.2,1);border-radius:50%}
+.cu-plot .pl-e .blip{position:absolute;left:50%;top:50%;width:2.6cqw;height:2.6cqw;margin:-1.3cqw 0 0 -1.3cqw;border-radius:50%;background:radial-gradient(circle,var(--pc) 0 22%,color-mix(in srgb,var(--pc) 45%,transparent) 40%,transparent 70%);animation:plBlip 2.4s ease-in-out infinite}
+.cu-plot .pl-e[data-pe="2"] .blip{animation-delay:-.4s}.cu-plot .pl-e[data-pe="4"] .blip{animation-delay:-1.1s}.cu-plot .pl-e[data-pe="5"] .blip{animation-delay:-1.7s}.cu-plot .pl-e[data-pe="9"] .blip{animation-delay:-.8s}.cu-plot .pl-e[data-pe="11"] .blip{animation-delay:-2s}
+@keyframes plBlip{0%,100%{opacity:.85}50%{opacity:.45}}
+.cu-plot.sw .pl-e .blip{animation:plFlash .7s ease-out}
+@keyframes plFlash{0%{opacity:0;transform:scale(.4)}60%{opacity:1;transform:scale(1.25)}100%{opacity:.85;transform:none}}
+.cu-plot .pl-a .tri{position:absolute;left:50%;top:50%;width:2.4cqw;height:2.4cqw;margin:-1.2cqw 0 0 -1.2cqw;background:var(--pc);clip-path:polygon(50% 0,100% 100%,0 100%);opacity:.95}
+.cu-plot .pl-a span{position:absolute;left:62%;top:8%;font:700 max(11px,1.45cqw)/1 var(--f-mono);letter-spacing:.04em;color:var(--pc);text-shadow:0 0 .7cqw #ff3a1c88;white-space:nowrap}
+.cu-plot.ok .pl-e[data-pe="7"] .blip{width:3.6cqw;height:3.6cqw;margin:-1.8cqw 0 0 -1.8cqw;background:radial-gradient(circle,var(--lamp-hi) 0 20%,color-mix(in srgb,var(--pc) 60%,transparent) 42%,transparent 70%);animation:none}
+.cu-plot.ok .pl-e[data-pe="7"]::after{content:"#7 · ΧΩΡΙΣ AIS";position:absolute;left:66%;top:12%;font:700 max(11px,1.45cqw)/1 var(--f-mono);color:var(--lamp-hi);white-space:nowrap;text-shadow:0 0 .6cqw #000}
+.cu-plot.ok .pl-e[data-pe="7"][data-side=l]::after{left:auto;right:68%;top:40%}
+.cu-plot.bad .pl-bd{animation:cuShake .4s}
+@container (max-width:520px){.cu-plot .pl-st .lg,.cu-plot .pl-hd{display:none}}
+@media (prefers-reduced-motion:reduce){.cu-plot .pl-swp,.cu-plot .pl-e .blip,.cu-plot .pl-st .w{animation:none!important}.cu-plot .pl-e{transition:none}}
+.cu-dash .ds-scr{position:absolute;display:flex;flex-direction:column;gap:.7cqw;padding:1cqw 1.2cqw;background:radial-gradient(ellipse at 50% 40%,#0e2a1f,#04100b 80%);box-shadow:inset 0 0 2.4cqw #000;color:#bfeed4;font:500 max(11px,1.4cqw)/1.25 var(--f-ui);overflow:hidden;animation:crtOn .45s ease-out both}
+.cu-dash .ds-hd{display:flex;justify-content:space-between;gap:1cqw;font:700 max(11px,1.35cqw)/1.1 var(--f-ui);letter-spacing:.06em;color:#8fe0b4;opacity:.9;flex-wrap:wrap}
+.cu-dash .ds-hd b{font-weight:700}.cu-dash .ds-op{opacity:.7}.cu-dash .ds-op i{font-style:normal;color:#f4f6f2}
+.cu-dash .ds-tl{display:grid;grid-template-columns:repeat(4,1fr);gap:.8cqw}
+.cu-dash .ds-tl p{margin:0;padding:.6cqw .8cqw;border-radius:.6cqw;background:#3fd08a2e;border:1px solid #3fd08a55;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;column-gap:.4cqw}
+.cu-dash .ds-tl span{grid-column:1/3;font:700 max(10px,1.15cqw)/1 var(--f-ui);letter-spacing:.08em;color:#8fe0b4}
+.cu-dash .ds-tl b{font:700 max(14px,3.2cqw)/1.05 var(--f-ui);color:#dff7ea}
+.cu-dash .ds-tl em{font-style:normal;align-self:end;color:#3fd08a;font-weight:700}
+.cu-dash.ok .ds-tl p:first-child{animation:dsFl .6s steps(2) 4}
+@keyframes dsFl{50%{background:#3fd08a10}}
+.cu-dash .ds-bd{flex:1;min-height:0;display:grid;grid-template-columns:36% 1fr;gap:1cqw}
+.cu-dash .ds-cats,.cu-dash .ds-ents{display:flex;flex-direction:column;gap:.6cqw;min-height:0}
+.cu-dash .ds-cat,.cu-dash .ds-ent{flex:1;min-height:0;display:flex;align-items:center;gap:.8cqw;padding:0 .9cqw;border-radius:.6cqw;border:1px solid #3fd08a44;background:#07160fcc;color:#bfeed4;text-align:left;font:600 max(11px,1.35cqw)/1.2 var(--f-ui);letter-spacing:.03em;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.cu-dash .ds-cat span{flex:1}.cu-dash .ds-cat::before{content:"▸";color:#3fd08a;transition:transform .2s}.cu-dash .ds-cat i{font-style:normal;opacity:.6}
+.cu-dash .ds-cat.on{background:#3fd08a26;border-color:#3fd08a99}.cu-dash .ds-cat.on::before{transform:rotate(90deg)}
+.cu-dash .ds-ent time{flex:none;font:700 max(11px,1.35cqw)/1 var(--f-mono);color:#8fe0b4}
+.cu-dash .ds-ent span{flex:1}
+.cu-dash .ds-cat:hover,.cu-dash .ds-ent:hover{border-color:#8fe0b4}
+.cu-dash .ds-cat:focus-visible,.cu-dash .ds-ent:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.cu-dash .ds-ent.hit{border-color:var(--paper);background:#d9cfb622;color:var(--paper-hi);box-shadow:inset 0 0 0 1px #d9cfb688}
+.cu-dash .ds-ent.gone{animation:dsGone 1.1s steps(5) forwards}
+@keyframes dsGone{60%{opacity:.6;filter:blur(1px)}100%{opacity:.08;filter:blur(2px)}}
+.cu-dash .ds-none{margin:auto;opacity:.55;font-style:italic}
+.cu-dash.bad .ds-scr{animation:cuShake .4s}
+.cu-dash .ds-scr::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(#0000 0 3px,#0003 3px 4px)}
+@container (max-width:520px){
+ .cu-dash .ds-scr{gap:3px;padding:4px 6px}
+ .cu-dash .ds-op,.cu-dash .lg,.cu-dash .ds-tl p.lg{display:none}
+ .cu-dash .ds-hd{padding-right:64px}
+ .cu-dash .ds-tl{grid-template-columns:repeat(2,auto);justify-content:start;gap:6px}
+ .cu-dash .ds-tl p{padding:1px 6px;display:flex;gap:5px;align-items:baseline}
+ .cu-dash .ds-tl span{font-size:11px;letter-spacing:.04em}.cu-dash .ds-tl b{font-size:12px}.cu-dash .ds-tl em{font-size:11px}
+ .cu-dash .ds-bd{grid-template-columns:32% 1fr;gap:4px}
+ .cu-dash .ds-cats,.cu-dash .ds-ents{gap:3px}
+ .cu-dash .ds-cat,.cu-dash .ds-ent{padding:0 4px;gap:4px;font-size:11px;line-height:1.1}
+ .cu-dash .ds-cat i{display:none}
+}
+@media (prefers-reduced-motion:reduce){.cu-dash .ds-scr,.cu-dash.ok .ds-tl p:first-child,.cu-dash .ds-ent.gone{animation:none!important}.cu-dash .ds-ent.gone{opacity:.15}}
+/* the satchel's photo of the board */
+.dgreen{background:#04100b;color:#bfeed4;padding:14px 16px;border-radius:8px;box-shadow:inset 0 0 30px #000,0 18px 40px #000c;border:10px solid #16191a;font:500 15px/1.5 var(--f-ui)}
+.dgreen header{color:#8fe0b4;font-size:17px;letter-spacing:.08em}
+.dgreen .tl{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px;margin-bottom:8px}
+.dgreen .tl p{margin:0;padding:6px 8px;background:#3fd08a2e;border:1px solid #3fd08a55;border-radius:5px;font-weight:700;letter-spacing:.06em}
+.dgreen .op{margin:0 0 8px;opacity:.7;font-size:13px}
+.dgreen .row{margin:0 0 6px;padding:6px 8px;border:1px solid var(--paper);border-radius:5px;color:var(--paper-hi)}
+.dgreen .row time{font:700 14px var(--f-mono);color:#8fe0b4;margin-right:8px}
+.dgreen footer{margin-top:10px;font-style:italic;color:#d9cfb6}

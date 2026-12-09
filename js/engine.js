@@ -323,7 +323,7 @@ D.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&next){e.prev
    whose own digits come first (js/closeup.js listens in the capture phase), nor under an overlay */
 document.addEventListener('keydown',e=>{
  if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||e.repeat||!/^[1-9]$/.test(e.key))return;
- const k=typeof cuKind==='function'?cuKind():null;if(k==='pad'||k==='lock'||k==='lens'||document.querySelector('.ov.show'))return;
+ const k=typeof cuKind==='function'?cuKind():null;if(k==='pad'||k==='lock'||k==='lens'||k==='plot'||k==='dash'||document.querySelector('.ov.show'))return;
  const b=opts.querySelectorAll('.opt')[+e.key-1];if(b){e.preventDefault();b.click()}
 });
 

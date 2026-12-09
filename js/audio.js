@@ -22,7 +22,7 @@ const SND=(()=>{
  const DUCK=Math.pow(10,-9/20),TC_DOWN=.25/3,TC_UP=.8/3;    // −9 dB; setTargetAtTime reaches ~95% in 3 time constants
  const MOODS=['calm','mystery','horror','drama','happy'];
  /* routing of the existing sfx keys: ΑΡΓΟΣ's sounds on the voice bus, the island's whisper on the ambience, the rest is foley */
- const ROUTE={glitch:'voice',crt:'voice',crtoff:'voice',tick:'voice',sig:'voice',hum:'sfx',whisper:'amb'};   // Δ4: the 1931 board's hum is a human moment (sfx); ΑΡΓΟΣ's 50 Hz is the key 'sig'
+ const ROUTE={ping:'voice',glitch:'voice',crt:'voice',crtoff:'voice',tick:'voice',sig:'voice',hum:'sfx',whisper:'amb'};   // Δ4: the 1931 board's hum is a human moment (sfx); ΑΡΓΟΣ's 50 Hz is the key 'sig'
  const lv=Object.assign({},DEF);
  const N={bus:{},duck:{},master:null,comp:null,mute:null,ambIn:null};
  const st={duck:false,argos:false,mood:null,scene:null,cue:null,cues:0,lastArgos:''};
@@ -886,6 +886,8 @@ function sfx(k,o){if(SND.foleyKeys.includes(k))return SND.foley(k,o);
  if(!AC||!sndOn||!master)return;const prev=SND_OUT;let pn=null;try{SND_OUT=SND.bus(SND.route(k));const t=AC.currentTime;
  if(o&&typeof o.x==='number'){pn=AC.createStereoPanner();pn.pan.value=SND.panOf(o.x);pn.connect(SND_OUT);SND_OUT=pn;const q=pn;setTimeout(()=>{try{q.disconnect()}catch(e){}},4000)}
  if(k==='beat'){[0,.28,1,1.28].forEach((dt,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=i%2?48:56;g.gain.setValueAtTime(0,t+dt);g.gain.linearRampToValueAtTime(.5,t+dt+.02);g.gain.exponentialRampToValueAtTime(.001,t+dt+.22);o.connect(g);g.connect(SND_OUT);o.start(t+dt);o.stop(t+dt+.25)})}
+ /* Ε5: ΑΡΓΟΣ's traffic picture redraws (js/puzzle.js) — a soft, falling sine and a dry tick; the machine's channel */
+ if(k==='ping'){const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(1320,t);o.frequency.exponentialRampToValueAtTime(860,t+.2);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.06,t+.012);g.gain.exponentialRampToValueAtTime(.0008,t+.45);o.connect(g);g.connect(SND_OUT);o.start(t);o.stop(t+.5);burst(t+.015,.05,{type:'bandpass',f:2600,q:2,g:.05,shape:'hit'})}
  /* the satchel (B4): leather creak + soft thump + brass buckle click; paper = a few dry rustles */
  if(k==='bagopen'||k==='bagclose'){const op=k==='bagopen';
   burst(t+(op?.07:0),.34,{type:'bandpass',f:op?520:440,f2:op?260:300,q:5,g:.16,shape:'creak'});

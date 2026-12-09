@@ -19,6 +19,8 @@ camera push-in over the stage, close with Esc / «Πίσω» / right click / let
 wrong code and wrong order react, the ARGOS log is typed and purged, bug 11:
 a reload right after Nikos gives the fuse keeps it).
 Screenshots of the close-ups: tests/shots/closeup-<name>-1280.png and -390.png.
+check_puzzles (Ε5, --only puzzles): ΑΡΓΟΣ's traffic picture (the blind spot, S.f.blind) and the 08:00 board (S.f.green) by mouse,
+keyboard and touch, wrong picks with hints, the measure question, report / bribe / conscience / aftermath; shots puzzle-*.png.
 check_harbor (Γ2α): parallax layers drift with Aris, the moon dims under a cloud, the lit beam
 «touches» the boat (pixels change) and touches nothing while the lamp is dark; shots harbor-lit-1280/390.
 check_cape (Γ2β): the same on the cape (parallax, moon under a cloud and ~30% dimmer while lit), the oxblood
@@ -3066,15 +3068,15 @@ def check_argos_talk(g):
     dt = pg.evaluate("() => S.t") - t0
     if not 4 <= dt <= 8:
         raise TestFailure(f"argos talk: the four branches should cost about a minute each (dt {dt})")
-    # the keyboard: digits pick a choice (1 = purpose, then the 2nd = back to the root)
+    # the keyboard: digits pick a choice (1 = purpose, then the 3rd = back to the root — Ε5: the 2nd is the traffic picture)
     pg.keyboard.press("1")
     g.advance()
-    if not any("Γαλήνη" in o for o in opts()):
+    if not any("Γαλήνη" in o for o in opts()) or "23:10" not in opts()[1] or "Κάτι άλλο" not in opts()[2]:
         raise TestFailure(f"argos talk: the key 1 did not ask the first question ({opts()})")
-    pg.keyboard.press("2")
+    pg.keyboard.press("3")
     g.advance()
     if len(opts()) != 5:
-        raise TestFailure(f"argos talk: the key 2 did not go back to the root ({opts()})")
+        raise TestFailure(f"argos talk: the key 3 did not go back to the root ({opts()})")
     # Marcos alive / imprisoned is Ε4's — not a word of it here
     allsaid = " ".join(said) + " " + notes
     for bad in ("φυλακ", "κλείδωσε τον Μάρκο", "ζωντανός"):
@@ -3146,8 +3148,8 @@ def check_argos_talk(g):
         pg.evaluate("m => { busy = false; S.f.lit = 1; S.f.argos = m; goto('inside', 300, 440); }", mode)
         g.expect("idle")
         g.hit("argos", expect="opts")
-        if len(opts()) != 4:
-            raise TestFailure(f"argos talk ({mode}): the lit tree should have 3 questions + «Φτάνει.» ({opts()})")
+        if len(opts()) != 5 or not any("23:10" in o for o in opts()):   # Ε5: + the traffic picture
+            raise TestFailure(f"argos talk ({mode}): the lit tree should have 4 questions + «Φτάνει.» ({opts()})")
         step(q)
         if not any(want_line in t for t in said[-8:]):
             raise TestFailure(f"argos talk ({mode}): expected {want_line!r} in {said[-8:]}")
@@ -4940,6 +4942,296 @@ def check_omens(g):
     print("  [omens] epilogue: «…μετρούσε τα δισκία κάθε βράδυ» only after the box; hook 93%")
 
 
+# --- Ε5: two side puzzles that teach the themes (js/puzzle.js) -------------------------------------------------------
+E5_PRE_JS = """() => { busy = false; cuClose(1); ARGT = 0;
+  Object.assign(S.f, {maria: 1, unlocked: 1, log: 1, argosLog: 1, creator: 1, aq: {open: 1}}); S.t = 150; clock(); goto('inside', 300, 440); }"""
+
+
+def _e5_said(g, limit=40):
+    """click through the dialogue, return every line said (the close-up stays open)"""
+    said = []
+    for _ in range(limit):
+        st = g.state()
+        if st != "more":
+            return said, st
+        said.append(g.page.inner_text("#txt"))
+        g.page.click("#dlg")
+    raise TestFailure("puzzles: the dialogue did not end")
+
+
+def _e5_shot(g, name):
+    if g.shots_on:
+        SHOTS.mkdir(exist_ok=True)
+        g.page.wait_for_timeout(500)
+        g.page.screenshot(path=str(SHOTS / f"puzzle-{name}.png"))
+
+
+def check_puzzles(g):
+    """Ε5 at 1280x800 with the mouse and the keyboard. (1) «Το τυφλό σημείο»: ΑΡΓΟΣ's purpose branch offers his traffic picture
+    at 23:10; the close-up 'plot' opens from the console (cross-cut), an AIS target and a clutter echo are wrong picks with hints
+    (stronger after two), the quarter-hours move the echoes (buttons, ←/→, digits), echo #7 (the boat without a transponder) sets
+    S.f.blind, a note, two minutes, ΑΡΓΟΣ's «Ό,τι δεν εκπέμπει, δεν υπάρχει στο μοντέλο.», the track; then «Κι αν σου άλλαζαν το
+    μέτρο;» appears and ends on «να μη βγαίνει κανείς στη θάλασσα». In «advisor» the picture is green; killed, there is none.
+    (2) «Ο πίνακας των 08:00»: the store's green monitor (hotspot 'dash') opens the board, nobody has opened its details in 90
+    days (0 → 1), a wrong line gives a hint, the boat's line sets S.f.green, a note and the satchel's document, ΑΡΓΟΣ wipes the two
+    lines but «the photo doesn't change». (3) Consequences: the photo is proof for the truthful report (f.repGreen), a bribe voids
+    it, knowing and leaving it out is a question of conscience, the aftermath remembers; an old save without the flags is
+    unchanged. Shots tests/shots/puzzle-*.png."""
+    pg = g.page
+    pg.click("#bNew")
+    pg.wait_for_selector("#start", state="hidden")
+    g.expect("idle")
+    pg.evaluate(E5_PRE_JS)
+    g.expect("idle")
+    t0 = pg.evaluate("() => S.t")
+    # 1. the console → purpose → «Δείξε μου τι έβλεπες στις 23:10.»
+    g.hit("argos", expect=None)
+    _e5_said(g)
+    if g.state() != "opts":
+        raise TestFailure("puzzles: the console's question tree did not open")
+    g.choose("σκοπός", expect=None)
+    _e5_said(g)
+    o = pg.locator("#opts .opt").all_inner_texts()
+    if not any("23:10" in x for x in o) or any("μέτρο" in x for x in o):
+        raise TestFailure(f"puzzles: the purpose branch should offer the traffic picture (and not yet the measure): {o}")
+    g.choose("23:10", expect=None)
+    said, _ = _e5_said(g)
+    pg.wait_for_selector("#cu.ready[data-cu='plot']", timeout=STEP_TIMEOUT)
+    if pg.evaluate("() => ARGT") != 0:
+        raise TestFailure("puzzles: the question tree's lock (ARGT) stayed on in the traffic picture")
+    if pg.evaluate("() => $('#cu').classList.contains('lock')"):
+        raise TestFailure("puzzles: the console's lock (.lock, «Πίσω» disabled) stayed on in the traffic picture")
+    pg.click("#cuBack")   # «Πίσω» works from the cross-cut, then the picture is opened again from the console
+    pg.wait_for_function("() => !cuIsOpen()", timeout=5000)
+    g.expect("idle")
+    g.hit("argos", expect=None)
+    _e5_said(g)
+    g.choose("σκοπός", expect=None)
+    _e5_said(g)
+    g.choose("23:10", expect=None)
+    _e5_said(g)
+    pg.wait_for_selector("#cu.ready[data-cu='plot']", timeout=STEP_TIMEOUT)
+    if pg.evaluate("() => $('#cu').classList.contains('lock')"):
+        raise TestFailure("puzzles: .lock on the reopened traffic picture")
+    if pg.locator("#cu [data-pe]").count() != 6 or pg.locator("#cu [data-pa]").count() != 2 or pg.locator("#cu [data-pt]").count() != 4:
+        raise TestFailure("puzzles: the picture should have 6 echoes, 2 AIS targets and 4 quarter-hours")
+    _e5_shot(g, "plot-1280")
+    sub = lambda: pg.inner_text("#cuSub")
+    pg.click('#cu [data-pa="art"]')
+    if "πομπό" not in sub() or pg.evaluate("() => S.f.blind"):
+        raise TestFailure(f"puzzles: an AIS target should be a wrong pick with a hint ({sub()!r})")
+    pg.click('#cu [data-pe="2"]')
+    if "χρόνο" not in sub():
+        raise TestFailure(f"puzzles: a first wrong echo should point at the quarter-hours ({sub()!r})")
+    x7 = pg.evaluate("() => document.querySelector('#cu [data-pe=\"7\"]').style.left")
+    pg.keyboard.press("ArrowLeft")
+    pg.wait_for_timeout(200)
+    if pg.evaluate("() => E5.state().fr") != 1 or pg.evaluate("() => document.querySelector('#cu [data-pe=\"7\"]').style.left") == x7:
+        raise TestFailure("puzzles: ← did not move the picture a quarter-hour back")
+    pg.keyboard.press("1")
+    pg.click('#cu [data-pt="3"]')
+    if pg.evaluate("() => E5.state().fr") != 3 or pg.get_attribute('#cu [data-pt="3"]', "aria-pressed") != "true":
+        raise TestFailure("puzzles: the digit / the 23:25 button did not change the quarter-hour")
+    pg.click('#cu [data-pe="4"]')
+    if "πορεία" not in sub():
+        raise TestFailure(f"puzzles: after two wrong echoes the hint should name the course ({sub()!r})")
+    pg.wait_for_timeout(800)
+    t0 = pg.evaluate("() => S.t")
+    pg.click('#cu [data-pe="7"]')
+    said, st = _e5_said(g)
+    if not pg.evaluate("() => S.f.blind") or not any("Ό,τι δεν εκπέμπει, δεν υπάρχει στο μοντέλο." in t for t in said):
+        raise TestFailure(f"puzzles: echo #7 did not solve the blind spot ({said})")
+    if pg.evaluate("() => cuKind()") != "plot" or not pg.evaluate("() => $('#cuArt').classList.contains('ok')"):
+        raise TestFailure("puzzles: the solved picture should stay open with the track")
+    if not pg.evaluate("() => S.notes.some(n => n.includes('AIS') && n.includes('ηχώ #7'))"):
+        raise TestFailure("puzzles: no note about the blind spot")
+    dt = pg.evaluate("() => S.t") - t0
+    if not 2 <= dt <= 4:
+        raise TestFailure(f"puzzles: the blind spot should cost about two minutes (dt {dt})")
+    _e5_shot(g, "plot-ok-1280")
+    pg.keyboard.press("Escape")
+    pg.wait_for_function("() => !cuIsOpen()", timeout=5000)
+    # «Κι αν σου άλλαζαν το μέτρο;»
+    g.expect("idle")
+    g.hit("argos", expect=None)
+    _e5_said(g)
+    g.choose("σκοπός", expect=None)
+    _e5_said(g)
+    g.choose("μέτρο", expect=None)
+    said, st = _e5_said(g)
+    if st != "opts" or not any("να μη βγαίνει κανείς στη θάλασσα" in t for t in said):
+        raise TestFailure(f"puzzles: «the measure» should end on «να μη βγαίνει κανείς στη θάλασσα» and return to the root ({said})")
+    g.choose("Φτάνει", expect=None)
+    _e5_said(g)
+    pg.wait_for_function("() => !cuIsOpen()", timeout=5000)
+    # advisor: green picture, through the lit tree; killed: no picture
+    pg.evaluate("() => { busy = false; S.f.lit = 1; S.f.power = 1; S.f.argos = 'advisor'; goto('inside', 300, 440); }")
+    g.expect("idle")
+    g.hit("argos", expect=None)
+    _e5_said(g)
+    g.choose("23:10", expect=None)
+    _e5_said(g)
+    pg.wait_for_selector("#cu.ready[data-cu='plot']", timeout=STEP_TIMEOUT)
+    if not pg.evaluate("() => $('#cuArt').classList.contains('m-adv') && $('#cuArt').classList.contains('ok')"):
+        raise TestFailure("puzzles: in «advisor» the (solved) picture should be green")
+    pg.click("#cuBack")
+    pg.wait_for_function("() => !cuIsOpen()", timeout=5000)
+    pg.evaluate("() => { S.f.argos = 'kill'; blindOpen(); }")
+    _e5_said(g)
+    if pg.evaluate("() => cuIsOpen()"):
+        raise TestFailure("puzzles: with ΑΡΓΟΣ shut down there is no traffic picture")
+    # 2. the 08:00 board in the store (ΑΡΓΟΣ restored: he wipes the lines)
+    pg.evaluate("() => { busy = false; Object.assign(S.f, {lit: 0, power: 0, argos: undefined, shed: 1, storeOpen: 1, storeIn: 1}); goto('store', 300, 440); }")
+    g.expect("idle")
+    t1 = pg.evaluate("() => S.t")
+    g.hit("dash", expect=None)
+    pg.wait_for_selector("#cu.ready[data-cu='dash']", timeout=STEP_TIMEOUT)
+    if pg.inner_text("#cu .ds-op i") != "0" or pg.locator("#cu [data-de]").count():
+        raise TestFailure("puzzles: the board should open green with its details closed, opened 0 times")
+    _e5_shot(g, "dash-1280")
+    pg.click('#cu [data-dg="en"]')
+    if pg.inner_text("#cu .ds-op i") != "1" or pg.locator("#cu [data-de]").count() != 3:
+        raise TestFailure("puzzles: opening a group should show its three lines and count one opening")
+    pg.click('#cu [data-de="en1"]')
+    if "σβήσιμο" not in sub() or pg.evaluate("() => S.f.green"):
+        raise TestFailure(f"puzzles: the lamp's saving is a wrong line with a hint ({sub()!r})")
+    pg.click('#cu [data-dg="out"]')
+    pg.click('#cu [data-de="o2"]')
+    said, st = _e5_said(g)
+    for bit in ("Κανείς δεν ανοίγει τις λεπτομέρειες όταν είναι πράσινο.", "Ως τις 08:00 μπορεί να αλλάξει.", "Η φωτογραφία δεν αλλάζει."):
+        if not any(bit in t for t in said):
+            raise TestFailure(f"puzzles: the board's solution misses {bit!r} ({said})")
+    if not pg.evaluate("() => S.f.green") or pg.evaluate("() => cuKind()") != "dash":
+        raise TestFailure("puzzles: the boat's line did not set S.f.green (the board should stay open)")
+    pg.wait_for_function("() => document.querySelectorAll('#cu .ds-ent.hit.gone').length >= 1", timeout=8000)
+    dt = pg.evaluate("() => S.t") - t1
+    if not 2 <= dt <= 4:
+        raise TestFailure(f"puzzles: the board should cost about two minutes (dt {dt})")
+    _e5_shot(g, "dash-ok-1280")
+    pg.click("#cuBack")
+    pg.wait_for_function("() => !cuIsOpen()", timeout=5000)
+    g.expect("idle")
+    if not pg.evaluate("() => S.docs.includes('board') && DOCS.board.read().includes('Ηχώ #7')"):
+        raise TestFailure("puzzles: the satchel's document «Η αναφορά των 08:00» is missing")
+    if not pg.evaluate("() => S.notes.some(n => n.includes('08:00') && n.includes('κύμα'))"):
+        raise TestFailure("puzzles: no note about the 08:00 board")
+    # the satchel shows it
+    pg.keyboard.press("i")
+    pg.wait_for_selector("#bag.show", timeout=STEP_TIMEOUT)
+    if pg.locator('#bag [data-doc="board"]').count() == 0:
+        pg.click("#bagTabD")
+    pg.click('#bag [data-doc="board"]')
+    pg.wait_for_timeout(300)
+    _e5_shot(g, "satchel-board-1280")
+    pg.keyboard.press("Escape")
+    pg.keyboard.press("Escape")
+    pg.wait_for_function("() => !document.querySelector('.ov.show')", timeout=5000)
+    # 3. consequences: the report, the conscience, the aftermath
+    pg.evaluate("() => { busy = false; Object.assign(S.f, {lit: 1, argos: 'advisor', mk: 'free'}); delete S.f.proof; delete S.f.mConf; delete S.f.bribe; S.inv = S.inv.filter(k => k !== 'photo'); report(); }")
+    o = pg.locator("#opts .opt").all_inner_texts()
+    if not any("08:00" in x for x in o):
+        raise TestFailure(f"puzzles: the photo of the board should make a truthful report possible ({o})")
+    pg.evaluate("() => { $('#opts').innerHTML = ''; busy = false; S.f.bribe = 1; report(); }")
+    said, st = _e5_said(g)
+    o = pg.locator("#opts .opt").all_inner_texts()
+    if any("Όλη την αλήθεια" in x for x in o) or not any("πουλήθηκε" in t for t in said):
+        raise TestFailure(f"puzzles: a bribe voids the proof ({o}, {said})")
+    pg.evaluate("() => { $('#opts').innerHTML = ''; busy = false; }")
+    w = pg.evaluate("""() => { const f = S.f, keep = {...f}; const r = {};
+      Object.assign(f, {blind: 1, green: 0, bribe: 0, rep: 'a'}); r.a = wrongs().some(w => w.q.includes('τυφλό σημείο'));
+      f.rep = 'c'; r.c = wrongs().some(w => w.q.includes('τυφλό σημείο'));
+      f.rep = 'a'; f.bribe = 1; r.bribe = wrongs().some(w => w.q.includes('τυφλό σημείο'));
+      f.blind = 0; f.bribe = 0; r.none = wrongs().some(w => w.q.includes('τυφλό σημείο'));
+      f.argosLog = 1; delete f.proof; f.green = 1; f.rep = 'c'; r.kc = wrongs().some(w => w.q.includes('δεν κράτησες τίποτα'));
+      f.rep = 'a'; r.ka = wrongs().some(w => w.q.includes('δεν κράτησες τίποτα'));
+      f.green = 0; r.kn = wrongs().some(w => w.q.includes('δεν κράτησες τίποτα'));
+      S.f = keep; return r; }""")
+    if w != {"a": True, "c": False, "bribe": False, "none": False, "kc": False, "ka": False, "kn": True}:
+        raise TestFailure(f"puzzles: the conscience's question about the blind spot ({w})")
+    for flags, want, label in (({"green": 1, "repGreen": 1, "rep": "c", "argos": "advisor", "mk": "free"}, "Τα καΐκια χωρίς AIS μπήκαν ξανά στον λογαριασμό.", "c"),
+                               ({"green": 1, "repGreen": 1, "rep": "c", "argos": "advisor", "mk": "free"}, "Η πράσινη σελίδα του ΑΡΓΟΥ έγινε πρωτοσέλιδο", "repGreen"),
+                               ({"green": 1, "bribe": 1, "rep": "a", "argos": "restore", "mk": "free"}, "μια πουλημένη απόδειξη δεν αποδεικνύει τίποτα", "bribe"),
+                               ({"blind": 1, "rep": "b", "argos": "kill", "mk": "leave"}, "Το κράτησες για τον εαυτό σου.", "b"),
+                               ({"green": 1, "rep": "a", "argos": "advisor", "mk": "free"}, "Κανείς δεν άνοιξε τις λεπτομέρειες.", "a")):
+        _show_ending(pg, "forgiven", flags)
+        t = pg.inner_text("#eP")
+        if want not in t:
+            raise TestFailure(f"puzzles: the aftermath ({label}) should say {want!r}")
+    _show_ending(pg, "forgiven", {"rep": "c", "proof": 1, "argos": "advisor", "mk": "free"})
+    if "AIS" in pg.inner_text("#eP") or "08:00" in pg.inner_text("#eP"):
+        raise TestFailure("puzzles: without the puzzles the aftermath should not mention them")
+    print(f"  [puzzles] blind spot (echo #7, 2 wrong + hints, ←/digits/buttons), measure, advisor green, kill none; board 0→1, wrong line, "
+          f"green + document; report/bribe/conscience/aftermath")
+
+
+def check_puzzles_touch(g):
+    """Ε5 on a 390x844 phone with touch: both close-ups by taps, targets ≥ 40 px, text ≥ 11 px, no horizontal overflow."""
+    pg = g.page
+    pg.tap("#bNew")
+    pg.wait_for_selector("#start", state="hidden")
+    g.expect("idle")
+    pg.evaluate(E5_PRE_JS)
+    g.expect("idle")
+    pg.evaluate("() => blindOpen()")
+    pg.wait_for_selector("#cu.ready[data-cu='plot']", timeout=STEP_TIMEOUT)
+    small = pg.evaluate("""() => [...document.querySelectorAll('#cu [data-pt], #cu [data-pe], #cu [data-pa]')].map(b => b.getBoundingClientRect())
+      .filter(r => r.width < 40 || r.height < 40).length""")
+    fs = pg.evaluate("() => Math.min(...[...document.querySelectorAll('#cu .pl-st span, #cu .pl-st b, #cu .pl-a span, #cu .pl-t, #cu .pl-hd')].filter(e => e.offsetParent).map(e => parseFloat(getComputedStyle(e).fontSize)))")
+    if small or fs < 11:
+        raise TestFailure(f"puzzles (touch): {small} targets under 40 px, smallest text {fs}px")
+    pg.tap('#cu [data-pt="0"]')
+    pg.tap('#cu [data-pe="9"]')
+    if "κύμα" not in pg.inner_text("#cuSub"):
+        raise TestFailure("puzzles (touch): a tapped clutter echo should say it is a wave")
+    pg.wait_for_timeout(800)
+    _e5_shot(g, "plot-390")
+    pg.tap('#cu [data-pe="7"]')
+    _e5_said(g)
+    if not pg.evaluate("() => S.f.blind"):
+        raise TestFailure("puzzles (touch): tapping echo #7 did not solve it")
+    _e5_shot(g, "plot-ok-390")
+    pg.tap("#cuBack")
+    pg.wait_for_function("() => !cuIsOpen()", timeout=5000)
+    pg.evaluate("() => { busy = false; Object.assign(S.f, {shed: 1, storeOpen: 1, storeIn: 1}); goto('store', 300, 440); }")
+    g.expect("idle")
+    pg.wait_for_timeout(600)
+    box = pg.locator('#hs [data-h="dash"]').bounding_box()
+    pg.tap('#hs [data-h="dash"]', position={"x": box["width"] / 2, "y": box["height"] / 2})
+    for _ in range(3):   # a tap walks there and acts (or opens the action ring)
+        if pg.evaluate("() => cuKind()") == "dash":
+            break
+        pg.wait_for_timeout(1500)
+        if pg.evaluate("() => !!document.querySelector('.ring.on [data-a]')"):
+            pg.locator(".ring.on [data-a]").first.tap()
+    if pg.evaluate("() => cuKind()") != "dash":
+        pg.evaluate("() => dashOpen()")
+    pg.wait_for_selector("#cu.ready[data-cu='dash']", timeout=STEP_TIMEOUT)
+    pg.tap('#cu [data-dg="snd"]')
+    small = pg.evaluate("""() => [...document.querySelectorAll('#cu [data-dg], #cu [data-de]')].map(b => b.getBoundingClientRect())
+      .filter(r => r.width < 40 || r.height < 30).length""")
+    fs = pg.evaluate("() => Math.min(...[...document.querySelectorAll('#cu .ds-cat span, #cu .ds-ent span, #cu .ds-ent time, #cu .ds-tl span')].filter(e => e.offsetParent).map(e => parseFloat(getComputedStyle(e).fontSize)))")
+    if small or fs < 11:
+        raise TestFailure(f"puzzles (touch): board — {small} targets too small, smallest text {fs}px")
+    _e5_shot(g, "dash-390")
+    pg.tap('#cu [data-de="s2"]')
+    said, _ = _e5_said(g)
+    if not pg.evaluate("() => S.f.green"):
+        raise TestFailure("puzzles (touch): the rocks' «wave» at 23:42 should solve the board too")
+    _e5_shot(g, "dash-ok-390")
+    if pg.evaluate("() => document.documentElement.scrollWidth > document.documentElement.clientWidth"):
+        raise TestFailure("puzzles (touch): horizontal overflow at 390 px")
+    print("  [puzzles] touch 390x844: picture and board by taps (targets ≥ 40 px, text ≥ 11 px)")
+
+
+def run_puzzles(browser, base_url, page_path, label):
+    r = _run_simple(browser, base_url, page_path, label, "puzzles", check_puzzles)
+    t = _run_simple(browser, base_url, page_path, label, "puzzles", check_puzzles_touch, ctx_opts=TOUCH_CTX)
+    r["ok"] = r["ok"] and t["ok"]; r["errors"] += t["errors"]; r["secs"] += t["secs"]
+    if t.get("fail"):
+        r["fail"] = (r.get("fail", "") + " | touch: " + t["fail"]).strip(" |")
+    return r
+
+
 def run_omens(browser, base_url, page_path, label):
     b2 = browser.browser_type.launch(headless=True, args=AUDIO_FLAGS)
     try:
@@ -5987,7 +6279,7 @@ def main():
                       ("lamp", run_lamp), ("argostalk", run_argos_talk), ("vault", run_vault),
                       ("beach", run_beach), ("cave", run_cave), ("rig", run_rig), ("npc", run_npc),
                       ("gl", run_gl), ("light", run_light), ("nogl", run_nogl), ("atmo", run_atmo),
-                      ("title", run_title), ("endings", run_endings), ("epilogue", run_epilogue), ("omens", run_omens), ("audio", run_audio),
+                      ("title", run_title), ("endings", run_endings), ("epilogue", run_epilogue), ("omens", run_omens), ("puzzles", run_puzzles), ("audio", run_audio),
                       ("ambience", run_ambience), ("foley", run_foley), ("argos", run_argos),
                       ("music", run_music)]
             for cname, fn in checks:

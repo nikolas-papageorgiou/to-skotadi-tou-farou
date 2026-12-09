@@ -9,6 +9,7 @@
            lock  — Ε1: the store's four-wheel padlock (interactive: [data-w] wheels, [data-wu]/[data-wd] arrows, [data-pull])
            wall  — Ε1: Markos's notes above the racks, lit red from below (passive)
            lens  — Ε2: the lamp room's lens and its 1931 mechanism (interactive: [data-sh] shutters, [data-pin], [data-crank])
+           plot, dash — Ε5: ΑΡΓΟΣ's traffic picture and the 08:00 board (interactive; registered by js/puzzle.js via CU.reg)
    Interactive close-ups wait for the player; passive ones run beside the dialogue in #dlg and close themselves when
    the dialogue goes idle (engine idle()). Close: «Πίσω» (#cuBack), Esc, right click, a click on the letterbox bars
    (or, in an interactive one, on the background outside the device). Walking, clock and whispers stand still while
@@ -632,7 +633,10 @@ const CU=(()=>{
  }
 
  /* ---------- open / close ---------- */
- const BUILD={pad:padArt,sw:swArt,stone:stoneArt,argos:()=>argosArt(amode),lock:lockArt,wall:wallArt,lens:lensArt}; /* the ARGOS mode is read once, when the console opens */
+ const BUILD={pad:padArt,sw:swArt,stone:stoneArt,argos:()=>argosArt(amode),lock:lockArt,wall:wallArt,lens:lensArt};
+ /* Ε5: other scripts add their own close-ups (js/puzzle.js: plot, dash) — {build, hs:[scene,hotspot], ttl, act, sub(o), ready()} */
+ const REG={};
+ function reg(k,o){BUILD[k]=o.build;HS[k]=o.hs;TTL[k]=o.ttl;if(o.act)ACT[k]=1;REG[k]=o} /* the ARGOS mode is read once, when the console opens */
  function origin(k){
   const [sc,id]=HS[k];let cx=50,cy=50;
   if(S&&S.scene===sc){const h=SC[sc].hs().find(o=>o.id===id);if(h){cx=(h.r[0]+h.r[2]/2)/8;cy=(h.r[1]+h.r[3]/2)/5}}
@@ -640,12 +644,12 @@ const CU=(()=>{
  }
  function open(k,o){
   if(!S||kind===k)return;
-  const cross=!!kind;tok++;kind=k;typeQ=[];typing=0;
+  const cross=!!kind;tok++;kind=k;typeQ=[];typing=0;el.classList.toggle('lock',locked());   /* Ε5: a cross-cut from the console must not keep its lock */
   ringOff();tpEnd();curOff();clearTimeout(tagT);tags.classList.remove('on');
   if(!cross)retFocus=document.activeElement;
   pend=null;amode=k==='argos'?argosMode():'';if(k==='argos'&&amode!=='dead'&&!RMQ.matches)pend=[];
   art.className='cu-art cu-'+k;art.innerHTML=BUILD[k](o||{});
-  el.dataset.cu=k;ttl.textContent=TTL[k];sub.classList.remove('hint');sub.setAttribute('aria-live',k==='lock'||k==='lens'?'polite':'off');
+  el.dataset.cu=k;ttl.textContent=TTL[k];sub.classList.remove('hint');sub.setAttribute('aria-live',k==='lock'||k==='lens'||REG[k]?'polite':'off');
   sub.innerHTML=k==='sw'?'<span id="swm" aria-live="polite"></span>':'';
   if(k==='pad')sub.textContent='Τέσσερα ψηφία. Το πληκτρολόγιο είναι παλιό και σκουριασμένο.';
   if(k==='sw')$('#swm').textContent='Τρεις διακόπτες. Με τη σωστή σειρά — αλλιώς ο πίνακας «πέφτει».';
@@ -653,6 +657,7 @@ const CU=(()=>{
   if(k==='argos')sub.textContent='';
   if(k==='lock')sub.textContent='Τέσσερις ροδέλες. Γύρισέ τες (πάτα, σύρε ή βέλη) και τράβα τον κρίκο.';
   if(k==='wall')sub.textContent='Το ίδιο βιαστικό γράψιμο σε όλα. Υπογραφή: Μ.Α.';
+  if(REG[k]&&REG[k].sub)sub.textContent=REG[k].sub(o||{});
   if(k==='lens')sub.textContent='Οκτώ φατνώματα, ένα παραπέτασμα στο καθένα. Πάτα έναν μοχλό για να το ανοίξεις ή να το κλείσεις· μετά κούρδισε το βαρίδι.';
   el.setAttribute('aria-hidden','false');
   if(!cross){origin(k);stage.classList.add('cu-cam');void stage.offsetWidth;stage.classList.add('cu-push');el.classList.add('on');sfx('whoosh')}
@@ -662,6 +667,7 @@ const CU=(()=>{
    el.classList.add('art');
    if(k==='stone')sfx('grit');
    if(k==='wall')sfx('paper');
+   if(REG[k]&&REG[k].ready)REG[k].ready();
    if(k==='argos'){const m=amode;scrMode=m;if(m!=='dead'){sfx('crt');later(260,()=>{scrReset(m);if(S.f.vitals)watchRow(94);const q=pend;pend=null;q&&q.forEach(a=>line(...a))})}else{scrReset('dead')}}
    later(320,()=>{el.classList.add('ready');
     if(ACT[k]){const f=art.querySelector('button');f&&f.focus({preventScroll:true})}else if(k==='argos')$('#dlg').focus({preventScroll:true});else back.focus({preventScroll:true})});
@@ -741,7 +747,7 @@ const CU=(()=>{
   if(st==='reset')sfx('drop');
   if(st==='hum'){art.classList.add('hum');el.classList.remove('ready');sfx('hum')} /* the lamp is coming: no more input */
  }
- return {open,close,is:()=>!!kind,kind:()=>kind,line,cue,pad,sw,lock,lens,dragged:()=>!!dragged,act:()=>!!(kind&&ACT[kind])};
+ return {open,close,reg,is:()=>!!kind,kind:()=>kind,line,cue,pad,sw,lock,lens,dragged:()=>!!dragged,act:()=>!!(kind&&ACT[kind])};
 })();
 const cuOpen=(k,o)=>CU.open(k,o),cuClose=now=>CU.close(now),cuIsOpen=()=>CU.is(),cuKind=()=>CU.kind();
 const cuLine=(w,t,c)=>CU.line(w,t,c);
