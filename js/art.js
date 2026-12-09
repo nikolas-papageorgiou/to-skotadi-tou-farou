@@ -1039,8 +1039,14 @@ const ST={
  hatchOpen(a,b,c,d,P,Q){const lift=46;
   let s=`<path d="M${P([a[0]-3,a[1]-1.5])}L${P([b[0]+3,b[1]-1.5])}L${P([c[0]+4,c[1]+2])}L${P([d[0]-4,d[1]+2])}Z" fill="${PAL.ink0}"/>`
    +`<path d="${Q}" fill="${PAL.slateDk}"/>`
-   +`<linearGradient id="stHo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${PAL.moonDk}" stop-opacity=".04"/><stop offset="1" stop-color="${PAL.moon}" stop-opacity=".34"/></linearGradient><path d="${Q}" fill="url(#stHo)"/>`
-   +`<radialGradient id="stHg"><stop offset="0" stop-color="${PAL.moon}" stop-opacity=".16"/><stop offset="1" stop-color="${PAL.moon}" stop-opacity="0"/></radialGradient><ellipse cx="${this.f((a[0]+c[0])/2)}" cy="${this.f(a[1]-14)}" rx="78" ry="40" fill="url(#stHg)"/>`;
+   +`<linearGradient id="stHo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${PAL.moon}" stop-opacity=".22"/><stop offset=".55" stop-color="${PAL.moon}" stop-opacity=".62"/><stop offset="1" stop-color="#f2fbff" stop-opacity=".92"/></linearGradient><path d="${Q}" fill="url(#stHo)"/>`
+   // Reviewer Ε4 note 1: cold white light rising out of the hole — a soft column up through the dust, a pool on the floor round it
+   +`<linearGradient id="stHc" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${PAL.moon}" stop-opacity=".4"/><stop offset=".45" stop-color="${PAL.moon}" stop-opacity=".13"/><stop offset="1" stop-color="${PAL.moon}" stop-opacity="0"/></linearGradient>`
+   +`<path d="M${P(d)}L${P(c)}L${this.f(c[0]+26)} 150L${this.f(d[0]-26)} 150Z" fill="url(#stHc)" style="mix-blend-mode:screen"/>`
+   +`<radialGradient id="stHg"><stop offset="0" stop-color="${PAL.moon}" stop-opacity=".34"/><stop offset=".5" stop-color="${PAL.moon}" stop-opacity=".1"/><stop offset="1" stop-color="${PAL.moon}" stop-opacity="0"/></radialGradient><ellipse cx="${this.f((a[0]+c[0])/2)}" cy="${this.f((a[1]+d[1])/2)}" rx="96" ry="34" fill="url(#stHg)" style="mix-blend-mode:screen"/>`;
+  // the light catches the undersides of the purlins right above the hole
+  for(const k of [1.18,1.45]){const Y=X=>214-(710-X)/310*64,u=this.p(560,Y(560),k),w=this.p(700,Y(700),k);
+   s+=`<path d="M${this.f(u[0])} ${this.f(u[1]+3*k)}L${this.f(w[0])} ${this.f(w[1]+3*k)}" stroke="${PAL.moon}" stroke-width="${(1.3*k).toFixed(1)}" opacity="${k<1.3?.28:.2}" stroke-linecap="round"/>`}
   // the ladder's top: two rails and three rungs going down into the cold
   for(const u of [.36,.64]){const t=[a[0]+(b[0]-a[0])*u,a[1]],bt=[d[0]+(c[0]-d[0])*u,d[1]];s+=`<path d="M${P(t)}L${P([bt[0],bt[1]+4])}" stroke="${PAL.slateVein}" stroke-width="2.2" opacity=".75"/>`}
   for(const v of [.25,.55,.85]){const y=a[1]+(d[1]-a[1])*v,x0=a[0]+(d[0]-a[0])*v+(b[0]-a[0])*.36,x1=a[0]+(d[0]-a[0])*v+(b[0]-a[0])*.64;s+=`<path d="M${this.f(x0)} ${this.f(y)}H${this.f(x1)}" stroke="${PAL.moonDk}" stroke-width="1.4" opacity=".5"/>`}

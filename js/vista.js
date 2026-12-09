@@ -285,6 +285,7 @@ const VISTA=(()=>{
     const bob=Math.sin(t*1.1)*1.2,bx=395+Math.sin(t*.07)*6;
     c.strokeStyle=A(PAL.lampHi,.3);c.lineWidth=1;for(let i=1;i<4;i++){const s=((t*.35+i/3)%1);c.globalAlpha=1-s;c.beginPath();c.moveTo(bx-40-s*70,306+s*5);c.lineTo(bx-26-s*50,305+s*4);c.stroke()}c.globalAlpha=1;
     caique(c,bx,304+bob,46,1,PAL.ink1,PAL.lampHi,.65);
+    farLight(c,60,248,.9,mix(PAL.sea2,PAL.moonDk,.22),PAL.lampHi,.35,t);   // Ε4β: Κάβος Ντόρο, dark
     fog(c,800,258,40,t*4,.26);
     c.drawImage(L.front,0,0,800,400);
     for(let i=0;i<3;i++){const x=(300+i*58+t*(6+i)*.8)%900-50,y=88+i*22+Math.sin(t*.6+i)*4;gull(c,x,y,5+i,Math.sin(t*5+i*2),PAL.ink1,.75)}
@@ -322,6 +323,7 @@ const VISTA=(()=>{
    dyn(c,o,F,t,T){waves(c,EWV,800,252,400,t,{col:PAL.mist,a:.24,sp:3,lw:1});
     if(o.late)wreck(c,PAL.mist,.4,318,252,.3);
     blob(c,T.lx,T.ly,150,120,PAL.lamp,.12);
+    farLight(c,452,252,.9,mix(PAL.sea2,PAL.ink3,.5),PAL.mist,.25,t);   // Ε4β: Κάβος Ντόρο, dark
     lamp(c,T,.9,70);beam(c,T.lx,T.ly,t*.45+.6,.75,640,{k:.9,dip:.02});
     fog(c,800,222,90,t*6,.6);fog(c,800,268,70,t*9+200,.45);
     c.drawImage(F.layer,0,0,800,400);
@@ -355,6 +357,7 @@ const VISTA=(()=>{
     if(ec){c.save();c.globalCompositeOperation='lighter';blob(c,430,318,120,10,ec,.07*ea);c.restore()}   // the machine's light on the wet stone (never on him)
     if(ec){c.save();c.globalCompositeOperation='lighter';c.fillStyle=lin(c,0,240,0,330,[[0,A(ec,.16*ea)],[1,A(ec,0)]]);c.fillRect(T.eye[0]-5,238,10,92);c.restore()}
     if(o.late)wreck(c,PAL.moonDk,.3,748,242,.3);
+    farLight(c,150,233,.9,PAL.ink1,PAL.moonDk,.3,t);   // Ε4β: Κάβος Ντόρο, dark
     fog(c,800,222,70,t*7,.5);
     if(ec){blob(c,T.eye[0],T.eye[1],90,52,ec,.12*ea);eye(c,T.eye[0],T.eye[1],2.8,ec,ea)}
     fog(c,800,246,50,t*10+300,.32);
@@ -365,6 +368,15 @@ const VISTA=(()=>{
     rain(c,800,400,t,360,PAL.rain,.3,.12,1);
     fog(c,800,396,70,t*16+700,.22)}}
  };
+ /* Ε4β: Κάβος Ντόρο, far off on the horizon — a sliver of a tower on a rock, its lamp dark. Once every 14 s, three weak cold
+    flashes, too quick and too close together: no lighthouse's signature. At t 6.5 (the held/reduced-motion frame) it is dark. */
+ function farLight(c,x,y,s,col,rim,rimA,t){c.save();c.translate(x,y);c.scale(s,s);
+  c.fillStyle=col;c.beginPath();c.moveTo(-9,1);c.quadraticCurveTo(-4,-3.4,0,-3.2);c.quadraticCurveTo(5,-3,10,1);c.closePath();c.fill();   // the rock
+  c.beginPath();c.moveTo(-1.5,-3);c.lineTo(-1,-13);c.lineTo(1,-13);c.lineTo(1.5,-3);c.closePath();c.fill();                              // the tower
+  c.fillRect(-1.6,-13.6,3.2,.8);c.fillRect(-1,-15.8,2,2.2);c.beginPath();c.moveTo(-1.3,-15.8);c.lineTo(0,-17);c.lineTo(1.3,-15.8);c.fill(); // gallery, lantern, dome
+  c.strokeStyle=A(rim,rimA);c.lineWidth=.35;c.beginPath();c.moveTo(1.1,-12.8);c.lineTo(1.5,-3.2);c.stroke();c.restore();
+  const k=((t%14)+14)%14;let I=0;for(const a of [9.2,9.55,9.9])I=Math.max(I,1-Math.abs(k-a)/.07);
+  if(I>0){c.save();c.globalCompositeOperation='lighter';blob(c,x,y-14.7*s,7*s,5*s,PAL.moon,.42*I);blob(c,x,y-14.7*s,1.6*s,1.6*s,PAL.moon,.9*I);c.restore()}}
  // the overturned «Άγιος Νικόλαος» on the rocks, lower left (f.late) — a silhouette only, nothing else
  function wreck(c,rim,rimA,cx=100,cy=350,sc=1){c.save();c.translate(cx,cy);c.scale(sc,sc);c.translate(-100,-350);const R=jag([[-10,412],[-10,352],[30,340],[80,336],[130,346],[170,364],[200,386],[214,412]],5,8,111);
   c.save();c.translate(98,334);c.rotate(-.16);   // keel up, broken at the stern; planks only — nothing else
@@ -391,7 +403,7 @@ const VISTA=(()=>{
   const eyeK=f.argos==='kill'?null:f.argos==='advisor'?'green':'red';
   E.o={v,eye:eyeK,late:!!f.late,hand:R&&R.hand};
   el.dataset.v=v;el.dataset.eye=eyeK||'none';el.dataset.late=f.late?'1':'0';
-  el.setAttribute('role','img');el.setAttribute('aria-label',DESC[v]+(f.late?' Στα βράχια, ένα αναποδογυρισμένο καΐκι.':''));
+  el.setAttribute('role','img');el.setAttribute('aria-label',DESC[v]+(f.late?' Στα βράχια, ένα αναποδογυρισμένο καΐκι.':'')+' Μακριά στον ορίζοντα, ένας άλλος φάρος, σβηστός.');el.dataset.far='1';   // Ε4β
   if(!E.R||!el.contains(E.R.cv)){el.innerHTML='<canvas class="epc" aria-hidden="true"></canvas>';const cv=el.firstChild;
    E.R=runner(document.getElementById('end'),cv,eSetup,eFrame,2);E.R.cv=cv;E.R.still=6.5}
   E.R.redraw()}

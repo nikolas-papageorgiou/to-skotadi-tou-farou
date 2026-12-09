@@ -152,6 +152,8 @@ body:has(.ov.show) .wh{opacity:0;transition:none}
 /* Γ6: the illustrated endings — one canvas frame per verdict (js/vista.js), 2:1; the card a little wider to give it room */
 #end .card{width:min(600px,100%)}
 .epic .epc{display:block;width:100%;aspect-ratio:2/1;height:auto}
+/* Ε4β: the epilogue's last line — far away, the other lighthouse; quiet, a hairline above it, never a banner */
+#eP p.hook{margin:16px 0 6px;padding-top:12px;border-top:1px solid color-mix(in srgb,var(--mist) 16%,transparent);font-style:italic;color:color-mix(in srgb,var(--mist) 78%,var(--ink-2))!important;letter-spacing:.01em}
 .v-clean{border-color:color-mix(in srgb,var(--gold) 30%,var(--ink-3))}
 .v-forgiven{background:color-mix(in srgb,var(--ink-2) 82%,var(--moon-dk));border-color:color-mix(in srgb,var(--mist) 22%,var(--ink-3))}
 .v-forgiven h2{color:var(--lamp-hi)}

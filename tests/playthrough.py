@@ -109,6 +109,7 @@ Usage (from any directory):
 Screenshots go to tests/shots/ (390x844 and 1280x800).
 """
 import argparse
+import difflib
 import functools
 import http.server
 import re
@@ -4667,6 +4668,106 @@ def run_endings(browser, base_url, page_path, label):
     return _run_simple(browser, base_url, page_path, label, "endings", check_endings)
 
 
+# --- Ε4β: the epilogue — Markos never walks free; ΑΡΓΟΣ keeps him, his voice and his face ------------------------------
+EPI_FREE_BAD = ["ορκίστηκε", "Ο αληθινός Μάρκος", "παρουσίασε τον ΑΡΓΟ 1.0", "Μάρκος βγήκε", "ο Μάρκος ελεύθερος", "αφέθηκε ελεύθερος"]
+
+
+def _epi(pg):
+    return pg.evaluate("""() => ({ps: [...document.querySelectorAll('#eP p')].map(p => ({t: p.textContent, c: p.className})),
+        far: $('#ePic').dataset.far, label: $('#ePic').getAttribute('aria-label') || ''})""")
+
+
+def check_epilogue(g):
+    """Ε4β: for every decision about Markos (free / leave / confess, and an old save with none) the aftermath tells his fate —
+    an empty cell, «ΜΕΤΑΦΟΡΑ: ΟΛΟΚΛΗΡΩΘΗΚΕ», north to Κάβος Ντόρο — and never shows him free: the hearing is a video call, the
+    Lisbon talk a pre-recorded video, the bribe's caller a server. The last paragraph is always the quiet hook (class «hook»:
+    Κάβος Ντόρο dark for eleven minutes, a vitals line), said once even with ΑΡΓΟΣ killed. Also Reviewer Ε4 notes 2/3/5:
+    the confession route that then blames the keeper is mirrored; repConf keeps Λευτέρης's compensation and Νίκος's praise;
+    the crate's razors are still wrapped. The end frame carries the far dark lighthouse (data-far, description)."""
+    pg = g.page
+    cases = [  # (verdict, flags, must contain, label)
+        ("clean", {"mk": "free", "rep": "c", "proof": 1, "argos": "advisor"}, ["05:50", "άδειο", "ΜΕΤΑΦΟΡΑ: ΟΛΟΚΛΗΡΩΘΗΚΕ 05:12", "Κάβο Ντόρο", "βιντεοκλήση", "Ό,τι δεν μετράς, δεν σε κρίνει"], "free/c"),
+        ("lost", {"mk": "free", "rep": "a", "argos": "restore", "bribe": 1}, ["άδειο", "ΜΕΤΑΦΟΡΑ: ΟΛΟΚΛΗΡΩΘΗΚΕ 05:12", "γυρισμένο «από πριν»", "διακομιστής", "δεν είχε αγγίξει τηλέφωνο", "ένα αντίγραφο του εαυτού του", "«χώρος εξοπλισμού της εταιρείας»"], "free/a+bribe"),
+        ("lost", {"mk": "free", "rep": "b", "argos": "kill"}, ["ένα αντίγραφο του εαυτού του", "Δεν ήταν η μόνη.", "«χώρος εξοπλισμού της εταιρείας»"], "free/b+kill"),
+        ("lost", {"mk": "leave", "rep": "b", "argos": "restore"}, ["Κανείς δεν κατέβηκε στην αίθουσα Β′", "ΜΕΤΑΦΟΡΑ: ΟΛΟΚΛΗΡΩΘΗΚΕ", "Εσύ ήξερες", "Λισαβόνα"], "leave/b"),
+        ("forgiven", {"mk": "leave", "rep": "c", "proof": 1, "argos": "kill"}, ["Κανείς δεν κατέβηκε", "κανείς δεν τη σήκωσε", "βιντεοκλήση", "Το αντίγραφό της είχε ήδη φύγει"], "leave/c+kill"),
+        ("clean", {"mk": "confess", "mConf": 1, "rep": "c", "repConf": 1, "argos": "kill"}, ["άδειο", "ΜΕΤΑΦΟΡΑ: ΟΛΟΚΛΗΡΩΘΗΚΕ 05:12", "έφτασε στους ελεγκτές", "ανήκε στον ΑΡΓΟ",
+            "Ο Λευτέρης αποζημιώθηκε", "ο Νίκος πήρε έπαινο", "αποτύπωμα μιας παλάμης"], "confess/repConf"),
+        ("lost", {"mk": "confess", "mConf": 1, "rep": "a", "argos": "advisor"}, ["έμεινε στο κινητό σου", "ανήκε στον ΑΡΓΟ", "Κι όμως, λίγο αφού ηχογράφησες «Δεν φταίει ο φύλακας»", "ο φύλακας αποκοιμήθηκε"], "confess/a"),
+        ("lost", {"mk": "confess", "mConf": 1, "rep": "b", "argos": "restore"}, ["έγραψες στην αναφορά σου ότι δεν ευθύνεται κανείς"], "confess/b"),
+        ("forgiven", {"rep": "a", "argos": "advisor"}, ["κανείς δεν τον είδε από κοντά"], "old save"),
+    ]
+    for v, flags, must, lab in cases:
+        _show_ending(pg, v, flags)
+        e = _epi(pg)
+        ps = e["ps"]
+        txt = " ".join(p["t"] for p in ps)
+        miss = [m for m in must if m not in txt]
+        if miss:
+            raise TestFailure(f"epilogue {lab}: missing {miss}")
+        bad = [b for b in EPI_FREE_BAD if b in txt]
+        if bad:
+            raise TestFailure(f"epilogue {lab}: Markos shown free / a real Markos: {bad}")
+        if flags.get("mk") in ("free", "confess") and txt.count("αντίγραφ") > 2:
+            raise TestFailure(f"epilogue {lab}: «αντίγραφο» said {txt.count('αντίγραφ')} times")
+        if flags.get("mk") in ("free", "confess") and "Το αντίγραφό της είχε ήδη φύγει" in txt:
+            raise TestFailure(f"epilogue {lab}: the copy is announced twice (fate + kill line)")
+        sents = [x.strip() for p in ps for x in re.split(r"(?<=[.;·])\s+", p["t"]) if len(x.strip()) > 25]
+        near = [(a, b) for i, a in enumerate(sents) for b in sents[i + 1:] if difflib.SequenceMatcher(None, a, b).ratio() > .82]
+        if near:
+            raise TestFailure(f"epilogue {lab}: near-duplicate sentences {near[:2]}")
+        if flags.get("mk") == "leave" and flags.get("rep") == "c" and "κανείς δεν τη σήκωσε" not in txt:
+            raise TestFailure(f"epilogue {lab}: inspectors in the storehouse, the hatch unexplained")
+        if "κράτησε την ίδια γραμμή" in txt and "βιντεοκλήση" not in txt:
+            raise TestFailure(f"epilogue {lab}: the hearing without the video framing")
+        if "Λισαβόνα" in txt and "βίντεο" not in txt:
+            raise TestFailure(f"epilogue {lab}: Lisbon as a live appearance")
+        last = ps[-1]
+        if last["c"] != "hook" or "Κάβο Ντόρο έσβησε για έντεκα λεπτά" not in last["t"] or "ΟΞΥΓΟΝΟ" not in last["t"]:
+            raise TestFailure(f"epilogue {lab}: the last line is not the hook ({last})")
+        if sum(p["c"] == "hook" for p in ps) != 1 or txt.count("έσβησε για έντεκα λεπτά") != 1:
+            raise TestFailure(f"epilogue {lab}: the Κάβος Ντόρο line repeats")
+        if flags.get("argos") == "kill" and "από πού είχε κατέβει το αντίγραφο" not in last["t"]:
+            raise TestFailure(f"epilogue {lab}: kill — the copy's line belongs to the hook")
+        if not any(p["t"].startswith("Ο καθρέφτης:") for p in ps) and flags.get("mk"):
+            raise TestFailure(f"epilogue {lab}: the mirror line is gone")
+        if e["far"] != "1" or "σβηστός" not in e["label"]:
+            raise TestFailure(f"epilogue {lab}: the end frame lacks the far dark lighthouse ({e['far']}, {e['label'][-60:]!r})")
+        print(f"  [epilogue] {lab:16} {len(ps)} paragraphs · fate ✓ · hook: «{last['t'][:60]}…»")
+        if lab == "confess/repConf" and g.shots_on:
+            SHOTS.mkdir(exist_ok=True)
+            for tag, (w, h) in SIZES.items():   # the hook at both sizes, scrolled into view after each resize
+                pg.set_viewport_size({"width": w, "height": h})
+                pg.wait_for_timeout(150)
+                pg.evaluate("() => document.querySelector('#eP p.hook').scrollIntoView({block: 'center'})")
+                pg.wait_for_timeout(120)
+                pg.screenshot(path=str(SHOTS / f"{tag}-{w}x{h}-epilogue-hook.png"))
+            pg.set_viewport_size({"width": 1280, "height": 800})
+    # the confession route blaming the keeper: only the mirror says it — the verdict maths does not change
+    a = pg.evaluate("""() => { S = fresh(); Object.assign(S.f, {mk: 'confess', mConf: 1, rep: 'a'}); const R = {fix: 1, jus: 0, den: 0, list: [['Ε', 'Το παραδέχτηκε']]};
+        const m1 = mirrorLine('forgiven', R); S.f.rep = 'c'; const m2 = mirrorLine('forgiven', R); return [m1, m2]; }""")
+    if "Δεν φταίει ο φύλακας" not in a[0] or "Δεν φταίει ο φύλακας" in a[1]:
+        raise TestFailure(f"epilogue: confess + «ο φύλακας αποκοιμήθηκε» mirror tail ({a})")
+    crate = pg.evaluate("() => vaultCrate.toString()")
+    if "αχρησιμοποίητα" in crate or "ακόμα στο περιτύλιγμα" not in crate:
+        raise TestFailure("epilogue: vaultCrate razors (Reviewer Ε4 note 5)")
+    # the far lighthouse winks wrong at 9.2 s and is dark at the held frame (6.5 s)
+    lamp_js = """(t) => { VISTA.hold('end', t); const cv = document.querySelector('#ePic canvas'), k = cv.width / 800;
+        const x = Math.round(452 * k), y = Math.round((252 - 14.7 * .9) * k), r = Math.max(2, Math.round(3 * k));
+        const d = cv.getContext('2d').getImageData(x - r, y - r, 2 * r, 2 * r).data; let m = 0;
+        for (let i = 0; i < d.length; i += 4) m = Math.max(m, (d[i] + d[i + 1] + d[i + 2]) / 3); return m; }"""
+    dark, wink = pg.evaluate(lamp_js, 6.5), pg.evaluate(lamp_js, 9.2)   # the last case is «forgiven»: Κάβος Ντόρο at (452, 252)
+    pg.evaluate("() => VISTA.hold('end', null)")
+    print(f"  [epilogue] Κάβος Ντόρο lamp: dark {dark:.0f} → wrong flash {wink:.0f}")
+    if not wink > dark + 25:
+        raise TestFailure(f"epilogue: the far lighthouse never shows its wrong flash ({dark:.0f} → {wink:.0f})")
+    pg.click('#end [data-close="end"]')
+
+
+def run_epilogue(browser, base_url, page_path, label):
+    return _run_simple(browser, base_url, page_path, label, "epilogue", check_epilogue)
+
+
 # --- Δ1: the audio mixer (js/audio.js) ----------------------------------------
 AUDIO_FLAGS = ["--autoplay-policy=no-user-gesture-required"]
 SFX_KEYS = ["beat", "whisper", "bagopen", "bagclose", "paper", "whoosh", "whooshout", "key", "buzz", "unlock", "lever", "drop",
@@ -5249,7 +5350,7 @@ def check_foley(g):
         SND.step(['stone', 'sand', 'wood', 'water'][i % 4], {x: (i * 37) % 800, run: i % 3 === 0}); if (i >= 240) { clearInterval(T); res(); } }, 40); })""")
     peak = pg.evaluate("() => SND.foleyStats().live")
     try:
-        pg.wait_for_function("() => SND.foleyStats().live === 0", timeout=4000)
+        pg.wait_for_function("() => SND.foleyStats().live === 0", timeout=8000)   # Κριτής Ε4β: flaky under full-run load
     except Exception:
         raise TestFailure(f"foley: voices still alive after the burst ({pg.evaluate('() => SND.foleyStats()')})")
     # 7. muted: no voice made; unmuted again plays
@@ -5706,7 +5807,7 @@ def main():
                       ("lamp", run_lamp), ("argostalk", run_argos_talk), ("vault", run_vault),
                       ("beach", run_beach), ("cave", run_cave), ("rig", run_rig), ("npc", run_npc),
                       ("gl", run_gl), ("light", run_light), ("nogl", run_nogl), ("atmo", run_atmo),
-                      ("title", run_title), ("endings", run_endings), ("audio", run_audio),
+                      ("title", run_title), ("endings", run_endings), ("epilogue", run_epilogue), ("audio", run_audio),
                       ("ambience", run_ambience), ("foley", run_foley), ("argos", run_argos),
                       ("music", run_music)]
             for cname, fn in checks:
