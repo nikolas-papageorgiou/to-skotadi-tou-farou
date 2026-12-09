@@ -87,21 +87,22 @@ const ATMO=(()=>{
  }
 
  /* ---------- rain ---------- */
+ const RB={n:new Int32Array(6),a:Array.from({length:6},()=>new Float32Array(NMAX*4))};
+ function segs(c,b){const a=RB.a[b],n=RB.n[b]*4;c.beginPath();for(let j=0;j<n;j+=4){c.moveTo(a[j],a[j+1]);c.lineTo(a[j+2],a[j+3])}c.stroke()}
  function rain(E,layers,ends){
   const n=nDrops();if(!n||!DBG.rain)return;
-  const c=E.ctx,tt=E.tt,sl=.2+(ST.frozen?0:.05*Math.sin(tt*.37)+.03*Math.sin(tt*1.13)),mg=E.mg,lit=[null,null,null],path=[null,null,null];
-  let cnt=0,sig=0;
+  const c=E.ctx,tt=E.tt,sl=.2+(ST.frozen?0:.05*Math.sin(tt*.37)+.03*Math.sin(tt*1.13)),mg=E.mg;
+  let cnt=0,sig=0;RB.n.fill(0);   // ΣΤ3: the drops' segments go into 6 reused buckets (3 depths × dark / beam-lit), no Path2D per frame
   for(let i=0;i<n;i++){const d=DROPS[i];if(!layers[d.z])continue;
    const H=ends[d.z]+60,f=((d.ph+tt*d.sp/H)%1+1)%1,y=-50+f*H,x=((d.x*880-y*sl-tt*14*(d.z+1))%880+880)%880-40;
-   const x2=x+sl*d.len,y2=y-d.len,bk=E.LT?beamK(E,x,y-d.len*.5):0;
-   if(bk>.12){(lit[d.z]||(lit[d.z]=new Path2D())).moveTo(x2,y2);lit[d.z].lineTo(x,y);ST.lit++}
-   else{(path[d.z]||(path[d.z]=new Path2D())).moveTo(x2,y2);path[d.z].lineTo(x,y)}
+   const x2=x+sl*d.len,y2=y-d.len,bk=E.LT?beamK(E,x,y-d.len*.5):0,b=d.z*2+(bk>.12?1:0),a=RB.a[b],j=RB.n[b]++*4;
+   a[j]=x2;a[j+1]=y2;a[j+2]=x;a[j+3]=y;if(bk>.12)ST.lit++;
    cnt++;if(i<6)sig+=x*7+y;
    if(d.z===0)ST.far++;else if(d.z===1)ST.mid++;else ST.near++;}
   c.lineCap='round';
   for(let z=0;z<3;z++){const L=LAY[z];
-   if(path[z]){c.globalAlpha=1;c.strokeStyle=rgba(PAL.rain,L.a*(.45+.55*mg)*(.6+.4*ST.rain));c.lineWidth=L.w;c.stroke(path[z])}
-   if(lit[z]){c.globalCompositeOperation='lighter';c.strokeStyle=rgba(PAL.lampHi,.3+.14*z);c.lineWidth=L.w*1.15;c.stroke(lit[z]);c.globalCompositeOperation='source-over'}}
+   if(RB.n[z*2]){c.globalAlpha=1;c.strokeStyle=rgba(PAL.rain,L.a*(.45+.55*mg)*(.6+.4*ST.rain));c.lineWidth=L.w;segs(c,z*2)}
+   if(RB.n[z*2+1]){c.globalCompositeOperation='lighter';c.strokeStyle=rgba(PAL.lampHi,.3+.14*z);c.lineWidth=L.w*1.15;segs(c,z*2+1);c.globalCompositeOperation='source-over'}}
   c.lineCap='butt';c.globalAlpha=1;ST.drops+=cnt;if(sig)ST.sig=Math.round(sig);
  }
  // splashes on the ground (the walked band) — tiny crowns of two beads, lit gold where the beam's spill reaches
@@ -127,9 +128,10 @@ const ATMO=(()=>{
  // the cave: the rain outside, framed by the mouth (the front layer's rock covers the rest)
  function mouth(E){
   const Q=E.sc.mouth;if(!Q||!DBG.rain)return;const n=Math.round(36*ST.rain*ST.q);if(!n)return;
-  const c=E.ctx,tt=E.tt,x0=Q.x0,w=Q.x1-Q.x0,yb=Q.sea[1],p=new Path2D();
-  for(let i=0;i<n;i++){const d=DROPS[i],H=yb-200,f=((d.ph+tt*d.sp*.8/H)%1+1)%1,y=200+f*H,x=x0+((d.x*w-y*.2)%w+w)%w,l=d.len*.6;p.moveTo(x+.2*l,y-l);p.lineTo(x,y);ST.mouth++}
-  c.save();c.beginPath();c.rect(x0,200,w,yb-200);c.clip();c.strokeStyle=rgba(PAL.rain,.2);c.lineWidth=.7;c.stroke(p);c.restore();
+  const c=E.ctx,tt=E.tt,x0=Q.x0,w=Q.x1-Q.x0,yb=Q.sea[1];
+  c.save();c.beginPath();c.rect(x0,200,w,yb-200);c.clip();c.beginPath();   // ΣΤ3: the current path, not a new Path2D per frame
+  for(let i=0;i<n;i++){const d=DROPS[i],H=yb-200,f=((d.ph+tt*d.sp*.8/H)%1+1)%1,y=200+f*H,x=x0+((d.x*w-y*.2)%w+w)%w,l=d.len*.6;c.moveTo(x+.2*l,y-l);c.lineTo(x,y);ST.mouth++}
+  c.strokeStyle=rgba(PAL.rain,.2);c.lineWidth=.7;c.stroke();c.restore();
  }
 
  /* ---------- fog: three bands at three depths (+ one at the very front, in front()) ---------- */
@@ -162,8 +164,8 @@ const ATMO=(()=>{
   const Q=E.sc.shaft;if(!Q||!Q.ap||!DBG.rain)return;if(APsrc!==Q.ap){APsrc=Q.ap;AP=new Path2D(Q.ap)}
   const c=E.ctx,tt=E.tt,[X,Y,W,H]=Q.apBox||[548,120,90,128],n=Math.round(40*ST.rain*ST.q);   // Ε1: apBox — the store's doorway
   c.save();c.clip(AP);
-  if(n){const p=new Path2D();for(let i=0;i<n;i++){const d=DROPS[i],f=((d.ph+tt*d.sp*.6/H)%1+1)%1,y=Y-12+f*(H+16),x=X+((d.x*W-(y-Y)*.22)%W+W)%W,l=d.len*.55;p.moveTo(x+.22*l,y-l);p.lineTo(x,y);ST.win++}
-   c.strokeStyle=rgba(PAL.rain,.22+.16*ST.rain);c.lineWidth=.7;c.stroke(p)}
+  if(n){c.beginPath();for(let i=0;i<n;i++){const d=DROPS[i],f=((d.ph+tt*d.sp*.6/H)%1+1)%1,y=Y-12+f*(H+16),x=X+((d.x*W-(y-Y)*.22)%W+W)%W,l=d.len*.55;c.moveTo(x+.22*l,y-l);c.lineTo(x,y);ST.win++}
+   c.strokeStyle=rgba(PAL.rain,.22+.16*ST.rain);c.lineWidth=.7;c.stroke()}
   // beads on the glass: they wait, then run (more of them as the rain grows)
   const nb=Q.glass===false?0:Math.max(2,Math.round(BEAD.length*ST.rain));c.fillStyle=E.sweep>.2?PAL.lampHi:PAL.moon;
   for(let i=0;i<nb;i++){const b=BEAD[i],u=((tt/b.T+b.ph)%1+1)%1,run=u<.7?0:(u-.7)/.3,y=Y+18+run*run*(H-24)+b.u*30*(1-run),x=X+8+b.u*(W-16)+run*1.5;
@@ -211,21 +213,25 @@ const ATMO=(()=>{
  /* ---------- the 2D fallback of the ΑΡΓΟΣ glitch and of the judgement (only while WebGL does not show the frame) ---------- */
  function scan(c){if(SCAN)return SCAN;const s=document.createElement('canvas');s.width=4;s.height=4;const x=s.getContext('2d');x.fillStyle=PAL.ink0;x.fillRect(0,0,4,1);x.fillRect(0,2,4,1);
   SCAN=c.createPattern(s,'repeat');return SCAN}
+ let PS=null;   // ΣΤ3: post()'s snapshot of #cv (made only while the 2D fallback tears or warps)
  function post(E){
   if(E.glOn||ST.frozen||!DBG.fx2d||typeof GLX==='undefined')return;
   const c=E.ctx,cv=E.cv,W=cv.width,H=cv.height,g=GLX.glitch(),J=GLX.warp;
   if(J<.01&&g<.02)return;
   c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';
+  // ΣΤ3: one snapshot of the frame per frame (a canvas drawn onto itself is copied whole on every call: 12–25 full copies before)
+  if(!PS)PS=document.createElement('canvas');if(PS.width!==W||PS.height!==H){PS.width=W;PS.height=H}
+  const px=PS.getContext('2d',{alpha:false});px.globalCompositeOperation='copy';px.drawImage(cv,0,0);const src=PS;
   if(J>=.01){   // the judgement: the frame breathes in slow horizontal waves (a few px)
    const n=GLX.auto?12:25,sh=Math.ceil(H/n),t=E.t;   // fewer strips when the governor turned WebGL off (a slow device)
-   for(let i=0;i<n;i++){const y=i*sh,o=(Math.sin(i*.52+t*1.25)*3.2+Math.sin(i*1.7-t*2.1)*.8)*J*E.dpr;if(Math.abs(o)<.25)continue;c.drawImage(cv,0,y,W,sh,o,y,W,sh)}
+   for(let i=0;i<n;i++){const y=i*sh,o=(Math.sin(i*.52+t*1.25)*3.2+Math.sin(i*1.7-t*2.1)*.8)*J*E.dpr;if(Math.abs(o)<.25)continue;c.drawImage(src,0,y,W,sh,o,y,W,sh)}
    ST.warp2d=+J.toFixed(3)}
   const ag=GLX.argos||0,fr=Math.floor(E.t*24);
   // ΑΡΓΟΣ: torn strips, a thin red and a teal edge, scanlines; the judgement's own unrest tears only now and then, never red
   if(g>=.02&&(ag>=.02||(Math.floor(E.t*2.5)*2654435761>>>0)%7<2)){   // ΣΤ2: the judgement's tears come in 0.4 s spells (never > 3 flashes a second)
    const r=lcg(fr%9973*7+1),n=ag>=.02?2+Math.floor(g*6):1+Math.floor(g*3);
    for(let i=0;i<n;i++){const h=Math.max(2,(3+r()*16)*E.dpr*g),y=r()*(H-h),dx=Math.round((r()-.5)*2*(5+g*22)*E.dpr);
-    c.drawImage(cv,0,y,W,h,dx,y,W,h);
+    c.drawImage(src,0,y,W,h,dx,y,W,h);
     if(i<2&&ag>=.02){c.globalCompositeOperation='lighter';c.globalAlpha=.25*g;c.fillStyle=i?PAL.sea3:PAL.argos;c.fillRect(0,i?y+h:y,W,Math.max(1,E.dpr*.8));c.globalCompositeOperation='source-over';c.globalAlpha=1}}
    c.globalAlpha=.28*g;c.fillStyle=scan(c);c.fillRect(0,0,W,H);c.globalAlpha=1;
    ST.glx2d=+g.toFixed(3)}

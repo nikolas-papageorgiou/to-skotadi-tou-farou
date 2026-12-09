@@ -99,6 +99,11 @@ sv.addEventListener('dblclick',e=>{
 
 /* ---------- context cursor + name label (mouse/pen only; touch keeps plain taps) ---------- */
 const stage=$('#stage'),cl=$('#cl');
+/* ΣΤ3 (Reviewer ΣΤ2 note 5): the cursor's label keeps no stale text — empty whenever it is not shown, and hidden as soon as an
+   overlay or a close-up opens (the pointer or the keyboard brings it back) */
+new MutationObserver(()=>{if(!cl.classList.contains('on')&&cl.textContent)cl.textContent=''}).observe(cl,{attributes:true,attributeFilter:['class']});
+{const mo=new MutationObserver(()=>{if(cl.classList.contains('on')&&document.querySelector('.ov.show,#cu.on')){clTxt='';cl.classList.remove('on','kb')}});
+ document.querySelectorAll('.ov,#cu').forEach(e=>mo.observe(e,{attributes:true,attributeFilter:['class']}))}
 /* original gold-on-ink icon bodies (32x32), shared by the mouse cursors and the touch action ring */
 const ICO=(()=>{
  const ink='#0b0f10',gold='#d8bd78';

@@ -27,7 +27,7 @@ const RND=(()=>{
  const DEFS=document.querySelector('#sv defs').innerHTML+(typeof ART_DEFS==='string'?ART_DEFS:'');  // + the Γ2 art kit (js/art.js)
  const RMQ=RMOT;   // ΣΤ2: the shared reduced-motion switch (js/a11y.js)
  const NS='http://www.w3.org/2000/svg';
- let dpr=0,cur=null,bid=0,frame=0;
+ let dpr=0,cur=null,bid=0,frame=0,dcap=2;
  const cache=new Map();   // markup+box+res -> sprite (small sprites and the last few backgrounds)
  const mk=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.ceil(w));c.height=Math.max(1,Math.ceil(h));return c};
 
@@ -104,9 +104,9 @@ const RND=(()=>{
 
  /* ---------- size ---------- */
  function resize(){
-  const d=Math.min(2,Math.max(1,window.devicePixelRatio||1));
+  const d=Math.min(dcap,Math.max(1,window.devicePixelRatio||1));   // ΣΤ3: dcap = 1 while WebGL runs at «low» (it shows a 1× frame anyway)
   if(d===dpr&&cv.width===800*d)return false;
-  dpr=d;cv.width=800*d;cv.height=500*d;cache.clear();textures();return true;
+  dpr=d;cv.width=800*d;cv.height=500*d;cache.clear();if(typeof SH!=='undefined'){SH.clear();SHO.clear()}textures();return true;   // ΣΤ3: full-stage sheets of the old ratio go too (memory)
  }
 
  /* ---------- building a scene's static layers (called from render()) ---------- */
@@ -1289,9 +1289,14 @@ const RND=(()=>{
  }
  let lastT=0,heroDrawn=false;
  const OVS=document.getElementsByClassName('ov show');  // live collection: no per-frame querySelector
+ const START=document.getElementById('start');
  const CUA=document.getElementsByClassName('cu art');  // B5: a close-up covers the whole scene
  function draw(now){
   if(document.hidden||!cur||!S)return;
+  if(inDraw)return;inDraw=true;try{drawFrame(now)}finally{inDraw=false}
+ }
+ function drawFrame(now){
+  if(START&&START.classList.contains('show'))return;   // ΣΤ3: the title / pause menu (#start) is opaque over the stage — nothing to draw under it
   frame++;
   if((OVS.length||CUA.length)&&frame%4)return; // an overlay or a close-up hides most of the scene: draw at ~15 fps
   const t=now/1000,dt=Math.max(0,Math.min(.1,lastT?t-lastT:0));lastT=t;
@@ -1371,7 +1376,11 @@ const RND=(()=>{
 
  resize();
  window.addEventListener('resize',()=>{if(resize()&&S)build()});
- return {build,draw,heroScale,
+ /* ΣΤ3: the 2D stage's pixel ratio cap — js/gl.js sets 1 while WebGL runs at «low» (its output is 1× and CSS scales it up), so a
+    phone paints a quarter of the pixels and the GL stage uploads #cv as it is (no per-frame downscale copy); 2 otherwise */
+ let inDraw=false;
+ function dprCap(n){n=n===1?1:2;if(n===dcap)return dpr;dcap=n;if(resize()&&S){build();if(!inDraw&&cur){const f=frame;try{draw(performance.now())}catch(e){}frame=f}}return dpr}   // redrawn at once outside a frame: #cv is never left blank
+ return {build,draw,heroScale,dprCap,get dpr(){return dpr},get frames(){return frame},   // ΣΤ3 tests: frames really drawn (none under #start, none while hidden)
   ready:()=>!!(cur&&S&&cur.scene===S.scene&&cur.bg.ok),
   order:y=>order(y).map(i=>i.id),feetCovered,
   touch:id=>{const o=cur&&cur.touch.find(o=>o.id===id);return o?o.a:0},   // tests: how strongly the beam lights `id` now

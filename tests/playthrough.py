@@ -115,6 +115,11 @@ lamp-light ring and label, Enter acts, E examines, ↓ + Enter picks a choice, I
 menu and the settings), «Κίνηση: μειωμένη» live and kept (html.rm, RMOT), «Πολύ μεγάλο» at 390×844 (no overflow, nothing under 12 px in
 the dialogue / satchel / notes / end card), the typewriter's whole line for assistive tech, the end frame's description; shots
 a11y-*.png. Run alone: --only a11y
+check_perf (ΣΤ3): the title interactive < 3 s on a simulated phone (390×844, CPU 4×, ~10 Mbit/s + 40 ms, no cache) and no long
+task > 250 ms while it idles, no scene drawn under the opaque title, in-game frame p95 ≤ 70 ms at 1280 in every scene, the loop /
+audio paused while the page is hidden, the audio context suspended while muted, one header row at 390, #sv role=group, #cl emptied
+under an overlay, landscape 844×390 playable, a rotation keeps the canvas painted; shots perf-title-390.png, perf-harbor-390.png,
+landscape-844x390.png. Run alone: --only perf
 
 Usage (from any directory):
     python3 tests/playthrough.py            # all paths against ./index.html
@@ -4006,7 +4011,7 @@ def check_gl(g):
         q.evaluate("() => { busy = false; S.f.lit = 1; goto('harbor', 420, 450); }")
         q.wait_for_selector("#stage.gl")
         q.wait_for_timeout(900)
-        r = q.evaluate("() => ({s: GLX.sample(), sw: document.documentElement.scrollWidth, vw: innerWidth, tops: [...document.querySelectorAll('.top .tb')].filter(b => !b.hidden).map(b => Math.round(b.getBoundingClientRect().top))})")
+        r = q.evaluate("() => ({s: GLX.sample(), sw: document.documentElement.scrollWidth, vw: innerWidth, tops: [...document.querySelectorAll('.top .tb')].filter(b => !b.hidden && b.offsetParent).map(b => Math.round(b.getBoundingClientRect().top))})")
         if not r["s"] or r["s"]["mean"] < 8 or r["sw"] > r["vw"]:
             raise TestFailure(f"gl (390): GL output or layout wrong ({r})")
         if len(set(r["tops"][1:])) != 1:
@@ -4671,6 +4676,194 @@ def _run_simple(browser, base_url, page_path, label, name, fn, ctx_opts=None):
     return result
 
 
+# --- ΣΤ3: performance and the phone --------------------------------------------------------------------------------
+# Load timing on a simulated phone: long tasks (PerformanceObserver), the first draw on the title canvas (#tcv), and the
+# moment the game is interactive (main.js has run: S exists, the menu is up, the title has painted), all in ms from navigation.
+PERF_INIT_JS = """(() => {
+  window.__lt = []; try { new PerformanceObserver(l => { for (const e of l.getEntries()) __lt.push([Math.round(e.startTime), Math.round(e.duration)]); }).observe({type: 'longtask', buffered: true}); } catch (e) {}
+  window.__tcv = 0; window.__ready = 0;
+  const P = CanvasRenderingContext2D.prototype;
+  for (const m of ['drawImage', 'fillRect']) { const f = P[m]; P[m] = function () { if (!__tcv && this.canvas && this.canvas.id === 'tcv') __tcv = performance.now(); return f.apply(this, arguments); }; }
+  (function poll() { try { if (typeof S !== 'undefined' && S && typeof MENU !== 'undefined' && __tcv && document.querySelector('#start.show #bNew')) { __ready = performance.now(); return; } } catch (e) {}
+    requestAnimationFrame(poll); })();
+})();"""
+# frame intervals over ms milliseconds → {n, med, p95, max}
+FRAMES_JS = """(ms) => new Promise(done => { const a = []; let l = 0; const t0 = performance.now();
+  (function f(t) { if (l) a.push(t - l); l = t; if (t - t0 < ms) requestAnimationFrame(f); else { a.sort((x, y) => x - y);
+    done({n: a.length, med: +a[a.length >> 1].toFixed(1), p95: +a[Math.floor(a.length * .95)].toFixed(1), max: +a[a.length - 1].toFixed(1), q: GLX.quality}); } })(performance.now()); })"""
+PERF_LOAD_MS = 3000      # interactive title on a 4× slower CPU and a ~10 Mbit/s, 40 ms link
+PERF_IDLE_TASK_MS = 250  # no long task beyond this while the title idles
+PERF_P95_MS = 70         # in-game frame interval p95 at 1280 (headless SwiftShader: real GPUs do better)
+HIDE_JS = """(h) => { Object.defineProperty(document, 'hidden', {configurable: true, get: () => h});
+  Object.defineProperty(document, 'visibilityState', {configurable: true, get: () => h ? 'hidden' : 'visible'});
+  document.dispatchEvent(new Event('visibilitychange')); }"""
+
+
+def _phone_page(g, ctx_opts, throttle=False):
+    ctx = g.ctx.browser.new_context(**ctx_opts)
+    ctx.add_init_script(PERF_INIT_JS)
+    q = ctx.new_page()
+    q.route("**/*", g._route)
+    q.on("console", g._console)
+    q.on("pageerror", lambda e: g.errors.append(f"pageerror (perf phone): {e}"))
+    cdp = ctx.new_cdp_session(q)
+    if throttle:
+        cdp.send("Network.enable")
+        cdp.send("Network.setCacheDisabled", {"cacheDisabled": True})
+        cdp.send("Network.emulateNetworkConditions", {"offline": False, "latency": 40, "downloadThroughput": 10e6 / 8, "uploadThroughput": 5e6 / 8})
+        cdp.send("Emulation.setCPUThrottlingRate", {"rate": 4})
+    return ctx, q, cdp
+
+
+def check_perf(g):
+    """ΣΤ3: load < 3 s on a simulated phone (390×844 touch, 2×, CPU 4× slower, ~10 Mbit/s + 40 ms, no cache): the title
+    interactive in time and no long task over 250 ms while it idles; the scene is not drawn under the opaque title/pause menu;
+    in-game frame interval p95 under a bound in every scene at 1280; the game loop and the title stop while the page is hidden
+    and the audio context sleeps (and wakes after); the context sleeps while muted; the header is one row at 390; #sv is a
+    group; the cursor label is emptied when an overlay opens; a landscape phone (844×390) shows the whole stage under the
+    header and Aris walks on a tap; rotating keeps the canvas painted. Shots perf-title-390.png, perf-harbor-390.png,
+    landscape-844x390.png. Run alone: --only perf"""
+    pg = g.page
+    SHOTS.mkdir(exist_ok=True)
+    base = pg.url
+    # 1. the phone load (fresh context, throttled before the navigation)
+    ctx, q, cdp = _phone_page(g, TOUCH_CTX, throttle=True)
+    try:
+        q.goto(base, wait_until="commit")
+        q.wait_for_function("() => window.__ready > 0", timeout=30000)
+        ld = q.evaluate("() => ({ready: Math.round(__ready), tcv: Math.round(__tcv), lt: __lt.slice()})")
+        if ld["ready"] > PERF_LOAD_MS:
+            raise TestFailure(f"perf: title interactive after {ld['ready']} ms on the throttled phone (> {PERF_LOAD_MS}) {ld}")
+        q.wait_for_timeout(3000)
+        lt = [t for t in q.evaluate("() => __lt") if t[0] > ld["ready"] + 300]
+        bad = [t for t in lt if t[1] > PERF_IDLE_TASK_MS]
+        if bad:
+            raise TestFailure(f"perf: long tasks while the title idles {bad}")
+        f0 = q.evaluate("() => RND.frames")
+        q.wait_for_timeout(600)
+        if q.evaluate("() => RND.frames") != f0:
+            raise TestFailure("perf: the scene is still drawn under the opaque title")
+        tf = q.evaluate(FRAMES_JS, 2000)
+        q.screenshot(path=str(SHOTS / "perf-title-390.png"))
+        print(f"    perf: phone (4× CPU, 10 Mbit/s): title painted {ld['tcv']} ms, interactive {ld['ready']} ms; idle long tasks {[d for _, d in lt]}; title frames {tf}")
+        # 2. in game on the same phone: header one row, #sv a group, the harbor (numbers only: SwiftShader on a 4× CPU)
+        q.locator("#bNew").tap()
+        q.wait_for_selector("#start", state="hidden", timeout=30000)
+        q.wait_for_function("() => RND.ready()", timeout=30000)
+        h = q.evaluate(HDR_JS)
+        if len(set(h["tb"] + [h["vol"], h["notes"]])) != 1 or h["sw"] > h["vw"] or h["right"] > h["vw"] - 4:
+            raise TestFailure(f"perf: header at 390 not one row / overflowing ({h})")
+        if q.get_attribute("#sv", "role") != "group" or not q.get_attribute("#sv", "aria-label"):
+            raise TestFailure("perf: #sv should be role=group with its label")
+        q.wait_for_timeout(800)
+        hf = q.evaluate(FRAMES_JS, 3000)
+        cdp.send("Emulation.setCPUThrottlingRate", {"rate": 1})
+        q.wait_for_timeout(1500)
+        hf1 = q.evaluate(FRAMES_JS, 3000)
+        q.screenshot(path=str(SHOTS / "perf-harbor-390.png"))
+        print(f"    perf: harbor 390 frames — 4× CPU {hf}; 1× {hf1}")
+        # 3. rotate to landscape and back: the canvas stays painted, nothing overflows
+        q.set_viewport_size({"width": 844, "height": 390})
+        q.wait_for_timeout(500)
+        q.set_viewport_size({"width": 390, "height": 844})
+        q.wait_for_timeout(500)
+        q.wait_for_function(CANVAS_JS, timeout=10000)
+        if q.evaluate("() => document.documentElement.scrollWidth > innerWidth"):
+            raise TestFailure("perf: horizontal overflow after a rotation")
+    finally:
+        ctx.close()
+    # 4. a phone held sideways from the start: the whole stage under the header, a tap walks Aris
+    ctx, q, cdp = _phone_page(g, {"viewport": {"width": 844, "height": 390}, "device_scale_factor": 2, "has_touch": True, "is_mobile": True})
+    try:
+        q.goto(base)
+        q.wait_for_selector("#start.show")
+        q.locator("#bNew").tap()
+        q.wait_for_selector("#start", state="hidden")
+        q.wait_for_function("() => RND.ready()")
+        q.evaluate("() => scrollTo(0, 0)")
+        r = q.evaluate("""() => { const s = document.getElementById('stage').getBoundingClientRect(), h = document.querySelector('header.top').getBoundingClientRect();
+          return {top: Math.round(s.top), bottom: Math.round(s.bottom), hb: Math.round(h.bottom), ih: innerHeight, sw: document.documentElement.scrollWidth, vw: innerWidth,
+                  rows: new Set([...document.querySelectorAll('.top .tb,.top .tbv')].filter(b => !b.hidden && b.offsetParent).map(b => Math.round(b.getBoundingClientRect().top))).size}; }""")
+        if r["bottom"] > r["ih"] + 1 or r["sw"] > r["vw"] or r["rows"] != 1:
+            raise TestFailure(f"perf: landscape 844×390 — stage not fully on screen / overflow / header rows ({r})")
+        for _ in range(40):   # the opening lines first (a tap moves them on)
+            st = q.evaluate(STATE_JS)
+            if st == "idle":
+                break
+            if st == "more":
+                q.locator("#dlg").tap()
+            q.wait_for_timeout(150)
+        else:
+            raise TestFailure(f"perf: landscape — the opening never reached idle ({st})")
+        sb = q.locator("#stage").bounding_box()
+        x0 = q.evaluate("() => hx")
+        q.touchscreen.tap(sb["x"] + sb["width"] * (.25 if x0 > 400 else .75), sb["y"] + sb["height"] * .9)
+        q.wait_for_function("() => document.querySelector('#hero.walking') || Math.abs(hx - %f) > 4" % x0, timeout=5000)
+        q.wait_for_timeout(700)
+        q.evaluate("() => scrollTo(0, 0)")
+        q.screenshot(path=str(SHOTS / "landscape-844x390.png"))
+        print(f"    perf: landscape 844×390 stage {r['top']}–{r['bottom']} of {r['ih']} px, header one row; a tap walks Aris")
+    finally:
+        ctx.close()
+    # 5. desktop: frames per scene, the loop / title / audio while hidden, the muted context, the cursor label
+    pg.click("#bNew")
+    pg.wait_for_selector("#start", state="hidden")
+    g.expect("idle")
+    try:
+        pg.wait_for_function("() => SND.state().ctx === 'running'", timeout=5000)
+        has_ac = True
+    except Exception:
+        has_ac = False
+    spawns = spawn_points()
+    worst = []
+    for sc in ["harbor", "tower", "inside", "beach", "cave", "store", "lamp", "vault"]:
+        x, y = spawns[sc][0]
+        pg.evaluate("([sc, x, y]) => { busy = false; if (sc === 'cave') S.f.cave = 1; goto(sc, x, y); }", [sc, x, y])
+        pg.wait_for_function("() => RND.ready()")
+        pg.wait_for_timeout(500)
+        fr = pg.evaluate(FRAMES_JS, 3000)
+        worst.append((sc, fr["med"], fr["p95"], fr["q"]))
+        if fr["p95"] > PERF_P95_MS:
+            raise TestFailure(f"perf: {sc} at 1280 frame p95 {fr['p95']} ms > {PERF_P95_MS} ({fr})")
+    print(f"    perf: 1280 frames (scene, median, p95, effects) {worst}")
+    pg.evaluate("() => { busy = false; goto('harbor', 400, 450); }")
+    pg.wait_for_function("() => RND.ready()")
+    pg.evaluate(HIDE_JS, True)
+    f0 = pg.evaluate("() => RND.frames")
+    pg.wait_for_timeout(700)
+    hid = pg.evaluate("() => ({f: RND.frames, ctx: SND.state().ctx})")
+    pg.evaluate(HIDE_JS, False)
+    pg.wait_for_timeout(500)
+    back = pg.evaluate("() => ({f: RND.frames, ctx: SND.state().ctx})")
+    if hid["f"] != f0 or back["f"] <= hid["f"]:
+        raise TestFailure(f"perf: the loop does not pause while hidden / resume after ({f0} → {hid} → {back})")
+    if has_ac and (hid["ctx"] != "suspended" or back["ctx"] != "running"):
+        raise TestFailure(f"perf: audio while hidden {hid['ctx']} / after {back['ctx']} (want suspended / running)")
+    if has_ac:
+        pg.evaluate("() => SND.mute(true)")
+        pg.wait_for_timeout(500)
+        m = pg.evaluate("() => SND.state().ctx")
+        pg.evaluate("() => SND.mute(false)")
+        pg.wait_for_function("() => SND.state().ctx === 'running'", timeout=3000)
+        if m != "suspended":
+            raise TestFailure(f"perf: muted context is {m}, want suspended")
+    # the cursor label is emptied when an overlay opens
+    hb = pg.evaluate("() => { const r = document.querySelector('#hs [data-h]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }")
+    pg.mouse.move(hb[0], hb[1])
+    pg.wait_for_selector("#cl.on", timeout=3000)
+    pg.click("#bNotes")
+    pg.wait_for_selector("#nts.show")
+    cl = pg.evaluate("() => [document.getElementById('cl').textContent, document.getElementById('cl').classList.contains('on')]")
+    if cl[0] or cl[1]:
+        raise TestFailure(f"perf: #cl keeps its label under an overlay {cl}")
+    pg.click("#nts [data-close=nts]")
+    print(f"    perf: hidden → loop paused, audio {hid['ctx']}; back → {back['ctx']}; muted → suspended; #cl cleared" + ("" if has_ac else " (no audio context here)"))
+
+
+def run_perf(browser, base_url, page_path, label):
+    return _run_simple(browser, base_url, page_path, label, "perf", check_perf)
+
+
 def run_title(browser, base_url, page_path, label):
     r = _run_simple(browser, base_url, page_path, label, "title", check_title)
     if r["ok"]:  # and on a phone with touch: the scene sits above the card, «Νέο παιχνίδι» answers a tap
@@ -5285,10 +5478,10 @@ AUDIO_SPY_JS = """() => { if (window.__spy) return true; const S = window.__spy 
     BaseAudioContext.prototype[m] = function (...a) { S.n++; return f.apply(this, a); }; }
   return true; }"""
 HDR_JS = """() => { const r = b => b.getBoundingClientRect();
-  const tb = [...document.querySelectorAll('.top .tb')].filter(b => !b.hidden).map(b => Math.round(r(b).top));
+  const tb = [...document.querySelectorAll('.top .tb')].filter(b => !b.hidden && b.offsetParent).map(b => Math.round(r(b).top));   // ΣΤ3: shown ones only (≤ 480 px hides three)
   const v = document.getElementById('bVol'), n = document.getElementById('bNotes');
   return {tb, vol: Math.round(r(v).top), notes: Math.round(r(n).top), volW: Math.round(r(v).width), volH: Math.round(r(v).height),
-          right: Math.max(...[...document.querySelectorAll('.top .tb,.top .tbv')].filter(b => !b.hidden).map(b => r(b).right)),
+          right: Math.max(...[...document.querySelectorAll('.top .tb,.top .tbv')].filter(b => !b.hidden && b.offsetParent).map(b => r(b).right)),
           sw: document.documentElement.scrollWidth, vw: innerWidth}; }"""
 
 
@@ -5455,14 +5648,17 @@ def check_audio(g):
         raise TestFailure(f"audio: after reload ({s})")
     pg.click("#bCont")
     pg.wait_for_selector("#start", state="hidden")
-    pg.wait_for_function("() => SND.state().ctx === 'running'", timeout=5000)
-    pg.wait_for_timeout(200)
+    pg.wait_for_function("() => SND.state().ctx !== 'none'", timeout=5000)
+    pg.wait_for_timeout(500)
     s = _snd(pg)
+    if s["ctx"] != "suspended":   # ΣΤ3: created muted, the context sleeps (no work for silence)
+        raise TestFailure(f"audio: muted context not suspended ({s['ctx']})")
     if abs(s["gains"]["amb"] - exp) > .02 or s["gains"]["mute"] > .01 or abs(s["gains"]["voice"] - 10 ** (-25 * .36 / 20)) > .02:
         raise TestFailure(f"audio: stored levels not applied on creation ({s['gains']})")
     pg.click("#bSnd")
     if pg.inner_text("#bSnd") != "Ήχος: ναι":
         raise TestFailure("audio: unmute after reload")
+    pg.wait_for_function("() => SND.state().ctx === 'running'", timeout=3000)   # ΣΤ3: unmute wakes it
     # 10. a phone with touch: the header keeps its rows, the mixer opens/closes with taps, a slider answers a tap
     ctx = g.ctx.browser.new_context(**TOUCH_CTX)
     try:
@@ -5476,8 +5672,8 @@ def check_audio(g):
         q.wait_for_selector("#start", state="hidden")
         q.evaluate("() => { document.getElementById('bFx').hidden = false; }")   # the widest header (WebGL on)
         h = q.evaluate(HDR_JS)
-        if len(set(h["tb"][1:])) != 1 or h["vol"] != h["notes"] or h["sw"] > h["vw"] or h["right"] > h["vw"] - 8 or h["volW"] < 44 or h["volH"] < 44:
-            raise TestFailure(f"audio (390): header rows / overflow / target size ({h})")
+        if len(set(h["tb"] + [h["vol"]])) != 1 or h["vol"] != h["notes"] or h["sw"] > h["vw"] or h["right"] > h["vw"] - 8 or h["volW"] < 44 or h["volH"] < 44:
+            raise TestFailure(f"audio (390): header not one row / overflow / target size ({h})")   # ΣΤ3: one row at 390
         q.wait_for_function("() => SND.state().ctx === 'running'", timeout=5000)
         q.locator("#bVol").tap()
         q.wait_for_selector("#mix.show")
@@ -5499,9 +5695,15 @@ def check_audio(g):
         q.wait_for_selector("#mix.show")
         q.touchscreen.tap(195, 830)   # the backdrop below the panel
         q.wait_for_selector("#mix", state="hidden")
-        q.locator("#bSnd").tap()
-        if q.inner_text("#bSnd") != "Ήχος: όχι":
+        q.locator("#bVol").tap()   # ΣΤ3: at 390 the mute lives in the mixer (and in Ρυθμίσεις), not in the header
+        q.wait_for_selector("#mix.show")
+        q.locator("#mixMute").tap()
+        if q.inner_text("#mixMute") != "Ήχος: όχι" or q.inner_text("#bSnd") != "Ήχος: όχι":
             raise TestFailure("audio (390): mute tap")
+        q.wait_for_function("() => SND.state().ctx === 'suspended'", timeout=3000)
+        q.locator("#mixMute").tap()
+        q.wait_for_function("() => SND.state().ctx === 'running'", timeout=3000)
+        q.locator("#mixClose").tap()
     finally:
         ctx.close()
     print(f"    audio: sfx level set by tap {v}; mixer 1280 + 390 ok")
@@ -6953,7 +7155,7 @@ def main():
                       ("gl", run_gl), ("light", run_light), ("nogl", run_nogl), ("atmo", run_atmo),
                       ("title", run_title), ("endings", run_endings), ("epilogue", run_epilogue), ("omens", run_omens), ("puzzles", run_puzzles), ("audio", run_audio),
                       ("ambience", run_ambience), ("foley", run_foley), ("argos", run_argos),
-                      ("music", run_music), ("menu", run_menu), ("a11y", run_a11y)]
+                      ("music", run_music), ("menu", run_menu), ("a11y", run_a11y), ("perf", run_perf)]
             for cname, fn in checks:
                 if (only and cname not in only) or (cname == "nav" and args.no_nav):
                     continue

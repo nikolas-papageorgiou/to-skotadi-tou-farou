@@ -126,11 +126,12 @@ const SND=(()=>{
   const s=loopSrc(A_.white,null),bp=AC.createBiquadFilter(),ng=AC.createGain();bp.type='bandpass';bp.frequency.value=260;bp.Q.value=.9;ng.gain.value=.22;s.connect(bp);bp.connect(ng);ng.connect(am);
   lp.connect(am);am.connect(fg);B.nodes.push(lp,am,lfo,lg,s,bp,ng);B.fan={g:fg,base:g};return fg}
  /* the lamp lit: a warm hum (60 Hz mains and its harmonics, a little grit of the turning gear), the 8 s turn of the lens in it */
- function hum(B,dest,k){const g=layer(B,'hum',0,dest),am=AC.createGain(),lp=AC.createBiquadFilter();am.gain.value=.85;lp.type='lowpass';lp.frequency.value=700;lp.connect(am);am.connect(g);
+ function hum(B,dest,k){const g=layer(B,'hum',0,dest);B.hum={g,k,on:false};B.humMk=()=>humMk(B,g)}   // ΣΤ3: its oscillators start only once the lamp is lit (none running at gain 0)
+ function humMk(B,g){B.hum.on=true;const am=AC.createGain(),lp=AC.createBiquadFilter();am.gain.value=.85;lp.type='lowpass';lp.frequency.value=700;lp.connect(am);am.connect(g);
   [[60,'sine',.55],[120,'sine',.32],[180,'triangle',.12],[240,'sawtooth',.04]].forEach(([f,ty,v])=>{const o=AC.createOscillator(),og=AC.createGain();o.type=ty;o.frequency.value=f;og.gain.value=v;o.connect(og);og.connect(lp);o.start();B.nodes.push(o,og)});
   const lfo=AC.createOscillator(),lg=AC.createGain();lfo.frequency.value=.125;lg.gain.value=.15;lfo.connect(lg);lg.connect(am.gain);lfo.start();
   const s=loopSrc(A_.white,null),bp=AC.createBiquadFilter(),ng=AC.createGain();bp.type='bandpass';bp.frequency.value=330;bp.Q.value=7;ng.gain.value=.12;s.connect(bp);bp.connect(ng);ng.connect(am);
-  B.nodes.push(am,lp,lfo,lg,s,bp,ng);B.hum={g,k}}
+  B.nodes.push(am,lp,lfo,lg,s,bp,ng)}
  /* rain: 'out' (on stone, sea and leaves: wide, brighter as it grows), 'glass' (the lamp room's window: high, thin, quiet, with
     drops ticking on the pane), 'mouth' (faint, far, at the cave mouth) */
  function rain(B,dest,mode,k){const s=loopSrc(A_.white2,null),hp=AC.createBiquadFilter(),lp=AC.createBiquadFilter(),g=layer(B,'rain',0,dest);
@@ -278,7 +279,7 @@ const SND=(()=>{
   A_.beds.forEach(B=>{
    B.ev.forEach(e=>{let n=0;if(e.next<now-1)e.next=now;while(e.next<H&&n++<40){try{e.next=e.fn(Math.max(e.next,now+.01))}catch(err){e.next=H+1}}});
    const R=B.rainL;if(R){const lv=A_.rain;tgt(R.g.gain,R.k*Math.pow(lv,1.1),.6);if(R.mode==='out')tgt(R.lp.frequency,Math.round(2200+5200*lv),.8)}
-   if(B.hum)tgt(B.hum.g.gain,A_.lit?.05*B.hum.k:0,.7);
+   if(B.hum){if(A_.lit&&!B.hum.on)B.humMk();tgt(B.hum.g.gain,A_.lit?.05*B.hum.k:0,.7)}
    if(B.fan){const near=B.id==='store'||B.id==='vault'?1:Math.max(0,1-Math.abs(heroX-660)/420),off=typeof S!=='undefined'&&S&&S.f&&S.f.argos==='kill';tgt(B.fan.g.gain,off?0:B.fan.base*(.55+.9*Math.round(near*20)/20),.8)}})}   // Ε1: inside the store, full; shut down, silent
  function ambStart(){noiseBufs();N.ambIn=AC.createGain();N.ambIn.gain.value=1;N.ambIn.connect(N.bus.amb);ambSync();A_.timer=setInterval(()=>{try{ambTick()}catch(e){}},AMB_MS)}
  /* tests / tools: what the island sounds like now */
@@ -813,11 +814,19 @@ const SND=(()=>{
    wh:{count:VO.wh.count,live:VO.wh.live,last:VO.wh.last,pan:VO.wh.cur?r3(VO.wh.cur.p.pan.value):null}}}
 
  /* ---------- public API ---------- */
- function init(){if(AC){if(AC.state!=='running'&&AC.resume)AC.resume().catch(()=>{});return}
-  try{AC=new (window.AudioContext||window.webkitAudioContext)();build();sync()}catch(e){AC=null;master=null}}
+ /* ΣΤ3: the context sleeps (AC.suspend) while the sound is off or the page is hidden — no oscillators or timers working for
+    silence on a phone — and wakes on unmute, on the page coming back, and on any touch / key (iOS keeps a context «suspended»
+    or «interrupted» until a gesture resumes it; a one-sample silent buffer started inside the first gesture unlocks it). */
+ let susT=0;
+ const wake=()=>{if(!AC||!sndOn||document.hidden)return;clearTimeout(susT);if(AC.state!=='running'&&AC.state!=='closed'&&AC.resume)AC.resume().catch(()=>{})};
+ const sleep=ms=>{clearTimeout(susT);susT=setTimeout(()=>{if(AC&&(!sndOn||document.hidden)&&AC.state==='running'&&AC.suspend)AC.suspend().catch(()=>{})},ms)};   // after the mute ramp (no click)
+ function init(){if(AC){wake();return}
+  try{AC=new (window.AudioContext||window.webkitAudioContext)();build();sync()}catch(e){AC=null;master=null;return}
+  try{const b=AC.createBuffer(1,1,22050),s=AC.createBufferSource();s.buffer=b;s.connect(N.mute);s.start(0)}catch(e){}   // iOS unlock (through the mixer: only the mute gain talks to the speakers)
+  if(!sndOn)sleep(250)}
  function set(ch,v){if(!(ch in lv))return null;lv[ch]=clamp(v);applyLevels();save();ui();return lv[ch]}
  function get(ch){return ch in lv?lv[ch]:null}
- function mute(on){sndOn=!on;if(!sndOn&&AC){hush();sigStop(true);musStop()}applyLevels();save();ui();return !sndOn}
+ function mute(on){sndOn=!on;if(!sndOn&&AC){hush();sigStop(true);musStop()}applyLevels();save();ui();if(AC){if(sndOn)wake();else sleep(250)}return !sndOn}
  /* Δ5: mood() → the target mood; mood(m,{hold,gap,xf}) holds m (default until mood(null)); mood(null) gives it back to the place */
  function mood(m,o){if(m===undefined)return st.mood;o=o||{};
   if(MOODS.includes(m)){MM.ov={name:m,mood:m,until:wall()+(o.gap||0)+(o.hold>0?o.hold:1e9)};if(o.gap)MM.gapUntil=wall()+o.gap;MM.nextXf=o.xf||0}else MM.ov=null;
@@ -863,6 +872,8 @@ const SND=(()=>{
    e.stopImmediatePropagation()},true);   // no game shortcuts (I, keypad digits…) while the mixer is open
   ui();watch()}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)sleep(0);else wake()});   // ΣΤ3: silent and idle in a background tab
+ ['pointerup','touchend','keydown'].forEach(ev=>addEventListener(ev,()=>{if(AC&&sndOn&&AC.state!=='running')wake()},{capture:true,passive:true}));
  return {ctx:()=>AC,bus:n=>n==='master'?N.master:N.bus[n]||null,channels:CH.slice(),names:Object.assign({},NAME),route:k=>ROUTE[k]||'sfx',
   init,set,get,mute,muted:()=>!sndOn,duck,ducked:()=>st.duck,mood,moods:MOODS.slice(),music:musState,moment,moments:Object.keys(MOM),scene,amb,cue,cues:Object.keys(CUES),ready,state,open,close,isOpen,
   step,surfaceAt,foley,foleyKeys:Object.keys(FOLEY),foleyStats,panOf,

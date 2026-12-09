@@ -132,7 +132,7 @@ html.rm .ai.speak .txt::after{animation:none}
 }
 .empty{color:var(--mut);font-size:14px}
 .st{flex:1 1 100%;font-size:14px;color:var(--mut);min-height:21px}
-.ov{position:fixed;inset:0;background:#020b0ddd;display:none;place-items:center;padding:16px;z-index:10}
+.ov{position:fixed;inset:0;background:#020b0ddd;display:none;place-items:center;padding:16px;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));z-index:10}   /* ΣΤ3: clear of the notch / home bar */
 .ov.show{display:grid}
 .card{background:var(--pan);border:1px solid var(--line);border-radius:16px;padding:22px;width:min(460px,100%);max-height:92vh;overflow:auto;box-shadow:0 20px 50px #000a}
 .card h2{font-size:32px;line-height:1.05;margin:0 0 8px;color:var(--gold)}
@@ -897,3 +897,26 @@ kbd{display:inline-block;min-width:1.7em;padding:1px 5px;margin:0 1px;border:1px
 /* «Πίσω» while ΑΡΓΟΣ holds the talk: faded, says why on hover (js/keys.js sets the title) */
 .cu.lock .cu-back{cursor:not-allowed}
 @media (max-width:430px){.clk,.scn{font-size:calc(12.5px*min(var(--ts),1.04))}}   /* the place and the clock share one row on a phone */
+/* ---------- ΣΤ3: phones — no pull-to-refresh or double-tap zoom in play, the notch and home bar respected, one header row ---------- */
+html,body{overscroll-behavior:none}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.stage,.inv,.dlg{touch-action:manipulation}
+body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+.top{padding-top:max(14px,env(safe-area-inset-top))}
+.wrap{padding-bottom:max(28px,calc(env(safe-area-inset-bottom) + 12px))}
+/* ≤ 480 px: «Σημάδια», «Ήχος» and «Εφέ» live in Ρυθμίσεις (and the mixer) — the header keeps the title, Σημειώσεις, the volume icon and Αρχή on one row */
+@media (max-width:480px){
+ .top{flex-wrap:nowrap;gap:6px;padding-bottom:8px}
+ .top h1{flex:1 1 auto;font-size:clamp(17px,5.1vw,22px);line-height:1.08}
+ #bMk,#bSnd,#bFx{display:none!important}
+ .top .tb{padding:8px 9px;font-size:14px;flex:none}.top .tbv{flex:none}
+ .mixov{padding-top:76px}
+}
+/* a phone held sideways (844×390): a compact header and the stage sized to the height left under it */
+@media (orientation:landscape) and (max-height:500px){
+ .top{padding-top:max(4px,env(safe-area-inset-top));padding-bottom:4px;flex-wrap:nowrap}
+ .top h1{font-size:20px;flex:1 1 auto}
+ .top .tb{min-height:40px;padding:6px 10px;font-size:14px;flex:none}.top .tbv{min-height:40px;width:40px;flex:none}
+ .wrap{max-width:min(980px,calc((100vh - 60px) * 1.6 + 24px));max-width:min(980px,calc((100dvh - 60px) * 1.6 + 24px))}
+ .mixov{padding-top:56px}
+}
