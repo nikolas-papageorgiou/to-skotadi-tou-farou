@@ -689,7 +689,7 @@ const CU=(()=>{
   if(e.target.closest('#cuBack')||e.target.closest('.cu-bar'))return userClose();
   if(!e.target.isConnected||e.target.closest('button'))return; /* the puzzle buttons ([data-d], [data-s], Ε1 [data-w]…) are handled in story.js (a wheel redraws itself under the click: its old target is detached) */
   if(ACT[kind]){if(!e.target.closest('.dev'))userClose();return}
-  if(next)next(); /* passive close-up: the picture belongs to the dialogue — a click moves it on */
+  dlgNext(); /* ΣΤ1: completes a line still being typed first. Passive close-up: the picture belongs to the dialogue — a click moves it on */
  });
  /* right click closes (mouse); a touch long press only swallows the menu */
  el.addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation();if(performance.now()-lastTouch<1500)return;if(kind)userClose()});

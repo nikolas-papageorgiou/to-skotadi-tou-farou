@@ -69,11 +69,54 @@
 </main>
 
 <div class="ov show" id="start"><canvas id="tcv" aria-hidden="true"></canvas><!-- Γ6: the living title scene (js/vista.js) --><div class="card">
-  <p class="kick">Αλκυόνη · 02:10<span> · ο φάρος είναι σβηστός</span></p>
+  <p class="kick" id="kick">Αλκυόνη · 02:10<span> · ο φάρος είναι σβηστός</span></p>
+  <p class="kick pz" id="pzKick" hidden></p>
   <h2 class="ttl" id="tTl">Το Σκοτάδι <span>του Φάρου</span></h2>
-  <p>Ο φάρος έσβησε στις 23:10. Κανείς δεν τον έσβησε — τουλάχιστον κανένας άνθρωπος. Από τότε κάτι στο νησί δεν είναι σωστό. Το επόμενο σκάφος περνάει στις 03:40.</p><p>Ένα μυστήριο point-and-click σε ένα μικρό νησί του Αιγαίου. Λύσε τους γρίφους, βρες τι έσβησε τον φάρο — και αποφάσισε τι είναι σωστό. Στο τέλος, ο Άρης θα σταθεί μπροστά στη συνείδησή του: αξίζει συγχώρεση ή έχει βυθιστεί στη μιζέρια;</p>
-  <p class="sample">Ψυχολογικό θρίλερ · περίπου 15 λεπτά · καλύτερα με ακουστικά, στο σκοτάδι</p>
-  <div class="row"><button class="btn" id="bNew">Νέο παιχνίδι</button><button class="btn g" id="bCont" hidden>Συνέχεια</button></div>
+  <p class="intro">Ο φάρος έσβησε στις 23:10. Κανείς δεν τον έσβησε — τουλάχιστον κανένας άνθρωπος. Από τότε κάτι στο νησί δεν είναι σωστό. Το επόμενο σκάφος περνάει στις 03:40.</p><p class="intro pitch">Ένα μυστήριο point-and-click σε ένα μικρό νησί του Αιγαίου. Λύσε τους γρίφους, βρες τι έσβησε τον φάρο — και αποφάσισε τι είναι σωστό. Στο τέλος, ο Άρης θα σταθεί μπροστά στη συνείδησή του: αξίζει συγχώρεση ή έχει βυθιστεί στη μιζέρια;</p>
+  <p class="sample intro">Ψυχολογικό θρίλερ · περίπου 15 λεπτά · καλύτερα με ακουστικά, στο σκοτάδι</p>
+  <!-- ΣΤ1: the menu (js/menu.js) — lines of lamp light on dark glass; at the title and, from «Αρχή», as the pause menu -->
+  <nav class="mm" id="mm" aria-label="Μενού">
+   <button class="mi" id="bResume" hidden><span class="ml">Επιστροφή στο παιχνίδι</span><small class="mw" id="mwRes"></small></button>
+   <button class="mi" id="bCont" hidden><span class="ml">Συνέχεια</span><small class="mw" id="mwCont"></small></button>
+   <button class="mi" id="bNew"><span class="ml">Νέο παιχνίδι</span></button>
+   <button class="mi" id="bSave" hidden><span class="ml">Αποθήκευση</span><small class="mw" id="mwSave"></small></button>
+   <button class="mi" id="bLoad" hidden><span class="ml">Φόρτωση</span></button>
+   <button class="mi" id="bOpts"><span class="ml">Ρυθμίσεις</span></button>
+  </nav>
+  <div class="mm-ask" id="mmAsk" role="alertdialog" aria-labelledby="mmAskT" hidden>
+   <p id="mmAskT">Νέα νύχτα από την αρχή; Ό,τι δεν αποθήκευσες σε θέση θα χαθεί.</p>
+   <div class="row"><button class="btn" id="mmYes">Ναι, από την αρχή</button><button class="btn g" id="mmNo">Όχι</button></div>
+  </div>
+</div></div>
+
+<div class="ov mmov" id="slots" role="dialog" aria-modal="true" aria-labelledby="slT" aria-hidden="true"><div class="mpanel"><!-- ΣΤ1: save slots (js/menu.js) -->
+  <div class="mp-top"><h2 id="slT">Φόρτωση</h2><button class="bclose" id="slClose" aria-label="Πίσω στο μενού">✕</button></div>
+  <p class="mp-sub" id="slSub"></p>
+  <ul class="slots" id="slList"></ul>
+  <p class="mp-msg" id="slMsg" aria-live="polite"></p>
+</div></div>
+
+<div class="ov mmov" id="opts-ov" role="dialog" aria-modal="true" aria-labelledby="opT" aria-hidden="true"><div class="mpanel"><!-- ΣΤ1: settings (js/menu.js; stored in 'faros-opts', the sound in 'faros-audio') -->
+  <div class="mp-top"><h2 id="opT">Ρυθμίσεις</h2><button class="bclose" id="opClose" aria-label="Πίσω στο μενού">✕</button></div>
+  <section class="op-sec" aria-labelledby="opHs"><h3 id="opHs">Ήχος</h3>
+   <div class="op-vol"><label for="opVol">Συνολική ένταση</label><output for="opVol" id="opVolO">90</output><input type="range" id="opVol" min="0" max="100" step="1" value="90"></div>
+   <div class="op-row"><button class="btn g" id="opMute" aria-pressed="true">Ήχος: ναι</button><button class="btn g" id="opMix" aria-haspopup="dialog" title="Περιβάλλον, μουσική, εφέ, φωνή ΑΡΓΟΥ">Μίκτης ήχου…</button></div>
+  </section>
+  <section class="op-sec" aria-labelledby="opHt"><h3 id="opHt">Κείμενο</h3>
+   <div class="seg" role="radiogroup" aria-labelledby="opHt" id="opSize">
+    <label><input type="radio" name="opSize" value="n"><span>Κανονικό</span></label><label><input type="radio" name="opSize" value="l"><span>Μεγάλο</span></label><label><input type="radio" name="opSize" value="xl"><span>Πολύ μεγάλο</span></label>
+   </div>
+  </section>
+  <section class="op-sec" aria-labelledby="opHp"><h3 id="opHp">Ταχύτητα κειμένου</h3>
+   <div class="seg s4" role="radiogroup" aria-labelledby="opHp" id="opSpeed">
+    <label><input type="radio" name="opSpeed" value="slow"><span>Αργή</span></label><label><input type="radio" name="opSpeed" value="normal"><span>Κανονική</span></label><label><input type="radio" name="opSpeed" value="fast"><span>Γρήγορη</span></label><label><input type="radio" name="opSpeed" value="instant"><span>Άμεση</span></label>
+   </div>
+   <div class="op-prev" id="opPrev" aria-hidden="true"><b>Άρης</b><p id="opPrevT"></p></div>
+   <p class="op-note">Πάτα στο κείμενο για να εμφανιστεί αμέσως όλη η φράση· ξανά, για να προχωρήσεις.</p>
+  </section>
+  <section class="op-sec" aria-labelledby="opHo"><h3 id="opHo">Οθόνη</h3>
+   <div class="op-row"><button class="btn g" id="opMk" aria-pressed="true">Σημάδια: ναι</button><button class="btn g" id="opFx" hidden>Εφέ: υψηλά</button></div>
+  </section>
 </div></div>
 
 <div class="ov" id="nts"><div class="card">
@@ -135,6 +178,7 @@
 <script src="js/puzzle.js"></script>
 <script src="js/portrait.js"></script>
 <script src="js/vista.js"></script>
+<script src="js/menu.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

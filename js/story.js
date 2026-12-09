@@ -851,9 +851,12 @@ function ending(v,R){
 }
 
 /* Ε4: «Συνέχεια» on a save made between the decision about Markos and the report: the report comes straight back */
-$('#bCont').addEventListener('click',()=>setTimeout(()=>{if(S&&S.f&&S.f.mk&&!S.f.rep&&!busy&&!$('#start').classList.contains('show'))report()},0));
+/* ΣΤ1: any load (the latest save or a slot, js/menu.js → resume() in js/engine.js), not only the «Συνέχεια» button */
+onResume(()=>{if(S&&S.f&&S.f.mk&&!S.f.rep&&!busy&&!$('#start').classList.contains('show'))report()});
+/* ΣΤ1: what a night leaves behind outside S — cleared before a new game and before a load in the middle of another night */
+function storyReset(){ARGT=0;SND.mood(null);$('#stage').classList.remove('judge','dark')}
 function newGame(){
- ARGT=0;
- cuClose(1);SND.mood(null);$('#stage').classList.remove('judge','dark');S=fresh();hx=400;hy=450;face=1;busy=false;goto('harbor',400,450);drawInv();$('#start').classList.remove('show');
+ storyReset();started=true;
+ cuClose(1);if(typeof bagIsOpen==='function'&&bagIsOpen())bagClose();S=fresh();hx=400;hy=450;face=1;busy=false;goto('harbor',400,450);drawInv();$('#start').classList.remove('show');
  say([['','Νησί Αλκυόνη. Δύο και δέκα τα ξημερώματα.'],['','Το επόμενο σκάφος περνάει από τον κάβο στις 03:40. Αν ο φάρος είναι ακόμα σβηστός...'],['','Απόψε ο φάρος έσβησε και το καΐκι «Γαλήνη» έπεσε στα βράχια. Ο καπετάνιος του, ο Λευτέρης, αγνοείται.'],[A,'Με λένε Άρη. Με έστειλε το Λιμεναρχείο να μάθω τι έγινε — και να ξανανάψω το φως πριν περάσει το επόμενο σκάφος.'],['','Πάτα στη σκηνή για να περπατήσεις. Πάτα στα φωτεινά σημάδια για να εξετάσεις ή να μιλήσεις. Για να χρησιμοποιήσεις ένα αντικείμενο, πάτα το στις τσέπες σου και μετά πάτα κάτι στη σκηνή.'],['','Οι αποσκευές σου (κουμπί «Αποσκευές», δεξί κλικ ή πλήκτρο I) κρατούν ό,τι βρίσκεις και ό,τι διαβάζεις: εκεί εξετάζεις τα πράγματα από κοντά και τα συνδυάζεις.']]);
 }

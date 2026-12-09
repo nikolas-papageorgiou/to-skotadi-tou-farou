@@ -99,6 +99,13 @@ the batteries), the vault (painted, darkness rule, strip light, LEDs, Markos as 
 depth order), Markos's tree and the four charges with his shapes (the mirror), the three decisions each to an ending with its mirror
 line, the confession as the report's proof, old saves; a 390x844 touch phone talks to him by taps. Every story path now passes the
 vault (clean: confess, dark: leave, late: free). Run alone: --only vault
+check_menu (ΣΤ1, js/menu.js + OPT / resume() / the typewriter in js/engine.js): the title and pause menu (#mm) by mouse, keyboard
+(↑/↓, Enter, Esc) and touch; settings (#opts-ov: master volume, mute, the mixer opened above everything from the title, text size,
+text speed, marks) stored in 'faros-opts' and kept after a reload; the typewriter («Αργή»/«Κανονική»: a click completes the line, the
+next moves on; «Άμεση» at once); the pause menu autosaves with a picture; slot 2 saved mid-game (flags blind/green/repGreen/board/mConf/
+repConf/hatch…, items, notes, docs, place, clock, position) and loaded back after a new game; overwrite and delete ask; no save in the
+middle of a dialogue; «Συνέχεια» = the newest save; an old single save is the «Αυτόματη» slot; 44 px targets and no overflow at 390;
+shots menu-*, slots-*, opts-* (-1280/-390). Story checks run at «Άμεση» (env FAROS_TEXT_SPEED, see OPTS_INIT_JS). Run alone: --only menu
 check_omens (Ε4γ, audio flags) — the second game's omens, quiet: the cough behind the store's racks (once, SND.cough, named as a fan,
 none while muted), Markos's watch row on ΑΡΓΟΣ's screen after the vitals (#cuWt 95 → 94, back at 94, ≥ 10 px at 390), his cough and
 watch in the vault, the pharmacy box made out to the keeper (S.f.meds), the photo of Δανάη in the satchel's close-up, the epilogue's
@@ -127,6 +134,22 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from playwright.sync_api import sync_playwright
+from playwright.sync_api import Browser as _PWBrowser
+import os
+
+# ΣΤ1: the dialogue's text speed (js/engine.js OPT) types each line in by default, so a first click completes a line and only the
+# second moves on. The story checks were written for lines that appear at once («Άμεση»): every browser context starts with that
+# setting unless the page already has one stored ('faros-opts'; check_menu sets its own). FAROS_TEXT_SPEED=default plays with the
+# game's own default (the typewriter; Game.advance() clicks on through it), or slow / normal / fast / instant.
+TEXT_SPEED = os.environ.get("FAROS_TEXT_SPEED", "instant")
+OPTS_INIT_JS = ("(() => { try { if (!localStorage.getItem('faros-opts')) localStorage.setItem('faros-opts', JSON.stringify({speed: '%s'})); } catch (e) {} })();" % TEXT_SPEED)
+_pw_new_context = _PWBrowser.new_context
+def _new_context_with_opts(self, *a, **k):
+    ctx = _pw_new_context(self, *a, **k)
+    if TEXT_SPEED != "default":
+        ctx.add_init_script(OPTS_INIT_JS)
+    return ctx
+_PWBrowser.new_context = _new_context_with_opts
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -5650,9 +5673,9 @@ def check_ambience(g):
     pg.click("#bMenu")
     pg.wait_for_selector("#start.show")
     _wait_amb(pg, "a.scene === 'title' && !a.xf && a.beds.length === 1 && !a.convolver", "title bed under #start")
-    pg.click("#bCont")
+    pg.click("#bResume")   # ΣΤ1: in the middle of a night «Αρχή» opens the pause menu: «Επιστροφή στο παιχνίδι»
     pg.wait_for_selector("#start", state="hidden")
-    _wait_amb(pg, "a.scene === 'cave' && a.convolver", "back to the cave after «Συνέχεια»")
+    _wait_amb(pg, "a.scene === 'cave' && a.convolver", "back to the cave after «Επιστροφή στο παιχνίδι»")
     pg.evaluate("() => { busy = false; ending('forgiven', {fix: 0, jus: 0, den: 0, list: [], hand: 'yes'}); }")
     pg.wait_for_selector("#end.show")
     _wait_amb(pg, "a.scene === 'end' && !a.xf && a.beds.length === 1", "end bed under the verdict")
@@ -6214,6 +6237,369 @@ def check_music(g):
     print(f"    music: mute silences ({n0} notes so far), preview on the mus bus")
 
 
+# --- ΣΤ1: the menu — settings, save slots, «Συνέχεια» (js/menu.js, OPT / resume() / the typewriter in js/engine.js) ------------------
+MENU_OVER_JS = """() => { const vw = document.documentElement.clientWidth, sw = document.documentElement.scrollWidth; let worst = null;
+  for (const el of document.querySelectorAll('.ov.show *, #dlg *, #dlg')) { const r = el.getBoundingClientRect(); if (!r.width) continue;
+    if (r.right > vw + 1 && (!worst || r.right > worst.r)) worst = {r: Math.round(r.right), el: el.tagName + (el.id ? '#' + el.id : '') + '.' + (typeof el.className === 'string' ? el.className : '')}; }
+  return {vw, sw, worst}; }"""
+
+
+def _menu_shot(g, name, sizes=((1280, 800), (390, 844))):
+    pg = g.page
+    orig = pg.viewport_size
+    SHOTS.mkdir(exist_ok=True)
+    for w, h in sizes:
+        pg.set_viewport_size({"width": w, "height": h})
+        pg.wait_for_timeout(250)
+        o = pg.evaluate(MENU_OVER_JS)
+        if o["sw"] > o["vw"] or o["worst"]:
+            g.errors.append(f"menu: horizontal overflow at {w}px on {name!r}: {o}")
+        pg.screenshot(path=str(SHOTS / f"{name}-{w}.png"))
+    pg.set_viewport_size(orig)
+
+
+def check_menu(g):
+    """ΣΤ1: the title / pause menu (#mm), the slots (#slots), the settings (#opts-ov) and the text speed and size."""
+    pg = g.page
+    shown = lambda sel: pg.evaluate("s => { const e = document.querySelector(s); return !!(e && !e.hidden && e.offsetParent !== null); }", sel)
+    opened = lambda: pg.evaluate("() => MENU.state().open")
+    focus = lambda: pg.evaluate("() => document.activeElement && document.activeElement.id")
+    # 0. the defaults (the init script stored «Άμεση» for the story checks: the game's own default is the typewriter)
+    d = pg.evaluate("() => OPT.defaults()")
+    if d != {"size": "n", "speed": "normal", "marks": True}:
+        raise TestFailure(f"menu: defaults {d}")
+    if shown("#bCont") or shown("#bLoad") or shown("#bSave") or shown("#bResume") or not shown("#bNew") or not shown("#bOpts"):
+        raise TestFailure("menu: a first visit should offer only «Νέο παιχνίδι» and «Ρυθμίσεις»")
+    _menu_shot(g, "menu-title-first")
+    # 1. keyboard at the title: ↓ to the first line, ↓ to «Ρυθμίσεις», Enter opens the panel, Esc closes it (focus back)
+    pg.keyboard.press("ArrowDown")
+    if focus() != "bNew":
+        raise TestFailure(f"menu: ↓ should focus «Νέο παιχνίδι» ({focus()})")
+    pg.keyboard.press("ArrowDown")
+    if focus() != "bOpts":
+        raise TestFailure(f"menu: ↓ should focus «Ρυθμίσεις» ({focus()})")
+    pg.keyboard.press("ArrowDown")
+    if focus() != "bNew":
+        raise TestFailure(f"menu: ↓ should wrap to the first line ({focus()})")
+    pg.keyboard.press("ArrowUp")
+    pg.keyboard.press("Enter")
+    pg.wait_for_selector("#opts-ov.show")
+    _menu_shot(g, "opts")
+    pg.keyboard.press("Escape")
+    pg.wait_for_selector("#opts-ov", state="hidden")
+    if focus() != "bOpts" or not opened()["start"]:
+        raise TestFailure(f"menu: Esc should close the settings back to the menu ({focus()}, {opened()})")
+    # 2. the mixer opens from the title screen, above the settings (the header is under the card)
+    pg.click("#bOpts")
+    pg.wait_for_selector("#opts-ov.show")
+    pg.click("#opMix")
+    pg.wait_for_selector("#mix.show")
+    top = pg.evaluate("() => { const r = document.querySelector('#mix .mixer').getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width / 2, r.top + 30); return !!(e && e.closest('#mix')); }")
+    if not top:
+        raise TestFailure("menu: the mixer opened from «Ρυθμίσεις» is not on top")
+    _menu_shot(g, "opts-mixer", sizes=((1280, 800),))
+    pg.keyboard.press("Escape")
+    pg.wait_for_selector("#mix", state="hidden")
+    if not opened()["opts"]:
+        raise TestFailure("menu: Esc on the mixer should leave the settings open")
+    # the master slider and mute in the panel are the mixer's
+    pg.evaluate("() => { const r = $('#opVol'); r.value = 64; r.dispatchEvent(new Event('input', {bubbles: true})); }")
+    if pg.evaluate("() => SND.get('master')") != 64 or pg.inner_text("#opVolO") != "64":
+        raise TestFailure("menu: the master volume slider")
+    pg.click("#opMute")
+    if pg.evaluate("() => SND.muted()") is not True or pg.inner_text("#bSnd") != "Ήχος: όχι" or pg.inner_text("#opMute") != "Ήχος: όχι":
+        raise TestFailure("menu: mute from the settings")
+    pg.click("#opMute")
+    pg.click("#opMk")
+    if not pg.evaluate("() => $('#stage').classList.contains('nomk')") or pg.inner_text("#bMk") != "Σημάδια: όχι":
+        raise TestFailure("menu: the marks toggle")
+    # 3. text size and speed: stored, applied, kept after a reload
+    pg.click("#opSize label:nth-child(3)")
+    pg.click("#opSpeed label:nth-child(1)")
+    fs = pg.evaluate("() => parseFloat(getComputedStyle($('#opPrevT')).fontSize)")
+    if not pg.evaluate("() => document.documentElement.classList.contains('ts-xl')") or abs(fs - 16.5 * 1.3) > .6:
+        raise TestFailure(f"menu: text size «Πολύ μεγάλο» not applied (preview {fs}px)")
+    pg.wait_for_timeout(400)
+    pv = pg.evaluate("() => [document.querySelectorAll('#opPrevT .tw.v').length, document.querySelectorAll('#opPrevT .tw').length]")
+    if not (0 < pv[0] < pv[1]):
+        raise TestFailure(f"menu: the speed preview should be typing slowly ({pv})")
+    _menu_shot(g, "opts-xl-slow")
+    pg.reload()
+    pg.wait_for_selector("#start.show")
+    o = pg.evaluate("() => OPT.v")
+    if o != {"size": "xl", "speed": "slow", "marks": False} or not pg.evaluate("() => document.documentElement.classList.contains('ts-xl') && $('#stage').classList.contains('nomk')") \
+            or pg.evaluate("() => SND.get('master')") != 64:
+        raise TestFailure(f"menu: settings after a reload {o}")
+    pg.click("#bOpts")
+    if not pg.is_checked("#opSize input[value=xl]") or not pg.is_checked("#opSpeed input[value=slow]") or pg.inner_text("#opMk") != "Σημάδια: όχι":
+        raise TestFailure("menu: the panel does not show the stored settings")
+    pg.click("#opMk")
+    pg.click("#opClose")
+    # 4. the typewriter: a new game at «Αργή» — the line types in, a click completes it, the next click moves on; «Άμεση» = at once
+    pg.click("#bNew")
+    pg.wait_for_selector("#start", state="hidden")
+    pg.wait_for_timeout(250)
+    t0 = pg.evaluate("() => ({t: $('#txt').textContent, typing: $('#dlg').classList.contains('typing'), v: document.querySelectorAll('#txt .tw.v').length, n: document.querySelectorAll('#txt .tw').length})")
+    if not t0["typing"] or not (0 < t0["v"] < t0["n"]) or "Αλκυόνη" not in t0["t"]:
+        raise TestFailure(f"menu: «Αργή» should type the first line in ({t0})")
+    pg.click("#dlg")
+    t1 = pg.evaluate("() => ({t: $('#txt').textContent, typing: $('#dlg').classList.contains('typing'), n: document.querySelectorAll('#txt .tw').length})")
+    if t1["typing"] or t1["t"] != t0["t"] or t1["n"]:
+        raise TestFailure(f"menu: a click should complete the line, not skip it ({t1})")
+    pg.click("#dlg")
+    t2 = pg.evaluate("() => $('#txt').textContent")
+    if t2 == t0["t"]:
+        raise TestFailure("menu: the second click should move the dialogue on")
+    fs = pg.evaluate("() => parseFloat(getComputedStyle($('#txt')).fontSize)")
+    if abs(fs - 16.5 * 1.3) > .6:
+        raise TestFailure(f"menu: the dialogue at «Πολύ μεγάλο» is {fs}px")
+    _menu_shot(g, "menu-dialogue-xl")
+    # «Γρήγορη»: the next line types and finishes by itself; Enter on the focused box completes / moves on like a click
+    pg.evaluate("() => OPT.set('speed', 'fast')")
+    if pg.evaluate("() => $('#dlg').classList.contains('typing')"):
+        pg.click("#dlg")   # completes line 2 (still typing at «Αργή»)
+    pg.click("#dlg")
+    if not pg.evaluate("() => $('#dlg').classList.contains('typing')"):
+        raise TestFailure("menu: «Γρήγορη» should type too")
+    pg.wait_for_function("() => !$('#dlg').classList.contains('typing')", timeout=5000)
+    pg.focus("#dlg")
+    b4 = pg.evaluate("() => $('#txt').textContent")
+    pg.keyboard.press("Enter")
+    pg.wait_for_timeout(40)
+    if pg.evaluate("() => $('#txt').textContent") == b4:
+        raise TestFailure("menu: Enter should move the dialogue on")
+    pg.keyboard.press("Enter")   # completes the line being typed
+    if pg.evaluate("() => $('#dlg').classList.contains('typing')"):
+        raise TestFailure("menu: Enter should complete a line being typed")
+    pg.evaluate("() => OPT.set('speed', 'instant')")
+    before = pg.evaluate("() => $('#txt').textContent")
+    pg.click("#dlg")
+    after = pg.evaluate("() => ({t: $('#txt').textContent, typing: $('#dlg').classList.contains('typing'), n: document.querySelectorAll('#txt .tw').length})")
+    if after["typing"] or after["n"] or after["t"] == before:
+        raise TestFailure(f"menu: «Άμεση» should show the next line at once ({after})")
+    g.expect("idle")
+    pg.evaluate("() => OPT.set('size', 'n')")
+    # 5. a night with things in it: flags, items, notes, a place and a time; the pause menu autosaves first
+    pg.evaluate("""() => { Object.assign(S.f, {blind: 1, green: 1, repGreen: 1, board: 1, mConf: 1, repConf: 1, hatch: 1, power: 1, aq: {open: 1}});
+        give('lantern'); give('fuse'); note('ΣΤ1: μια σημείωση για τη θέση 2.'); S.t = 161; S.docs.push('log'); goto('tower', 600, 452); }""")
+    g.expect("idle")
+    snap = pg.evaluate("() => JSON.parse(JSON.stringify({scene: S.scene, t: S.t, f: S.f, inv: S.inv, notes: S.notes, docs: S.docs, x: hx, y: hy}))")
+    pg.click("#bMenu")
+    pg.wait_for_selector("#start.show")
+    if not pg.evaluate("() => $('#start').classList.contains('pause')") or not shown("#bResume") or not shown("#bSave") or shown("#bCont"):
+        raise TestFailure("menu: «Αρχή» mid-game should open the pause menu")
+    if focus() != "bResume":
+        raise TestFailure(f"menu: the pause menu should focus «Επιστροφή» ({focus()})")
+    kick = pg.text_content("#pzKick")
+    if "Ο κάβος" not in kick or "02:" not in kick:
+        raise TestFailure(f"menu: pause line {kick!r}")
+    auto = pg.evaluate("() => { const s = JSON.parse(localStorage.getItem(KEY)); return {scene: s.scene, t: s.t, at: +localStorage.getItem('faros-auto-at'), th: (localStorage.getItem('faros-auto-thumb') || '').slice(0, 15)}; }")
+    if auto["scene"] != "tower" or auto["t"] != snap["t"] or not auto["at"] or auto["th"] != "data:image/jpeg":
+        raise TestFailure(f"menu: the pause menu should autosave first, with a picture ({auto})")
+    _menu_shot(g, "menu-pause")
+    # Esc goes back to the game, with nothing lost
+    pg.keyboard.press("Escape")
+    pg.wait_for_selector("#start", state="hidden")
+    if pg.evaluate("() => S.scene") != "tower":
+        raise TestFailure("menu: Esc from the pause menu should go back to the game")
+    # 6. save to slot 2 (an empty slot: at once), the picture and the words on it
+    pg.click("#bMenu")
+    pg.wait_for_selector("#start.show")
+    pg.click("#bSave")
+    pg.wait_for_selector("#slots.show")
+    if pg.text_content("#slT") != "Αποθήκευση" or not pg.evaluate("() => $('#slList [data-slot=auto] .sl-main').disabled"):
+        raise TestFailure("menu: the save panel (title, the autosave not writable)")
+    pg.click("#slList [data-slot='2'] .sl-main")
+    pg.wait_for_function("() => !!localStorage.getItem('faros-slot-2')")
+    s2 = pg.evaluate("() => JSON.parse(localStorage.getItem('faros-slot-2'))")
+    if s2["s"]["scene"] != "tower" or s2["s"]["t"] != snap["t"] or s2["s"]["f"] != snap["f"] or s2["s"]["inv"] != snap["inv"] \
+            or not s2["thumb"].startswith("data:image/jpeg") or s2["name"] != "Ο κάβος" or not s2["goal"]:
+        raise TestFailure(f"menu: slot 2 contents ({ {k: s2[k] for k in ('name', 'goal', 't', 'scene')} })")
+    li = pg.inner_text("#slList [data-slot='2']")
+    if "Ο κάβος" not in li or "02:" not in li or "Θέση 2" not in li.replace("ΘΕΣΗ", "Θέση"):
+        raise TestFailure(f"menu: slot 2 card {li!r}")
+    if not pg.evaluate("() => { const i = $('#slList [data-slot=\"2\"] .sl-ph img'); return !!(i && i.complete && i.naturalWidth > 0); }"):
+        raise TestFailure("menu: slot 2 has no photograph")
+    _menu_shot(g, "slots-save")
+    # 7. overwrite asks; «Όχι» keeps it, «Ναι» writes
+    at0 = s2["at"]
+    pg.wait_for_timeout(20)
+    pg.click("#slList [data-slot='2'] .sl-main")
+    pg.wait_for_selector("#slList [data-slot='2'] .sl-ask:not([hidden])")
+    if "πάνω από" not in pg.inner_text("#slList [data-slot='2'] .sl-ask"):
+        raise TestFailure("menu: the overwrite question")
+    _menu_shot(g, "slots-overwrite", sizes=((390, 844),))
+    pg.click("#slList [data-slot='2'] .sl-no")
+    if pg.evaluate("() => JSON.parse(localStorage.getItem('faros-slot-2')).at") != at0:
+        raise TestFailure("menu: «Όχι» should keep the slot")
+    pg.click("#slList [data-slot='2'] .sl-main")
+    pg.click("#slList [data-slot='2'] .sl-yes")
+    pg.wait_for_function("at => JSON.parse(localStorage.getItem('faros-slot-2')).at > at", arg=at0)
+    # slot 3 too, then delete it (asks)
+    pg.click("#slList [data-slot='3'] .sl-main")
+    pg.wait_for_function("() => !!localStorage.getItem('faros-slot-3')")
+    pg.click("#slList [data-slot='3'] .sl-del")
+    pg.wait_for_selector("#slList [data-slot='3'] .sl-ask:not([hidden])")
+    pg.click("#slList [data-slot='3'] .sl-yes")
+    pg.wait_for_function("() => !localStorage.getItem('faros-slot-3')")
+    if "Κενή θέση" not in pg.inner_text("#slList [data-slot='3']"):
+        raise TestFailure("menu: a deleted slot should read «Κενή θέση»")
+    pg.keyboard.press("Escape")
+    pg.wait_for_selector("#slots", state="hidden")
+    # 8. a new game (asks first in the middle of a night), then «Φόρτωση» → slot 2 brings everything back
+    pg.click("#bNew")
+    if not shown("#mmAsk") or shown("#mm"):
+        raise TestFailure("menu: «Νέο παιχνίδι» in the middle of a night should ask")
+    pg.keyboard.press("Escape")
+    if shown("#mmAsk") or not shown("#mm"):
+        raise TestFailure("menu: Esc should cancel the question")
+    pg.click("#bNew")
+    pg.click("#mmYes")
+    pg.wait_for_selector("#start", state="hidden")
+    g.expect("idle")
+    if pg.evaluate("() => [S.scene, S.inv.length, Object.keys(S.f).length]") != ["harbor", 0, 0]:
+        raise TestFailure("menu: the new game did not start clean")
+    pg.click("#bMenu")
+    pg.click("#bLoad")
+    pg.wait_for_selector("#slots.show")
+    if pg.text_content("#slT") != "Φόρτωση" or not pg.evaluate("() => $('#slList [data-slot=\"1\"] .sl-main').disabled"):
+        raise TestFailure("menu: the load panel (title, an empty slot cannot be loaded)")
+    _menu_shot(g, "slots-load")
+    pg.click("#slList [data-slot='2'] .sl-main")
+    pg.wait_for_selector("#start", state="hidden")
+    g.expect("idle")
+    got = pg.evaluate("() => JSON.parse(JSON.stringify({scene: S.scene, t: S.t, f: S.f, inv: S.inv, notes: S.notes, docs: S.docs, x: hx, y: hy}))")
+    for k in ("scene", "t", "f", "inv", "notes", "docs"):
+        if got[k] != snap[k]:
+            raise TestFailure(f"menu: slot 2 load — {k}: {got[k]!r} != {snap[k]!r}")
+    if abs(got["x"] - snap["x"]) > 2 or abs(got["y"] - snap["y"]) > 2 or g.scene() != "Ο κάβος":
+        raise TestFailure(f"menu: slot 2 load — position/scene ({got['x']},{got['y']} vs {snap['x']},{snap['y']})")
+    g.check_canvas()
+    # 9. a save cannot be made in the middle of a line
+    pg.evaluate("() => say([['', 'Μια γραμμή.'], ['', 'Και άλλη μία.']])")
+    pg.click("#bMenu")
+    pg.wait_for_selector("#start.show")
+    if pg.get_attribute("#bSave", "aria-disabled") != "true":
+        raise TestFailure("menu: «Αποθήκευση» should wait for the dialogue")
+    pg.click("#bSave", force=True)   # aria-disabled: still pressable, it only says why
+    if opened()["slots"]:
+        raise TestFailure("menu: the slots opened in the middle of a dialogue")
+    pg.click("#bResume")
+    g.expect("idle")
+    # 10. «Συνέχεια» after a reload = the newest save; the old single save alone is the «Αυτόματη» slot
+    pg.evaluate("() => { S.t = 175; save(); }")
+    pg.reload()
+    pg.wait_for_selector("#start.show")
+    if not shown("#bCont") or not shown("#bLoad") or "Ο κάβος" not in pg.inner_text("#bCont"):
+        raise TestFailure(f"menu: «Συνέχεια» after a reload ({pg.inner_text('#mm')!r})")
+    _menu_shot(g, "menu-title-saves")
+    pg.click("#bCont")
+    pg.wait_for_selector("#start", state="hidden")
+    if pg.evaluate("() => [S.scene, S.t, !!S.f.green, !!S.f.blind]") != ["tower", 175, True, True]:
+        raise TestFailure("menu: «Συνέχεια» did not load the newest save")
+    old = pg.evaluate("""() => { const o = fresh(); o.scene = 'beach'; o.t = 150; o.x = 400; o.y = 450; o.f = {lit: 0, bagTaken: 1}; o.inv = ['lantern'];
+        localStorage.clear(); localStorage.setItem('faros-opts', JSON.stringify({speed: 'instant'})); localStorage.setItem(KEY, JSON.stringify(o)); return o; }""")
+    pg.reload()
+    pg.wait_for_selector("#start.show")
+    if not shown("#bCont"):
+        raise TestFailure("menu: an old single save should still offer «Συνέχεια»")
+    pg.click("#bLoad")
+    pg.wait_for_selector("#slots.show")
+    a = pg.inner_text("#slList [data-slot='auto']")
+    if "Η παραλία" not in a and "παραλία" not in a.lower():
+        raise TestFailure(f"menu: the old save as «Αυτόματη» ({a!r})")
+    pg.click("#slList [data-slot='auto'] .sl-main")
+    pg.wait_for_selector("#start", state="hidden")
+    if pg.evaluate("() => [S.scene, S.t, S.inv]") != ["beach", 150, ["lantern"]]:
+        raise TestFailure("menu: loading the old save")
+    print("    menu: settings, typewriter, pause/autosave, slots save/overwrite/delete/load, «Συνέχεια», old save — ok")
+
+
+def check_menu_touch(g):
+    """ΣΤ1 on a 390x844 phone with touch: taps only; every line and slot button ≥ 44 px; nothing wider than the screen; the lighthouse
+    above the card with four lines on it."""
+    pg = g.page
+    pg.evaluate("() => localStorage.setItem('faros-opts', JSON.stringify({speed: 'instant', size: 'xl'}))")
+    pg.reload()
+    pg.wait_for_selector("#start.show")
+    pg.locator("#bOpts").tap()
+    pg.wait_for_selector("#opts-ov.show")
+    pg.locator("#opSpeed label:nth-child(1)").tap()
+    if pg.evaluate("() => OPT.v.speed") != "slow":
+        raise TestFailure("menu (touch): a tap on «Αργή»")
+    small = pg.evaluate("() => [...document.querySelectorAll('#opts-ov button:not([hidden]), #opts-ov .seg label')].filter(e => e.offsetParent).map(e => [e.id || e.textContent.trim(), Math.round(e.getBoundingClientRect().height), Math.round(e.getBoundingClientRect().width)]).filter(x => x[1] < 44 || x[2] < 44)")
+    if small:
+        raise TestFailure(f"menu (touch): settings targets under 44 px {small}")
+    pg.screenshot(path=str(SHOTS / "opts-touch-390.png"))
+    pg.locator("#opMix").tap()
+    pg.wait_for_selector("#mix.show")
+    pg.screenshot(path=str(SHOTS / "opts-mixer-touch-390.png"))
+    pg.locator("#mixClose").tap()
+    pg.locator("#opClose").tap()
+    pg.locator("#bNew").tap()
+    pg.wait_for_selector("#start", state="hidden")
+    pg.wait_for_timeout(300)
+    if not pg.evaluate("() => $('#dlg').classList.contains('typing')"):
+        raise TestFailure("menu (touch): «Αργή» should type the first line")
+    # a long line (≈ 9 s at «Αργή»), so the tap surely lands while it is still typing
+    pg.evaluate("() => { next = null; say([[A, 'Μετράω τα λεπτά ως τις 03:40. ' + 'Η θάλασσα δεν βιάζεται, ο ΑΡΓΟΣ δεν κουράζεται, κι εγώ ακόμα ψάχνω τον διακόπτη που έσβησε τον φάρο. '.repeat(3)]]); }")
+    pg.wait_for_timeout(200)
+    b4 = pg.evaluate("() => $('#txt').textContent")
+    pg.locator("#dlg").tap()
+    if pg.evaluate("() => $('#dlg').classList.contains('typing')") or pg.evaluate("() => $('#txt').textContent") != b4:
+        raise TestFailure("menu (touch): a tap should complete the line")
+    o = pg.evaluate(MENU_OVER_JS)
+    if o["sw"] > o["vw"] or o["worst"]:
+        raise TestFailure(f"menu (touch): the dialogue at «Πολύ μεγάλο» overflows {o}")
+    pg.screenshot(path=str(SHOTS / "menu-dialogue-xl-touch-390.png"))
+    pg.evaluate("() => OPT.set('speed', 'instant')")
+    for _ in range(12):
+        if pg.evaluate("() => !document.querySelector('#more').hidden"):
+            pg.locator("#dlg").tap()
+            pg.wait_for_timeout(60)
+    pg.locator("#bMenu").tap()
+    pg.wait_for_selector("#start.show")
+    small = pg.evaluate("() => [...document.querySelectorAll('#mm .mi')].filter(e => e.offsetParent).map(e => [e.id, Math.round(e.getBoundingClientRect().height)]).filter(x => x[1] < 44)")
+    if small:
+        raise TestFailure(f"menu (touch): menu lines under 44 px {small}")
+    pg.screenshot(path=str(SHOTS / "menu-pause-touch-390.png"))
+    pg.locator("#bSave").tap()
+    pg.wait_for_selector("#slots.show")
+    pg.locator("#slList [data-slot='1'] .sl-main").tap()
+    pg.wait_for_function("() => !!localStorage.getItem('faros-slot-1')")
+    small = pg.evaluate("() => [...document.querySelectorAll('#slots button')].filter(e => e.offsetParent).map(e => [e.className || e.id, Math.round(e.getBoundingClientRect().height), Math.round(e.getBoundingClientRect().width)]).filter(x => x[1] < 44 || x[2] < 44)")
+    if small:
+        raise TestFailure(f"menu (touch): slot buttons under 44 px {small}")
+    o = pg.evaluate(MENU_OVER_JS)
+    if o["sw"] > o["vw"] or o["worst"]:
+        raise TestFailure(f"menu (touch): the slots overflow {o}")
+    pg.screenshot(path=str(SHOTS / "slots-touch-390.png"))
+    pg.locator("#slClose").tap()
+    pg.locator("#bResume").tap()
+    pg.wait_for_selector("#start", state="hidden")
+    # the title with saves: four lines, and the lighthouse still above the card
+    pg.evaluate("() => save()")
+    pg.reload()
+    pg.wait_for_selector("#start.show")
+    pg.wait_for_timeout(300)
+    box = pg.evaluate("() => { const c = $('#start .card').getBoundingClientRect(), T = VISTA.title.L.T; return {top: c.top, bottom: c.bottom, lamp: T.ly, n: [...document.querySelectorAll('#mm .mi')].filter(e => e.offsetParent).length, mm: $('#mm').getBoundingClientRect().bottom, vh: innerHeight}; }")
+    if box["n"] != 4 or box["lamp"] > box["top"] or box["mm"] > box["vh"]:
+        raise TestFailure(f"menu (touch): the title with saves {box}")
+    pg.screenshot(path=str(SHOTS / "menu-title-touch-390.png"))
+    pg.locator("#bCont").tap()
+    pg.wait_for_selector("#start", state="hidden")
+
+
+def run_menu(browser, base_url, page_path, label):
+    r = _run_simple(browser, base_url, page_path, label, "menu", check_menu)
+    t = _run_simple(browser, base_url, page_path, label, "menu", check_menu_touch, ctx_opts=TOUCH_CTX)
+    r["errors"] += t["errors"]
+    r["secs"] += t["secs"]
+    if r["ok"] and not t["ok"]:
+        r["ok"], r["fail"] = False, "touch: " + str(t.get("fail"))
+    return r
+
+
 def run_music(browser, base_url, page_path, label):
     b2 = browser.browser_type.launch(headless=True, args=AUDIO_FLAGS)
     try:
@@ -6281,7 +6667,7 @@ def main():
                       ("gl", run_gl), ("light", run_light), ("nogl", run_nogl), ("atmo", run_atmo),
                       ("title", run_title), ("endings", run_endings), ("epilogue", run_epilogue), ("omens", run_omens), ("puzzles", run_puzzles), ("audio", run_audio),
                       ("ambience", run_ambience), ("foley", run_foley), ("argos", run_argos),
-                      ("music", run_music)]
+                      ("music", run_music), ("menu", run_menu)]
             for cname, fn in checks:
                 if (only and cname not in only) or (cname == "nav" and args.no_nav):
                     continue
