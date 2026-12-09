@@ -732,7 +732,7 @@ const RND=(()=>{
   const R=n.R,tt=rm?0:t,br=rm?0:Math.sin(tt*TAU/5.2),sw=rm?0:Math.sin(tt*TAU/11.3);
   let yawT=-.35,chinT=0;   // eyes down to the cord in her fingers, turned a little to the sea side
   if(rm){R.yaw=yawT;R.chin=chinT}
-  else{const att=talking('Κυρά-Μαρία')||(inTalk()&&nearHero(n,240))||nearHero(n,150);
+  else{const att=talking('Κυρα-Μαρία')||(inTalk()&&nearHero(n,240))||nearHero(n,150);
    const g=glance(R,t,!att,[10,7],2.6);
    if(att){yawT=.8*(hx>=n.x?1:-1);chinT=.2}
    yawT=yawT*(1-g)-g;chinT=chinT*(1-g)+.9*g;   // out to sea: profile to the left, chin up

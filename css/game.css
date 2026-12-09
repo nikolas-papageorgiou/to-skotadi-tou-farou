@@ -105,6 +105,8 @@ html.rm .ai.speak .txt::after{animation:none}
  .dlg.has-pt .opts{clear:both}
 }
 .opts{display:grid;gap:8px;margin-top:10px}
+/* ΣΤ4: five or more choices (Markos's questions, ΑΡΓΟΣ's tree) in two columns on wide screens, so the box fits 1280×800 unscrolled */
+@media (min-width:760px){.opts.many{grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.opts.many .opt{padding:7px 12px;line-height:1.3}}
 .opt{background:#fffaf0;border:1px solid #b9a578;border-radius:8px;padding:10px 12px;text-align:left;min-height:44px;color:#2a2219;line-height:1.4}
 .opt:hover{background:#fff;border-color:#8a2f1d}
 .inv{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}

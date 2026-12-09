@@ -347,7 +347,8 @@ function say(lines,done){
 }
 function ask(w,t,list,pre){
  const go=()=>{busy=true;show(w,t);cuLine(w,t);glCue(w);voCue(w,t);more.hidden=true;next=null;
-  list.filter(o=>o.when===undefined||o.when).forEach(o=>{const b=document.createElement('button');b.className='opt'+(o.c?' '+o.c:'');b.textContent=o.t;   // Ε3: o.c = 'seen' (a question already asked: faded, still clickable)
+  const shown=list.filter(o=>o.when===undefined||o.when);opts.classList.toggle('many',shown.length>=5);   // ΣΤ4: 5+ short choices → two columns on wide screens (css .opts.many)
+  shown.forEach(o=>{const b=document.createElement('button');b.className='opt'+(o.c?' '+o.c:'');b.textContent=o.t;   // Ε3: o.c = 'seen' (a question already asked: faded, still clickable)
    if(o.c==='seen')b.setAttribute('aria-description','ειπώθηκε ήδη');
    b.onclick=ev=>{ev.stopPropagation();busy=false;idle();o.fn();save()};opts.append(b)});
   dlgView();if(typeof kbOpts==='function')kbOpts()};
@@ -390,7 +391,7 @@ function clock(){const c=$('#clk');if(!c||!S)return;const left=DEAD-S.t;
  c.classList.toggle('hot',!S.f.lit&&!S.f.late&&left<=25)}
 function tick(n){if(!S||S.f.lit)return;const was=S.t;S.t+=n;if(was<DEAD-25&&S.t>=DEAD-25)whisper('Ακούγεται μια μηχανή. Κάπου στα ανοιχτά.');if(S.t>=DEAD&&!S.f.late)S.f.late=1;clock()}
 function lateCheck(){if(S.f.late!==1)return false;S.f.late=2;sfx('beat');SND.moment('late');S.log.push('Άργησες: στις 03:40 ο «Άγιος Νικόλαος» χτύπησε στα βράχια, όσο εσύ έψαχνες ακόμα.');
- say([['','03:40. Από τα ανοιχτά, ένα κόρνο. Μακρύ. Μετά άλλο ένα, πιο κοντά.'],['','Και μετά, ο ήχος από ξύλο που σπάει.'],[A,'Όχι. Όχι, όχι, όχι...'],['','Σιωπή. Μόνο το κύμα.']]);return true}
+ say([['','03:40. Από τα ανοιχτά, μια κόρνα. Μακριά. Μετά άλλη μία, πιο κοντά.'],['','Και μετά, ο ήχος από ξύλο που σπάει.'],[A,'Όχι. Όχι, όχι, όχι...'],['','Σιωπή. Μόνο το κύμα.']]);return true}
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 let whT=0,idleS=0,nextW=14;
 function whisper(t){const w=$('#wh');w.textContent=t;w.classList.add('show');sfx('whisper');clearTimeout(whT);whT=setTimeout(()=>w.classList.remove('show'),3800)}

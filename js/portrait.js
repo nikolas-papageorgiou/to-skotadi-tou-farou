@@ -1,7 +1,7 @@
 /* Το Σκοτάδι του Φάρου — Γ4β dialogue portraits (classic script; shares the global scope with the other js/ files).
    A small dark ink-and-light portrait beside the speaker's name in #dlg (#pt), lit from ONE side by the scene's key light
    (moon silver outside, lantern gold in the cave / once the lamp burns inside). Original SVG built in code, unique ids.
-   Speakers: Άρης, Κυρά-Μαρία, Νίκος, Λευτέρης (faces with expressions: neutral, fear, grief, hard, relief);
+   Speakers: Άρης, Κυρα-Μαρία, Νίκος, Λευτέρης (faces with expressions: neutral, fear, grief, hard, relief);
    ΑΡΓΟΣ: no face — a cheap grey box with its red eye (green phosphor in «σύμβουλος», dim after «kill»);
    Μάρκος Αλεξίου: a phone and a voice waveform (a synthetic voice — never a face); Η συνείδησή σου: Aris's own face in
    a cracked mirror, cold; the narrator ('') has none.
@@ -10,7 +10,7 @@
    API: ptShow(who,text,expr) · ptHide(). Classes on #pt: .pt.on.p-<who>.x-<expr>; data-who / data-x for tests. */
 const PT=(()=>{
  const el=document.getElementById('pt');
- const WHO={'Άρης':'aris','Κυρά-Μαρία':'maria','Νίκος':'nikos','Λευτέρης':'lef','ΑΡΓΟΣ':'argos','Μάρκος Αλεξίου':'marcos','Μάρκος':'mark','Η συνείδησή σου':'self'};   // Ε4: «Μάρκος» is the real man in the cell (a face); «Μάρκος Αλεξίου» stays ΑΡΓΟΣ's synthetic voice (a phone)
+ const WHO={'Άρης':'aris','Κυρα-Μαρία':'maria','Νίκος':'nikos','Λευτέρης':'lef','ΑΡΓΟΣ':'argos','Μάρκος Αλεξίου':'marcos','Μάρκος':'mark','Η συνείδησή σου':'self'};   // Ε4: «Μάρκος» is the real man in the cell (a face); «Μάρκος Αλεξίου» stays ΑΡΓΟΣ's synthetic voice (a phone)
  /* explicit expressions, keyed by speaker + the opening words of the line */
  const PEX={
   maria:[['Κι εσύ ποιος','hard'],['Ο φάρος έσβησε λίγο','grief'],['Ο Στάθης, ο φαροφύλακας','grief'],['Κι από τον Ιούνιο','hard'],['Κι ο νεαρός','hard'],['Ο γιος του','fear'],

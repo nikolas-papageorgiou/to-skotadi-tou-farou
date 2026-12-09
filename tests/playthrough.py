@@ -120,6 +120,12 @@ task > 250 ms while it idles, no scene drawn under the opaque title, in-game fra
 audio paused while the page is hidden, the audio context suspended while muted, one header row at 390, #sv role=group, #cl emptied
 under an overlay, landscape 844×390 playable, a rotation keeps the canvas painted; shots perf-title-390.png, perf-harbor-390.png,
 landscape-844x390.png. Run alone: --only perf
+check_qa (ΣΤ4): every ending / judgement combination driven through report() → wrongs() → the reckoning's rule → ending()
+(ΑΡΓΟΣ × Markos × report and its proof × late, every other input cycled through; all three verdicts; no exception, empty part,
+undefined/NaN/null, double space, sentence said twice; Markos never free; the report's preface follows the proof), a text scan
+of every Greek literal in js/*.js + index.html + the rendered endings (homoglyphs, final sigma, accents, doubled words, final ν,
+space before punctuation, gore words, «κυρα-Μαρία»), Markos's 5–6 choices unscrolled at 1280×800 and ≥ 44 px at 390; shots
+qa-end-*.png, qa-markos-*.png. Run alone: --only qa
 
 Usage (from any directory):
     python3 tests/playthrough.py            # all paths against ./index.html
@@ -1033,7 +1039,7 @@ def check_cursor(g):
     # harbour: ground, sky, NPC, sign, pickup, exits both ways
     seen["walk"] = hover_xy(330, 470, "walk", "", "harbour ground")
     seen["none"] = hover_xy(400, 60, "none", "", "the sky (outside the walk area)")
-    seen["talk"] = hover_hs("maria", "talk", "Κυρά-Μαρία")
+    seen["talk"] = hover_hs("maria", "talk", "Κυρα-Μαρία")
     seen["look"] = hover_hs("plaque", "look", "Μνημείο")
     seen["take"] = hover_hs("crate", "take", "Κιβώτιο")
     hover_hs("toBeach", "exit", "Προς την παραλία", "L")
@@ -1200,7 +1206,7 @@ def check_touch(g):
     pg.wait_for_selector("#ring.on .ra", timeout=3000)
     labels = pg.locator("#ring .ra small").all_inner_texts()
     title = pg.inner_text("#ring .rt")
-    if len(labels) < 2 or labels[0] != "Εξέτασε" or "Μίλα" not in labels or title != "Κυρά-Μαρία":
+    if len(labels) < 2 or labels[0] != "Εξέτασε" or "Μίλα" not in labels or title != "Κυρα-Μαρία":
         raise TestFailure(f"touch: ring over maria wrong: {labels} / {title!r}")
     if pg.evaluate("() => busy || moving"):
         raise TestFailure("touch: the long press itself started an action")
@@ -7128,6 +7134,421 @@ def run_path(browser, base_url, page_path, label, name, shots):
     return result
 
 
+# --- ΣΤ4: full QA — every ending / judgement combination, and every player-facing text --------------------------------
+# check_qa (--only qa) drives the real ending code in the page for a large, deterministic set of night states: the report
+# (report(), with its preface and the options it offers), the wrongs the conscience asks about (wrongs()), the reckoning's
+# answers and Maria's hand (the same rule as reckoning()/hand()), and the card (ending()). Then a static scan of every
+# Greek string literal in js/*.js and the text of index.html, plus the same rules on everything the endings rendered.
+QA_GR = "α-ωάέήίόύώϊϋΐΰςΑ-ΩΆΈΉΊΌΎΏΪΫ"
+QA_ACC = set("άέήίόύώΐΰΆΈΉΊΌΎΏ")
+QA_GORE = re.compile(r"αίμα|αιμα|ματωμ|αιμορρ|σπλάχν|σπλαχν|ακρωτηρ|κομματιασ|διαμελ|πτώμα|\bgore\b|\bblood", re.I)
+QA_BAD = re.compile(r"undefined|NaN|\bnull\b|\[object|\$\{|\x00")
+# justified exceptions — (file, text) or a word; each with its reason
+QA_ALLOW_SIGMA = {
+    ("audio.js", "σ"),                 # FOLD(): code that folds ς→σ for matching, not player text
+    ("portrait.js", "Ο Θεός να σ"),    # PEX: a prefix key matched against «Ο Θεός να σ' έχει καλά», not shown
+}
+QA_ALLOW_UNACCENTED = {"κυρα"}   # «κυρα-Μαρία»: the title-prefix is unaccented in standard grammar (like «μπαρμπα-Γιάννης») and in the project brief
+QA_ALLOW_DOUBLE = {"ένα ένα", "μία μία", "ένας ένας", "δίπλα δίπλα", "ζευγάρια ζευγάρια", "σιγά σιγά", "λίγο λίγο"}  # Greek reduplication idioms
+QA_ALLOW_NU = {"μη εξουσιοδοτημένη"}  # «μη» as the negative prefix of an adjective, not the particle μη(ν)
+QA_NU_KEEP = re.compile(r"(?:[αεηιουωάέήίόύώΑΕΗΙΟΥΩΆΈΉΊΌΎΏκπτξψΚΠΤΞΨ]|γκ|μπ|ντ|τσ|τζ|Γκ|Μπ|Ντ|Τσ|Τζ)")
+
+
+def _qa_strings(src):
+    """String literals ('…', "…", `…` with ${…} → \\x00) of a JS source, with their line numbers; comments skipped."""
+    out, i, n = [], 0, len(src)
+    while i < n:
+        c = src[i]
+        if c == "/" and src[i + 1:i + 2] == "/":
+            j = src.find("\n", i); i = n if j < 0 else j; continue
+        if c == "/" and src[i + 1:i + 2] == "*":
+            j = src.find("*/", i + 2); i = n if j < 0 else j + 2; continue
+        if c in "'\"`":
+            j, buf = i + 1, []
+            while j < n and src[j] != c:
+                if src[j] == "\\":
+                    buf.append(src[j:j + 2]); j += 2; continue
+                if c == "`" and src[j:j + 2] == "${":
+                    d, k = 1, j + 2
+                    while k < n and d:
+                        d += (src[k] == "{") - (src[k] == "}"); k += 1
+                    buf.append("\x00"); j = k; continue
+                if c != "`" and src[j] == "\n":
+                    break
+                buf.append(src[j]); j += 1
+            s = "".join(buf).replace("\\'", "'").replace('\\"', '"').replace("\\n", "\n")
+            out.append((src.count("\n", 0, i) + 1, s)); i = j + 1; continue
+        i += 1
+    return out
+
+
+def _qa_syll(w):
+    w = re.sub(r"(αι|ει|οι|ου|υι|αυ|ευ|ηυ)(?![ΐΰϊϋ])", "V", w.lower())
+    return len(re.findall(r"[αεηιουωάέήίόύώϊϋΐΰV]+", w))
+
+
+def _qa_text_rules(where, s, markup=False):
+    """Spelling/typography rules on one player-facing string → list of problems."""
+    bad = []
+    for m in re.finditer(r"[A-Za-z" + QA_GR + r"]+", s):
+        w, after = m.group(), s[m.end():m.end() + 1]
+        if not re.search("[" + QA_GR + "]", w):
+            continue
+        if re.search("[A-Za-z]", w):
+            bad.append(f"{where}: Latin letters inside a Greek word «{w}»")
+        if w.endswith("σ") and after not in ("'", "’") and (where.split(":")[0], s.strip()) not in QA_ALLOW_SIGMA \
+                and (where.split(":")[0], w) not in QA_ALLOW_SIGMA:
+            bad.append(f"{where}: final sigma written σ in «{w}»")
+        if "ς" in w[:-1]:
+            bad.append(f"{where}: ς inside the word «{w}»")
+        if w != w.upper() and not (set(w) & QA_ACC) and _qa_syll(w) > 1 and w.lower() not in QA_ALLOW_UNACCENTED \
+                and not re.match(r"^(μια|πια|δυο|γεια|ποιος|ποια|ποιο|ποιον|ποιες|ποιους|ποιων|μιας|ποιανού)$", w.lower()):
+            bad.append(f"{where}: no accent on «{w}»")
+    for m in re.finditer(r"(?<![\w" + QA_GR + r"])([" + QA_GR + r"]+) \1(?![\w" + QA_GR + r"])", s, re.I):
+        if m.group(0).lower() not in QA_ALLOW_DOUBLE:
+            bad.append(f"{where}: doubled word «{m.group(0)}»")
+    for m in re.finditer(r"(?<![\w" + QA_GR + r"])(την|στην|τη|στη|μη)\s+([«“]?)([" + QA_GR + r"]+)", s):
+        art, q, w = m.groups()
+        if f"{art} {w}" in QA_ALLOW_NU:
+            continue
+        keep = bool(QA_NU_KEEP.match(w))
+        if art in ("τη", "στη", "μη") and keep:
+            bad.append(f"{where}: final ν missing in «{m.group(0)}»")
+        if art in ("την", "στην") and not keep and not q:
+            bad.append(f"{where}: final ν kept in «{m.group(0)}»")
+    if not markup:
+        for m in re.finditer(r"[" + QA_GR + r"»”] +[,.;!:·](?![.\s·])", s):
+            bad.append(f"{where}: space before punctuation «{s[max(0, m.start() - 12):m.end() + 4]}»")
+        if re.search(r"\S  +\S", s.replace("\x00", "X")):
+            bad.append(f"{where}: double space in «{s[:60]}…»")
+    if QA_GORE.search(s):
+        bad.append(f"{where}: blood/gore word in «{s[:80]}»")
+    if "κυρά-" in s.lower():
+        bad.append(f"{where}: «κυρά-» with an accent (the game writes «κυρα-Μαρία», as in standard grammar and the project brief)")
+    return bad
+
+
+def qa_static_scan():
+    """Every Greek string literal in js/*.js + the text and labels of index.html → (count, problems)."""
+    probs, n = [], 0
+    for fn in sorted((ROOT / "js").glob("*.js")):
+        for ln, s in _qa_strings(fn.read_text(encoding="utf8")):
+            if not re.search("[" + QA_GR + "]", s):
+                continue
+            n += 1
+            markup = "<" in s and ">" in s
+            if markup:   # svg/html templates: only the text between tags (and aria-label/title values) is player text
+                parts = re.findall(r">([^<]*)<", s) + re.findall(r'(?:aria-label|title)="([^"]*)"', s)
+                for p in parts:
+                    if re.search("[" + QA_GR + "]", p):
+                        probs += _qa_text_rules(f"{fn.name}:{ln}", p.strip(), markup=True)
+            else:
+                probs += _qa_text_rules(f"{fn.name}:{ln}", s)
+    html_src = (ROOT / "index.html").read_text(encoding="utf8")
+    body = re.sub(r"<(script|style)\b.*?</\1>", "", html_src, flags=re.S)
+    for a in re.findall(r'(?:aria-label|title|placeholder|alt|aria-description)="([^"]*)"', body):
+        if re.search("[" + QA_GR + "]", a):
+            n += 1; probs += _qa_text_rules("index.html(attr)", a)
+    for t in re.sub(r"<[^>]+>", "\n", body).split("\n"):
+        t = t.strip()
+        if re.search("[" + QA_GR + "]", t):
+            n += 1; probs += _qa_text_rules("index.html", t)
+    return n, probs
+
+
+QA_RUN_JS = r"""(cases) => {
+  const out = [];
+  const rq = (sel) => { const e = document.querySelector(sel); return e ? e.textContent : ''; };
+  for (const c of cases) {
+    const r = {id: c.id};
+    try {
+      $('#end').classList.remove('show'); $('#start').classList.remove('show'); busy = false;
+      S = fresh(); Object.assign(S.f, c.f); for (const it of c.inv) if (!S.inv.includes(it)) S.inv.push(it);
+      S.eth = {h: 0, c: 0, r: 0}; S.log = ['(qa) η νύχτα ως την αναφορά'];
+      // 1. the report: what it says first and which options it offers (ask() and reckoning() stubbed for the moment)
+      let rep = null; const ask0 = ask, rk0 = reckoning;
+      ask = (w, t, list, pre) => { rep = {t, pre: (pre || []).map(x => x[1]), list: list.filter(o => o.when === undefined || o.when)}; };
+      reckoning = () => {};
+      try {
+        report();
+        r.repPre = rep.pre; r.repT = rep.t; r.repOpts = rep.list.map(o => o.t);
+        const want = c.rep === 'c' ? rep.list.filter(o => /^Όλη την αλήθεια/.test(o.t)) : rep.list.filter(o => o.t.indexOf(c.rep === 'a' ? 'Ανθρώπινο λάθος' : 'Βλάβη λόγω') >= 0);
+        r.picked = want.length;
+        if (want.length) want[0].fn();
+      } finally { ask = ask0; reckoning = rk0; }
+      // 2. the conscience: the wrongs, answered by pattern; Maria's hand — the rule of reckoning()/hand()
+      const W = wrongs(), R = {fix: 0, jus: 0, den: 0, list: []};
+      r.wrongs = W.map(w => [w.q, w.fix, w.jus, w.den]);
+      const SH = {fix: 'Το παραδέχτηκε', jus: 'Το δικαιολόγησε', den: 'Το αρνήθηκε'};
+      W.forEach((w, i) => { const k = c.ans === 'mix' ? ['fix', 'jus', 'den'][i % 3] : c.ans; R[k]++; R.list.push([w.q, SH[k]]); });
+      let v;
+      if (!W.length) v = 'clean';
+      else if (R.den === W.length) v = 'lost';
+      else { R.hand = c.hand; v = c.hand === 'yes' ? 'forgiven' : (R.fix === W.length ? 'forgiven' : 'lost'); }
+      r.v = v;
+      ending(v, R);
+      r.cls = document.querySelector('#end .card').className;
+      r.show = document.querySelector('#end').classList.contains('show');
+      r.eT = rq('#eT'); r.eV = rq('#eV'); r.eL = rq('#eL');
+      r.eP = [...document.querySelectorAll('#eP p')].map(p => p.textContent);
+      r.eD = [...document.querySelectorAll('#eD li')].map(p => p.textContent);
+      r.eR = [...document.querySelectorAll('#eR li')].map(li => [li.firstChild.textContent, li.lastChild.textContent]);
+      r.bars = document.querySelectorAll('#eB .bar b').length;
+      r.verdict = S.f.verdict;
+    } catch (e) { r.err = String(e && e.stack || e); }
+    out.push(r);
+  }
+  $('#end').classList.remove('show');
+  return out;
+}"""
+
+QA_SENT = re.compile(r"(?<=[.;!·…])\s+")
+
+
+def _qa_cases():
+    """The night states: the full product of the four decisions that shape the card most (ΑΡΓΟΣ × Markos × the report and its
+    proof × late) — every value of every other input cycled through it — plus the explicit clean nights."""
+    PROM = [None, "yes", "honest", "harsh"]
+    MONEY = ["given", "left", "maria-got", "maria-meds", "maria-not", "stole", "stole-confess", "stole-lie", "hasbag", "none"]
+    PUZ = ["none", "blind", "green", "both"]
+    ANS = [("fix", "yes"), ("fix", "no"), ("jus", "yes"), ("jus", "no"), ("den", "yes"), ("mix", "no"), ("mix", "yes"), ("den", "no")]
+    LOG = ["none", "log", "proof"]
+    MQ = [None, {"tests": "jus"}, {"tests": "jus", "trials": "jus", "saying": "fix", "stathis": "den"}, {"saying": "fix", "stathis": "den"}]
+    cases, i = [], 0
+    for argos in ("restore", "kill", "advisor"):
+        for mk in ("free", "confess", "leave", None):
+            for repv in ("a", "b", "c-proof", "c-conf", "c-green", "a-bribe", "b-bribe"):
+                for late in (0, 1):
+                    if repv == "c-conf" and mk != "confess":
+                        continue
+                    for half in (0, 1):
+                        f, inv = {"lit": 1, "argos": argos, "vitals": 1}, []
+                        if late: f["late"] = 1
+                        if mk: f.update(mk=mk, hatch=1, hatchOpen=1, vaultIn=1)
+                        if mk == "confess": f["mConf"] = 1
+                        if mk and MQ[(i // 2) % 4]: f["mq"] = dict(MQ[(i // 2) % 4])
+                        log = LOG[(i // 3) % 3]
+                        if repv == "c-proof": log = "proof"
+                        if repv in ("c-conf", "c-green") and log == "proof": log = "log"
+                        if log in ("log", "proof"): f.update(argosLog=1, creator=1)
+                        if log == "proof": f["proof"] = 1; inv.append("photo")
+                        puz = PUZ[(i // 5) % 4]
+                        if repv == "c-green": puz = "green" if puz in ("none", "green") else "both"
+                        if puz in ("blind", "both"): f["blind"] = 1
+                        if puz in ("green", "both"): f.update(green=1, board=1)
+                        if repv.endswith("bribe"): f["bribe"] = 1
+                        else: f["refused"] = (i % 2)
+                        rep = repv[0]
+                        p = PROM[(i // 7) % 4]
+                        if p: f["prom"] = p
+                        mo = MONEY[(i // 11) % len(MONEY)]
+                        if mo == "given": f.update(bagTaken=1, bagGiven=1)
+                        elif mo == "left": f.update(bagTaken=1, bagLeft=1)
+                        elif mo.startswith("maria"):
+                            f.update(bagTaken=1, moneyM=1, bagGiven=1, toldL=(i % 2))
+                            if mo != "maria-not": f["mGot"] = 1
+                            if mo == "maria-meds": f["meds"] = 1
+                        elif mo.startswith("stole"):
+                            f.update(bagTaken=1, stole=1, bagGiven=1)
+                            if mo == "stole-confess": f["confess"] = 1
+                            if mo == "stole-lie": f["lieL"] = 1
+                        elif mo == "hasbag": f["bagTaken"] = 1; inv.append("bag")
+                        if (i // 13) % 2: f["linked"] = 1
+                        if (i // 17) % 2 and log != "none": f["argosCornered"] = 1
+                        ans, hand = ANS[(i // 2 + half * 3) % len(ANS)]
+                        cases.append({"id": f"{argos}/{mk or '-'}/{repv}/{'late' if late else 'ontime'}/{ans}-{hand}/{i}",
+                                      "f": f, "inv": inv, "rep": rep, "ans": ans, "hand": hand,
+                                      "dims": {"argos": argos, "mk": mk or "-", "rep": repv, "late": late, "prom": p or "-", "money": mo,
+                                               "puz": puz, "log": log, "ans": ans, "hand": hand}})
+                        i += 1
+    # the clean nights: proof in the report, nothing to answer for
+    for argos in ("advisor", "kill"):
+        for mk in ("free", "confess", None):
+            for repv in ("c-proof", "c-green", "c-conf"):
+                if repv == "c-conf" and mk != "confess":
+                    continue
+                f = {"lit": 1, "argos": argos, "vitals": 1, "refused": 1, "prom": "honest", "bagTaken": 1, "bagGiven": 1}
+                inv = []
+                if mk: f.update(mk=mk, hatch=1, hatchOpen=1, vaultIn=1)
+                if mk == "confess": f["mConf"] = 1
+                if repv == "c-proof": f.update(argosLog=1, creator=1, proof=1, linked=1, argosCornered=1); inv.append("photo")
+                if repv == "c-green": f.update(green=1, board=1, blind=1)
+                cases.append({"id": f"clean/{argos}/{mk or '-'}/{repv}", "f": f, "inv": inv, "rep": "c", "ans": "fix", "hand": "yes",
+                              "dims": {"argos": argos, "mk": mk or "-", "rep": repv, "late": 0, "prom": "honest", "money": "given",
+                                       "puz": "green" if repv == "c-green" else "none", "log": "proof" if repv == "c-proof" else "none",
+                                       "ans": "fix", "hand": "yes"}})
+    return cases
+
+
+def _qa_near_dupes(sents):
+    """Pairs of sentences in one card that say (almost) the same thing → list of (a, b)."""
+    norm = [(s, re.sub(r"\W+", " ", s.lower()).strip()) for s in sents if len(s) > 30]
+    out = []
+    for i in range(len(norm)):
+        for j in range(i + 1, len(norm)):
+            a, b = norm[i][1], norm[j][1]
+            if a == b or difflib.SequenceMatcher(None, a, b).ratio() > .9:
+                out.append((norm[i][0], norm[j][0]))
+    return out
+
+
+QA_DUPES_OK = set()   # (none: the same sentence in two paragraphs of one card is a bug)
+
+
+def _qa_markos_layout(g):
+    """The Markos dialogue with all its choices (5–6): at 1280×800 the whole box fits without scrolling the page; at 390×844
+    every choice is ≥ 44 px, inside the screen width, reachable by scrolling. Shots qa-markos-1280/390."""
+    pg = g.page
+    out = []
+    for w, h in ((1280, 800), (390, 844)):
+        pg.set_viewport_size({"width": w, "height": h})
+        pg.evaluate(VAULT_BASE_JS, "advisor")
+        pg.evaluate("() => { $('#end').classList.remove('show'); busy = false; window.scrollTo(0, 0); S.f.vitals = 1; S.f.hatchOpen = 1; "
+                    "S.f.vaultIn = 1; S.f.mq = {how: 1, tests: 'jus', judge: 1}; delete S.f.mk; delete S.f.rep; goto('vault', 560, 430); markosTalk(); }")
+        pg.wait_for_timeout(700)
+        m = pg.evaluate("() => { const d = $('#dlg').getBoundingClientRect(); const o = [...document.querySelectorAll('#opts .opt')];"
+                        "return {top: d.top, bot: d.bottom, ih: innerHeight, sy: scrollY, n: o.length, many: $('#opts').classList.contains('many'),"
+                        "h: o.map(b => Math.round(b.getBoundingClientRect().height)), r: Math.max(...o.map(b => b.getBoundingClientRect().right)),"
+                        "sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth}; }")
+        print(f"  [qa] markos choices at {w}: {m['n']} options, box {m['top']:.0f}–{m['bot']:.0f} of {m['ih']}, scrollY {m['sy']}, heights {m['h']}")
+        if m["n"] < 5 or not m["many"]:
+            raise TestFailure(f"qa: the Markos test state should offer 5+ choices marked .many ({m})")
+        if w == 1280 and (m["sy"] > 0 or m["bot"] > m["ih"] or m["top"] < 0):
+            raise TestFailure(f"qa: at 1280×800 Markos's choices still scroll the page ({m})")
+        if min(m["h"]) < 44 or m["r"] > m["cw"] + .5 or m["sw"] > m["cw"]:
+            raise TestFailure(f"qa: at {w} a Markos choice is too small or overflows ({m})")
+        pg.screenshot(path=str(SHOTS / f"qa-markos-{w}.png"))
+        out.append(m)
+    pg.set_viewport_size({"width": 1280, "height": 800})
+    return out
+
+
+def check_qa(g):
+    """ΣΤ4: the full QA. (1) Every ending and judgement combination, driven through the real code: report() (its preface — the
+    sold truth, or no proof at all with the purged / never-read log — and which options it offers), the chosen report's own
+    effects, wrongs(), the answers fix / jus / den / mixed and Maria's hand yes / no by the rule of reckoning(), and ending():
+    no exception or console error, #eT/#eV/#eP/#eL/#eD filled, the title and v-class of the verdict, nothing like undefined /
+    NaN / null / [object / ${ / empty paragraph / double space, no sentence said twice on one card, Markos never walks free (his
+    fate is always the «ΜΕΤΑΦΟΡΑ» or the old-save line), the hook last; every value of every input used and all three verdicts
+    reached; a summary table. (2) Every player-facing string — the Greek literals of js/*.js, index.html, and all the text the
+    endings above rendered — through the text rules: no Latin letter inside a Greek word, final sigma, an accent on every word
+    of two syllables or more, no doubled word, final ν of την/τη/στην/μη(ν), no space before punctuation, no double space, no
+    blood/gore word, one spelling of «κυρα-Μαρία». (3) Markos's 5–6 choices fit 1280×800 without scrolling; ≥ 44 px at 390."""
+    pg = g.page
+    # (2a) static first — cheap and independent of the page
+    n, probs = qa_static_scan()
+    print(f"  [qa] static text scan: {n} strings, {len(probs)} problems")
+    for p in probs[:40]:
+        print(f"        {p}")
+    if probs:
+        raise TestFailure(f"qa: {len(probs)} text problems in the sources (first: {probs[0]})")
+    # (1) the endings
+    cases = _qa_cases()
+    res = []
+    for k in range(0, len(cases), 40):
+        res += pg.evaluate(QA_RUN_JS, [{kk: c[kk] for kk in ("id", "f", "inv", "rep", "ans", "hand")} for c in cases[k:k + 40]])
+    fails, seen_v, table = [], {}, {}
+    cover = {}
+    dyn_texts = set()
+    for c, r in zip(cases, res):
+        cid = c["id"]
+        if r.get("err"):
+            fails.append(f"{cid}: exception {r['err'][:200]}"); continue
+        if not r.get("picked"):
+            fails.append(f"{cid}: the report does not offer «{c['rep']}» ({r.get('repOpts')})"); continue
+        v = r["v"]
+        seen_v[v] = seen_v.get(v, 0) + 1
+        for dk, dv in c["dims"].items():
+            cover.setdefault(dk, set()).add(str(dv))
+        key = (c["dims"]["argos"], c["dims"]["mk"], c["dims"]["rep"])
+        table.setdefault(key, set()).add(v)
+        if r["cls"] != f"card v-{v}" or r["eT"] != EXPECTED_TITLE[v] or not r["show"] or r["verdict"] != v:
+            fails.append(f"{cid}: card {r['cls']!r} / title {r['eT']!r} / shown {r['show']} for verdict {v}")
+        if not (r["eT"] and r["eV"] and r["eL"] and r["eP"] and r["eD"]) or r["bars"] != 3:
+            fails.append(f"{cid}: an empty part of the card (eT/eV/eL/eP/eD/bars) {[bool(r[x]) for x in ('eT', 'eV', 'eL', 'eP', 'eD')]} {r['bars']}")
+        if any(not p.strip() for p in r["eP"]) or any(not d.strip() for d in r["eD"]) or any(not a.strip() or not b.strip() for a, b in r["eR"]):
+            fails.append(f"{cid}: an empty paragraph / list item on the card")
+        if len(r["eR"]) != len(r["wrongs"]):
+            fails.append(f"{cid}: {len(r['wrongs'])} wrongs but {len(r['eR'])} lines in «Μπροστά στη συνείδησή του»")
+        texts = [r["eT"], r["eV"], r["eL"], *r["eP"], *r["eD"], *[x for p in r["eR"] for x in p], r["repT"], *r["repPre"], *r["repOpts"],
+                 *[x for w in r["wrongs"] for x in w]]
+        for t in texts:
+            if QA_BAD.search(t):
+                fails.append(f"{cid}: «{QA_BAD.search(t).group()}» in «{t[:90]}»")
+            if re.search(r"\S  +\S", t):
+                fails.append(f"{cid}: double space in «{t[:90]}»")
+            dyn_texts.add(t)
+        # no sentence twice on one card
+        sents = [s for t in [r["eV"], r["eL"], *r["eP"]] for s in QA_SENT.split(t)]
+        for a, b in _qa_near_dupes(sents):
+            if (a, b) not in QA_DUPES_OK:
+                fails.append(f"{cid}: the same sentence twice on the card: «{a[:70]}» / «{b[:70]}»")
+        # Markos never walks free: the fate paragraph is always the transfer (or, with no decision, the old-save line)
+        fate = [p for p in r["eP"] if "αίθουσα Β′" in p or "Τον Μάρκο Αλεξίου κανείς" in p]
+        if len(fate) != 1 or (c["dims"]["mk"] != "-" and "ΜΕΤΑΦΟΡΑ" not in fate[0]):
+            fails.append(f"{cid}: Markos's fate paragraph missing / wrong ({fate})")
+        if re.search(r"Μάρκος (βγήκε|ελευθερώθηκε|περπάτησε έξω)|ο Μάρκος ήταν ελεύθερος", " ".join(r["eP"])):
+            fails.append(f"{cid}: the epilogue lets Markos walk free")
+        if "Κάβο Ντόρο" not in r["eP"][-1]:
+            fails.append(f"{cid}: the Κάβος Ντόρο hook is not the last line")
+        # the report's preface follows the proof
+        f = c["f"]
+        none = not f.get("proof") and not f.get("mConf") and not f.get("green")
+        pre = " ".join(r["repPre"])
+        if f.get("bribe"):
+            if not pre.startswith("Η αλήθεια είναι ακόμα εκεί"):
+                fails.append(f"{cid}: report preface for a sold truth {pre!r}")
+        elif none:
+            want = "σβήστηκαν μπροστά στα μάτια σου" if f.get("argosLog") else "Δεν διάβασες ποτέ τα αρχεία"
+            if "τίποτα να το αποδείξεις" not in pre or want not in pre:
+                fails.append(f"{cid}: report preface without proof {pre!r}")
+        elif pre:
+            fails.append(f"{cid}: report preface claims something with proof in hand {pre!r}")
+        if any(o.startswith("Όλη την αλήθεια") for o in r["repOpts"]) == bool(f.get("bribe") or none):
+            fails.append(f"{cid}: the truthful report offered/withheld wrongly ({len(r['repOpts'])} options)")
+    print(f"  [qa] endings: {len(res)} combinations, verdicts {seen_v}")
+    print("  [qa] ΑΡΓΟΣ   Μάρκος  αναφορά   → ετυμηγορίες")
+    for key in sorted(table):
+        print(f"        {key[0]:8} {key[1]:8} {key[2]:9} → {', '.join(sorted(table[key]))}")
+    print("  [qa] coverage: " + "; ".join(f"{k}={sorted(v)}" for k, v in cover.items()))
+    if set(seen_v) != {"clean", "forgiven", "lost"}:
+        fails.append(f"not every verdict reached: {seen_v}")
+    need = {"argos": {"restore", "kill", "advisor"}, "mk": {"free", "confess", "leave", "-"}, "late": {"0", "1"},
+            "rep": {"a", "b", "c-proof", "c-conf", "c-green", "a-bribe", "b-bribe"}, "prom": {"-", "yes", "honest", "harsh"},
+            "puz": {"none", "blind", "green", "both"}, "log": {"none", "log", "proof"}, "ans": {"fix", "jus", "den", "mix"}, "hand": {"yes", "no"},
+            "money": {"given", "left", "maria-got", "maria-meds", "maria-not", "stole", "stole-confess", "stole-lie", "hasbag", "none"}}
+    for k, vals in need.items():
+        if not vals <= cover.get(k, set()):
+            fails.append(f"coverage: {k} never took {sorted(vals - cover.get(k, set()))}")
+    # (2b) the same text rules on everything the endings rendered
+    dprobs = []
+    for t in sorted(dyn_texts):
+        dprobs += _qa_text_rules("ending", t)
+    print(f"  [qa] rendered ending text: {len(dyn_texts)} distinct strings, {len(dprobs)} problems")
+    fails += dprobs[:20]
+    if fails:
+        for x in fails[:30]:
+            print(f"        {x}")
+        raise TestFailure(f"qa: {len(fails)} problems (first: {fails[0]})")
+    # one card of each verdict, shot at both sizes (the text of the card, not the frame)
+    for v, cid in (("clean", "clean/advisor/confess/c-conf"), ("forgiven", None), ("lost", None)):
+        c = next(c for c, r in zip(cases, res) if (cid and c["id"] == cid) or (not cid and r.get("v") == v))
+        pg.evaluate(QA_RUN_JS, [{kk: c[kk] for kk in ("id", "f", "inv", "rep", "ans", "hand")}])
+        pg.evaluate("() => $('#end').classList.add('show')")
+        for w, h in ((1280, 800), (390, 844)):
+            pg.set_viewport_size({"width": w, "height": h})
+            pg.wait_for_timeout(150)
+            pg.screenshot(path=str(SHOTS / f"qa-end-{v}-{w}.png"))
+        pg.set_viewport_size({"width": 1280, "height": 800})
+        pg.evaluate("() => $('#end').classList.remove('show')")
+    # (3) Markos's choices
+    _qa_markos_layout(g)
+
+
+def run_qa(browser, base_url, page_path, label):
+    return _run_simple(browser, base_url, page_path, label, "qa", check_qa)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--paths", default="clean,dark,late", help="comma list of: " + ",".join(PATHS))
@@ -7155,7 +7576,7 @@ def main():
                       ("gl", run_gl), ("light", run_light), ("nogl", run_nogl), ("atmo", run_atmo),
                       ("title", run_title), ("endings", run_endings), ("epilogue", run_epilogue), ("omens", run_omens), ("puzzles", run_puzzles), ("audio", run_audio),
                       ("ambience", run_ambience), ("foley", run_foley), ("argos", run_argos),
-                      ("music", run_music), ("menu", run_menu), ("a11y", run_a11y), ("perf", run_perf)]
+                      ("music", run_music), ("menu", run_menu), ("a11y", run_a11y), ("perf", run_perf), ("qa", run_qa)]
             for cname, fn in checks:
                 if (only and cname not in only) or (cname == "nav" and args.no_nav):
                     continue
