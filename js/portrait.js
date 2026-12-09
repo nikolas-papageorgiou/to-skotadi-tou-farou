@@ -10,7 +10,7 @@
    API: ptShow(who,text,expr) · ptHide(). Classes on #pt: .pt.on.p-<who>.x-<expr>; data-who / data-x for tests. */
 const PT=(()=>{
  const el=document.getElementById('pt');
- const WHO={'Άρης':'aris','Κυρά-Μαρία':'maria','Νίκος':'nikos','Λευτέρης':'lef','ΑΡΓΟΣ':'argos','Μάρκος Αλεξίου':'marcos','Η συνείδησή σου':'self'};
+ const WHO={'Άρης':'aris','Κυρά-Μαρία':'maria','Νίκος':'nikos','Λευτέρης':'lef','ΑΡΓΟΣ':'argos','Μάρκος Αλεξίου':'marcos','Μάρκος':'mark','Η συνείδησή σου':'self'};   // Ε4: «Μάρκος» is the real man in the cell (a face); «Μάρκος Αλεξίου» stays ΑΡΓΟΣ's synthetic voice (a phone)
  /* explicit expressions, keyed by speaker + the opening words of the line */
  const PEX={
   maria:[['Κι εσύ ποιος','hard'],['Ο φάρος έσβησε λίγο','grief'],['Ο Στάθης, ο φαροφύλακας','grief'],['Κι από τον Ιούνιο','hard'],['Κι ο νεαρός','hard'],['Ο γιος του','fear'],
@@ -21,6 +21,11 @@ const PT=(()=>{
    ['Ο πατέρας μου','grief'],['Δεν θα τον αφήσω','hard']],
   lef:[['Ο σάκος μου...','fear'],['Ο σάκος μου!','relief'],['Ευχαριστώ, παιδί','relief'],['Ο φάρος... άναψέ','grief'],['Του Στάθη','hard'],['...Ξέρω ότι','grief'],
    ['...Τουλάχιστον','hard'],['Η θάλασσα...','grief']],
+  mark:[['Δεν είσαι εκείνος','fear'],['Εκείνος μιλάει','neutral'],['Ήμουν.','grief'],['Ρώτα','neutral'],['Θα είμαι εδώ','grief'],['Φοβήθηκα','fear'],['Πριν φτάσω','fear'],['Το κελί το σχεδίασα','hard'],['Ήταν σωστός','grief'],
+   ['Γιατί ο θάνατός','hard'],['Η καχυποψία','hard'],['Κάθε βράδυ','grief'],['Υπάλληλος','hard'],['Τον άκουσα','fear'],['Το ξέρω. Είναι δικό μου','grief'],['Φυσικά δέχτηκες','hard'],['…Τότε είσαι','relief'],
+   ['Οι επενδυτές','hard'],['Η θάλασσα ήταν','hard'],['Αν περιμέναμε','hard'],['…Ναι.','grief'],['Το έγραψα για','grief'],['Αυτό το παραδέχομαι','grief'],['Ο Στάθης ήταν','hard'],['Δεν τον έβαλα','anger'],
+   ['Άκου, Άρη','hard'],['Λοιπόν','fear'],['…Χωρίς όρους','relief'],['Κανείς δεν μου έδωσε','grief'],['Μην αφήνεις','fear'],['Άρη.','fear'],['Άρη, περίμενε','fear'],['Μια ομολογία','hard'],['Αυτό το λένε','hard'],
+   ['Είμαι ο Μάρκος','grief'],['Του έμαθα','grief'],['…Δεν φταίει','grief'],['Πάρ','hard'],['Μου λείπει','grief']],
   aris:[['Όχι. Όχι','fear'],['Έχω φωτογραφίες','hard'],['Τα έσβησε','hard'],['Τα έσβησες','hard'],['Σιγά μην','hard'],['Ένας άνθρωπος κόντεψε','grief'],['Δεν αποκοιμήθηκε','grief'],
    ['Στάθη; Εσύ','fear'],['Λευτέρης... Ποιος','fear'],['Ήρεμα.','neutral'],['Δεν σε κρατάω','hard'],['Ο ΑΡΓΟΣ δεν είναι','hard'],['Δεν τον έκανε απλώς','hard']]
  };
@@ -102,6 +107,16 @@ const PT=(()=>{
     +`<path d="M25 48Q22 28 40 28Q58 28 57 46L56 40Q48 36 40 39Z" fill="${P.ink1}"/>`,
    front:`<path d="M24 46Q22 30 40 29Q57 29 57 42L54 37l-1 7-3-7-2 8-3-8-2 7-3-7-2 6-2-6-2 8-2-8-2 6-2-4Z" fill="${P.ink1}"/>`
     +`<path d="M51 44q.8 2.6 0 4" stroke="${P.moonDk}" stroke-width=".9" fill="none" opacity=".6"/><circle cx="51" cy="50" r=".9" fill="${P.moonDk}" opacity=".6"/>`}),
+  /* Ε4 Markos in the cell: grey from four months without sun, unshaven, hair grown out, rectangular glasses (§5.5: ΑΡΓΟΣ's right
+     angles on a human face), a cardigan over a slept-in shirt; lit cold from above (the strip light) */
+  mark:()=>({skin:skinOf(skinOf(P.stone,P.stoneDk,.55),P.ink2,.22),rx:15,ry:21,cy:47,brow:P.ink2,
+   back:`<path d="M10 96Q12 76 26 71L40 78L54 71Q68 76 70 96Z" fill="${skinOf(P.ink3,P.sea1,.45)}"/><path d="M33 74L40 86L47 74Z" fill="${skinOf(P.stone,P.ink3,.6)}"/>`
+    +`<path d="M23 46Q19 20 39 18Q61 17 59 40L57 34Q48 27 39 30Q31 27 26 36L25 52Z" fill="${skinOf(P.ink3,P.stoneDk,.3)}"/>`,
+   front:`<path d="M24 26Q31 14 46 16Q60 19 59 33Q53 24 45 25Q41 30 36 25Q30 28 27 38Q22 32 24 26Z" fill="${skinOf(P.ink3,P.stoneDk,.3)}"/><path d="M26 24Q36 15 52 19" stroke="${P.moonDk}" stroke-width=".7" fill="none" opacity=".45"/>`
+    +`<rect x="41" y="39.5" width="12.5" height="8" fill="none" stroke="${P.ink0}" stroke-width="1.3"/><rect x="28.5" y="39.5" width="9" height="8" fill="none" stroke="${P.ink0}" stroke-width="1.2"/><path d="M37.5 42.5H41M53.5 42.5L57 41" stroke="${P.ink0}" stroke-width="1.1"/>`
+    +`<path d="M42.5 40.5H48" stroke="${P.moon}" stroke-width=".7" opacity=".7"/>`,
+   lines:(cx,cy,ey,my)=>`<path d="M${cx-12} ${my-6}Q${cx-10} ${my+8} ${cx+3} ${my+7}Q${cx+15} ${my+5} ${cx+16} ${my-6}Q${cx+12} ${my+1} ${cx+3} ${my+2}Q${cx-6} ${my+2} ${cx-12} ${my-6}Z" fill="${P.ink2}" opacity=".42"/>`
+    +`<path d="M${cx-1} ${my-4.6}Q${cx+3} ${my-6.4} ${cx+8} ${my-4.6}" stroke="${P.ink2}" stroke-width="1.6" fill="none" opacity=".5"/><path d="M${cx+11} ${ey+6}l2 3M${cx-5} ${ey+7}l-1 3" stroke="${P.ink0}" stroke-width=".6" opacity=".5"/>`}),
   lef:()=>({skin:skinOf(SKIN,P.ink2,.3),rx:16,ry:20,cy:46,
    back:`<path d="M6 96Q10 74 40 70Q70 74 74 96Z" fill="${skinOf(P.sea1,P.sea2,.4)}"/><path d="M12 60Q10 22 40 18Q70 22 68 60Q64 82 40 82Q16 82 12 60Z" fill="${skinOf(P.sea1,P.ink3,.45)}"/>`,
    front:`<path d="M24 30Q34 22 50 24Q58 28 58 36Q48 28 36 30Q30 32 26 38Z" fill="${skinOf(P.ink3,P.stoneDk,.35)}"/>`,

@@ -165,8 +165,28 @@ const SND=(()=>{
   bp.type='bandpass';bp.Q.value=1.3;bp.frequency.setValueAtTime(380,t);bp.frequency.linearRampToValueAtTime(560,t+1.1);bp.frequency.linearRampToValueAtTime(330,t+2.9);lp.type='lowpass';lp.frequency.value=900;
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.55*k,t+1.05);g.gain.linearRampToValueAtTime(.12*k,t+1.25);g.gain.linearRampToValueAtTime(.7*k,t+1.55);g.gain.linearRampToValueAtTime(0,t+3);
   s.connect(bp);bp.connect(lp);lp.connect(g);g.connect(dest);s.start(t,Math.random()*3);s.stop(t+3.1);s.onended=()=>{try{g.disconnect()}catch(e){}};A_.under++;A_.events++}
+ /* Ε4: once the screen has shown his pulse (S.f.vitals) the breath under the floor is plainly a man's — an inhale through the
+    nose with a small catch, a longer exhale with a little voice in it — every few seconds, out of step with the fans */
+ function humanBreath(t,dest,k){const a=AC.createBufferSource(),bi=AC.createBiquadFilter(),be=AC.createBiquadFilter(),gi=AC.createGain(),ge=AC.createGain(),lp=AC.createBiquadFilter();
+  a.buffer=A_.white;a.loop=true;lp.type='lowpass';lp.frequency.value=2400;
+  bi.type='bandpass';bi.Q.value=1.4;bi.frequency.setValueAtTime(1050,t);bi.frequency.linearRampToValueAtTime(1500,t+.85);
+  gi.gain.setValueAtTime(0,t);gi.gain.linearRampToValueAtTime(.42*k,t+.55);gi.gain.linearRampToValueAtTime(.12*k,t+.66);gi.gain.linearRampToValueAtTime(.38*k,t+.82);gi.gain.linearRampToValueAtTime(0,t+.98);   // the catch
+  be.type='bandpass';be.Q.value=.9;be.frequency.setValueAtTime(680,t+1.15);be.frequency.linearRampToValueAtTime(360,t+2.9);
+  ge.gain.setValueAtTime(0,t+1.1);ge.gain.linearRampToValueAtTime(.62*k,t+1.4);ge.gain.linearRampToValueAtTime(.18*k,t+2.5);ge.gain.linearRampToValueAtTime(0,t+3);
+  const v=AC.createOscillator(),vg=AC.createGain(),vl=AC.createBiquadFilter();v.type='triangle';v.frequency.setValueAtTime(112,t+1.15);v.frequency.linearRampToValueAtTime(96,t+2.6);   // a little voice in the sigh
+  vl.type='lowpass';vl.frequency.value=380;vg.gain.setValueAtTime(0,t+1.15);vg.gain.linearRampToValueAtTime(.05*k,t+1.5);vg.gain.linearRampToValueAtTime(0,t+2.7);
+  a.connect(bi);bi.connect(gi);gi.connect(lp);a.connect(be);be.connect(ge);ge.connect(lp);v.connect(vl);vl.connect(vg);vg.connect(lp);lp.connect(dest);
+  a.start(t,Math.random()*3);a.stop(t+3.1);v.start(t+1.1);v.stop(t+2.8);a.onended=()=>{try{lp.disconnect()}catch(e){}};A_.under++;A_.human=(A_.human||0)+1;A_.events++}
+ const vitals=()=>typeof S!=='undefined'&&S&&S.f&&S.f.vitals;
  function under(B,dest){const x=layer(B,'under',1,dest),r=B.r;B.under=x;
-  B.ev.push({next:AC.currentTime+between(r,28,45),fn(t){if(sndOn)breathAt(t,x,.03);return t+between(r,70,130)}})}
+  B.ev.push({next:AC.currentTime+(vitals()?between(r,2,4):between(r,28,45)),fn(t){if(sndOn){if(vitals())humanBreath(t,x,.05);else breathAt(t,x,.03)}return t+(vitals()?between(r,4.6,7.2):between(r,70,130))}})}
+ /* Ε4 the vault: the fluorescent tube's 100 Hz buzz with its rattle, the cell's maglock humming, the core's relays, the fans above
+    through the duct, and the man breathing behind the glass — close, dry, human */
+ function tube(B,dest,g){const x=layer(B,'tube',g,dest),lp=AC.createBiquadFilter(),am=AC.createGain();lp.type='bandpass';lp.frequency.value=1200;lp.Q.value=.6;am.gain.value=.7;lp.connect(am);am.connect(x);B.nodes.push(lp,am);
+  [[100,'sawtooth',.5],[200,'square',.12],[300,'sawtooth',.08]].forEach(([f,ty,v])=>{const o=AC.createOscillator(),og=AC.createGain();o.type=ty;o.frequency.value=f;og.gain.value=v;o.connect(og);og.connect(lp);o.start();B.nodes.push(o,og)});
+  const lfo=AC.createOscillator(),lg=AC.createGain();lfo.frequency.value=.089;lg.gain.value=.25;lfo.connect(lg);lg.connect(am.gain);lfo.start();B.nodes.push(lfo,lg)}
+ function cellHum(B,dest,g){const x=layer(B,'maglock',g,dest);[[120,'sine',.6],[240,'sine',.18],[361,'triangle',.05]].forEach(([f,ty,v])=>{const o=AC.createOscillator(),og=AC.createGain();o.type=ty;o.frequency.value=f;og.gain.value=v;o.connect(og);og.connect(x);o.start();B.nodes.push(o,og)})}
+ function cellBreath(B,dest){const x=layer(B,'breath',1,dest),r=B.r;B.ev.push({next:AC.currentTime+between(r,.8,2),fn(t){if(sndOn)humanBreath(t,x,.11);return t+between(r,4.4,6.2)}})}
 
  /* Ε2 the lamp room: the iron lantern working in the wind — long creaks of the frame, a dry tick of metal cooling (sparse) */
  function metal(B,dest){const r=B.r;B.ev.push({next:AC.currentTime+between(r,1.5,4),fn(t){if(sndOn){const p=pan(between(r,-.8,.8));p.connect(dest);
@@ -198,6 +218,8 @@ const SND=(()=>{
    waves(B,sea,r=>{const[a,b]=side(r);return {dur:between(r,6,9),att:between(r,1.5,2.4),g:between(r,.06,.09),f0:110,f1:between(r,320,420),pan0:a*.5,pan1:b*.5,s:[3,5],l:[7,12]}});
    wind(B,B.out,{g:.014,broad:560,whistle:[1240,1870],q:20,wh:.55});   // through the gaps between the boards
    fans(B,B.out,.05);mains(B,B.out,.022);relays(B,B.out);under(B,B.out);hum(B,B.out,.25);rain(B,B.out,'glass',.04)},
+  vault(B){const steel=AC.createBiquadFilter();steel.type='lowpass';steel.frequency.value=300;steel.connect(B.out);B.nodes.push(steel);   // Ε4: under the store, under the ground
+   swell(B,steel,.03,70);fans(B,steel,.05);tube(B,B.out,.016);cellHum(B,B.out,.012);mains(B,B.out,.016);relays(B,B.out);cellBreath(B,B.out)},
   lamp(B){const far=AC.createBiquadFilter();far.type='lowpass';far.frequency.value=520;far.connect(B.out);B.nodes.push(far);   // Ε2: the sea a hundred feet below, through glass
    swell(B,far,.05,90);const sea=layer(B,'sea',1,far);
    waves(B,sea,r=>{const[a,b]=side(r);return {dur:between(r,7,11),att:between(r,1.5,2.6),g:between(r,.06,.1),q:.6,f0:150,f1:between(r,500,800),hiss:1500,hissG:.01,pan0:a,pan1:b,s:[3,5],l:[7,12]}});
@@ -218,7 +240,7 @@ const SND=(()=>{
    waves(B,sea,r=>{const[a,b]=side(r);return {dur:between(r,8,12),att:between(r,1.5,2.5),g:between(r,.05,.08),f0:200,f1:between(r,700,1100),hiss:2600,hissG:.025,pan0:a,pan1:b,s:[4,6],l:[8,13]}});
    wind(B,B.out,{g:.014,broad:340});rain(B,B.out,'out',v==='lost'?.07:.02)}   // dawn after the storm; for «lost», still night and rain
  };
- const TRIM={harbor:2.2,inside:1.5,cave:3.5,title:1.2,end:1.3,store:1.4,lamp:1.5};   // bed loudness, matched by ear-ish (RMS on the amb bus ≈ −27…−30 dBFS, peaks under the limiter)
+ const TRIM={harbor:2.2,inside:1.5,cave:3.5,title:1.2,end:1.3,store:1.4,lamp:1.5,vault:1.6};   // bed loudness, matched by ear-ish (RMS on the amb bus ≈ −27…−30 dBFS, peaks under the limiter)
  const PLACES=Object.keys(BEDS);
  function wantAmb(){if(document.querySelector('#start.show'))return 'title';if(document.querySelector('#end.show'))return 'end';
   const id=st.scene||(typeof S!=='undefined'&&S&&S.scene);return BEDS[id]?id:'harbor'}
@@ -240,11 +262,11 @@ const SND=(()=>{
    B.ev.forEach(e=>{let n=0;if(e.next<now-1)e.next=now;while(e.next<H&&n++<40){try{e.next=e.fn(Math.max(e.next,now+.01))}catch(err){e.next=H+1}}});
    const R=B.rainL;if(R){const lv=A_.rain;tgt(R.g.gain,R.k*Math.pow(lv,1.1),.6);if(R.mode==='out')tgt(R.lp.frequency,Math.round(2200+5200*lv),.8)}
    if(B.hum)tgt(B.hum.g.gain,A_.lit?.05*B.hum.k:0,.7);
-   if(B.fan){const near=B.id==='store'?1:Math.max(0,1-Math.abs(heroX-660)/420),off=typeof S!=='undefined'&&S&&S.f&&S.f.argos==='kill';tgt(B.fan.g.gain,off?0:B.fan.base*(.55+.9*Math.round(near*20)/20),.8)}})}   // Ε1: inside the store, full; shut down, silent
+   if(B.fan){const near=B.id==='store'||B.id==='vault'?1:Math.max(0,1-Math.abs(heroX-660)/420),off=typeof S!=='undefined'&&S&&S.f&&S.f.argos==='kill';tgt(B.fan.g.gain,off?0:B.fan.base*(.55+.9*Math.round(near*20)/20),.8)}})}   // Ε1: inside the store, full; shut down, silent
  function ambStart(){noiseBufs();N.ambIn=AC.createGain();N.ambIn.gain.value=1;N.ambIn.connect(N.bus.amb);ambSync();A_.timer=setInterval(()=>{try{ambTick()}catch(e){}},AMB_MS)}
  /* tests / tools: what the island sounds like now */
  function amb(){const o={scene:A_.cur?A_.cur.id:null,want:AC?wantAmb():null,places:PLACES.slice(),beds:[],xf:false,rain:Math.round(A_.rain*1000)/1000,rainGain:0,hum:false,humGain:0,
-   convolver:!!(A_.cur&&A_.cur.conv),judge:A_.judge,judgeGain:0,lit:A_.lit,events:A_.events,waves:A_.cur?A_.cur.waves:0,under:A_.under};
+   convolver:!!(A_.cur&&A_.cur.conv),judge:A_.judge,judgeGain:0,lit:A_.lit,events:A_.events,waves:A_.cur?A_.cur.waves:0,under:A_.under,human:A_.human||0};
   if(!AC)return o;const now=AC.currentTime;o.xf=now<A_.xfEnd||A_.beds.length>1;o.judgeGain=r3(N.ambIn.gain.value);
   A_.beds.forEach(B=>{const L={};for(const k in B.L)L[k]=r3(B.L[k].gain.value);o.beds.push({id:B.id,out:r3(B.out.gain.value),fading:!!B.until,layers:L,waves:B.waves,conv:!!B.conv})});
   const C=A_.cur;if(C){if(C.rainL)o.rainGain=+C.rainL.g.gain.value.toFixed(4);if(C.hum){o.humGain=+C.hum.g.gain.value.toFixed(4);o.hum=A_.lit&&o.humGain>.001}}
@@ -292,7 +314,7 @@ const SND=(()=>{
  const wall=()=>performance.now()/1000;
  const SS=()=>typeof S!=='undefined'&&S?S:null;
  /* the story's moments: the mood, how long it holds (s), the silence before it (s), the crossfade (s) */
- const MOM={reveal:{m:'horror',hold:35,gap:1.6,xf:2.5},argos:{m:'horror',hold:30,gap:0,xf:2.5},threat:{m:'horror',hold:45,gap:1.2,xf:2.5},
+ const MOM={vault:{m:'horror',hold:70,gap:1.4,xf:3},mirror:{m:'drama',hold:60,gap:.9,xf:2.5},reveal:{m:'horror',hold:35,gap:1.6,xf:2.5},argos:{m:'horror',hold:30,gap:0,xf:2.5},threat:{m:'horror',hold:45,gap:1.2,xf:2.5},
    call:{m:'mystery',hold:40,gap:.8,xf:3},lit:{m:'happy',hold:50,gap:1.2,xf:3.5},late:{m:'drama',hold:60,gap:1.5,xf:2.5},report:{m:'drama',hold:90,gap:0,xf:3}};
  /* a voice: its own gain (and pan) into dest; freed when its last source ends */
  function mv(dest,g,pv){const V={src:0,n:[],s:[],out:AC.createGain(),done:false};V.out.gain.value=g;
@@ -360,6 +382,7 @@ const SND=(()=>{
  function sceneMood(id){const s=SS(),f=(s&&s.f)||{},t=s?s.t:130;
   if(id==='cave')return f.lit?'calm':f.metN?'mystery':'horror';
   if(id==='store')return f.late?'drama':f.argos==='kill'?'mystery':'horror';   // Ε1: ΑΡΓΟΣ's own room
+  if(id==='vault')return f.mk?'drama':'horror';   // Ε4: the cell; drama once Aris has decided
   if(f.lit)return id==='inside'&&f.argos!=='kill'?'mystery':'calm';
   if(f.late||(t>=PRESS&&id!=='inside'))return 'drama';
   return {beach:'calm'}[id]||'mystery'}
@@ -448,7 +471,7 @@ const SND=(()=>{
    every node is disconnected (F.live counts the voices alive). Footsteps: one per heel strike of the rig (js/render.js), the
    surface from the place (harbor/tower stone, beach sand, inside wood, cave water), a seeded variation per step (pitch, filter,
    level, timing) and a run variant (harder, shorter, brighter); in the cave ~35% of each step also goes into the cave's convolver. */
- const PAN_MAX=.6,SURF={harbor:'stone',tower:'stone',beach:'sand',inside:'wood',cave:'water',store:'wood',lamp:'iron'};
+ const PAN_MAX=.6,SURF={harbor:'stone',tower:'stone',beach:'sand',inside:'wood',cave:'water',store:'wood',lamp:'iron',vault:'iron'};
  const F={count:{},steps:0,bySurf:{},last:null,live:0,made:0,rev:0,crackle:null,r:null};
  const panOf=x=>typeof x==='number'&&isFinite(x)?Math.round(Math.max(-PAN_MAX,Math.min(PAN_MAX,(x-400)/400*PAN_MAX))*1000)/1000:0;
  function fBufs(){if(F.crackle)return;noiseBufs();F.r=rng(hash('foley')+((Date.now()/1000)|0));
@@ -561,11 +584,24 @@ const SND=(()=>{
   clunk(V,t){grain(V,t,{type:'lowpass',f:150,q:1.2,g:.7,a:.002,len:.14});grain(V,t,{f:700,q:5,g:.12,a:.002,len:.12});[.08,.13,.19].forEach((d,i)=>grain(V,t+d,{type:'highpass',f:2600+i*300,q:.8,g:.08,a:.001,len:.02}))},
   /* the iron spiral stair between the lighthouse room and the lamp: a run of hollow treads */
   stairs(V,t){for(let i=0;i<7;i++){const d=i*.17+(i%2)*.02,f=520+((i*137)%180);grain(V,t+d,{f,q:7,g:.32,a:.001,len:.12});ping(V,t+d,{f:f*1.9,g:.02,len:.09,type:'triangle'});grain(V,t+d,{type:'lowpass',f:160,q:1,g:.25,a:.002,len:.05})}},
+  /* Ε4 the maglock let go: a relay's dry clack, the magnet's coil collapsing (a falling 50 Hz thud), the plate's steel ring */
+  maglock(V,t){grain(V,t,{type:'highpass',f:2200,q:.8,g:.4,a:.001,len:.025});ping(V,t,{f:3100,g:.03,len:.06,type:'triangle'});
+   ping(V,t+.02,{f:120,f2:45,g:.12,len:.35,type:'sawtooth',lp:300});grain(V,t+.03,{type:'lowpass',f:180,q:1.1,g:.7,a:.002,len:.16});
+   grain(V,t+.06,{f:1450,q:14,g:.12,a:.002,len:.6});ping(V,t+.06,{f:1460,g:.012,len:.7,type:'sine'})},
+  /* the steel hatch: hinges groaning under a heavy plate, the lid against its stop with a deep ring */
+  hatch(V,t){grain(V,t,{buf:'c',f:300,f2:190,q:9,g:.5,a:.25,len:.9,shape:'swell',rate:.4});grain(V,t+.1,{f:820,f2:560,q:12,g:.08,a:.3,len:.7,shape:'swell'});
+   grain(V,t+.95,{type:'lowpass',f:120,q:1.2,g:.95,a:.002,len:.3});ping(V,t+.96,{f:310,g:.05,len:.9,type:'triangle'});ping(V,t+.96,{f:787,g:.018,len:.7,type:'sine'});
+   grain(V,t+.97,{type:'highpass',f:2600,q:.8,g:.14,a:.001,len:.03})},
+  /* the steel ladder: thirteen rungs, hollow rings, hands on the rails */
+  ladder(V,t){for(let i=0;i<8;i++){const d=i*.2+(i%2)*.03,f=700+((i*211)%240);grain(V,t+d,{f,q:9,g:.3,a:.001,len:.1});ping(V,t+d,{f:f*1.7,g:.018,len:.12,type:'triangle'});
+   if(i%2)grain(V,t+d+.06,{buf:'c',type:'highpass',f:3000,q:.7,g:.06,a:.004,len:.05})}},
+  /* the phone starts recording: two soft tones up */
+  rec(V,t){ping(V,t,{f:880,g:.03,len:.09,type:'sine'});ping(V,t+.11,{f:1320,g:.03,len:.12,type:'sine'})},
   /* the phone's camera: a quiet focus chirp, then the electronic shutter (a two-part «ka-chk») */
   photo(V,t){ping(V,t,{f:2900,g:.008,len:.04});grain(V,t+.05,{type:'highpass',f:3000,q:.7,g:.28,a:.001,len:.022});grain(V,t+.052,{type:'lowpass',f:700,q:.8,g:.18,a:.002,len:.03});
    grain(V,t+.11,{type:'highpass',f:2400,q:.7,g:.2,a:.001,len:.025})}
  };
- const FGAIN={fuse:1.6,rattle:.35,photo:.5,print:.75,dial:.8,chain:.7,pin:.9,louvre:1,crank:.9,lensgo:1.1,clunk:.8,stairs:.7};   // matched to the old foley (key, paper, lever: peaks ≈ −22…−15 dB on the sfx bus)
+ const FGAIN={maglock:.9,hatch:.9,ladder:.7,rec:.8,fuse:1.6,rattle:.35,photo:.5,print:.75,dial:.8,chain:.7,pin:.9,louvre:1,crank:.9,lensgo:1.1,clunk:.8,stairs:.7};   // matched to the old foley (key, paper, lever: peaks ≈ −22…−15 dB on the sfx bus)
  function foley(k,o){if(!FOLEY[k])return false;F.count[k]=(F.count[k]||0)+1;if(!ready())return false;fBufs();
   const V=voice({x:o&&o.x,g:FGAIN[k]||1});try{FOLEY[k](V,AC.currentTime+.01,o||{})}catch(e){}if(!V.src)vEnd(Object.assign(V,{src:1}));return true}
  function foleyStats(){return {count:Object.assign({},F.count),steps:F.steps,bySurf:Object.assign({},F.bySurf),last:F.last?Object.assign({},F.last):null,
@@ -596,7 +632,7 @@ const SND=(()=>{
  const VO={lines:0,glitches:0,syl:0,ticks:0,stops:0,live:0,made:0,mode:null,text:null,cur:null,sig:null,mimics:0,lastGlitch:null,tick:null,
    wh:{count:0,live:0,last:null,cur:null}};
  const VOW={a:[760,1180,2500],e:[520,1820,2550],i:[300,2250,3000],o:[560,900,2450],u:[330,820,2300]};
- const GPULSE={purge:.9,dead:.9,restore:.8,blink:.65,type:.35,corner:.8,temp:.45};   // = js/gl.js PULSE
+ const GPULSE={purge:.9,dead:.9,restore:.8,blink:.65,type:.35,corner:.8,temp:.45,vitals:.5};   // = js/gl.js PULSE
  const VLEV={argos:.36,mimic:.3,unmask:.3,preview:.36};   // headless: an ΑΡΓΟΣ line ≈ −33 dB RMS, peaks ≈ −14 dB on the voice bus (the glitch ≈ −18 dB)
  const SIG_TALK=.05,SIG_REST=.018;
  function vox(dest,g){const V={src:0,n:[],out:AC.createGain(),done:false,end:null};V.out.gain.value=g==null?1:g;V.out.connect(dest);VO.live++;VO.made++;return V}
@@ -814,6 +850,7 @@ const SND=(()=>{
   init,set,get,mute,muted:()=>!sndOn,duck,ducked:()=>st.duck,mood,moods:MOODS.slice(),music:musState,moment,moments:Object.keys(MOM),scene,amb,cue,cues:Object.keys(CUES),ready,state,open,close,isOpen,
   step,surfaceAt,foley,foleyKeys:Object.keys(FOLEY),foleyStats,panOf,
   /* Ε1 */ under:()=>{if(!ready()||!A_.white)return false;const B=A_.cur,d=B&&B.under?B.under:N.ambIn;if(!d)return false;breathAt(AC.currentTime+.6,d,.045);return true},
+  /* Ε4 */ breath:k=>{if(!ready()||!A_.white)return false;const B=A_.cur,d=B&&B.under?B.under:N.ambIn;if(!d)return false;humanBreath(AC.currentTime+.4,d,.08*(k||1));return true},
   /* Δ4 */ whisper,argos:{line,hush,state:voState,preview:vPreview,syllables,
    glitch:k=>{if(!ready())return false;glitchBurst(AC.currentTime+.005,k);return true},sig:()=>{if(!ready())return false;sigShot();return true}}};
 })();

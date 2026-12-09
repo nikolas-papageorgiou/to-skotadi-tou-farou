@@ -287,6 +287,7 @@ function hit(id){
 }
 function goto(sc,x,y){const from=S&&S.scene,dr=k=>k==='inside'||k==='store';if((from==='tower'&&dr(sc))||(dr(from)&&sc==='tower'))sfx('door',{x:hx}); /* Δ3: the lighthouse door, where he stood (Ε1: and the store's) */
  else if((from==='inside'&&sc==='lamp')||(from==='lamp'&&sc==='inside'))sfx('stairs',{x:hx});   /* Ε2: the iron spiral stair */
+ else if(from==='vault'||sc==='vault')sfx('ladder',{x:hx});   /* Ε4: the steel ladder under the store's hatch */
  tick(from==='lamp'||sc==='lamp'?1:4);S.scene=sc;SND.scene(sc);   /* Ε2: the stair to the lamp room is a minute, not four */hx=x;hy=y;moving=false;arrive=null;way=[];gHero.classList.remove('walking');face=x>400?-1:1;render();save()}
 
 /* dialogue */

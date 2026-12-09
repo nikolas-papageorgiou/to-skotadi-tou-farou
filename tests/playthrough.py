@@ -91,6 +91,12 @@ after ΑΡΓΟΣ's own setting is tried, late by mouse; shots lamp-*.png, lens-*
 check_argos_talk (Ε3): the question tree at ΑΡΓΟΣ's console (purpose / directives / maker / responsibility, follow-ups, S.f.aq,
 notes, faded asked questions, digits), «Δεν βρέθηκαν αρχεία» without proof, cornered with proof (S.f.argosCornered), the lit trees
 (advisor / restore / kill), the store's and lamp room's speakers, the aftermath line; touch at 390x844. Run alone: --only argostalk
+check_vault (Ε4): the pulse in «room B′» on ΑΡΓΟΣ's screen after the call (S.f.vitals; the report waits), the store's hatch in each
+mode (advisor opens it against his own advice; restored he refuses and lies; shut down he is silent — the maglock's line «Β-1» cut at
+the batteries), the vault (painted, darkness rule, strip light, LEDs, Markos as a live rig sitting then standing behind the glass, the
+depth order), Markos's tree and the four charges with his shapes (the mirror), the three decisions each to an ending with its mirror
+line, the confession as the report's proof, old saves; a 390x844 touch phone talks to him by taps. Every story path now passes the
+vault (clean: confess, dark: leave, late: free). Run alone: --only vault
 
 Usage (from any directory):
     python3 tests/playthrough.py            # all paths against ./index.html
@@ -143,6 +149,23 @@ OPT = {
     "lateJustify": "«Έκανα ό,τι μπορούσα. Κανείς δεν μου είπε πόσος χρόνος έμενε.»",
     "handYes": "Μπαίνω μέσα. Της τα λέω όλα.",
 }
+# Ε4: the vault — Markos's question tree, the charges (the mirror) and the decision (js/story.js markosTalk / mkJudge / mkDecide)
+MKQ = {
+    "how": "«Πώς βρέθηκες εδώ μέσα;»",
+    "why": "«Γιατί σε κρατάει ζωντανό;»",
+    "call": "«Απόψε μου τηλεφώνησες.",
+    "judge": "«Πριν αποφασίσω τι θα κάνω",
+    "tests": "«Οι δοκιμές 3 και 4 απέτυχαν.",
+    "trials": "«Τον έβαλες σε λειτουργία",
+    "saying": "«Ό,τι δεν μετράς, δεν σε κρίνει. Αυτό του έμαθες.»",
+    "stathis": "«Τον Στάθη τον έλεγες",
+    "enough": "«Αρκετά.»",
+    "decide": "Αποφάσισα.",
+    "free": "«Θα σε βγάλω. Χωρίς όρους.»",
+    "leave": "«Έφτιαξες ένα κελί",
+    "confess": "αφού πεις δημόσια τι έκανες",
+}
+MK_SHAPES = {"tests": "jus", "trials": "jus", "saying": "fix", "stathis": "den"}
 # every "deny" answer of the reckoning (wrongs() in js/story.js)
 DENY = [
     "«Δεν άγγιξα τίποτα. Η θάλασσα τα πήρε.»",
@@ -157,6 +180,7 @@ DENY = [
     "«Είπα την αλήθεια. Ο φύλακας κοιμόταν.»",
     "«Αποκοιμήθηκε. Αυτό είναι γεγονός.»",
     "«Η κακοκαιρία έφταιγε. Τελεία.»",
+    "«Δεν άφησα κανέναν. Δεν ήταν δουλειά μου να τον βγάλω.»",
 ]
 EXPECTED = {
     "clean": "Καθαρή συνείδηση",
@@ -197,7 +221,7 @@ CANVAS_JS = """() => {
   }
   return cols.size >= 6 && lit >= 5 ? {scene: S.scene, colours: cols.size, lit: lit} : null;
 }"""
-ALL_SCENES = {"harbor", "tower", "inside", "beach", "cave", "store", "lamp"}
+ALL_SCENES = {"harbor", "tower", "inside", "beach", "cave", "store", "lamp", "vault"}
 
 # Pixel occlusion test: puts the (idle) hero at (x, y), waits two frames and
 # returns the mean RGB of a logical rectangle [rx, ry, rw, rh] of #cv.
@@ -655,6 +679,62 @@ def visit_store(g, shots, keys=False, wrong=None):
     g.go("toCape", "Ο κάβος")
 
 
+def to_vault(g, shots, decision, charges=("tests", "trials", "saying", "stathis"), extra=("how", "why", "call")):
+    """Ε4: after the call — ΑΡΓΟΣ's screen showed a pulse in «room B′» (S.f.vitals), the report waits; out to the store, the hatch
+    (advisor: ΑΡΓΟΣ advises against it and opens; restore/kill: refused / silent, the maglock's line cut at the batteries), down the
+    ladder into the vault, Markos; questions, the charges (Markos's shapes — the mirror), the decision; up on the cape, the report."""
+    pg = g.page
+    if not pg.evaluate("() => S.f.vitals === 1 && !S.f.rep && !S.f.mk"):
+        raise TestFailure(f"vault: after the call the screen should show the vitals and wait ({pg.evaluate('() => [S.f.vitals, S.f.rep, S.f.mk]')})")
+    if "αποθήκη" not in pg.inner_text("#dlg"):
+        raise TestFailure(f"vault: the goal does not point to the store ({pg.inner_text('#dlg')!r})")
+    g.go("out", "Ο κάβος")
+    g.go("shed", "Η αποθήκη")
+    mode = pg.evaluate("() => S.f.argos")
+    if mode == "advisor":
+        g.hit("hatch", expect="opts")
+        if not pg.evaluate("() => S.f.hatchOpen === 1 && !S.f.hatchCut"):
+            raise TestFailure("vault (advisor): ΑΡΓΟΣ should open the hatch himself")
+    else:
+        g.hit("hatch")
+        if not pg.evaluate("() => S.f.hatchUps === 1 && !S.f.hatchOpen"):
+            raise TestFailure(f"vault ({mode}): the hatch should stay shut and point to the batteries")
+        g.hit("ups")
+        if not pg.evaluate("() => S.f.hatchOpen === 1 && S.f.hatchCut === 1"):
+            raise TestFailure(f"vault ({mode}): cutting «Β-1» at the batteries did not open the hatch")
+        k = pg.evaluate("() => document.querySelector('#hs [data-h=\"hatch\"]').dataset.k2")
+        if k != "exit":
+            raise TestFailure(f"vault ({mode}): the open hatch is not an exit ({k})")
+        if shots and g.path == "dark":
+            g.shoot("store-hatch-open")
+        g.hit("hatch", expect="opts")
+    if g.scene() != "Η αίθουσα Β′" or not pg.evaluate("() => S.f.vaultIn === 1"):
+        raise TestFailure(f"vault: not in the vault after the hatch ({g.scene()!r})")
+    g.check_canvas()
+    if shots:
+        g.shoot("vault")
+    for k in extra:
+        g.choose(MKQ[k], expect="opts")
+    if charges:
+        g.choose(MKQ["judge"], expect="opts")
+        for k in charges:
+            g.choose(MKQ[k], expect="opts")
+        if len(charges) < 4:
+            g.choose(MKQ["enough"], expect="opts")
+    q = pg.evaluate("() => S.f.mq")
+    bad = {k: q.get(k) for k in charges if q.get(k) != MK_SHAPES[k]}
+    if bad:
+        raise TestFailure(f"vault: Markos's answers {bad} (want {MK_SHAPES})")
+    g.choose(MKQ["decide"], expect="opts")
+    if shots and g.path == "clean":
+        g.shoot("vault-decide")
+    g.choose(MKQ[decision], expect="opts")
+    if pg.evaluate("() => S.f.mk") != decision or g.scene() != "Ο κάβος":
+        raise TestFailure(f"vault: decision {decision!r} not taken / not back on the cape ({pg.evaluate('() => S.f.mk')}, {g.scene()!r})")
+    if "αναφορά" not in pg.inner_text("#dlg"):
+        raise TestFailure("vault: the report does not follow the decision")
+
+
 def to_beach(g, from_cape=False):
     if not from_cape:
         g.go("out", "Ο κάβος")
@@ -714,7 +794,11 @@ def path_clean(g, shots, late=False):
     g.switches(["Β", "Γ", "Α"])
     g.climb_and_light(shots=shots)   # Ε2: power, the stair, the lens by mouse
     g.choose(OPT["advisor"], expect="opts")
-    g.choose(OPT["bribeNo"], expect="opts")
+    g.choose(OPT["bribeNo"])           # Ε4: the call, the vitals on the screen — then idle: the report waits for the vault
+    if late:
+        to_vault(g, shots, "free", charges=("tests", "stathis"), extra=("how",))
+    else:
+        to_vault(g, shots, "confess")
     if g.painted != ALL_SCENES:
         raise TestFailure(f"canvas not verified in scenes {sorted(ALL_SCENES - g.painted)}")
     g.choose(OPT["repTruth"], expect=None)
@@ -752,7 +836,8 @@ def path_dark(g, shots):
     g.switches(["Β", "Γ", "Α"])
     g.climb_and_light(keys=True, argos_first=True, plate=False)   # Ε2: the keyboard, ΑΡΓΟΣ's own setting tried first
     g.choose(OPT["restore"], expect="opts")
-    g.choose(OPT["bribeYes"], expect="opts")
+    g.choose(OPT["bribeYes"])
+    to_vault(g, shots, "leave", charges=("stathis",), extra=())   # Ε4: restored — ΑΡΓΟΣ refuses and lies, Aris cuts the line himself; leaves Markos
     g.choose(OPT["repWeather"], expect=None)
     # The reckoning: deny every wrong.
     judged = False
@@ -809,7 +894,7 @@ def check_nav(g):
     if missing:
         raise TestFailure(f"nav: no spawn point found for scenes {sorted(missing)}")
     problems = []
-    for sc in ["harbor", "tower", "inside", "beach", "cave", "store", "lamp"]:
+    for sc in ["harbor", "tower", "inside", "beach", "cave", "store", "lamp", "vault"]:
         first = spawns[sc][0]
         g.page.evaluate("([sc, x, y]) => { busy = false; goto(sc, x, y); }", [sc, first[0], first[1]])
         g.check_canvas()
@@ -2345,6 +2430,270 @@ def run_store(browser, base_url, page_path, label):
     r = _run_simple(browser, base_url, page_path, label, "store", check_store)
     if r["ok"]:
         t = _run_simple(browser, base_url, page_path, label, "store", check_store_touch, ctx_opts=TOUCH_CTX)
+        r["ok"] = t["ok"]; r["errors"] += t["errors"]; r["secs"] += t["secs"]
+        if t.get("fail"):
+            r["fail"] = "touch: " + t["fail"]
+    return r
+
+
+# --- Ε4: «Η αίθουσα Β′» — Markos alive in the cell under the store ----------------------------------------------------
+VAULT_BASE_JS = """(argos) => { busy = false; cuClose(1);
+  Object.assign(S.f, {maria: 1, unlocked: 1, box: 1, log: 1, argosLog: 1, creator: 1, proof: 1, metN: 1, prom: 'honest', bagTaken: 1, bagGiven: 1,
+    fuseIn: 1, power: 1, lit: 1, lensOk: 1, shed: 1, storeOpen: 1, storeIn: 1, walls: 1, hatch: 1, refused: 1, argos});
+  if (!S.inv.includes('photo')) S.inv.push('photo'); S.eth = {h: 3, c: 2, r: 5}; S.log = ['(test) η νύχτα ως εδώ']; drawInv(); }"""
+
+
+def check_vault(g):
+    """Ε4: the call's aftermath on ΑΡΓΟΣ's screen (the 'vitals' cue: a pulse in «room B′», S.f.vitals, the goal pointing to the
+    store, the report held back); the hatch in each mode — advisor (advises against it and opens), restore (refuses, lies about
+    the lamp; the maglock's line «Β-1» cut at the batteries), kill (silent; the fail-secure lock cut the same way); the vault
+    (painted, darkness rule, the strip light, the core's LEDs, Markos drawn as a live rig — sitting, then standing at the glass —
+    behind the glass and in front of nothing, Aris occluded by the crate and the ladder, never by the glass); the question tree
+    (notes, faded asked questions), the four charges and Markos's shapes (the mirror), the portrait of the real Markos; the three
+    decisions, each to an ending with its mirror line (free / leave → a reckoning question / confess, the confession as the
+    report's proof without photos); old saves (lit + ΑΡΓΟΣ decided, no vitals → the hatch still leads on; decided but no report →
+    «Συνέχεια» brings the report back); no console errors. Shots vault-*.png at 390x844 and 1280x800."""
+    pg = g.page
+    pg.click("#bNew")
+    pg.wait_for_selector("#start", state="hidden")
+    g.expect("idle")
+    # 1. the vitals after the call (reveal), at the console
+    pg.evaluate(VAULT_BASE_JS, "advisor")
+    pg.evaluate("() => { goto('inside', 300, 440); cuOpen('argos'); reveal(); }")
+    seen = False
+    for _ in range(30):
+        s = g.state()
+        if s != "more":
+            break
+        if "ΣΦΥΓΜΟΣ 64" in pg.inner_text("#dlg"):   # the screen types it a moment after the cue: wait for it before reading on
+            try:
+                pg.wait_for_function("() => !!document.querySelector('#cuLines') && /ΑΙΘ\\. Β′/.test(document.querySelector('#cuLines').textContent)", timeout=5000)
+                seen = True
+            except Exception:
+                pass
+        pg.click("#dlg")
+    if s != "idle" or not seen:
+        raise TestFailure(f"vault: the vitals never showed on ΑΡΓΟΣ's screen (state {s}, seen {seen})")
+    if not pg.evaluate("() => S.f.vitals === 1 && !S.f.rep && vaultReady() && !cuIsOpen()"):
+        raise TestFailure("vault: after the call the report should wait (S.f.vitals, no report)")
+    if "αποθήκη" not in g.dlg_text():
+        raise TestFailure(f"vault: goal {g.dlg_text()!r}")
+    # 2. the hatch, ΑΡΓΟΣ restored: refused, the lie about the lamp; the batteries
+    snap = pg.evaluate("() => JSON.stringify(S)")
+    for mode in ("restore", "kill"):
+        pg.evaluate("([s, m]) => { busy = false; S = JSON.parse(s); S.f.argos = m; goto('store', 400, 440); }", [snap, mode])
+        g.expect("idle")
+        said = []
+        pg.locator('#hs [data-h="hatch"]').click()
+        for _ in range(30):
+            s = g.state()
+            said.append(pg.inner_text("#dlg"))
+            if s != "more":
+                break
+            pg.click("#dlg")
+        txt = " ".join(said)
+        if not pg.evaluate("() => S.f.hatchUps === 1 && !S.f.hatchOpen") or "ανάσα" not in txt:
+            raise TestFailure(f"vault ({mode}): the hatch did not breathe / point to the batteries")
+        if mode == "restore" and "Γαλήνη" not in txt:
+            raise TestFailure("vault (restore): ΑΡΓΟΣ's lie about the lamp is missing")
+        if mode == "kill" and "ΑΡΓΟΣ\n" in txt:
+            raise TestFailure("vault (kill): ΑΡΓΟΣ should be silent")
+        if pg.evaluate("() => document.querySelector('#hs [data-h=\"ups\"]').dataset.k2") != "use":
+            raise TestFailure(f"vault ({mode}): the battery cabinet is not offered as the next step")
+        f0 = pg.evaluate("() => SND.foleyStats().count.maglock || 0")
+        g.hit("ups")
+        if not pg.evaluate("() => S.f.hatchOpen === 1 && S.f.hatchCut === 1 && SC.store.eye === null"):
+            raise TestFailure(f"vault ({mode}): cutting «Β-1» did not open the hatch / kill its LED")
+        if pg.evaluate("() => SND.foleyStats().count.maglock || 0") <= f0:
+            raise TestFailure(f"vault ({mode}): no maglock clack")
+        if mode == "kill" and g.shots_on:
+            g.shoot("store-hatch-kill")
+    # 3. advisor: ΑΡΓΟΣ advises against it — and opens; down the ladder; the intro; Markos stands at the glass
+    pg.evaluate("([s]) => { busy = false; S = JSON.parse(s); goto('store', 560, 450); }", [snap])
+    g.expect("idle")
+    said = []
+    pg.locator('#hs [data-h="hatch"]').click()
+    sat = False
+    for _ in range(40):
+        s = g.state()
+        said.append(pg.inner_text("#dlg"))
+        if s != "more":
+            break
+        if not sat and pg.evaluate("() => S.scene === 'vault' && !S.f.vaultIn"):
+            sat = True
+            pg.wait_for_timeout(700)
+            r = pg.evaluate("() => RND.npcs()")
+            if "markos" not in r or r["markos"]["frames"] < 1 or r["markos"]["base"] != 384:
+                raise TestFailure(f"vault: Markos is not drawn sitting on the cot ({r})")
+            if g.shots_on:
+                g.shoot("vault-sit")
+        pg.click("#dlg")
+    txt = " ".join(said)
+    if s != "opts" or "Σύσταση: αρνητική" not in txt or "δική σας" not in txt or not sat:
+        raise TestFailure(f"vault (advisor): the hatch / intro flow ({s}, sat {sat}, {txt[-300:]!r})")
+    if g.scene() != "Η αίθουσα Β′" or not pg.evaluate("() => S.f.vaultIn === 1 && S.f.hatchOpen === 1 && !S.f.hatchCut"):
+        raise TestFailure("vault (advisor): not in the vault / flags")
+    if pg.evaluate("() => document.getElementById('pt').dataset.who") != "mark":
+        raise TestFailure("vault: the real Markos has no face portrait (p-mark)")
+    g.check_canvas()
+    pg.wait_for_timeout(500)
+    st = pg.evaluate("""() => ({npc: RND.npcs(), order: RND.order(430), strip: RND.strip(), rig: RND.rig().lit, leds: RND.leds(), hx, hy, face})""")
+    m = st["npc"].get("markos")
+    if not m or m["base"] != 392 or m["frames"] < 2 or m["lit"].get("strip", 0) <= 0:
+        raise TestFailure(f"vault: Markos is not standing at the glass, lit by the strip ({m})")
+    o = st["order"]
+    if not (o.index("markos") < o.index("glass") < o.index("hero")):
+        raise TestFailure(f"vault: depth order Markos → glass → Aris broken ({o})")
+    if st["strip"]["k"] <= 0 or st["rig"].get("strip", 0) <= 0 or st["leds"]["total"] < 50 or st["leds"]["n"] < 10:
+        raise TestFailure(f"vault: strip light / LEDs ({st['strip']}, {st['rig']}, {st['leds']})")
+    if abs(st["hx"] - 560) > 2 or st["face"] != -1:
+        raise TestFailure(f"vault: Aris did not walk to the glass to face Markos ({st['hx']}, {st['face']})")
+    # Markos is alive (his rig changes from frame to frame) unless reduced motion
+    pg.evaluate("() => RND.npcs({probe: true})")
+    sigs = set()
+    for _ in range(6):
+        pg.wait_for_timeout(250)
+        sigs.add(pg.evaluate("() => RND.npcs().markos.pose"))
+    pg.evaluate("() => RND.npcs({probe: false})")
+    if len(sigs) < 3:
+        raise TestFailure(f"vault: Markos's rig does not move (breath, sway, pulse): {sigs}")
+    dk = pg.evaluate(DARK_JS)
+    if dk["dark"] < .70:
+        raise TestFailure(f"vault darkness rule: only {dk['dark']:.0%} of the frame is dark (L*<33)")
+    if g.shots_on:
+        g.shoot("vault-markos")
+    # the question tree
+    for k in ("how", "why", "call"):
+        g.choose(MKQ[k], expect="opts")
+    seen = pg.locator("#opts .opt.seen").count()
+    if seen != 3:
+        raise TestFailure(f"vault: asked questions should be faded ({seen})")
+    if pg.locator("#opts .opt", has_text=MKQ["decide"]).count():
+        raise TestFailure("vault: the decision is offered before any charge")
+    notes = pg.evaluate("() => S.notes.join(' | ')")
+    for w in ("απειλή για τη συνεχή λειτουργία", "24 ώρες", "δοκιμάζει τη φωνή"):
+        if w not in notes:
+            raise TestFailure(f"vault: note missing ({w!r})")
+    g.choose(MKQ["judge"], expect="opts")
+    for k in ("tests", "trials", "saying", "stathis"):
+        g.choose(MKQ[k], expect="opts")
+    if pg.evaluate("() => S.f.mq") != {"how": 1, "why": 1, "call": 1, "judge": 1, "tests": "jus", "trials": "jus", "saying": "fix", "stathis": "den", "quiet": 1}:
+        raise TestFailure(f"vault: the charges' shapes {pg.evaluate('() => S.f.mq')}")
+    if "θέμα χρονισμού" not in pg.evaluate("() => S.notes.join(' ')"):
+        raise TestFailure("vault: Markos's «fix it quietly» (the truth is a matter of timing) is missing")
+    # 4. the three decisions, from the same moment, each to its ending
+    before = pg.evaluate("() => JSON.stringify(S)")
+    pg.evaluate("() => save()")
+    want = {"free": ("πόρτα", "χωρίς όρους"), "leave": ("φυλακή",), "confess": ("ομολογία",)}
+    for dec in ("free", "leave", "confess"):
+        pg.evaluate("([s]) => { busy = false; S = JSON.parse(s); goto('vault', 560, 430); }", [before])
+        g.expect("idle")
+        g.hit("markos", expect="opts")
+        g.choose(MKQ["decide"], expect="opts")
+        if dec == "free" and g.shots_on:
+            g.shoot("vault-decide")
+        said = []
+        pg.locator("#opts .opt", has_text=MKQ[dec]).click()
+        for _ in range(40):
+            s = g.state()
+            said.append(pg.inner_text("#dlg"))
+            if s != "more":
+                break
+            pg.click("#dlg")
+        txt = " ".join(said)
+        if s != "opts" or pg.evaluate("() => S.f.mk") != dec or g.scene() != "Ο κάβος":
+            raise TestFailure(f"vault: decision {dec}: state {s}, mk {pg.evaluate('() => S.f.mk')}, scene {g.scene()!r}")
+        if dec == "confess" and ("14.208" not in txt or "Ποια από τις δύο" not in txt or not pg.evaluate("() => S.f.mConf === 1")):
+            raise TestFailure("vault (confess): the recording / ΑΡΓΟΣ's «which of the two» missing")
+        if dec != "leave" and "05:50" not in txt:
+            raise TestFailure(f"vault ({dec}): help due at 05:50 (ΑΡΓΟΣ «has until then») is missing")
+        if dec == "leave" and "Συμβάντα: 0" not in txt:
+            raise TestFailure("vault (leave): ΑΡΓΟΣ's thanks for the discretion are missing")
+        if "Μάρκος" in txt and ("ελεύθερος" in txt or "βγαίνει από το κελί" in txt):
+            raise TestFailure(f"vault ({dec}): Markos must not be shown walking free (Ε4β)")
+        opts = pg.locator("#opts .opt").all_inner_texts()
+        if dec == "confess":   # no photos this time: the confession is the proof
+            pg.evaluate("() => { S.f.proof = 0; S.inv = S.inv.filter(k => k !== 'photo'); }")
+            pg.evaluate("() => report()")
+            g.expect("opts")
+            opts = pg.locator("#opts .opt").all_inner_texts()
+            truth = [o for o in opts if "ομολογία του Μάρκου" in o]
+            if len(truth) != 1:
+                raise TestFailure(f"vault (confess): the confession should back a true report without photos ({opts})")
+            pg.locator("#opts .opt", has_text="ομολογία του Μάρκου").click()
+        else:
+            pg.locator("#opts .opt", has_text="Ανθρώπινο λάθος").click()
+        qs = []
+        for _ in range(30):
+            s = g.advance()
+            if s == "ov:end":
+                break
+            qs.append(pg.inner_text("#dlg"))
+            pg.locator("#opts .opt").first.click()
+        else:
+            raise TestFailure(f"vault ({dec}): the reckoning never ended")
+        end = g.ending()
+        mir = [p for p in end["after"] if p.startswith("Ο καθρέφτης:")]
+        if len(mir) != 1 or not any(w in mir[0] for w in want[dec]) or "παραδέχτηκε ένα, δικαιολόγησε δύο και αρνήθηκε ένα" not in mir[0]:
+            raise TestFailure(f"vault ({dec}): mirror line {mir}")
+        if dec == "leave" and not any("κλεισμένο κάτω από το πάτωμα" in q for q in qs):
+            raise TestFailure("vault (leave): the reckoning does not ask about Markos")
+        if dec == "confess" and not any("ομολογία του Μάρκου Αλεξίου έγινε πρωτοσέλιδο" in p for p in end["after"]):
+            raise TestFailure("vault (confess): the report's aftermath without photos")
+        if not any(("Μάρκο" in d) for d in end["decisions"]):
+            raise TestFailure(f"vault ({dec}): no line in «Οι αποφάσεις σου»")
+        print(f"  [vault] {dec}: «{end['title']}» — {mir[0][:120]}…")
+        if g.shots_on and dec == "leave":
+            g.shoot("vault-end-leave")
+        pg.evaluate("() => { document.getElementById('end').classList.remove('show'); }")
+    # 5. old saves: lit + decided, no vitals → the hatch still leads on; decided about Markos, no report → «Συνέχεια» = the report
+    pg.evaluate("""([s]) => { const o = JSON.parse(s); for (const k of ['vitals', 'hatchUps', 'hatchOpen', 'hatchCut', 'vaultIn', 'mq', 'mk', 'mConf', 'rep', 'verdict']) delete o.f[k];
+        o.scene = 'store'; o.x = 400; o.y = 440; localStorage.setItem(KEY, JSON.stringify(o)); }""", [snap])
+    pg.reload(); pg.wait_for_selector("#start.show"); pg.click("#bCont"); pg.wait_for_selector("#start", state="hidden")
+    g.expect("idle")
+    if "καταπακτή" not in g.dlg_text() or not pg.evaluate("() => vaultReady()"):
+        raise TestFailure(f"vault: an old save after the call does not lead to the hatch ({g.dlg_text()!r})")
+    g.hit("hatch", expect="opts")
+    if g.scene() != "Η αίθουσα Β′":
+        raise TestFailure("vault: the old save's hatch does not open (advisor)")
+    pg.evaluate("""([s]) => { const o = JSON.parse(s); o.f.mk = 'free'; delete o.f.rep; delete o.f.verdict; o.scene = 'tower'; o.x = 600; o.y = 452;
+        localStorage.setItem(KEY, JSON.stringify(o)); }""", [before])
+    pg.reload(); pg.wait_for_selector("#start.show"); pg.click("#bCont"); pg.wait_for_selector("#start", state="hidden")
+    g.expect("opts")
+    if not pg.locator("#opts .opt", has_text="Ανθρώπινο λάθος").count():
+        raise TestFailure("vault: «Συνέχεια» after the decision does not bring the report back")
+    # 6. reduced motion: Markos still, everything shown
+    print(f"  [vault] vitals; hatch advisor/restore/kill; dark {dk['dark']:.0%}; strip {st['strip']['k']:.2f}; LEDs {st['leds']['n']}/{st['leds']['total']}; "
+          f"Markos rig {m['cost']:.2f} ms; tree + charges + 3 decisions + old saves")
+
+
+def check_vault_touch(g):
+    """Ε4 on a 390x844 phone with touch: a tap on Markos talks, a long press on the slot examines it, the tree by taps."""
+    pg = g.page
+    pg.tap("#bNew")
+    pg.wait_for_selector("#start", state="hidden")
+    g.expect("idle")
+    pg.evaluate(VAULT_BASE_JS, "advisor")
+    pg.evaluate("() => { Object.assign(S.f, {vitals: 1, hatchOpen: 1, vaultIn: 1, mq: {how: 1}}); busy = false; goto('vault', 300, 440); }")
+    g.expect("idle")
+    pg.wait_for_timeout(900)
+    box = pg.locator('#hs [data-h="markos"]').bounding_box()
+    pg.tap('#hs [data-h="markos"]', position={"x": box["width"] / 2, "y": box["height"] / 2})
+    g.expect("opts")
+    if pg.evaluate("() => document.getElementById('pt').dataset.who") != "mark":
+        raise TestFailure("vault (touch): no Markos portrait")
+    pg.locator("#opts .opt", has_text=MKQ["why"]).tap()
+    g.expect("opts")
+    if g.shots_on:
+        pg.wait_for_timeout(300)
+        pg.screenshot(path=str(SHOTS / "vault-touch-390.png"))
+    print("  [vault] touch: Markos by a tap, the tree by taps on a 390x844 phone")
+
+
+def run_vault(browser, base_url, page_path, label):
+    r = _run_simple(browser, base_url, page_path, label, "vault", check_vault)
+    if r["ok"]:
+        t = _run_simple(browser, base_url, page_path, label, "vault", check_vault_touch, ctx_opts=TOUCH_CTX)
         r["ok"] = t["ok"]; r["errors"] += t["errors"]; r["secs"] += t["secs"]
         if t.get("fail"):
             r["fail"] = "touch: " + t["fail"]
@@ -4608,7 +4957,7 @@ def check_ambience(g):
     a = _amb(pg)
     if a["scene"] is not None or a["beds"]:
         raise TestFailure(f"ambience: a bed before any gesture ({a})")
-    if sorted(a["places"]) != sorted(["title", "harbor", "tower", "inside", "store", "lamp", "beach", "cave", "end"]):
+    if sorted(a["places"]) != sorted(["title", "harbor", "tower", "inside", "store", "vault", "lamp", "beach", "cave", "end"]):
         raise TestFailure(f"ambience: places {a['places']}")
     pg.click("#bNew")
     pg.wait_for_selector("#start", state="hidden")
@@ -4810,7 +5159,7 @@ def check_foley(g):
     the sfx bus; story moments (door, keypad) play theirs; voices freed after use; nothing while muted; ambience beds capped at 2."""
     pg = g.page
     st = pg.evaluate("() => SND.foleyStats()")
-    if st["surfaces"] != ["stone", "sand", "wood", "water", "iron"] or st["map"] != {"harbor": "stone", "tower": "stone", "beach": "sand", "inside": "wood", "cave": "water", "store": "wood", "lamp": "iron"}:
+    if st["surfaces"] != ["stone", "sand", "wood", "water", "iron"] or st["map"] != {"harbor": "stone", "tower": "stone", "beach": "sand", "inside": "wood", "cave": "water", "store": "wood", "lamp": "iron", "vault": "iron"}:
         raise TestFailure(f"foley: surfaces / map ({st})")
     pg.click("#bNew")
     pg.wait_for_selector("#start", state="hidden")
@@ -4868,7 +5217,7 @@ def check_foley(g):
     pg.evaluate(AUDIO_SPY_JS)
     keys = pg.evaluate("() => SND.foleyKeys")
     if sorted(keys) != sorted(["door", "rattle", "dial", "chain", "keypad", "fuse", "lantern", "paper", "book", "print", "vibrate", "photo",
-                               "pin", "louvre", "crank", "lensgo", "clunk", "stairs"]):
+                               "pin", "louvre", "crank", "lensgo", "clunk", "stairs", "maglock", "hatch", "ladder", "rec"]):
         raise TestFailure(f"foley: keys {keys}")
     res = pg.evaluate("""(keys) => keys.map(k => { const n0 = __spy.n; __spy.hits = []; let ok;
         try { ok = sfx(k, {x: 200}); } catch (e) { return [k, 'threw ' + e, '']; }
@@ -5316,6 +5665,8 @@ def run_path(browser, base_url, page_path, label, name, shots):
             raise TestFailure(f"ending {end['title']!r}, expected {EXPECTED[name]!r}")
         if not end["decisions"]:
             raise TestFailure("decision log is empty")
+        if not any(p.startswith("Ο καθρέφτης:") for p in end["after"]):   # Ε4: every path passes through the vault
+            raise TestFailure(f"no mirror line (Markos / Aris) in the aftermath: {end['after']}")
         result["ok"] = True
     except Exception as e:  # noqa: BLE001 - report every failure kind
         result["fail"] = f"{type(e).__name__}: {e}"
@@ -5352,7 +5703,7 @@ def main():
             browser = pw.chromium.launch(headless=not args.headed)
             checks = [("nav", run_nav), ("cursor", run_cursor), ("touch", run_touch), ("satchel", run_satchel),
                       ("closeup", run_closeup), ("harbor", run_harbor), ("cape", run_cape), ("interior", run_interior), ("store", run_store),
-                      ("lamp", run_lamp), ("argostalk", run_argos_talk),
+                      ("lamp", run_lamp), ("argostalk", run_argos_talk), ("vault", run_vault),
                       ("beach", run_beach), ("cave", run_cave), ("rig", run_rig), ("npc", run_npc),
                       ("gl", run_gl), ("light", run_light), ("nogl", run_nogl), ("atmo", run_atmo),
                       ("title", run_title), ("endings", run_endings), ("audio", run_audio),

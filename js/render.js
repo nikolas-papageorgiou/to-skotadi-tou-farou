@@ -426,7 +426,7 @@ const RND=(()=>{
  let HC=null,HX=null,RC2=null,RX=null,HK=0;
  function heroCanvas(){const k=dpr;if(HC&&HK===k)return;HK=k;HC=mk(HW*k,HH*k);HX=HC.getContext('2d');RC2=mk(HW*k,HH*k);RX=RC2.getContext('2d')}
  const RIG={ph:0,sp:0,amp:0,au:0,run:0,ru:0,vf:1,f0:1,f1:1,ft:1,face:1,glance:0,gAt:0,gT:-9,hemX:0,hemV:0,px:null,py:null,ps:'',tl:-1,
-  lit:{moon:0,beam:0,shaft:0,sweep:0,lamp:0},cost:0,nc:0,P:null,dist:0};
+  lit:{moon:0,beam:0,shaft:0,sweep:0,lamp:0,strip:0},cost:0,nc:0,P:null,dist:0};
  const grs=seeded(4242);   // glance timing: deterministic
  const ease=u=>u<=0?0:u>=1?1:u*u*(3-2*u);
  const sm=(a,b,k)=>a+(b-a)*k;
@@ -586,6 +586,7 @@ const RND=(()=>{
    if(lit()&&Q.sweep){const W=sweepAt(t),px=Q.sweep.px+Q.sweep.k*W.c*(Q.sweep.py-Q.top);sw=W.g*Math.max(0,1-Math.abs(px-hx)/Q.sweep.reach)}}
   L.shaft=sh;L.sweep=Math.max(sw,L.sweep*dec);
   L.moon=sc.moon?MG:0;L.lamp=sc.lantern?1:0;
+  L.strip=sc.strip?sc.strip.a*Math.max(.35,1-Math.abs(hx-sc.strip.x)/520):0;   // Ε4: the vault's cold strip light overhead
  }
  function hero(t,dt){
   const t0=performance.now(),rm=RMQ.matches,R=RIG;heroCanvas();
@@ -613,7 +614,7 @@ const RND=(()=>{
   if(rm){R.hemX=0;R.hemV=0}else{const v=go?d/s/Math.max(dt,1e-3):0,tg=-Math.min(6,v*.014)-(go?.5*R.amp*Math.sin(R.ph*2):0);R.hemV+=(70*(tg-R.hemX)-9*R.hemV)*dt;R.hemX+=R.hemV*dt}
   heroLight(t,dt,s);
   const o=pose(t,dt,rm),L=R.lit;
-  o.faceLit=Math.max(L.beam,L.sweep,L.shaft*.7,L.lamp*.75,L.moon*.25);
+  o.faceLit=Math.max(L.beam,L.sweep,L.shaft*.7,L.lamp*.75,L.moon*.25,L.strip*.8);
   // draw the rig into the hero canvas (local units, feet at OX,OY; mirrored by the visual facing)
   const K=HK,vs=Math.abs(R.vf)<.22?(R.vf<0?-.22:.22):R.vf;
   HX.setTransform(1,0,0,1,0,0);HX.globalAlpha=1;HX.globalCompositeOperation='source-over';HX.clearRect(0,0,HC.width,HC.height);
@@ -629,6 +630,9 @@ const RND=(()=>{
   // light on him, in canvas pixels (world orientation: the mirror is already inside)
   const px=(wx,wy)=>[((wx-hx)/s+OX)*K,((wy-hy)/s+OY)*K],e=1.5*K;
   if(L.moon>0&&cur.sc.moon){const m=cur.sc.moon,dx=m[0]-hx,dy=Math.min(-60,m[1]-(hy-90*s)),n=Math.hypot(dx,dy);glaze(PAL.moon,.32*L.moon,dx/n*e,dy/n*e)}   // the moon's rim, on the edge facing it
+  if(L.strip>.004&&cur.sc.strip){const Q=cur.sc.strip,dx=Q.x-hx,dy=Q.y-(hy-90*s),n=Math.hypot(dx,dy);   // Ε4: cold from above — a wash fading down him, a hard rim on the edge facing the tube
+   const g=HX.createLinearGradient(0,(OY-130)*K,0,OY*K);g.addColorStop(0,PAL.moon);g.addColorStop(.6,rgba(PAL.moonDk,.25));g.addColorStop(1,rgba(PAL.moonDk,0));
+   glaze(g,.16*L.strip,0,0);glaze(PAL.moon,.62*L.strip,dx/n*e,dy/n*e)}
   if(L.beam>.004&&cur.sc.lamp){const lp=cur.sc.lamp,dir=Math.sign(lp.x+HL.ox-hx)||1;
    const g=HX.createLinearGradient(0,0,0,HC.height);g.addColorStop(0,PAL.lampHi);g.addColorStop(1,rgba(PAL.lampHi,.3));
    glaze(g,.35*L.beam,0,0);glaze(PAL.lampCore,.85*L.beam,dir*e,-.4*e)}   // §5.2: lamp-hi fill ≤ .35 + a bright edge on the lighthouse side
@@ -703,6 +707,13 @@ const RND=(()=>{
     skin:css(boy),skinDk:css(mixA(boy,PAL.ink1,.5)),line:css(mixA(boy,PAL.ink0,.75)),hair:PAL.ink1,hairHi:css(mixA(PAL.sea2,PAL.ink3,.45)),shoe:PAL.ink0},
    l:{wrap:css(mixA(PAL.ink2,PAL.ink3,.4)),wrapDk:css(mixA(PAL.ink1,PAL.ink2,.45)),jacket:css(mixA(PAL.sea1,PAL.sea2,.4)),jacketDk:css(mixA(PAL.sea0,PAL.ink1,.4)),jacketHi:css(mixA(PAL.sea2,PAL.ink3,.25)),
     hood:css(mixA(PAL.sea1,PAL.ink3,.45)),hoodDk:css(mixA(PAL.ink1,PAL.sea0,.5)),skin:css(mixA(skin,PAL.ink2,.3)),skinDk:css(mixA(skin,PAL.ink1,.62)),hair:css(mixA(PAL.ink3,PAL.stoneDk,.35))},
+   /* Ε4 Markos: four months under a strip light — skin gone grey, a cardigan that was once expensive, a shirt slept in; ΑΡΓΟΣ's
+      shapes in a human body (§5.5): square shoulders, rectangular glasses */
+   k:{skin:css(mixA(mixA(PAL.stone,PAL.stoneDk,.55),PAL.ink2,.28)),skinDk:css(mixA(mixA(PAL.stoneDk,PAL.ink2,.5),PAL.ink1,.3)),line:css(mixA(PAL.stoneDk,PAL.ink0,.75)),
+    stub:css(mixA(PAL.ink2,PAL.stoneDk,.25)),hair:css(mixA(PAL.ink3,PAL.stoneDk,.3)),hairHi:css(mixA(PAL.stoneDk,PAL.moonDk,.3)),
+    shirt:css(mixA(PAL.stone,PAL.ink3,.62)),shirtDk:css(mixA(PAL.stoneDk,PAL.ink2,.6)),card:css(mixA(PAL.ink3,PAL.sea1,.45)),cardDk:css(mixA(PAL.ink1,PAL.sea0,.5)),cardHi:css(mixA(PAL.sea2,PAL.ink3,.5)),
+    trou:css(mixA(PAL.ink2,PAL.slate,.5)),trouFar:css(mixA(PAL.ink1,PAL.slate,.4)),sock:css(mixA(PAL.ink2,PAL.stoneDk,.2)),glass:css(mixA(PAL.ink0,PAL.slate,.3)),
+    watch:PAL.ink0,pulse:PAL.sea3},
    grey:css(mixA(PAL.stoneDk,PAL.ink3,.5))};
  })();
  const NPR=new Map(),NPCD={probe:false,hide:null};   // rig state per NPC (kept across builds); tests: probe (pose checksums), hide
@@ -867,6 +878,97 @@ const RND=(()=>{
   c.beginPath();c.moveTo(-12.2,-13.2);c.quadraticCurveTo(-12,-16.4,-10.2,-16.9);c.lineTo(-8.6,-19.6);c.stroke();c.globalAlpha=1;
   c.restore();
  };
+ /* Ε4 Markos Alexiou, alive, behind the glass of the cell under the store. Standing: thin, square-shouldered, the cardigan hanging
+    open; he breathes slowly, sways a little (four months of standing in one place), turns to Aris when he speaks or comes near, and
+    then lifts his near hand flat against the glass; the smart watch on that wrist pulses with his heart (64 bpm) — the light ΑΡΓΟΣ
+    reads him by. Sitting (before Aris has spoken): on the edge of the cot, forearms on his knees, head down. Reduced motion: still. */
+ const MKC=()=>NCOL.k;
+ function mkHead(c,C,P,h0,v0){
+  const Y=P.yaw,ay=Math.abs(Y),fx=h0+Y*3,fy=v0+1.2-P.chin*.8,fw=5.6*(1-.3*ay);
+  c.fillStyle=C.skinDk;c.fillRect(h0-2.4,v0+6,4.8,5.5);   // the neck
+  c.beginPath();c.ellipse(h0,v0,7.2,8.8,0,0,TAU);c.fill();
+  c.fillStyle=C.skin;c.beginPath();c.ellipse(fx+Y*.6-.3,fy,fw*.8,7.2,Y*.08,0,TAU);c.fill();
+  c.beginPath();c.moveTo(fx+Y*fw*.4,fy-2);c.lineTo(fx+Y*(fw+1.5),fy+1.6);c.lineTo(fx+Y*fw*.5,fy+2.4);c.closePath();c.fill();   // the nose
+  // four months of stubble: the jaw and the upper lip, darker, in dots
+  c.fillStyle=C.stub;c.globalAlpha=.55;c.beginPath();c.ellipse(fx+Y*.6,fy+4.6,fw*.78,3.2,0,0,Math.PI);c.fill();c.globalAlpha=.4;
+  for(let i=0;i<14;i++){const a=i/13*Math.PI,px=fx+Y*.6+Math.cos(a)*fw*.7,py=fy+3.6+Math.sin(a)*3.4;c.fillRect(px-.25,py-.25,.5,.5)}c.globalAlpha=1;
+  c.strokeStyle=C.line;c.lineWidth=.55;c.beginPath();c.moveTo(fx+Y*1.2-1.5,fy+4.2);c.lineTo(fx+Y*1.2+1.6,fy+4.1);c.stroke();   // a thin mouth
+  // the eyes, tired, and the rectangular glasses (ΑΡΓΟΣ's right angles on a human face) with a cold glint
+  const ex=fx+Y*1.8,ey=fy-1.6;c.fillStyle=C.line;c.fillRect(ex-3.4,ey-.4,1.5,.9);c.fillRect(ex+1.9,ey-.4,1.4*(1-.4*Math.max(0,-Y)),.9);
+  c.strokeStyle=C.glass;c.lineWidth=.8;c.strokeRect(ex-4.8,ey-2.1,4,3.6);c.strokeRect(ex+.8,ey-2.1,4*(1-.35*ay),3.6);c.beginPath();c.moveTo(ex-.8,ey-.6);c.lineTo(ex+.8,ey-.6);c.stroke();
+  c.strokeStyle=PAL.moon;c.globalAlpha=.55;c.lineWidth=.45;c.beginPath();c.moveTo(ex-4.3,ey-1.7);c.lineTo(ex-2.6,ey-1.7);c.moveTo(ex+1.3,ey-1.7);c.lineTo(ex+3,ey-1.7);c.stroke();c.globalAlpha=1;
+  // hair: grown out, pushed back by hand, uneven at the nape; greying at the temple
+  c.fillStyle=C.hair;c.beginPath();c.moveTo(h0-7.4,v0+2);c.quadraticCurveTo(h0-8.4,v0-9.6,h0+.4,v0-10.4);c.quadraticCurveTo(h0+8.6,v0-9.8,h0+7.8,v0-1.4);
+  c.lineTo(h0+5.6,v0-5.4);c.lineTo(h0+3,v0-6.6);c.lineTo(h0-1,v0-6.2);c.lineTo(h0-4.4,v0-4.6);c.lineTo(h0-6.2,v0+3.4);c.closePath();c.fill();
+  c.beginPath();c.moveTo(h0-7.4,v0+1);c.lineTo(h0-8.6,v0+6.6);c.lineTo(h0-6,v0+4.4);c.closePath();c.fill();
+  c.strokeStyle=C.hairHi;c.lineWidth=.6;c.globalAlpha=.6;c.beginPath();c.moveTo(h0-6.2,v0-5);c.quadraticCurveTo(h0-2,v0-9.4,h0+4,v0-8.2);c.moveTo(h0-6.8,v0-1);c.lineTo(h0-6.2,v0+2.4);c.stroke();c.globalAlpha=1;
+ }
+ function mkWatch(c,C,x,y,P){c.fillStyle=C.watch;c.fillRect(x-2,y-1.6,4,3.2);c.fillStyle=C.pulse;c.globalAlpha=.25+.75*P.pulse;c.fillRect(x-1.2,y-.8,2.4,1.6);c.globalAlpha=1}
+ POSE.markos=(n,t,dt,rm)=>{
+  const R=n.R,tt=rm?0:t,br=rm?0:Math.sin(tt*TAU/4.8),sw=rm?0:Math.sin(tt*TAU/13.1)*.6+Math.sin(tt*TAU/5.3)*.15;
+  let yawT=-.25,chinT=-.25;
+  const att=talking('Μάρκος')||(inTalk()&&nearHero(n,260))||nearHero(n,140);
+  if(rm){R.yaw=att?.7:yawT;R.chin=att?0:chinT;R.up=att?1:0}
+  else{if(att){yawT=.75*(hx>=n.x?1:-1);chinT=0}turnTo(R,yawT,chinT,dt,.14);R.up=R.up+((att?1:0)-R.up)*(1-Math.exp(-dt/.5))}
+  const bpm=64/60,ph=(tt*bpm)%1,pulse=rm?.6:Math.max(0,1-ph*4);
+  return {br,sw,yaw:R.yaw,chin:R.chin,up:R.up,pulse,hw:15,cx:0,h:106};
+ };
+ DRAW.markos=(c,P)=>{c.save();c.scale(MKS,MKS);DRAW.markos0(c,P);c.restore()};   // drawn at 100 units, shown a little taller (a grown man a step behind Aris)
+ const MKS=1.06;
+ DRAW.markos0=(c,P)=>{
+  const C=MKC(),b=P.br*.5,s=P.sw,u=P.up;
+  c.lineCap='round';c.lineJoin='round';
+  // legs in slept-in trousers, socks (his shoes are somewhere else), the weight on one hip
+  limb(c,[[-4.6+s*.4,-49],[-5.4+s*.2,-25],[-5.2,-3]],7.8,5.6,C.trouFar);
+  limb(c,[[4.6+s*.4,-49],[5.6+s*.3,-25],[5.4,-3]],8,5.8,C.trou);
+  c.fillStyle=C.sock;c.beginPath();c.ellipse(-6,-1.4,3.8,1.6,0,0,TAU);c.fill();c.beginPath();c.ellipse(6.4,-1.4,4,1.7,0,0,TAU);c.fill();
+  const sy=-80+b,sx=s*.6;
+  // the far arm hanging inside the cardigan's sleeve
+  limb(c,[[-13+sx,sy+2],[-15.4+sx,sy+20],[-14+sx*.5,sy+35]],4.8,3.8,C.cardDk);
+  c.fillStyle=C.skinDk;c.beginPath();c.ellipse(-14+sx*.5,sy+37,2,2.4,0,0,TAU);c.fill();
+  // the shirt (pale, creased), then the cardigan hanging open over it — square shoulders, ΑΡΓΟΣ's shape on a man
+  c.fillStyle=C.shirt;c.beginPath();c.moveTo(-12+sx,sy+1);c.lineTo(12+sx,sy+1);c.lineTo(10+sx*.6,-46);c.lineTo(-10+sx*.6,-46);c.closePath();c.fill();
+  c.strokeStyle=C.shirtDk;c.lineWidth=.6;c.beginPath();c.moveTo(1+sx,sy+4);c.lineTo(.6+sx*.6,-47);c.moveTo(-6+sx,sy+12);c.quadraticCurveTo(-2,sy+16,-5+sx*.7,sy+22);c.moveTo(5+sx,sy+20);c.lineTo(8+sx*.7,sy+26);c.stroke();
+  c.fillStyle=C.card;c.beginPath();c.moveTo(-14.5+sx,sy);c.lineTo(-4+sx,sy-.6);c.lineTo(-5.8+sx*.7,-38);c.quadraticCurveTo(-10,-36.6,-13.6+sx*.6,-37.4);c.closePath();c.fill();
+  c.beginPath();c.moveTo(14.5+sx,sy);c.lineTo(5.4+sx,sy-.6);c.lineTo(7+sx*.7,-38);c.quadraticCurveTo(11,-36.6,13.8+sx*.6,-37.4);c.closePath();c.fill();
+  c.fillStyle=C.cardDk;c.fillRect(-12.6+sx*.6,-50,5.4,7);c.fillRect(7.6+sx*.6,-50,5.4,7);   // sagging pockets
+  c.strokeStyle=C.cardHi;c.lineWidth=.6;c.globalAlpha=.6;c.beginPath();c.moveTo(-14.5+sx,sy);c.lineTo(14.5+sx,sy);c.stroke();c.globalAlpha=1;
+  c.strokeStyle=C.cardDk;c.lineWidth=.8;c.beginPath();c.moveTo(-4.6+sx,sy+2);c.lineTo(-5.8+sx*.7,-38);c.moveTo(5.2+sx,sy+2);c.lineTo(7+sx*.7,-38);c.stroke();
+  // the near arm: hanging, or lifted with the palm flat against the glass (u), the watch on its wrist
+  const eX=15.6+sx+u*2,eY=sy+19-u*9,hX=14.6+sx*.5+u*5,hY=sy+35-u*26;
+  limb(c,[[13+sx,sy+2],[eX,eY],[hX,hY+2]],5,4,C.card);
+  mkWatch(c,C,hX-.2,hY+3.2,P);
+  c.fillStyle=C.skin;c.beginPath();c.ellipse(hX,hY-1.2*u,2.4+.8*u,2.6+1.8*u,0,0,TAU);c.fill();
+  if(u>.5){c.strokeStyle=C.skinDk;c.lineWidth=.5;c.globalAlpha=(u-.5)*2;c.beginPath();for(let i=0;i<4;i++){c.moveTo(hX-1.8+i*1.2,hY-2.6);c.lineTo(hX-2+i*1.3,hY-5.4)}c.stroke();c.globalAlpha=1}   // spread fingers on the glass
+  mkHead(c,C,P,.6+P.yaw*.8+sx,sy-13-P.chin*.8);
+ };
+ POSE.markosSit=(n,t,dt,rm)=>{
+  const R=n.R,tt=rm?0:t,br=rm?0:Math.sin(tt*TAU/5.6);
+  let yawT=-.1,chinT=-1;   // head down, looking at the floor between his socks
+  const att=talking('Μάρκος')||nearHero(n,120);
+  if(rm){R.yaw=yawT;R.chin=chinT}else{if(att){yawT=.6;chinT=-.3}turnTo(R,yawT,chinT,dt,.4)}
+  const ph=(tt*64/60)%1;
+  return {br,yaw:R.yaw,chin:R.chin,pulse:rm?.6:Math.max(0,1-ph*4),hw:26,cx:5,h:84};
+ };
+ DRAW.markosSit=(c,P)=>{c.save();c.scale(MKS,MKS);DRAW.markosSit0(c,P);c.restore()};
+ DRAW.markosSit0=(c,P)=>{
+  const C=MKC(),b=P.br*.6;
+  c.lineCap='round';c.lineJoin='round';
+  // thighs along the cot's edge, shins down to the floor
+  limb(c,[[-6,-30],[12,-31],[12.6,-3]],7,5,C.trouFar);
+  limb(c,[[-2,-28],[17,-28.6],[18,-3]],7.2,5.2,C.trou);
+  c.fillStyle=C.sock;c.beginPath();c.ellipse(13.6,-1.4,3.8,1.6,0,0,TAU);c.fill();c.beginPath();c.ellipse(19.6,-1.2,4,1.7,0,0,TAU);c.fill();
+  // the back bent forward over the knees, the cardigan over it
+  c.fillStyle=C.shirt;c.beginPath();c.moveTo(-10,-31);c.quadraticCurveTo(-12,-48,0,-58+b);c.lineTo(10,-55+b);c.quadraticCurveTo(4,-42,4,-30);c.closePath();c.fill();
+  c.fillStyle=C.card;c.beginPath();c.moveTo(-11,-30);c.quadraticCurveTo(-14,-49,-1,-60+b);c.lineTo(2,-58+b);c.quadraticCurveTo(-6,-46,-4,-30);c.closePath();c.fill();
+  c.beginPath();c.moveTo(6,-31);c.quadraticCurveTo(6,-44,12,-55+b);c.lineTo(9,-57+b);c.quadraticCurveTo(1,-44,1,-31);c.closePath();c.fill();
+  // forearms on the knees, hands hanging together; the watch
+  limb(c,[[9,-55+b],[13,-42],[20,-32]],4.8,3.8,C.card);
+  limb(c,[[2,-57+b],[8,-44],[16,-33]],4.6,3.6,C.cardDk);
+  c.fillStyle=C.skin;c.beginPath();c.ellipse(21,-30,2.4,2.8,.4,0,TAU);c.fill();c.fillStyle=C.skinDk;c.beginPath();c.ellipse(17.4,-30.6,2.2,2.6,.4,0,TAU);c.fill();
+  mkWatch(c,C,18.4,-33.6,P);
+  mkHead(c,C,{...P,yaw:P.yaw},8+P.yaw,-66+b*.6-P.chin*2.2);
+ };
  /* the rig's state and its static rest pose (an alpha mask for the cave's thrown shadow), once per NPC per resolution */
  function rigSprite(o){
   let R=NPR.get(o.id);
@@ -905,6 +1007,10 @@ const RND=(()=>{
     paint(R,g,.16*k,'lighter',0,0);paint(R,PAL.lampHi,.5*k,'lighter',dir*e*.8,.2*e);
     const sd=R.cx.createLinearGradient(fx,0,fx-dir*60*K,0);sd.addColorStop(0,rgba(PAL.ink0,0));sd.addColorStop(1,rgba(PAL.ink0,.6));shade(R,sd,1)}
    else paint(R,PAL.lamp,.32*k,'lighter',dir*e*.7,-.5*e)}   // only a thin warm rim where the light behind him catches his edge
+  // Ε4: the vault's strip light — a cold rim from above (and the cell's own caged lamp for Markos behind the glass)
+  L.strip=sc.strip?sc.strip.a:0;
+  if(L.strip>0){const Q=sc.strip,dx=Q.x-wx,dy=Math.min(-80,Q.y-(n.base-P.h)),d=Math.hypot(dx,dy);paint(R,PAL.moon,.55*L.strip,'lighter',dx/d*e,dy/d*e);
+   const g=R.cx.createLinearGradient(0,0,0,H);g.addColorStop(0,rgba(PAL.moon,.9));g.addColorStop(.7,rgba(PAL.moonDk,.1));g.addColorStop(1,rgba(PAL.moonDk,0));paint(R,g,.14*L.strip,'lighter',0,0)}
   // the moon's rim on the edge that faces it (§5.2)
   L.moon=sc.moon?MG:0;
   if(L.moon>0){const m=sc.moon,dx=m[0]-wx,dy=Math.min(-60,m[1]-(n.base-90)),d=Math.hypot(dx,dy);paint(R,PAL.moon,.3*L.moon,'lighter',dx/d*e,dy/d*e)}
@@ -914,7 +1020,7 @@ const RND=(()=>{
   if(L.beam>.004){const dir=Math.sign(sc.lamp.x+HL.ox-wx)||1,g=R.cx.createLinearGradient(0,0,0,H);g.addColorStop(0,PAL.lampHi);g.addColorStop(1,rgba(PAL.lampHi,.25));
    paint(R,g,.35*L.beam,'lighter',0,0);paint(R,PAL.lampCore,.85*L.beam,'lighter',dir*e,-.4*e)}
  }
- const NGS={maria:[0,19,4,.4],nikos:[0,15,4,.45],lefteris:[62,80,5.5,.5]};   // ground shadows: cx, rx, ry, alpha
+ const NGS={maria:[0,19,4,.4],nikos:[0,15,4,.45],lefteris:[62,80,5.5,.5],markos:[0,17,3.4,.42],markosSit:[6,28,3.4,.36]};   // ground shadows: cx, rx, ry, alpha
  function npcRig(t,dt,n){
   const t0=performance.now(),rm=RMQ.matches;rigSprite(n);const R=n.R,b=n.box,K=R.k;
   const P=POSE[n.rig](n,t,dt,rm),X=R.cx;
@@ -959,6 +1065,16 @@ const RND=(()=>{
  }
  const BM={c:0,s:0,len:0};
  function beamAt(t,L){const th=t*.785+(L.ph||0),c=Math.cos(th),s=Math.sin(th);return {c,s,len:L.r*c}}  // same angle as beam()
+ /* Ε4: the vault's strip light — a cold glow under the tube and on the ceiling round it; now and then a fluorescent stutter
+    (a pure function of t: two quick dips every ~11 s); steady under reduced motion. STP.k = its level this frame (tests) */
+ const STP={k:0};
+ function stripLive(t,Q){
+  let k=1;if(!RMQ.matches){const u=t%11.3;if(u<.32)k=u<.06||(u>.14&&u<.2)?.35:.9}STP.k=k;
+  ctx.globalCompositeOperation='lighter';
+  ctx.globalAlpha=.22*k;ctx.save();ctx.translate(Q.x,Q.y+2);ctx.scale(150,22);ctx.fillStyle=T.halo;ctx.fillRect(-1,-1,2,2);ctx.restore();
+  ctx.globalAlpha=.1*k;ctx.save();ctx.translate(Q.x,Q.y+60);ctx.scale(260,120);ctx.fillStyle=T.halo;ctx.fillRect(-1,-1,2,2);ctx.restore();
+  ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
+ }
  function warm(t,list){
   // human light breathes: a flame behind glass, never a bulb
   ctx.globalCompositeOperation='lighter';
@@ -1201,6 +1317,7 @@ const RND=(()=>{
   if(sc.drips){const D=dripsLive(t,sc.drips);if(sc.pool)poolLive(t,sc.pool,D)}
   if(sc.shore)shore(t,sc,sc.shore,bm,sc.lamp,ox);
   if(sc.warm)warm(t,sc.warm);
+  if(sc.strip)stripLive(t,sc.strip);
   if(sc.lens)lensLive(t,sc.lens);   // Ε2: the burner in the lens (an ember, or the lit core and its travelling bull's eye)
   for(const o of cur.touch)if(!o.occ)touchDraw(o);
   if(sc.ghosts)ghosts(t,sc.ghosts,false);
@@ -1247,6 +1364,7 @@ const RND=(()=>{
   if(sc.moon){mo[0]=sc.moon[0]/800;mo[1]=1-sc.moon[1]/500;mo[2]=MG}
   else if(sc.shaft){const c=sc.shaft.src||[590,186];mo[0]=c[0]/800;mo[1]=1-c[1]/500;mo[2]=.5*(lit()?sc.shaft.litK||.45:1)}   // Ε1: the store's moon comes in through its door (src)
   else if(sc.mouth){mo[0]=sc.mouth.mx/800;mo[1]=1-372/500;mo[2]=.32}
+  else if(sc.strip){mo[0]=sc.strip.x/800;mo[1]=1-sc.strip.y/500;mo[2]=.36}   // Ε4: the vault's strip light is its cold key
   return GLL;
  }
 
@@ -1262,6 +1380,7 @@ const RND=(()=>{
   leds:()=>({...LED}),
   lens:()=>({...LNS}),   // Ε2 tests: the burner (core, ember), the travelling bull's eye (glint, gx), the next boat's lights (ship, sx)   // Ε1 tests: LEDs lit in the last frame (n of total) and a signature of which (it changes as they blink)
   shore:()=>({...SWH}),
+  strip:()=>({...STP}),   // Ε4 tests: the vault's strip light level this frame
   rig:()=>{const R=RIG,P=R.P||{};return JSON.parse(JSON.stringify({ph:R.ph,amp:R.amp,run:R.run,vf:R.vf,face:R.face,glance:R.glance,dist:R.dist,hemX:R.hemX,lit:R.lit,
    hand:P.hand,neck:P.neck,head:P.head,feet:P.feet,knees:P.knees,lantern:[lx,ly],cost:R.nc?R.cost/R.nc:0,frames:R.nc}))},   // Γ4α tests: gait phase / blend (amp, run), visual facing, glance, lights on him, joints in world px, ms per hero draw
   npcs:o=>{if(o&&'probe' in o)NPCD.probe=!!o.probe;if(o&&'hide' in o)NPCD.hide=o.hide||null;const out={};

@@ -359,6 +359,8 @@ const CU=(()=>{
   if(c==='weights')return weights();
   if(c==='temp'){const d=scrAdd('Θ. ΣΩΜΑΤΟΣ · ΑΙΘ. Β′ · 36,4 °C','stat tmp');const my=tok;
    later(1500,()=>{if(my!==tok||!document.contains(d))return;d.classList.add('del');sfx('glitch');later(300,()=>{d.remove();scrAdd('ΟΛΑ ΛΕΙΤΟΥΡΓΟΥΝ ΚΑΝΟΝΙΚΑ.','ok')})});return}
+  if(c==='vitals'){const V=['ΑΙΘ. Β′ · ΣΦΥΓΜΟΣ 64','ΟΞΥΓΟΝΟ 95% · 36,4 °C','ΚΑΤΑΣΤΑΣΗ: ΥΠΝΟΣ'];   /* Ε4: someone's pulse, under the confession */
+   if(scrMode==='dead')return ghost(V.join(' · '));V.forEach(t=>scrAdd(t,'stat tmp'));return}
   if(c==='corner'){art.classList.add('corner','blink');scrAdd('ΑΠΟΚΛΙΣΗ ΑΡΧΕΙΟΥ: ΕΝΤΟΠΙΣΤΗΚΕ','warn');scrAdd('ΕΠΑΝΑΫΠΟΛΟΓΙΣΜΟΣ…','warn');sfx('glitch');return}
  }
  const RULES=['ΟΔΗΓΙΑ 1 · ΠΡΟΣΤΑΤΕΥΣΕ ΤΗ ΖΩΗ ΣΤΗ ΘΑΛΑΣΣΑ','ΟΔΗΓΙΑ 2 · ΜΗΝ ΕΞΑΠΑΤΑΣ ΤΟΥΣ ΧΕΙΡΙΣΤΕΣ','ΟΔΗΓΙΑ 3 · ΑΝΑΦΕΡΕ ΚΑΘΕ ΔΥΣΛΕΙΤΟΥΡΓΙΑ'];
