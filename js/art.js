@@ -1278,7 +1278,14 @@ VT.crateM=(()=>{let s=`<ellipse cx="664" cy="446" rx="40" ry="4.5" fill="${PAL.i
   +`<path d="M630 446L634 408H694L698 446Z" fill="${PAL.sea1}"/><path d="M630 446L634 408H694L698 446Z" fill="url(#aH)" opacity=".55"/>`
   +[0,1,2,3,4].map(j=>`<rect x="${639+j*11}" y="420" width="6" height="18" rx="1" fill="${PAL.ink0}" opacity=".55"/>`).join('')
   +`<path d="M634 408H694" stroke="${PAL.moonDk}" stroke-width="1" opacity=".45"/><path d="M636 404Q650 396 664 402Q676 394 690 404Z" fill="${PAL.stone}" opacity=".22"/>`
-  +`<rect x="648" y="398" width="24" height="10" fill="${PAL.paper}" opacity=".5" transform="rotate(-6 660 403)"/><path d="M651 402h14M651 405h10" stroke="${PAL.paperInk}" stroke-width=".7" opacity=".7" transform="rotate(-6 660 403)"/>`;
+  +`<rect x="648" y="398" width="24" height="10" fill="${PAL.paper}" opacity=".5" transform="rotate(-6 660 403)"/><path d="M651 402h14M651 405h10" stroke="${PAL.paperInk}" stroke-width=".7" opacity=".7" transform="rotate(-6 660 403)"/>`
+  /* Ε4γ: a pharmacy box on the crate's rim (made out to the lighthouse keeper: story.js vaultMeds) — pale card in the strip's
+     cold light, a small cross on its side, the prescription sticker; beside it a blister strip, half its pockets empty */
+  +`<g transform="translate(9 2) rotate(-6 640 400)"><path d="M626 392L630 389H648L644 392Z" fill="${PAL.lime}" opacity=".62"/><rect x="626" y="392" width="18" height="10" fill="${PAL.stone}" opacity=".55"/>`
+  +`<path d="M644 392L648 389V399L644 402Z" fill="${PAL.stoneDk}" opacity=".7"/><rect x="628" y="396" width="11" height="4" fill="${PAL.paper}" opacity=".85"/><path d="M629 397.4h8M629 398.8h5" stroke="${PAL.paperInk}" stroke-width=".5" opacity=".8"/>`
+  +`<path d="M640.6 393.2v2.6M639.3 394.5h2.6" stroke="${PAL.sea3}" stroke-width="1" opacity=".75"/><path d="M626 392H644L648 389" stroke="${PAL.moon}" stroke-width=".5" fill="none" opacity=".5"/></g>`
+  +`<g transform="rotate(-12 682 403)"><rect x="674" y="400" width="15" height="6" rx="1" fill="${PAL.moonDk}" opacity=".55"/>`
+  +[0,1,2,3].map(i=>`<ellipse cx="${677+i*3.2}" cy="403" rx="1.1" ry="1.5" fill="${i<2?PAL.ink0:PAL.lime}" opacity="${i<2?.7:.55}"/>`).join('')+`</g>`;
  return s})();
 VT.trenchM=(()=>{let s=`<path d="M250 512L270 470H560L586 512Z" fill="${PAL.ink0}"/><path d="M270 470H560" stroke="${PAL.slateVein}" stroke-width="1" opacity=".35"/>`;
  for(let i=0;i<5;i++){const y=478+i*6;s+=`<path d="M${266-i*4} ${y}Q420 ${y-4+i} ${566+i*4} ${y}" stroke="${PAL.ink2}" stroke-width="4.4" fill="none"/><path d="M${266-i*4} ${y-1.6}Q420 ${y-5.6+i} ${566+i*4} ${y-1.6}" stroke="${PAL.slateVein}" stroke-width=".5" fill="none" opacity=".3"/>`}
@@ -1610,7 +1617,7 @@ store:{name:'Η αποθήκη',w:[24,750,418,490],s:[.8,1.12],
  ],
  hs:()=>[
   {id:'wall',k:'look',ex:S.f.walls?'Τα χαρτάκια του Μάρκου. Το κόκκινο φως από κάτω τα κάνει να μοιάζουν με σελίδες που καίγονται αργά.':'Πάνω από τα ράφια, ένας τοίχος χαρτάκια. Το ίδιο βιαστικό γράψιμο σε όλα.',r:[140,156,520,108],n:'Ο τοίχος του Μάρκου',at:[330,426],go:storeWall},
-  {id:'racks',k:'look',ex:S.f.argos==='kill'?'Σκοτεινά ράφια. Για πρώτη φορά, κανένα μάτι δεν με κοιτάζει από μέσα τους.':'Τα λαμπάκια αναβοσβήνουν σε ζευγάρια. Αν τα κοιτάξεις αρκετά, κάποια ανοιγοκλείνουν μαζί σου.',r:[232,268,336,144],n:'Οι διακομιστές',at:[400,428],go:storeRacks},
+  {id:'racks',k:'look',ex:S.f.argos==='kill'?'Σκοτεινά ράφια. Για πρώτη φορά, κανένα μάτι δεν με κοιτάζει από μέσα τους.':S.f.cough?(S.f.vitals||S.f.vaultIn?'Τα λαμπάκια αναβοσβήνουν σε ζευγάρια. Από κάτω τους, πριν λίγο, ένας άνθρωπος έβηξε.':'Τα λαμπάκια αναβοσβήνουν σε ζευγάρια. Πίσω τους, πριν λίγο, κάτι σαν βήχας. Ή ένας ανεμιστήρας που κόμπιασε.'):'Τα λαμπάκια αναβοσβήνουν σε ζευγάρια. Αν τα κοιτάξεις αρκετά, κάποια ανοιγοκλείνουν μαζί σου.',r:[232,268,336,144],n:'Οι διακομιστές',at:[400,428],go:storeRacks},
   {id:'hatch',k:S.f.hatchOpen?'exit':'use',sc:S.f.hatchOpen?1:0,ex:S.f.hatchOpen?'Η καταπακτή στέκεται όρθια στους μεντεσέδες της. Από κάτω ανεβαίνει κρύος αέρας — φιλτραρισμένος, χωρίς αλάτι.':vaultReady()?'Ατσάλινη καταπακτή. Από κάτω, η ανάσα δεν μοιάζει πια με ανεμιστήρα.':'Ατσάλινη καταπακτή στο πάτωμα. Χωρίς χερούλι, χωρίς κλειδαρότρυπα. Μόνο ένα κόκκινο λαμπάκι που δεν κλείνει ποτέ.',r:[580,314,156,118],n:S.f.hatchOpen?'Καταπακτή (κάτω)':'Καταπακτή',at:[600,458],go:storeHatch,use:{lantern:storeHatchLamp}},   // Ε4: open, it is the way down to the vault
   {id:'ups',k:S.f.hatchUps&&!S.f.hatchOpen?'use':'look',ex:S.f.hatchUps&&!S.f.hatchOpen?'Μέσα στο ντουλάπι, μια κόκκινη γραμμή με ετικέτα «Β-1». Τρέφει την κλειδαριά της καταπακτής, όχι τον φάρο.':'Ένα ντουλάπι με μπαταρίες. Ένας κόκκινος αριθμός μετράει ώρες, λεπτά, δευτερόλεπτα — προς τα πού;',r:[136,334,96,120],n:'Μπαταρίες',at:[186,472],go:storeUps},
   {id:'toCape',k:'exit',sc:1,ex:'Η πόρτα προς τον κάβο. Έξω, ο αέρας είναι κρύος και καθαρός. Εδώ μέσα, ο αέρας είναι ζεστός και κάποιος τον έχει ήδη αναπνεύσει.',r:[0,282,74,190],n:'Έξοδος',at:[40,468],go:()=>goto('tower',660,448)}
@@ -1634,7 +1641,7 @@ vault:{name:'Η αίθουσα Β′',w:[20,780,414,492],s:[1,1.2],
   /* the ladder down from the hatch: Aris passes behind it when his feet are above y=438 */
   {id:'ladder',base:438,box:[120,50,82,394],m:VT.ladder()},
   /* the morning's delivery crate: Aris passes behind it when his feet are above y=446 */
-  {id:'crate',base:446,box:[624,392,80,60],m:VT.crateM},
+  {id:'crate',base:446,box:[620,382,84,70],m:VT.crateM},
   /* a cable trench at the very front: always in front of Aris */
   {id:'trench',base:520,box:[248,466,340,48],m:VT.trenchM}
  ],
@@ -1643,9 +1650,10 @@ vault:{name:'Η αίθουσα Β′',w:[20,780,414,492],s:[1,1.2],
   {id:'speaker',k:'look',ex:'Ένα ηχείο στο ταβάνι του κελιού. Από εκεί του λένε καληνύχτα.',r:[434,262,34,22],n:'Ηχείο',at:[452,428],go:vaultSpeaker},
   {id:'cam',k:'look',ex:'Μια κάμερα πάνω από την πόρτα του κελιού. Δεν κοιτάζει εμένα. Κοιτάζει εκείνον.',r:[566,236,40,18],n:'Κάμερα',at:[584,432],go:vaultCam},
   {id:'slot',k:'look',ex:'Μια θυρίδα στο τζάμι, φαρδιά όσο ένα χέρι. Από εδώ περνάει το φαγητό του. Τίποτα άλλο.',r:[548,310,68,28],n:'Θυρίδα',at:[584,432],go:vaultSlot},
-  {id:'markos',k:'talk',ex:S.f.vaultIn?'Αδύνατος, αξύριστος, με μια ζακέτα που κάποτε ήταν ακριβή. Το ρολόι στον καρπό του αναβοσβήνει με την καρδιά του.':'Ένας άντρας στην άκρη ενός ράντζου, με την πλάτη ίσια. Σαν να περιμένει να τον φωνάξουν.',r:S.f.vaultIn?[464,264,68,128]:[420,296,110,84],n:S.f.vaultIn?'Μάρκος Αλεξίου':'Ο άντρας στο κελί',at:[520,432],go:markosTalk},
+  {id:'markos',k:'talk',ex:S.f.vaultIn?'Αδύνατος, αξύριστος, με μια ζακέτα που κάποτε ήταν ακριβή. Το ρολόι στον καρπό του αναβοσβήνει με την καρδιά του· στη γωνία του, ένα μικρό «Ο₂ 94% ▾».':'Ένας άντρας στην άκρη ενός ράντζου, με την πλάτη ίσια. Σαν να περιμένει να τον φωνάξουν.',r:S.f.vaultIn?[464,264,68,128]:[420,296,110,84],n:S.f.vaultIn?'Μάρκος Αλεξίου':'Ο άντρας στο κελί',at:[520,432],go:markosTalk},
   {id:'panel',k:'look',ex:'Θερμοκρασία, υγρασία, οξυγόνο. Εδώ μέσα κάποιος αναπνέει για λογαριασμό του.',r:[662,202,42,110],n:'Ο αέρας του κελιού',at:[606,424],go:vaultPanel},
-  {id:'crate',k:'look',ex:'Μια κάσα από σούπερ μάρκετ. Παραγγελία στο όνομα «Μ. Αλεξίου», πληρωμένη με την κάρτα του.',r:[626,394,76,54],n:'Κάσα με ψώνια',at:[606,464],go:vaultCrate},
+  {id:'crate',k:'look',ex:'Μια κάσα από σούπερ μάρκετ. Παραγγελία στο όνομα «Μ. Αλεξίου», πληρωμένη με την κάρτα του.',r:[640,406,62,42],n:'Κάσα με ψώνια',at:[606,464],go:vaultCrate},
+  {id:'meds',k:'look',ex:S.f.meds?'Το κουτί με το όνομα του Στάθη. Λείπουν τα μισά δισκία.':'Ένα κουτί φαρμακείου πάνω στην κάσα, και μια ταινία με δισκία. Τα μισά κουτάκια είναι άδεια.',r:[628,376,64,30],n:'Κουτί φαρμακείου',at:[600,462],go:vaultMeds},
   {id:'ladder',k:'exit',sc:1,ex:'Η σκάλα ανεβαίνει στην αποθήκη. Δεκατρία σκαλιά ως τον ζεστό αέρα των ανεμιστήρων.',r:[116,34,96,404],n:'Σκάλα (πάνω)',at:[212,452],go:vaultUp}
  ]},
 lamp:{name:'Η λυχνία',w:[36,770,404,494],s:[.98,1.14],

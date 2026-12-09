@@ -328,7 +328,7 @@ const CU=(()=>{
  }
  function scrReset(m){
   const L=lines();if(!L)return;typeQ=[];typing=0;qgen++;L.innerHTML='';scrMode=m;
-  const s=$('#cuScr');s.className='cu-scr dev m-'+m;
+  const s=$('#cuScr');s.className='cu-scr dev m-'+m+($('#cuWt')&&m!=='dead'?' has-wt':'');if(m==='dead'){const w=$('#cuWt');w&&w.remove()}
   art.classList.toggle('eye-off',m==='dead');art.classList.toggle('eye-amber',m==='adv');
   if(m==='dead')return;
   START[m].forEach(t=>scrAdd(t,/ΟΛΑ ΛΕΙΤΟΥΡΓΟΥΝ/.test(t)?'ok':''));
@@ -360,8 +360,19 @@ const CU=(()=>{
   if(c==='temp'){const d=scrAdd('Θ. ΣΩΜΑΤΟΣ · ΑΙΘ. Β′ · 36,4 °C','stat tmp');const my=tok;
    later(1500,()=>{if(my!==tok||!document.contains(d))return;d.classList.add('del');sfx('glitch');later(300,()=>{d.remove();scrAdd('ΟΛΑ ΛΕΙΤΟΥΡΓΟΥΝ ΚΑΝΟΝΙΚΑ.','ok')})});return}
   if(c==='vitals'){const V=['ΑΙΘ. Β′ · ΣΦΥΓΜΟΣ 64','ΟΞΥΓΟΝΟ 95% · 36,4 °C','ΚΑΤΑΣΤΑΣΗ: ΥΠΝΟΣ'];   /* Ε4: someone's pulse, under the confession */
-   if(scrMode==='dead')return ghost(V.join(' · '));V.forEach(t=>scrAdd(t,'stat tmp'));return}
+   if(scrMode==='dead')return ghost(V.join(' · '));V.forEach(t=>scrAdd(t,'stat tmp'));
+   const my=tok;later(1400,()=>{if(my===tok)watchRow(95)});later(4200,()=>{if(my===tok)watchRow(94)});return}   /* Ε4γ: and his watch, slipping by one */
   if(c==='corner'){art.classList.add('corner','blink');scrAdd('ΑΠΟΚΛΙΣΗ ΑΡΧΕΙΟΥ: ΕΝΤΟΠΙΣΤΗΚΕ','warn');scrAdd('ΕΠΑΝΑΫΠΟΛΟΓΙΣΜΟΣ…','warn');sfx('glitch');return}
+ }
+ /* Ε4γ (an omen, never explained): a row of its own at the foot of the screen, outside the scrolling log — the telemetry of
+    Markos's watch, oxygen a point lower than at the reveal and still sliding (▾, a falling sparkline). 95 at the reveal, 94 after
+    it; the epilogue's hook says 93 a month later. Never lower in this game. Legible on a phone (≥ 10 px, css .scr-wt). */
+ function watchRow(v){
+  const s=$('#cuScr');if(!s||scrMode==='dead')return;let d=$('#cuWt');
+  if(!d){d=document.createElement('div');d.className='scr-wt';d.id='cuWt';d.setAttribute('role','img');s.append(d);sfx('tick')}
+  const P=v>94?'0,2 7,2 13,3 19,2 25,3 31,3 37,4':'0,2 6,3 12,3 18,4 24,4 30,5 37,7';
+  d.innerHTML=`<span>ΡΟΛΟΪ Μ.Α. · Ο₂ <b>${v}</b>% ▾</span><svg viewBox="0 0 38 9" aria-hidden="true"><polyline points="${P}" fill="none" stroke="currentColor" stroke-width="1.1"/><circle cx="${P.split(' ').pop().split(',')[0]}" cy="${P.split(' ').pop().split(',')[1]}" r="1.3" fill="currentColor"/></svg>`;
+  d.dataset.o2=v;d.setAttribute('aria-label',`Ρολόι Μ.Α.: οξυγόνο ${v}%, πέφτει`);s.classList.add('has-wt');
  }
  const RULES=['ΟΔΗΓΙΑ 1 · ΠΡΟΣΤΑΤΕΥΣΕ ΤΗ ΖΩΗ ΣΤΗ ΘΑΛΑΣΣΑ','ΟΔΗΓΙΑ 2 · ΜΗΝ ΕΞΑΠΑΤΑΣ ΤΟΥΣ ΧΕΙΡΙΣΤΕΣ','ΟΔΗΓΙΑ 3 · ΑΝΑΦΕΡΕ ΚΑΘΕ ΔΥΣΛΕΙΤΟΥΡΓΙΑ'];
  const WTS=[['ΖΩΗ',.03],['ΧΕΙΡΙΣΤΕΣ',.02],['ΑΝΑΦΟΡΑ',.01],['ΣΥΜΒΑΝΤΑ: 0',.94]];
@@ -651,7 +662,7 @@ const CU=(()=>{
    el.classList.add('art');
    if(k==='stone')sfx('grit');
    if(k==='wall')sfx('paper');
-   if(k==='argos'){const m=amode;scrMode=m;if(m!=='dead'){sfx('crt');later(260,()=>{scrReset(m);const q=pend;pend=null;q&&q.forEach(a=>line(...a))})}else{scrReset('dead')}}
+   if(k==='argos'){const m=amode;scrMode=m;if(m!=='dead'){sfx('crt');later(260,()=>{scrReset(m);if(S.f.vitals)watchRow(94);const q=pend;pend=null;q&&q.forEach(a=>line(...a))})}else{scrReset('dead')}}
    later(320,()=>{el.classList.add('ready');
     if(ACT[k]){const f=art.querySelector('button');f&&f.focus({preventScroll:true})}else if(k==='argos')$('#dlg').focus({preventScroll:true});else back.focus({preventScroll:true})});
   });

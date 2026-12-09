@@ -186,6 +186,23 @@ const SND=(()=>{
   [[100,'sawtooth',.5],[200,'square',.12],[300,'sawtooth',.08]].forEach(([f,ty,v])=>{const o=AC.createOscillator(),og=AC.createGain();o.type=ty;o.frequency.value=f;og.gain.value=v;o.connect(og);og.connect(lp);o.start();B.nodes.push(o,og)});
   const lfo=AC.createOscillator(),lg=AC.createGain();lfo.frequency.value=.089;lg.gain.value=.25;lfo.connect(lg);lg.connect(am.gain);lfo.start();B.nodes.push(lfo,lg)}
  function cellHum(B,dest,g){const x=layer(B,'maglock',g,dest);[[120,'sine',.6],[240,'sine',.18],[361,'triangle',.05]].forEach(([f,ty,v])=>{const o=AC.createOscillator(),og=AC.createGain();o.type=ty;o.frequency.value=f;og.gain.value=v;o.connect(og);og.connect(x);o.start();B.nodes.push(o,og)})}
+ /* Ε4γ: a man's cough — a short breath in, then a dry burst with a voiced onset (the vocal folds slamming open: a low, falling
+    buzz under a noisy «hk» through the chest), a smaller second one. Behind the store's racks it comes muffled through the floor
+    (low-passed, quiet, towards the hatch) and can pass for a fan that stuttered; in the vault it is close and plain. No samples. */
+ function humanCough(t,dest,k,cut){const out=AC.createGain(),lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=cut||2600;lp.Q.value=.5;out.gain.value=k;lp.connect(out);out.connect(dest);
+  const a=AC.createBufferSource(),ab=AC.createBiquadFilter(),ag=AC.createGain();a.buffer=A_.white;ab.type='bandpass';ab.Q.value=1.2;   // the breath in
+  ab.frequency.setValueAtTime(1300,t);ab.frequency.linearRampToValueAtTime(1800,t+.3);ag.gain.setValueAtTime(0,t);ag.gain.linearRampToValueAtTime(.22,t+.22);ag.gain.linearRampToValueAtTime(0,t+.34);
+  a.connect(ab);ab.connect(ag);ag.connect(lp);a.start(t,Math.random()*2,.4);
+  [[.42,1],[.76,.6]].forEach(([d,v])=>{const c=t+d;
+   const n=AC.createBufferSource(),b1=AC.createBiquadFilter(),b2=AC.createBiquadFilter(),g=AC.createGain();n.buffer=A_.white;
+   b1.type='bandpass';b1.Q.value=.9;b1.frequency.setValueAtTime(980,c);b1.frequency.exponentialRampToValueAtTime(520,c+.2);
+   b2.type='peaking';b2.frequency.value=2300;b2.gain.value=6;b2.Q.value=1.4;
+   g.gain.setValueAtTime(0,c);g.gain.linearRampToValueAtTime(v,c+.012);g.gain.exponentialRampToValueAtTime(.25*v,c+.09);g.gain.exponentialRampToValueAtTime(.001,c+.24);
+   n.connect(b1);b1.connect(b2);b2.connect(g);g.connect(lp);n.start(c,Math.random()*2,.28);
+   const o=AC.createOscillator(),of=AC.createBiquadFilter(),og=AC.createGain();o.type='sawtooth';o.frequency.setValueAtTime(165,c);o.frequency.exponentialRampToValueAtTime(105,c+.16);
+   of.type='bandpass';of.frequency.value=620;of.Q.value=1.6;og.gain.setValueAtTime(0,c);og.gain.linearRampToValueAtTime(.32*v,c+.008);og.gain.exponentialRampToValueAtTime(.001,c+.15);
+   o.connect(of);of.connect(og);og.connect(lp);o.start(c);o.stop(c+.18)});
+  setTimeout(()=>{try{out.disconnect()}catch(e){}},(t-AC.currentTime+1.6)*1000);A_.cough=(A_.cough||0)+1;A_.events++}
  function cellBreath(B,dest){const x=layer(B,'breath',1,dest),r=B.r;B.ev.push({next:AC.currentTime+between(r,.8,2),fn(t){if(sndOn)humanBreath(t,x,.11);return t+between(r,4.4,6.2)}})}
 
  /* Ε2 the lamp room: the iron lantern working in the wind — long creaks of the frame, a dry tick of metal cooling (sparse) */
@@ -266,7 +283,7 @@ const SND=(()=>{
  function ambStart(){noiseBufs();N.ambIn=AC.createGain();N.ambIn.gain.value=1;N.ambIn.connect(N.bus.amb);ambSync();A_.timer=setInterval(()=>{try{ambTick()}catch(e){}},AMB_MS)}
  /* tests / tools: what the island sounds like now */
  function amb(){const o={scene:A_.cur?A_.cur.id:null,want:AC?wantAmb():null,places:PLACES.slice(),beds:[],xf:false,rain:Math.round(A_.rain*1000)/1000,rainGain:0,hum:false,humGain:0,
-   convolver:!!(A_.cur&&A_.cur.conv),judge:A_.judge,judgeGain:0,lit:A_.lit,events:A_.events,waves:A_.cur?A_.cur.waves:0,under:A_.under,human:A_.human||0};
+   convolver:!!(A_.cur&&A_.cur.conv),judge:A_.judge,judgeGain:0,lit:A_.lit,events:A_.events,waves:A_.cur?A_.cur.waves:0,under:A_.under,human:A_.human||0,cough:A_.cough||0};
   if(!AC)return o;const now=AC.currentTime;o.xf=now<A_.xfEnd||A_.beds.length>1;o.judgeGain=r3(N.ambIn.gain.value);
   A_.beds.forEach(B=>{const L={};for(const k in B.L)L[k]=r3(B.L[k].gain.value);o.beds.push({id:B.id,out:r3(B.out.gain.value),fading:!!B.until,layers:L,waves:B.waves,conv:!!B.conv})});
   const C=A_.cur;if(C){if(C.rainL)o.rainGain=+C.rainL.g.gain.value.toFixed(4);if(C.hum){o.humGain=+C.hum.g.gain.value.toFixed(4);o.hum=A_.lit&&o.humGain>.001}}
@@ -851,6 +868,9 @@ const SND=(()=>{
   step,surfaceAt,foley,foleyKeys:Object.keys(FOLEY),foleyStats,panOf,
   /* Ε1 */ under:()=>{if(!ready()||!A_.white)return false;const B=A_.cur,d=B&&B.under?B.under:N.ambIn;if(!d)return false;breathAt(AC.currentTime+.6,d,.045);return true},
   /* Ε4 */ breath:k=>{if(!ready()||!A_.white)return false;const B=A_.cur,d=B&&B.under?B.under:N.ambIn;if(!d)return false;humanBreath(AC.currentTime+.4,d,.08*(k||1));return true},
+  /* Ε4γ: the cough (sfx bus — it must not sink under the line that names it); store: muffled, towards the hatch; vault: close */
+  cough:o=>{o=o||{};if(!ready()||!A_.white)return false;const v=o.place==='vault',p=pan(panOf(typeof o.x==='number'?o.x:v?498:470));p.connect(N.bus.sfx);
+   humanCough(AC.currentTime+.05,p,v?.2:.1,v?3000:1100);setTimeout(()=>{try{p.disconnect()}catch(e){}},1800);return true},
   /* Δ4 */ whisper,argos:{line,hush,state:voState,preview:vPreview,syllables,
    glitch:k=>{if(!ready())return false;glitchBurst(AC.currentTime+.005,k);return true},sig:()=>{if(!ready())return false;sigShot();return true}}};
 })();

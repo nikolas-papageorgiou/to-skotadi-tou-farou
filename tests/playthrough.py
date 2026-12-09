@@ -97,6 +97,10 @@ the batteries), the vault (painted, darkness rule, strip light, LEDs, Markos as 
 depth order), Markos's tree and the four charges with his shapes (the mirror), the three decisions each to an ending with its mirror
 line, the confession as the report's proof, old saves; a 390x844 touch phone talks to him by taps. Every story path now passes the
 vault (clean: confess, dark: leave, late: free). Run alone: --only vault
+check_omens (Ε4γ, audio flags) — the second game's omens, quiet: the cough behind the store's racks (once, SND.cough, named as a fan,
+none while muted), Markos's watch row on ΑΡΓΟΣ's screen after the vitals (#cuWt 95 → 94, back at 94, ≥ 10 px at 390), his cough and
+watch in the vault, the pharmacy box made out to the keeper (S.f.meds), the photo of Δανάη in the satchel's close-up, the epilogue's
+pills line; shots omens-*.png. Run alone: --only omens
 
 Usage (from any directory):
     python3 tests/playthrough.py            # all paths against ./index.html
@@ -4768,6 +4772,182 @@ def run_epilogue(browser, base_url, page_path, label):
     return _run_simple(browser, base_url, page_path, label, "epilogue", check_epilogue)
 
 
+# --- Ε4γ: omens of the second game (quiet; nothing explained) ----------------------------------------------------------------
+def check_omens(g):
+    """Ε4γ: (1) the cough behind the store's racks — once, after the first look at the racks (SND.cough: counted on the sfx bus,
+    nothing while muted), named as «a fan, probably»; the racks' description remembers it; (2) Markos's watch on ΑΡΓΟΣ's screen:
+    a row of its own (#cuWt) after the vitals, 95 → 94, back at 94 when the console is reopened, never below 93, ≥ 10 px at 390;
+    (3) in the vault Markos coughs once (sound + text) and his watch shows «Ο₂ 94%»; the pharmacy box by the crate is made out to
+    the lighthouse keeper («Ευστάθιος — Φάρος Αλκυόνης»), not to Μ. Αλεξίου (S.f.meds, a note); (4) the satchel's photo of Δανάη
+    in its close-up (caption, hospital band in the text); (5) the epilogue's quiet extra line when Maria got the money. No console
+    errors. Shots omens-*.png at 390x844 and 1280x800."""
+    pg = g.page
+    pg.click("#bNew")
+    pg.wait_for_selector("#start", state="hidden")
+    pg.wait_for_function("() => SND.state().ctx === 'running'", timeout=5000)
+    g.expect("idle")
+    pg.evaluate(VAULT_BASE_JS, "advisor")
+    pg.evaluate("() => { delete S.f.racks; delete S.f.cough; delete S.f.vitals; goto('store', 400, 440); }")
+    g.expect("idle")
+    # 1. the cough behind the racks
+    c0 = pg.evaluate("() => SND.amb().cough")
+    pg.locator('#hs [data-h="racks"]').click()
+    said = []
+    for _ in range(20):
+        s = g.state()
+        said.append(pg.inner_text("#dlg"))
+        if s != "more":
+            break
+        pg.click("#dlg")
+    txt = " ".join(said)
+    if not pg.evaluate("() => S.f.cough === 1") or "κόμπιασε" not in txt or "ανεμιστήρας" not in txt:
+        raise TestFailure(f"omens: no cough behind the racks ({txt[-200:]!r})")
+    pg.wait_for_function(f"() => SND.amb().cough > {c0}", timeout=3000)
+    ex = pg.evaluate("() => SC.store.hs().find(h => h.id === 'racks').ex")
+    if "βήχας" not in ex:
+        raise TestFailure(f"omens: the racks forgot the cough ({ex!r})")
+    pg.locator('#hs [data-h="racks"]').click()
+    g.expect("idle")
+    if pg.evaluate("() => SND.amb().cough") != c0 + 1:
+        raise TestFailure("omens: the store cough is heard more than once")
+    pg.evaluate("() => SND.mute(true)")
+    if pg.evaluate("() => SND.cough({place: 'store'})"):
+        raise TestFailure("omens: a cough while muted")
+    pg.evaluate("() => SND.mute(false)")
+    print(f"  [omens] store: cough once ({c0} → {c0 + 1}), racks: «{ex[-50:]}»")
+    # 1b. Κριτής Ε4γ: after the vault (he knows a man is below) a first look at the racks no longer calls it a fan
+    snap0 = pg.evaluate("() => JSON.stringify(S)")
+    pg.evaluate("() => { busy = false; delete S.f.racks; delete S.f.cough; S.f.vitals = 1; S.f.vaultIn = 1; S.f.mk = 'leave'; goto('store', 400, 440); }")
+    g.expect("idle")
+    pg.locator('#hs [data-h="racks"]').click()
+    said = []
+    for _ in range(20):
+        s = g.state()
+        said.append(pg.inner_text("#dlg"))
+        if s != "more":
+            break
+        pg.click("#dlg")
+    txt = " ".join(said)
+    ex2 = pg.evaluate("() => SC.store.hs().find(h => h.id === 'racks').ex")
+    if "κόμπιασε" not in txt or "ανεμιστήρας, μάλλον" in txt or "Το ξέρεις πια" not in txt or "ανεμιστήρας" in ex2 or "έβηξε" not in ex2:
+        raise TestFailure(f"omens: the cough after the vault still passes for a fan ({txt[-160:]!r} / {ex2!r})")
+    pg.evaluate("([s]) => { busy = false; S = JSON.parse(s); goto('store', 400, 440); }", [snap0])
+    g.expect("idle")
+    print(f"  [omens] store after the vault: «…Το ξέρεις πια.», racks: «{ex2[-45:]}»")
+    # 2. Markos's watch on ΑΡΓΟΣ's screen, after the vitals
+    pg.evaluate("() => { busy = false; goto('inside', 300, 440); cuOpen('argos'); reveal(); }")
+    seen = set()
+    for _ in range(30):
+        s = g.state()
+        if s != "more":
+            break
+        if "ΣΦΥΓΜΟΣ 64" in pg.inner_text("#dlg") and not seen:
+            pg.wait_for_function("() => document.querySelector('#cuWt') && document.querySelector('#cuWt').dataset.o2 === '95'", timeout=6000)
+            seen.add(95)
+            pg.wait_for_function("() => document.querySelector('#cuWt').dataset.o2 === '94'", timeout=6000)
+            seen.add(94)
+            g.shoot("argos-watch")
+        pg.click("#dlg")
+    if seen != {95, 94}:
+        raise TestFailure(f"omens: the watch row never showed on ΑΡΓΟΣ's screen ({seen})")
+    pg.evaluate("() => { busy = false; cuOpen('argos'); }")
+    pg.wait_for_function("() => document.querySelector('#cuWt') && document.querySelector('#cuLines').children.length", timeout=6000)
+    w = pg.evaluate("""() => { const d = document.querySelector('#cuWt'), r = d.getBoundingClientRect(), L = document.querySelector('#cuLines').getBoundingClientRect();
+        return {o2: +d.dataset.o2, txt: d.textContent, fs: parseFloat(getComputedStyle(d).fontSize), bottom: r.bottom, lines: L.bottom, top: r.top,
+                scr: document.querySelector('#cuScr').getBoundingClientRect().bottom}; }""")
+    if w["o2"] < 93 or w["o2"] != 94 or "ΡΟΛΟΪ Μ.Α." not in w["txt"] or "Ο₂" not in w["txt"]:
+        raise TestFailure(f"omens: the watch row on reopening ({w})")
+    if w["lines"] > w["top"] + 1 or w["bottom"] > w["scr"] + 1:
+        raise TestFailure(f"omens: the watch row overlaps the log / leaves the screen ({w})")
+    pg.set_viewport_size({"width": 390, "height": 844})
+    pg.wait_for_timeout(200)
+    fs = pg.evaluate("() => parseFloat(getComputedStyle(document.querySelector('#cuWt')).fontSize)")
+    pg.set_viewport_size({"width": 1280, "height": 800})
+    if fs < 10:
+        raise TestFailure(f"omens: the watch row is {fs}px at 390 (want ≥ 10)")
+    pg.evaluate("() => { busy = false; cuClose(1); }")
+    print(f"  [omens] ΑΡΓΟΣ screen: watch {sorted(seen, reverse=True)} → reopened {w['o2']}% ({fs}px at 390)")
+    # 3. the vault: Markos coughs; the pharmacy box
+    c1 = pg.evaluate("() => SND.amb().cough")
+    pg.evaluate("() => { busy = false; S.f.hatchOpen = 1; goto('vault', 212, 452); vaultIntro(); }")
+    said = []
+    for _ in range(40):
+        s = g.state()
+        said.append(pg.inner_text("#dlg"))
+        if s != "more":
+            break
+        pg.click("#dlg")
+    txt = " ".join(said)
+    if s != "opts" or "Βήχει" not in txt or "Ο₂ 94%" not in txt:
+        raise TestFailure(f"omens: Markos's cough / watch in the vault ({s}, {txt[-300:]!r})")
+    pg.wait_for_function(f"() => SND.amb().cough > {c1}", timeout=3000)
+    g.choose("«Θα γυρίσω.»")
+    if pg.locator('#hs [data-h="meds"]').count() != 1:
+        raise TestFailure("omens: no pharmacy box in the vault")
+    lbl = pg.evaluate("() => SC.vault.hs().find(h => h.id === 'meds')")
+    pg.locator('#hs [data-h="meds"]').click()
+    said = []
+    for _ in range(20):
+        s = g.state()
+        said.append(pg.inner_text("#dlg"))
+        if s != "more":
+            break
+        pg.click("#dlg")
+    txt = " ".join(said)
+    for m in ("Ευστάθιος", "Φάρος Αλκυόνης", "αντιβιοτικό", "Λείπουν τα μισά"):
+        if m not in txt:
+            raise TestFailure(f"omens: the pharmacy box lacks {m!r} ({txt!r})")
+    rx = [x for x in said if "Ασθενής" in x]
+    if not rx or "Αλεξίου" in rx[0] or not pg.evaluate("() => S.f.meds === 1 && S.notes.some(n => /συνταγή στο όνομα του Στάθη/.test(n))"):
+        raise TestFailure("omens: the box should be made out to the keeper, with a note")
+    g.shoot("vault-meds")
+    print(f"  [omens] vault: cough ✓, «{lbl['n']}» → «{[x for x in said if 'Ευστάθιος' in x][0][-60:]}»")
+    # 4. the satchel's photo of Δανάη
+    pg.evaluate("() => { busy = false; give('bag'); bagOpen('items'); closeUp('i:bag'); }")
+    pg.wait_for_selector(".bx-pol[data-pol='danai'] svg")
+    pg.wait_for_timeout(1700)   # the print slides in (.35 s delay + .9 s)
+    ph = pg.evaluate("""() => { const f = document.querySelector('.bx-pol'), r = f.getBoundingClientRect();
+        return {cap: [...f.querySelectorAll('text')].map(t => t.textContent).join(' | '), w: r.width, h: r.height, op: getComputedStyle(f).opacity,
+                t: document.querySelector('.bx-t').textContent}; }""")
+    if "Δανάη" not in ph["cap"] or "Σύρος" not in ph["cap"] or ph["w"] < 60 or float(ph["op"]) < .9:
+        raise TestFailure(f"omens: the photo of Δανάη ({ph})")
+    if "βραχιολάκι νοσοκομείου" not in ph["t"] or "Μπαμπά, γύρνα νωρίς" not in ph["t"] or "Σύρος, πριν" in ph["t"]:
+        raise TestFailure(f"omens: the satchel's text (band, «Μπαμπά…», no repeated caption) ({ph['t']!r})")
+    # Κριτής Ε4γ: the whole close-up — text and «Πίσω» — fits without scrolling; the print does not touch the title
+    for (vw, vh) in ((1280, 800), (1366, 768), (390, 844)):
+        pg.set_viewport_size({"width": vw, "height": vh})
+        pg.wait_for_timeout(250)
+        fit = pg.evaluate("""() => { const x = document.querySelector('#bagX'), r = x.getBoundingClientRect(), b = x.querySelector('[data-ba="back"]').getBoundingClientRect(),
+            p = document.querySelector('.bx-pol').getBoundingClientRect(), h = x.querySelector('h3').getBoundingClientRect();
+            return {sh: x.scrollHeight, ch: x.clientHeight, b: b.bottom, x: r.bottom, gap: h.top - p.bottom}; }""")
+        if fit["sh"] > fit["ch"] + 1 or fit["b"] > fit["x"] or fit["gap"] < 2:
+            raise TestFailure(f"omens: the bag close-up at {vw}x{vh} needs scrolling / the print touches the title ({fit})")
+    pg.set_viewport_size({"width": 1280, "height": 800})
+    g.shoot("bag-photo")
+    pg.evaluate("() => bagClose()")
+    print(f"  [omens] satchel: photo «{ph['cap']}» {ph['w']:.0f}×{ph['h']:.0f}px")
+    # 5. the epilogue: Maria got the money, the box was seen — one quiet line; the hook still last, 93%
+    _show_ending(pg, "forgiven", {"moneyM": 1, "mGot": 1, "meds": 1, "mk": "free", "rep": "c", "proof": 1, "argos": "advisor"})
+    e = _epi(pg)
+    txt = " ".join(p["t"] for p in e["ps"])
+    if "μετρούσε τα δισκία" not in txt or e["ps"][-1]["c"] != "hook" or "93%" not in e["ps"][-1]["t"]:
+        raise TestFailure(f"omens: epilogue line / hook ({txt[-300:]!r})")
+    pg.click('#end [data-close="end"]')
+    _show_ending(pg, "forgiven", {"moneyM": 1, "mGot": 1, "mk": "free", "rep": "c", "proof": 1, "argos": "advisor"})
+    if "μετρούσε τα δισκία" in " ".join(p["t"] for p in _epi(pg)["ps"]):
+        raise TestFailure("omens: the pills line without the box")
+    pg.click('#end [data-close="end"]')
+    print("  [omens] epilogue: «…μετρούσε τα δισκία κάθε βράδυ» only after the box; hook 93%")
+
+
+def run_omens(browser, base_url, page_path, label):
+    b2 = browser.browser_type.launch(headless=True, args=AUDIO_FLAGS)
+    try:
+        return _run_simple(b2, base_url, page_path, label, "omens", check_omens)
+    finally:
+        b2.close()
+
+
 # --- Δ1: the audio mixer (js/audio.js) ----------------------------------------
 AUDIO_FLAGS = ["--autoplay-policy=no-user-gesture-required"]
 SFX_KEYS = ["beat", "whisper", "bagopen", "bagclose", "paper", "whoosh", "whooshout", "key", "buzz", "unlock", "lever", "drop",
@@ -5807,7 +5987,7 @@ def main():
                       ("lamp", run_lamp), ("argostalk", run_argos_talk), ("vault", run_vault),
                       ("beach", run_beach), ("cave", run_cave), ("rig", run_rig), ("npc", run_npc),
                       ("gl", run_gl), ("light", run_light), ("nogl", run_nogl), ("atmo", run_atmo),
-                      ("title", run_title), ("endings", run_endings), ("epilogue", run_epilogue), ("audio", run_audio),
+                      ("title", run_title), ("endings", run_endings), ("epilogue", run_epilogue), ("omens", run_omens), ("audio", run_audio),
                       ("ambience", run_ambience), ("foley", run_foley), ("argos", run_argos),
                       ("music", run_music)]
             for cname, fn in checks:

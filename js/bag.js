@@ -24,8 +24,39 @@ const ITX={
   x:()=>'Τραβηγμένες βιαστικά, με το τζάμι της οθόνης να γυαλίζει. Η τρίτη είναι θολή: οι γραμμές είχαν αρχίσει να σβήνουν, από κάτω προς τα πάνω. Η μηχανή ξέρει ότι υπάρχουν. Δεν ξέρω τι θα κάνει γι\' αυτό.'+(S.f.linked?' Τώρα, όταν τις κοιτάζω, ακούω τη φωνή του Μάρκου να τις διαβάζει.':'')},
  bag:{
   d:()=>S.f.stole?'Ο σάκος του Λευτέρη. Ο φάκελος είναι πιο ελαφρύς απ\' ό,τι ήταν. Ξέρω ακριβώς πόσο.':S.f.moneyM?(S.f.mGot?'Ο σάκος του Λευτέρη. Ο φάκελος είναι άδειος· τα λεφτά τα έχει πια η κυρά-Μαρία.':'Ο σάκος του Λευτέρη. Τα λεφτά τα έχω χωριστά — για την κυρά-Μαρία, για τα φάρμακα του Στάθη.'):'Ο σάκος του Λευτέρη. Μέσα, ο φάκελος για την εγχείρηση της Δανάης. Όλα στη θέση τους.',
-  x:()=>'Αδιάβροχος σάκος, ξεβρασμένος στην άμμο, με το όνομα «ΓΑΛΗΝΗ» ξεθωριασμένο στο πλάι. Μέσα, ένας φάκελος: «Για την εγχείρηση της Δανάης». Και μια φωτογραφία — ένα κορίτσι, εννιά χρονών ίσως, χαμογελάει χωρίς δύο μπροστινά δόντια. Στο πίσω μέρος, με στυλό: «Μπαμπά, γύρνα νωρίς».'+(S.f.stole?' Τα πεντακόσια ευρώ στην τσέπη μου ζυγίζουν περισσότερο από ολόκληρο τον σάκο.':'')}
+  x:()=>'Αδιάβροχος σάκος, ξεβρασμένος στην άμμο, με το όνομα «ΓΑΛΗΝΗ» ξεθωριασμένο στο πλάι. Μέσα, ένας φάκελος: «Για την εγχείρηση της Δανάης». Και μια φωτογραφία — ένα κορίτσι, εννιά χρονών ίσως, χαμογελάει χωρίς δύο μπροστινά δόντια και κουνάει το χέρι. Στον καρπό της, ένα πλαστικό βραχιολάκι νοσοκομείου. Στο πίσω μέρος, με στυλό: «Μπαμπά, γύρνα νωρίς».'+(S.f.stole?' Τα πεντακόσια ευρώ στην τσέπη μου ζυγίζουν περισσότερο από ολόκληρο τον σάκο.':'')}
 };
+
+/* Ε4γ: the photo in the satchel, drawn only in its close-up — an instant print, flash-lit in a dark ward: a girl of nine with a
+   gap-toothed smile, waving; a hospital band on her wrist, a bed rail behind; the caption in the margin. Simple, invented, nobody
+   real; warm only where the flash touches her (§5: human light is warm). Hints at the second game; explains nothing. */
+const DANAI=`<svg viewBox="0 0 100 124" aria-hidden="true"><defs>
+ <linearGradient id="dnP" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6dfcd"/><stop offset="1" stop-color="#c9bfa6"/></linearGradient>
+ <radialGradient id="dnB" cx=".45" cy=".42" r=".75"><stop offset="0" stop-color="#3a4440"/><stop offset=".55" stop-color="#1a2423"/><stop offset="1" stop-color="#0a100f"/></radialGradient>
+ <radialGradient id="dnF" cx=".46" cy=".46" r=".5"><stop offset="0" stop-color="#ffe6c0" stop-opacity=".34"/><stop offset="1" stop-color="#ffe6c0" stop-opacity="0"/></radialGradient>
+ <filter id="dnG" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="9"/><feColorMatrix values="0 0 0 0 .1  0 0 0 0 .08  0 0 0 0 .06  0 0 0 .13 0"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+ <clipPath id="dnC"><rect x="7" y="7" width="86" height="86"/></clipPath></defs>
+ <rect x="0" y="0" width="100" height="124" rx="1.5" fill="url(#dnP)"/><path d="M1 123H99V1" stroke="#8d8470" stroke-width="1" fill="none" opacity=".5"/>
+ <g clip-path="url(#dnC)"><rect x="7" y="7" width="86" height="86" fill="url(#dnB)"/>
+  <path d="M7 68H93M7 74H93" stroke="#9aa6a2" stroke-width="1.6" opacity=".35"/><path d="M14 68V93M30 68V93M70 68V93M86 68V93" stroke="#9aa6a2" stroke-width="1.2" opacity=".25"/>
+  <path d="M7 60Q30 52 52 58Q78 50 93 58V93H7Z" fill="#d6d2c4" opacity=".16"/>
+  <path d="M22 93Q22 70 34 64Q46 60 58 64Q70 70 70 93Z" fill="#596c66"/><path d="M34 64Q46 70 58 64" stroke="#2c3835" stroke-width="1.4" fill="none"/>
+  ${[0,1,2,3,4,5].map(i=>`<circle cx="${30+i*7}" cy="${80+(i%2)*4}" r=".9" fill="#c9c2a8" opacity=".5"/>`).join('')}
+  <path d="M30 46Q28 24 46 22Q64 22 63 44Q64 56 58 60L56 48Q50 36 38 40L36 58Q30 54 30 46Z" fill="#2a1d16"/>
+  <path d="M42 57H51V66Q46.5 68 42 66Z" fill="#c4ab8a"/><ellipse cx="46.5" cy="46" rx="12.5" ry="14" fill="#d9c2a2"/>
+  <path d="M33 40Q38 28 50 30Q60 32 60 42Q54 34 44 37Q38 38 33 44Z" fill="#2a1d16"/>
+  <path d="M40 45Q42 43 44 45M49 45Q51 43 53 45" stroke="#2a1d16" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+  <path d="M40 51Q46.5 58 53 51Q46.5 55 40 51Z" fill="#3a2219"/><path d="M41.8 52.2H45.2M47.8 52.2H51.2" stroke="#ece3cf" stroke-width="1.5"/>
+  <ellipse cx="39" cy="50" rx="2.2" ry="1.3" fill="#c98f74" opacity=".35"/><ellipse cx="54" cy="50" rx="2.2" ry="1.3" fill="#c98f74" opacity=".35"/>
+  <path d="M64 70Q70 62 72 52" stroke="#596c66" stroke-width="8" fill="none" stroke-linecap="round"/>
+  <path d="M68.6 53.4L75.6 54.8" stroke="#eee8da" stroke-width="3"/><path d="M70 53.6h2.4M73 54.3h1.5" stroke="#5a6c74" stroke-width=".6"/>
+  <path d="M70 52Q68 44 71 40Q72 37 73.5 40L74 36Q75 33 76.4 36.4L77.2 37Q78.8 35 79.6 38.6L79 44Q80.6 42 81.2 44Q80 50 76 53Z" fill="#d9c2a2"/>
+  <rect x="7" y="7" width="86" height="86" fill="url(#dnF)"/><rect x="7" y="7" width="86" height="86" fill="#b48e5c" opacity=".12" style="mix-blend-mode:multiply"/>
+  <rect x="7" y="7" width="86" height="86" fill="#000" filter="url(#dnG)"/></g>
+ <rect x="7" y="7" width="86" height="86" fill="none" stroke="#000" stroke-width=".6" opacity=".4"/>
+ <text x="50" y="108" font-size="10.5" font-family="Noto Sans, DejaVu Sans, sans-serif" font-style="italic" font-weight="600" text-anchor="middle" fill="#2f2a5a" opacity=".85" transform="rotate(-2 50 108)">Δανάη, 9</text>
+ <text x="50" y="118.5" font-size="6" font-family="Noto Sans, DejaVu Sans, sans-serif" font-style="italic" text-anchor="middle" fill="#2f2a5a" opacity=".75" textLength="80" lengthAdjust="spacingAndGlyphs" transform="rotate(-2 50 118)">Σύρος — πριν το χειρουργείο</text>
+</svg>`;
 
 /* ---------- the document folder ---------- */
 const DTH={ /* folder thumbnails (80x80) */
@@ -130,7 +161,7 @@ function bagSay(r){
 function closeUp(k){
  const it=k[0]==='i',id=k.slice(2);
  bagX.className='bag-x '+(it?'xi':'xd');
- bagX.innerHTML=it?`<div class="bx-art">${svgU(ITEMS[id].big)}</div><h3></h3><p class="bx-t"></p><div class="row"><button class="btn g" data-ba="back">Πίσω</button></div>`
+ bagX.innerHTML=it?`<div class="bx-art">${svgU(ITEMS[id].big)}${id==='bag'?`<figure class="bx-pol" data-pol="danai" role="img" aria-label="Φωτογραφία: η Δανάη, εννιά χρονών, με βραχιολάκι νοσοκομείου. «Δανάη, 9 — Σύρος, πριν το χειρουργείο»">${svgU(DANAI)}</figure>`:''}</div><h3></h3><p class="bx-t"></p><div class="row"><button class="btn g" data-ba="back">Πίσω</button></div>`
   :`<div class="bx-doc">${DOCS[id].read()}</div><div class="row"><button class="btn g" data-ba="back">Πίσω στον φάκελο</button></div>`;
  if(it){bagX.querySelector('h3').textContent=ITEMS[id].n;bagX.querySelector('.bx-t').textContent=ITX[id].x()}
  bagX.hidden=false;bagX.dataset.k=k;bagX.scrollTop=0;
