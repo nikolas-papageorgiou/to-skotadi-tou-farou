@@ -15,7 +15,7 @@ const MENU=(()=>{
  const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
  const lsDel=k=>{try{localStorage.removeItem(k)}catch(e){}};
  const snd=k=>{try{sfx(k)}catch(e){}};
- let pause=false,mode='load',thumbNow='',lastAuto=0,tickT=0;
+ let pause=false,mode='load',thumbNow='',lastAuto=0,tickT=0,retEl=null;
 
  /* ---------- the slots ---------- */
  const sceneName=s=>{try{return s&&SC[s.scene]?SC[s.scene].name:''}catch(e){return ''}};
@@ -92,7 +92,7 @@ const MENU=(()=>{
   const id=li.dataset.slot==='auto'?'auto':+li.dataset.slot,o=read(id);
   if(e.target.closest('.sl-del')){if(o)slotAsk(li,`Να σβηστεί η θέση ${id}; Δεν γυρίζει πίσω.`,()=>remove(id));return}
   if(!e.target.closest('.sl-main')||e.target.closest('.sl-main').disabled)return;
-  if(mode==='load')return loadSlot(id);
+  if(mode==='load'){if(pause&&started)return slotAsk(li,'Να φορτωθεί; Η τωρινή νύχτα θα χαθεί.',()=>loadSlot(id));return loadSlot(id)}   /* ΣΤ2: in the middle of a night, ask first */
   if(id==='auto')return;
   if(o)slotAsk(li,`Να γραφτεί η νύχτα πάνω από τη θέση ${id};`,()=>write(id));else write(id);
  });
@@ -109,17 +109,20 @@ const MENU=(()=>{
   const bs=$('#bSave');bs.setAttribute('aria-disabled',String(!!(pause&&busy)));$('#mwSave').textContent=pause&&busy?'μετά τον διάλογο':'';
   ask.hidden=true;mm.hidden=false;
   [...mm.querySelectorAll('.mi')].forEach(b=>b.classList.remove('pri'));const p=mm.querySelector('.mi:not([hidden])');if(p)p.classList.add('pri');
+  /* ΣΤ2: on a phone (two columns) an odd last line takes the whole row */
+  mm.querySelectorAll('.mi').forEach(b=>b.classList.remove('wide'));const rest=[...mm.querySelectorAll('.mi:not([hidden]):not(.pri)')];if(rest.length%2)rest[rest.length-1].classList.add('wide');
  }
  function items(){return [...(ask.hidden?mm:ask).querySelectorAll('button')].filter(b=>!b.hidden&&b.offsetParent)}
  /* «Αρχή» / menu(): at the title before any night, or as the pause menu (autosaved first, a picture taken while the scene is still there) */
  function open(){
   $('#end').classList.remove('show');$('#nts').classList.remove('show');
   if(typeof bagIsOpen==='function'&&bagIsOpen())bagClose();if(SND.isOpen())SND.close();
-  pause=!!(started&&S);
+  pause=!!(started&&S);if(!st.classList.contains('show'))retEl=document.activeElement;   /* ΣΤ2: Esc / «Επιστροφή» give the focus back where it was */
   if(pause){save();thumbNow=shot();if(thumbNow)try{localStorage.setItem(TH,thumbNow)}catch(e){}lastAuto=Date.now()}
   sync();st.classList.add('show');
   if(pause){const f=items()[0];f&&f.focus({preventScroll:true})}}
- function back(){if(!pause)return;st.classList.remove('show');const b=$('#bMenu');b&&b.focus({preventScroll:true})}
+ function back(){if(!pause)return;st.classList.remove('show');const r=retEl;retEl=null;
+  const b=r&&r!==document.body&&document.contains(r)&&r.getClientRects().length&&!st.contains(r)?r:$('#bMenu');b&&b.focus({preventScroll:true})}
 
  /* ---------- the panels (slots, settings): above the card; the mixer above them ---------- */
  let opener=null;
@@ -136,13 +139,15 @@ const MENU=(()=>{
  function opSync(){
   for(const r of opOv.querySelectorAll('input[name=opSize]'))r.checked=r.value===OPT.v.size;
   for(const r of opOv.querySelectorAll('input[name=opSpeed]'))r.checked=r.value===OPT.v.speed;
+  for(const r of opOv.querySelectorAll('input[name=opMotion]'))r.checked=r.value===(RMOT.matches?'reduced':'full');   /* ΣΤ2 */
   const v=SND.get('master');if(v!=null){opVol.value=v;opVol.style.setProperty('--p',v+'%');$('#opVolO').textContent=v;opVol.setAttribute('aria-valuetext',v+' στα 100')}
   const on=!SND.muted(),m=$('#opMute');m.textContent='Ήχος: '+(on?'ναι':'όχι');m.setAttribute('aria-pressed',String(on));opOv.classList.toggle('muted',!on);
   const mk=$('#opMk');mk.textContent='Σημάδια: '+(OPT.v.marks?'ναι':'όχι');mk.setAttribute('aria-pressed',String(OPT.v.marks));
   const fx=$('#bFx'),of=$('#opFx');of.hidden=!fx||fx.hidden;if(fx&&!fx.hidden){of.textContent=fx.textContent;of.disabled=fx.disabled}}
  function openOpts(){opSync();openPanel(opOv);prevRun()}
  opOv.addEventListener('change',e=>{const r=e.target;if(r.name==='opSize'){OPT.set('size',r.value);snd('tick')}
-  if(r.name==='opSpeed'){OPT.set('speed',r.value);snd('tick');prevRun()}});
+  if(r.name==='opSpeed'){OPT.set('speed',r.value);snd('tick');prevRun()}
+  if(r.name==='opMotion'){OPT.set('motion',r.value);snd('tick');opSync();prevRun()}});   /* ΣΤ2: live (RMOT, js/a11y.js); «μειωμένη» also sets «Άμεση» */
  opVol.addEventListener('input',()=>{SND.set('master',+opVol.value);opSync()});
  opVol.addEventListener('change',()=>snd('key'));
  $('#opMute').addEventListener('click',()=>{audio();SND.mute(!SND.muted());opSync()});

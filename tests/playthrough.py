@@ -110,6 +110,11 @@ check_omens (Ε4γ, audio flags) — the second game's omens, quiet: the cough b
 none while muted), Markos's watch row on ΑΡΓΟΣ's screen after the vitals (#cuWt 95 → 94, back at 94, ≥ 10 px at 390), his cough and
 watch in the vault, the pharmacy box made out to the keeper (S.f.meds), the photo of Δανάη in the satchel's close-up, the epilogue's
 pills line; shots omens-*.png. Run alone: --only omens
+check_a11y (ΣΤ2, js/keys.js + js/a11y.js): a stretch played by keyboard only (Tab/arrows round the hotspots left to right with the
+lamp-light ring and label, Enter acts, E examines, ↓ + Enter picks a choice, I / N / Esc with focus trapped and given back, the pause
+menu and the settings), «Κίνηση: μειωμένη» live and kept (html.rm, RMOT), «Πολύ μεγάλο» at 390×844 (no overflow, nothing under 12 px in
+the dialogue / satchel / notes / end card), the typewriter's whole line for assistive tech, the end frame's description; shots
+a11y-*.png. Run alone: --only a11y
 
 Usage (from any directory):
     python3 tests/playthrough.py            # all paths against ./index.html
@@ -5147,7 +5152,8 @@ def check_puzzles(g):
     pg.wait_for_timeout(300)
     _e5_shot(g, "satchel-board-1280")
     pg.keyboard.press("Escape")
-    pg.keyboard.press("Escape")
+    if pg.evaluate("() => bagIsOpen()"):   # ΣΤ2: an Esc with nothing left to close opens the pause menu — press only what is needed
+        pg.keyboard.press("Escape")
     pg.wait_for_function("() => !document.querySelector('.ov.show')", timeout=5000)
     # 3. consequences: the report, the conscience, the aftermath
     pg.evaluate("() => { busy = false; Object.assign(S.f, {lit: 1, argos: 'advisor', mk: 'free'}); delete S.f.proof; delete S.f.mConf; delete S.f.bribe; S.inv = S.inv.filter(k => k !== 'photo'); report(); }")
@@ -6339,15 +6345,15 @@ def check_menu(g):
     pg.click("#bNew")
     pg.wait_for_selector("#start", state="hidden")
     pg.wait_for_timeout(250)
-    t0 = pg.evaluate("() => ({t: $('#txt').textContent, typing: $('#dlg').classList.contains('typing'), v: document.querySelectorAll('#txt .tw.v').length, n: document.querySelectorAll('#txt .tw').length})")
+    t0 = pg.evaluate("() => ({t: ($('#txt>[aria-hidden]')||$('#txt')).textContent, typing: $('#dlg').classList.contains('typing'), v: document.querySelectorAll('#txt .tw.v').length, n: document.querySelectorAll('#txt .tw').length})")
     if not t0["typing"] or not (0 < t0["v"] < t0["n"]) or "Αλκυόνη" not in t0["t"]:
         raise TestFailure(f"menu: «Αργή» should type the first line in ({t0})")
     pg.click("#dlg")
-    t1 = pg.evaluate("() => ({t: $('#txt').textContent, typing: $('#dlg').classList.contains('typing'), n: document.querySelectorAll('#txt .tw').length})")
+    t1 = pg.evaluate("() => ({t: ($('#txt>[aria-hidden]')||$('#txt')).textContent, typing: $('#dlg').classList.contains('typing'), n: document.querySelectorAll('#txt .tw').length})")
     if t1["typing"] or t1["t"] != t0["t"] or t1["n"]:
         raise TestFailure(f"menu: a click should complete the line, not skip it ({t1})")
     pg.click("#dlg")
-    t2 = pg.evaluate("() => $('#txt').textContent")
+    t2 = pg.evaluate("() => ($('#txt>[aria-hidden]')||$('#txt')).textContent")
     if t2 == t0["t"]:
         raise TestFailure("menu: the second click should move the dialogue on")
     fs = pg.evaluate("() => parseFloat(getComputedStyle($('#txt')).fontSize)")
@@ -6363,18 +6369,18 @@ def check_menu(g):
         raise TestFailure("menu: «Γρήγορη» should type too")
     pg.wait_for_function("() => !$('#dlg').classList.contains('typing')", timeout=5000)
     pg.focus("#dlg")
-    b4 = pg.evaluate("() => $('#txt').textContent")
+    b4 = pg.evaluate("() => ($('#txt>[aria-hidden]')||$('#txt')).textContent")
     pg.keyboard.press("Enter")
     pg.wait_for_timeout(40)
-    if pg.evaluate("() => $('#txt').textContent") == b4:
+    if pg.evaluate("() => ($('#txt>[aria-hidden]')||$('#txt')).textContent") == b4:
         raise TestFailure("menu: Enter should move the dialogue on")
     pg.keyboard.press("Enter")   # completes the line being typed
     if pg.evaluate("() => $('#dlg').classList.contains('typing')"):
         raise TestFailure("menu: Enter should complete a line being typed")
     pg.evaluate("() => OPT.set('speed', 'instant')")
-    before = pg.evaluate("() => $('#txt').textContent")
+    before = pg.evaluate("() => ($('#txt>[aria-hidden]')||$('#txt')).textContent")
     pg.click("#dlg")
-    after = pg.evaluate("() => ({t: $('#txt').textContent, typing: $('#dlg').classList.contains('typing'), n: document.querySelectorAll('#txt .tw').length})")
+    after = pg.evaluate("() => ({t: ($('#txt>[aria-hidden]')||$('#txt')).textContent, typing: $('#dlg').classList.contains('typing'), n: document.querySelectorAll('#txt .tw').length})")
     if after["typing"] or after["n"] or after["t"] == before:
         raise TestFailure(f"menu: «Άμεση» should show the next line at once ({after})")
     g.expect("idle")
@@ -6466,6 +6472,11 @@ def check_menu(g):
         raise TestFailure("menu: the load panel (title, an empty slot cannot be loaded)")
     _menu_shot(g, "slots-load")
     pg.click("#slList [data-slot='2'] .sl-main")
+    # ΣΤ2: from the pause menu a load asks first — the night under way would be lost
+    pg.wait_for_selector("#slList [data-slot='2'] .sl-ask:not([hidden])")
+    if "Η τωρινή νύχτα θα χαθεί" not in pg.inner_text("#slList [data-slot='2'] .sl-ask"):
+        raise TestFailure("menu: a load from the pause menu should ask «Να φορτωθεί; Η τωρινή νύχτα θα χαθεί.»")
+    pg.click("#slList [data-slot='2'] .sl-yes")
     pg.wait_for_selector("#start", state="hidden")
     g.expect("idle")
     got = pg.evaluate("() => JSON.parse(JSON.stringify({scene: S.scene, t: S.t, f: S.f, inv: S.inv, notes: S.notes, docs: S.docs, x: hx, y: hy}))")
@@ -6544,9 +6555,9 @@ def check_menu_touch(g):
     # a long line (≈ 9 s at «Αργή»), so the tap surely lands while it is still typing
     pg.evaluate("() => { next = null; say([[A, 'Μετράω τα λεπτά ως τις 03:40. ' + 'Η θάλασσα δεν βιάζεται, ο ΑΡΓΟΣ δεν κουράζεται, κι εγώ ακόμα ψάχνω τον διακόπτη που έσβησε τον φάρο. '.repeat(3)]]); }")
     pg.wait_for_timeout(200)
-    b4 = pg.evaluate("() => $('#txt').textContent")
+    b4 = pg.evaluate("() => ($('#txt>[aria-hidden]')||$('#txt')).textContent")
     pg.locator("#dlg").tap()
-    if pg.evaluate("() => $('#dlg').classList.contains('typing')") or pg.evaluate("() => $('#txt').textContent") != b4:
+    if pg.evaluate("() => $('#dlg').classList.contains('typing')") or pg.evaluate("() => ($('#txt>[aria-hidden]')||$('#txt')).textContent") != b4:
         raise TestFailure("menu (touch): a tap should complete the line")
     o = pg.evaluate(MENU_OVER_JS)
     if o["sw"] > o["vw"] or o["worst"]:
@@ -6588,6 +6599,281 @@ def check_menu_touch(g):
     pg.screenshot(path=str(SHOTS / "menu-title-touch-390.png"))
     pg.locator("#bCont").tap()
     pg.wait_for_selector("#start", state="hidden")
+
+
+# ΣΤ2: accessibility — keyboard play, focus traps, «Κίνηση», text sizes, the typewriter for assistive tech
+A11Y_SMALL_JS = """(min) => { const out = [];
+  const seen = new Set();
+  for (const el of document.querySelectorAll('body *')) {
+    if (el.closest('svg,canvas,.cu-scr,.sr,[aria-hidden="true"],.grain,.ov:not(.show),#tcv,.tags,.ring,.chg') || el.matches('script,style')) continue;
+    if (!el.getClientRects().length) continue;
+    const own = [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim().length > 1);
+    if (!own) continue;
+    const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || +cs.opacity === 0) continue;
+    const r = el.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight * 3 || r.right < 0 || r.width < 2) continue;
+    const fs = parseFloat(cs.fontSize);
+    if (fs < min) { const k = el.tagName + (el.id ? '#' + el.id : '') + (typeof el.className === 'string' && el.className ? '.' + el.className.split(' ').join('.') : '');
+      if (!seen.has(k)) { seen.add(k); out.push([k, +fs.toFixed(1), el.textContent.trim().slice(0, 30)]); } } }
+  return out; }"""
+A11Y_FOCUS_JS = """() => { const a = document.activeElement; return {
+  tag: a ? a.tagName : null, id: a && a.id || '', h: a && a.dataset ? (a.dataset.h || '') : '', cls: a && typeof a.className === 'string' ? a.className : (a && a.className && a.className.baseVal) || '',
+  inBag: !!(a && a.closest && a.closest('#bag')), inNts: !!(a && a.closest && a.closest('#nts')), inOpts: !!(a && a.closest && a.closest('#opts-ov')),
+  inStart: !!(a && a.closest && a.closest('#start')), opt: !!(a && a.classList && a.classList.contains('opt')), dlg: a === document.getElementById('dlg'),
+  label: document.getElementById('cl').classList.contains('on') ? document.getElementById('cl').textContent : '' }; }"""
+
+
+def _a11y_until_idle(g, limit=60):
+    """Press Enter until the dialogue is over (an option, if any, is picked with ↓ + Enter)."""
+    pg = g.page
+    for _ in range(limit):
+        s = g.state()
+        if s == "idle":
+            return
+        if s == "opts":
+            f = pg.evaluate(A11Y_FOCUS_JS)
+            if not f["opt"]:
+                raise TestFailure(f"a11y: choices shown but the focus is not on one ({f})")
+        elif s == "more":
+            f = pg.evaluate(A11Y_FOCUS_JS)
+            if not (f["dlg"] or f["h"]):
+                raise TestFailure(f"a11y: a line is shown but the focus is neither on the dialogue nor on a hotspot ({f})")
+        else:
+            raise TestFailure(f"a11y: unexpected state {s!r} while talking")
+        pg.keyboard.press("Enter")
+        pg.wait_for_timeout(60)
+    raise TestFailure("a11y: the dialogue never ended by keyboard")
+
+
+def _a11y_tab_to(g, hid, key="ArrowRight", limit=30):
+    pg = g.page
+    for _ in range(limit):
+        if pg.evaluate("() => (document.activeElement.dataset || {}).h") == hid:
+            return
+        pg.keyboard.press(key)
+    raise TestFailure(f"a11y: {key} never reached the hotspot {hid!r} ({pg.evaluate(A11Y_FOCUS_JS)})")
+
+
+def check_a11y(g):
+    """ΣΤ2 (js/keys.js, js/a11y.js, OPT.motion): a stretch of the night by keyboard only — the title's «Νέο παιχνίδι», the opening
+    talk by Enter, Tab/arrows round the hotspots (left to right, the lamp-light focus ring and the name label), Enter acts, E examines,
+    a choice by ↓ + Enter, an exit by Enter (the focus lands in the new place), I / N / Esc with the focus trapped and given back; the
+    settings by keyboard: «Κίνηση: μειωμένη» live (html.rm, RMOT, no animation, «Άμεση»), back to «πλήρης»; «Πολύ μεγάλο» at 390×844
+    (no overflow, nothing that must be read under 12 px in the dialogue, satchel, notes, settings and the end card); the typewriter's
+    line whole for assistive tech; the end frame's description from the hand / eye. Shots a11y-*-1280 / -390."""
+    pg = g.page
+    kb = lambda k, n=1: [pg.keyboard.press(k) for _ in range(n)]
+    foc = lambda: pg.evaluate(A11Y_FOCUS_JS)
+    # 1. the title by keyboard
+    pg.focus("#bNew")
+    kb("Enter")
+    pg.wait_for_selector("#start", state="hidden")
+    pg.wait_for_timeout(150)
+    _a11y_until_idle(g)
+    if g.scene() != "Το λιμάνι":
+        raise TestFailure("a11y: a new night by keyboard did not start in the harbour")
+    pg.wait_for_timeout(100)
+    f = foc()
+    if not f["h"]:
+        raise TestFailure(f"a11y: after the opening talk the focus should be on a hotspot ({f})")
+    # 2. Tab goes left to right; the ring and the label
+    order = pg.evaluate("() => kbList().map(o => o.id)")
+    first = f["h"]
+    kb("ArrowRight")
+    f2 = foc()
+    i = order.index(first)
+    if f2["h"] != order[(i + 1) % len(order)] or "kb" not in f2["cls"] or not f2["label"]:
+        raise TestFailure(f"a11y: → should focus the next hotspot to the right with the ring and the label ({first} → {f2}, order {order})")
+    name = pg.evaluate("h => SC[S.scene].hs().find(o => o.id === h).n", f2["h"])
+    if f2["label"] != name:
+        raise TestFailure(f"a11y: the label should name the hotspot ({f2['label']!r} vs {name!r})")
+    xs = pg.evaluate("() => kbList().map(o => o.cx)")
+    if xs != sorted(xs):
+        raise TestFailure(f"a11y: the hotspots are not in left-to-right order {xs}")
+    if pg.evaluate("() => [...document.querySelectorAll('#hs .hot')].filter(r => r.getAttribute('tabindex') === '0').length") != 1:
+        raise TestFailure("a11y: the scene should have exactly one tab stop (a roving tabindex)")
+    # Tab: the next one to the right, and past the last one out of the scene (to the dialogue box)
+    pg.evaluate("() => kbFocus(kbList()[0].r)")
+    kb("Tab")
+    if foc()["h"] != order[1]:
+        raise TestFailure(f"a11y: Tab should move to the next hotspot ({foc()}, order {order})")
+    pg.evaluate("() => kbFocus(kbList()[kbList().length - 1].r)")
+    kb("Tab")
+    if foc()["h"] or not foc()["dlg"]:
+        raise TestFailure(f"a11y: Tab past the last hotspot should leave the scene for the dialogue box ({foc()})")
+    kb("Shift+Tab")
+    if foc()["h"] != order[-1]:
+        raise TestFailure(f"a11y: Shift+Tab should come back to the scene's tab stop ({foc()})")
+    _a11y_tab_to(g, "maria")
+    _menu_shot(g, "a11y-focus")
+    # 3. Enter talks (walks there first), the talk goes on by Enter, the focus comes back to Maria
+    kb("Enter")
+    pg.wait_for_function("() => busy || !document.getElementById('more').hidden || document.querySelectorAll('#opts .opt').length", timeout=STEP_TIMEOUT)
+    _a11y_until_idle(g)
+    pg.wait_for_timeout(100)
+    if foc()["h"] != "maria":
+        raise TestFailure(f"a11y: after the talk the focus should come back to Maria ({foc()})")
+    # 4. E examines (a free look: no clock)
+    _a11y_tab_to(g, "plaque")
+    t0 = pg.evaluate("() => S.t")
+    kb("e")
+    pg.wait_for_function("() => !document.getElementById('more').hidden", timeout=STEP_TIMEOUT)
+    said = pg.inner_text("#txt")
+    ex = pg.evaluate("() => SC[S.scene].hs().find(o => o.id === 'plaque').ex")
+    if said != ex or pg.evaluate("() => S.t") != t0:
+        raise TestFailure(f"a11y: E should examine the plaque for free ({said!r} vs {ex!r})")
+    _a11y_until_idle(g)
+    # 5. a choice by ↓ + Enter (the focus on the first choice, ↓ to the second); Tab stays among the choices and the box
+    pg.evaluate("() => { window.__pick = ''; ask(A, 'Δοκιμή πληκτρολογίου;', [{t: 'Πρώτη', fn() { window.__pick = 'a'; }}, {t: 'Δεύτερη', fn() { window.__pick = 'b'; }}]); }")
+    pg.wait_for_timeout(80)
+    if pg.evaluate("() => document.activeElement.textContent") != "Πρώτη":
+        raise TestFailure(f"a11y: the first choice should take the focus ({foc()})")
+    kb("ArrowDown")
+    if pg.evaluate("() => document.activeElement.textContent") != "Δεύτερη":
+        raise TestFailure("a11y: ↓ should move to the next choice")
+    _menu_shot(g, "a11y-choice")
+    kb("Enter")
+    if pg.evaluate("() => window.__pick") != "b":
+        raise TestFailure("a11y: Enter should pick the focused choice")
+    g.state()
+    pg.wait_for_timeout(100)
+    # 6. I: the satchel takes the focus, keeps Tab inside, Esc gives it back
+    back_to = foc()["h"]
+    kb("i")
+    pg.wait_for_selector("#bag.show")
+    pg.wait_for_timeout(100)
+    for _ in range(14):
+        kb("Tab")
+        if not foc()["inBag"]:
+            raise TestFailure(f"a11y: Tab left the satchel ({foc()})")
+    kb("Escape")
+    pg.wait_for_selector("#bag.show", state="detached") if False else pg.wait_for_function("() => !document.getElementById('bag').classList.contains('show')")
+    if foc()["h"] != back_to:
+        raise TestFailure(f"a11y: closing the satchel should give the focus back to {back_to!r} ({foc()})")
+    # 7. N: the notes, the same
+    kb("n")
+    pg.wait_for_selector("#nts.show")
+    pg.wait_for_timeout(60)
+    for _ in range(5):
+        kb("Tab")
+        if not foc()["inNts"]:
+            raise TestFailure(f"a11y: Tab left the notes ({foc()})")
+    kb("Escape")
+    pg.wait_for_function("() => !document.getElementById('nts').classList.contains('show')")
+    pg.wait_for_timeout(60)
+    if foc()["h"] != back_to:
+        raise TestFailure(f"a11y: closing the notes should give the focus back ({foc()})")
+    # 8. Esc with nothing held: the pause menu (focus on its first line); a held item is dropped by Esc first
+    pg.evaluate("() => { S.sel = 'lantern'; drawInv(); }")
+    kb("Escape")
+    if pg.evaluate("() => S.sel") or pg.evaluate("() => document.getElementById('start').classList.contains('show')"):
+        raise TestFailure("a11y: Esc should first drop the held item (and not open the menu)")
+    kb("Escape")
+    pg.wait_for_selector("#start.show")
+    if not foc()["inStart"]:
+        raise TestFailure(f"a11y: the pause menu should take the focus ({foc()})")
+    # 9. the settings by keyboard; the focus stays inside; «Κίνηση»
+    for _ in range(8):
+        if foc()["id"] == "bOpts":
+            break
+        kb("ArrowDown")
+    kb("Enter")
+    pg.wait_for_selector("#opts-ov.show")
+    for _ in range(30):
+        kb("Tab")
+        if not foc()["inOpts"]:
+            raise TestFailure(f"a11y: Tab left the settings ({foc()})")
+    rm0 = pg.evaluate("() => RMOT.matches")
+    if rm0:
+        raise TestFailure("a11y: this context has no reduced-motion preference: «Κίνηση» should start at «πλήρης»")
+    pg.focus("#opMotion input:checked")
+    kb("ArrowRight")
+    st = pg.evaluate("""() => ({rm: RMOT.matches, cls: document.documentElement.classList.contains('rm'), speed: OPT.v.speed,
+        stored: JSON.parse(localStorage.getItem('faros-opts')).motion, anim: getComputedStyle(document.querySelector('.mk')).animationName,
+        checked: document.querySelector('#opMotion input:checked').value})""")
+    if not (st["rm"] and st["cls"] and st["speed"] == "instant" and st["stored"] == "reduced" and st["anim"] == "none" and st["checked"] == "reduced"):
+        raise TestFailure(f"a11y: «Κίνηση: μειωμένη» should apply at once ({st})")
+    _menu_shot(g, "a11y-opts")
+    kb("ArrowLeft")
+    st = pg.evaluate("() => ({rm: RMOT.matches, cls: document.documentElement.classList.contains('rm'), anim: getComputedStyle(document.querySelector('.mk')).animationName})")
+    if st["rm"] or st["cls"] or st["anim"] == "none":
+        raise TestFailure(f"a11y: «Κίνηση: πλήρης» should bring the motion back ({st})")
+    pg.focus("#opMotion input:checked")
+    kb("ArrowRight")   # leave it reduced for the rest
+    pg.reload()
+    pg.wait_for_selector("#start.show")
+    if not pg.evaluate("() => RMOT.matches && document.documentElement.classList.contains('rm')"):
+        raise TestFailure("a11y: «Κίνηση: μειωμένη» should be kept after a reload")
+    # 10. «Πολύ μεγάλο» at 390×844: the dialogue, the satchel, the notes, the settings and the end card
+    pg.evaluate("() => OPT.set('size', 'xl')")
+    pg.set_viewport_size({"width": 390, "height": 844})
+    pg.click("#bCont")
+    pg.wait_for_selector("#start", state="hidden")
+    g.state()
+    small = []
+    pg.evaluate("() => say([[A, 'Ο φάρος έσβησε στις 23:10. Κανείς δεν τον έσβησε — τουλάχιστον κανένας άνθρωπος. Το επόμενο σκάφος περνάει στις 03:40.']])")
+    pg.wait_for_timeout(150)
+    fs = pg.evaluate("() => parseFloat(getComputedStyle(document.getElementById('txt')).fontSize)")
+    if fs < 12 or abs(fs - 16.5 * 1.3) > .6:
+        raise TestFailure(f"a11y: the dialogue at «Πολύ μεγάλο» is {fs}px")
+    small += [["scene+dialogue"] + s for s in pg.evaluate(A11Y_SMALL_JS, 12)]
+    o = pg.evaluate(MENU_OVER_JS)
+    if o["sw"] > o["vw"] or o["worst"]:
+        raise TestFailure(f"a11y: overflow at 390 with «Πολύ μεγάλο» (dialogue) {o}")
+    SHOTS.mkdir(exist_ok=True)
+    pg.screenshot(path=str(SHOTS / "a11y-xl-dialogue-390.png"))
+    g.advance()
+    for sel, opener in (("#bag", "#bBag"), ("#nts", "#bNotes")):
+        pg.click(opener)
+        pg.wait_for_selector(sel + ".show")
+        pg.wait_for_timeout(250)
+        small += [[sel] + s for s in pg.evaluate(A11Y_SMALL_JS, 12)]
+        o = pg.evaluate(MENU_OVER_JS)
+        if o["sw"] > o["vw"] or o["worst"]:
+            raise TestFailure(f"a11y: overflow at 390 with «Πολύ μεγάλο» ({sel}) {o}")
+        pg.screenshot(path=str(SHOTS / f"a11y-xl-{sel[1:]}-390.png"))
+        pg.keyboard.press("Escape")
+        pg.wait_for_function("s => !document.querySelector(s).classList.contains('show')", arg=sel)
+    _show_ending(pg, "forgiven", {"argos": "advisor", "late": False}, hand="no")
+    small += [["#end"] + s for s in pg.evaluate(A11Y_SMALL_JS, 12)]
+    o = pg.evaluate(MENU_OVER_JS)
+    if o["sw"] > o["vw"] or o["worst"]:
+        raise TestFailure(f"a11y: overflow at 390 with «Πολύ μεγάλο» (end card) {o}")
+    endc = pg.evaluate("() => { const c = document.querySelector('#end .card'); return {scroll: c.scrollHeight > c.clientHeight, oy: getComputedStyle(c).overflowY, fits: c.getBoundingClientRect().bottom <= innerHeight + 1, focus: document.activeElement === c, label: document.getElementById('ePic').getAttribute('aria-label')}; }")
+    if endc["oy"] not in ("auto", "scroll") or not endc["fits"]:
+        raise TestFailure(f"a11y: the end card should scroll inside itself ({endc})")
+    if "φλιτζάνι" in endc["label"] or "πράσινο" not in endc["label"]:
+        raise TestFailure(f"a11y: the end frame's description should follow the refused hand and the green eye ({endc['label']!r})")
+    if not endc["focus"]:
+        raise TestFailure("a11y: the end card should take the focus")
+    pg.screenshot(path=str(SHOTS / "a11y-xl-end-390.png"))
+    if small:
+        raise TestFailure(f"a11y: text under 12 px at 390 with «Πολύ μεγάλο»: {small[:12]}")
+    pg.click("#end [data-close]")
+    # 11. the typewriter: the line whole for assistive tech, the letters hidden from it
+    pg.evaluate("() => OPT.set('speed', 'slow')")
+    line = "Κάτι στο νησί δεν είναι σωστό απόψε, και το ξέρει όλη η θάλασσα."
+    pg.evaluate("t => { next = null; say([[A, t]]); }", line)
+    pg.wait_for_timeout(150)
+    tw = pg.evaluate("() => ({typing: $('#dlg').classList.contains('typing'), sr: ($('#txt .sr') || {}).textContent, hid: ($('#txt>[aria-hidden]') || {getAttribute: () => null}).getAttribute('aria-hidden')})")
+    if not tw["typing"] or tw["sr"] != line or tw["hid"] != "true":
+        raise TestFailure(f"a11y: the typed line should be exposed whole to assistive tech ({tw})")
+    pg.evaluate("() => OPT.set('speed', 'instant')")
+    # 12. a phone held sideways (844×390): the pause card fits and scrolls inside itself
+    g.advance()
+    pg.set_viewport_size({"width": 844, "height": 390})
+    pg.click("#bMenu")
+    pg.wait_for_selector("#start.show")
+    pg.wait_for_timeout(250)
+    ls = pg.evaluate("() => { const c = document.querySelector('#start>.card'), r = c.getBoundingClientRect(); return {top: r.top, bottom: r.bottom, h: innerHeight, oy: getComputedStyle(c).overflowY}; }")
+    if ls["top"] < -1 or ls["bottom"] > ls["h"] + 1 or ls["oy"] not in ("auto", "scroll"):
+        raise TestFailure(f"a11y: the menu card on a phone held sideways should fit and scroll inside ({ls})")
+    pg.screenshot(path=str(SHOTS / "a11y-landscape-844.png"))
+    pg.keyboard.press("Escape")
+    print(f"    a11y: keyboard play (order {order}), traps, «Κίνηση», «Πολύ μεγάλο», typewriter, end frame — ok")
+
+
+def run_a11y(browser, base_url, page_path, label):
+    return _run_simple(browser, base_url, page_path, label, "a11y", check_a11y)
 
 
 def run_menu(browser, base_url, page_path, label):
@@ -6667,7 +6953,7 @@ def main():
                       ("gl", run_gl), ("light", run_light), ("nogl", run_nogl), ("atmo", run_atmo),
                       ("title", run_title), ("endings", run_endings), ("epilogue", run_epilogue), ("omens", run_omens), ("puzzles", run_puzzles), ("audio", run_audio),
                       ("ambience", run_ambience), ("foley", run_foley), ("argos", run_argos),
-                      ("music", run_music), ("menu", run_menu)]
+                      ("music", run_music), ("menu", run_menu), ("a11y", run_a11y)]
             for cname, fn in checks:
                 if (only and cname not in only) or (cname == "nav" and args.no_nav):
                     continue

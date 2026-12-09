@@ -16,7 +16,7 @@
    hidden or the tab is in the background; under prefers-reduced-motion one still frame (all the information stays visible).
    Seeded everywhere (lcg): the same picture every time. Colours only from PAL (§5.1). */
 const VISTA=(()=>{
- const RMQ=matchMedia('(prefers-reduced-motion: reduce)');
+ const RMQ=RMOT;   // ΣΤ2: the shared reduced-motion switch (js/a11y.js)
  const TAU=Math.PI*2;
  const lcg=s=>()=>(s=(s*9301+49297)%233280)/233280;
  const cl=(v,a=0,b=1)=>v<a?a:v>b?b:v;
@@ -396,14 +396,17 @@ const VISTA=(()=>{
   c.setTransform(1,0,0,1,0,0);c.drawImage(L.vig,0,0)}
 
  const E={o:{v:'clean'},R:null};
- const DESC={clean:'Ξημέρωμα. Ο φάρος αναμμένος, το καΐκι ασφαλές στη γαλήνια θάλασσα, ο Άρης στην πόρτα του φάρου.',
-  forgiven:'Γκρίζο, ομιχλώδες ξημέρωμα. Ο φάρος φέγγει μέσα από την ομίχλη· η κυρά-Μαρία απλώνει ένα φλιτζάνι στον Άρη.',
-  lost:'Νύχτα και βροχή. Ο Άρης μόνος στην άκρη του μόλου· ο φάρος σβηστός, και μέσα στην ομίχλη ένα μάτι μηχανής.'};
+ /* ΣΤ2: the frame's words for assistive tech, built from what is really drawn (the hand taken or refused, the eye's colour, or none) */
+ const EYEW={green:'πράσινο',red:'κόκκινο'};
+ function desc(v,eyeK,hand){const ew=eyeK&&EYEW[eyeK];
+  if(v==='clean')return 'Ξημέρωμα. Ο φάρος αναμμένος, το καΐκι ασφαλές στη γαλήνια θάλασσα, ο Άρης στην πόρτα του φάρου.'+(ew?` Ψηλά, ένα μικρό ${ew} φως μηχανής.`:'');
+  if(v==='forgiven')return 'Γκρίζο, ομιχλώδες ξημέρωμα. Ο φάρος φέγγει μέσα από την ομίχλη· '+(hand?'η κυρα-Μαρία απλώνει ένα φλιτζάνι στον Άρη.':'η κυρα-Μαρία περιμένει στη φωτισμένη πόρτα του καφενείου· ο Άρης δεν πλησιάζει.')+(ew?` Ψηλά, ένα μικρό ${ew} φως μηχανής.`:'');
+  return 'Νύχτα και βροχή. Ο Άρης μόνος στην άκρη του μόλου· ο φάρος σβηστός'+(ew?`, και μέσα στην ομίχλη ένα ${ew} μάτι μηχανής.`:', και στην ομίχλη τίποτα δεν κοιτάζει πια.')}
  function show(v,f,R){const el=document.getElementById('ePic');if(!el)return;v=SC[v]?v:'lost';f=f||{};
   const eyeK=f.argos==='kill'?null:f.argos==='advisor'?'green':'red';
   E.o={v,eye:eyeK,late:!!f.late,hand:R&&R.hand};
   el.dataset.v=v;el.dataset.eye=eyeK||'none';el.dataset.late=f.late?'1':'0';
-  el.setAttribute('role','img');el.setAttribute('aria-label',DESC[v]+(f.late?' Στα βράχια, ένα αναποδογυρισμένο καΐκι.':'')+' Μακριά στον ορίζοντα, ένας άλλος φάρος, σβηστός.');el.dataset.far='1';   // Ε4β
+  el.setAttribute('role','img');el.setAttribute('aria-label',desc(v,eyeK,!(R&&R.hand&&R.hand!=='yes'))+(f.late?' Στα βράχια, ένα αναποδογυρισμένο καΐκι.':'')+' Μακριά στον ορίζοντα, ένας άλλος φάρος, σβηστός.');el.dataset.far='1';   // Ε4β
   if(!E.R||!el.contains(E.R.cv)){el.innerHTML='<canvas class="epc" aria-hidden="true"></canvas>';const cv=el.firstChild;
    E.R=runner(document.getElementById('end'),cv,eSetup,eFrame,2);E.R.cv=cv;E.R.still=6.5}
   E.R.redraw()}

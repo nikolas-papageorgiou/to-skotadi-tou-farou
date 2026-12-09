@@ -20,7 +20,7 @@
    Scales with GLX.quality (high 1 · low .75 · off .85, or .5 when the governor turned it off) and reduced motion (half the
    drops, everything frozen: the information — how hard it rains — stays visible, nothing moves). Exposes one global: ATMO. */
 const ATMO=(()=>{
- const RMQ=matchMedia('(prefers-reduced-motion: reduce)');
+ const RMQ=RMOT;   // ΣΤ2: the shared reduced-motion switch (js/a11y.js)
  const stage=document.getElementById('stage');
  const OUT={harbor:1,tower:1,beach:1};
  const T0=130,T1=220,FROZEN=3.7;   // 02:10, 03:40 (engine: DEAD); the moment reduced motion freezes on
@@ -222,7 +222,7 @@ const ATMO=(()=>{
    ST.warp2d=+J.toFixed(3)}
   const ag=GLX.argos||0,fr=Math.floor(E.t*24);
   // ΑΡΓΟΣ: torn strips, a thin red and a teal edge, scanlines; the judgement's own unrest tears only now and then, never red
-  if(g>=.02&&(ag>=.02||(fr*2654435761>>>0)%7<2)){
+  if(g>=.02&&(ag>=.02||(Math.floor(E.t*2.5)*2654435761>>>0)%7<2)){   // ΣΤ2: the judgement's tears come in 0.4 s spells (never > 3 flashes a second)
    const r=lcg(fr%9973*7+1),n=ag>=.02?2+Math.floor(g*6):1+Math.floor(g*3);
    for(let i=0;i<n;i++){const h=Math.max(2,(3+r()*16)*E.dpr*g),y=r()*(H-h),dx=Math.round((r()-.5)*2*(5+g*22)*E.dpr);
     c.drawImage(cv,0,y,W,h,dx,y,W,h);

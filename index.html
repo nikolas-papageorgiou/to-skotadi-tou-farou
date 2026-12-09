@@ -17,7 +17,7 @@
   <button class="tb" id="bMk" aria-pressed="true">Σημάδια: ναι</button>
   <button class="tb" id="bSnd" aria-pressed="true">Ήχος: ναι</button>
   <button class="tbv" id="bVol" aria-label="Ένταση ήχου" title="Ένταση ήχου: περιβάλλον, μουσική, εφέ, φωνή ΑΡΓΟΥ" aria-haspopup="dialog" aria-expanded="false" aria-controls="mix"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4V20M12 4V20M19 4V20" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".55"/><rect x="2.2" y="12.5" width="5.6" height="3.4" rx="1" fill="currentColor"/><rect x="9.2" y="6.5" width="5.6" height="3.4" rx="1" fill="currentColor"/><rect x="16.2" y="14.5" width="5.6" height="3.4" rx="1" class="led"/></svg></button>
-  <button class="tb" id="bFx" aria-pressed="false" title="Οπτικά εφέ: λάμψη του φωτός στην ομίχλη, κόκκος φιλμ" hidden>Εφέ: υψηλά</button>
+  <button class="tb" id="bFx" title="Οπτικά εφέ: λάμψη του φωτός στην ομίχλη, κόκκος φιλμ" hidden>Εφέ: υψηλά</button>
   <button class="tb" id="bMenu">Αρχή</button>
 </header>
 
@@ -47,7 +47,7 @@
 <div class="chg" id="chg" aria-hidden="true"><svg viewBox="0 0 64 64"><circle class="c0" cx="32" cy="32" r="24"/><circle class="c1" cx="32" cy="32" r="24"/><circle class="c2" cx="32" cy="32" r="5"/></svg></div>
 <div class="tags" id="tags" aria-hidden="true"></div>
 <div class="ring" id="ring" role="menu" aria-label="Ενέργειες"></div>
-<div class="cu" id="cu" data-cu="" aria-hidden="true" role="dialog" aria-labelledby="cuT"><!-- B5: the cinematic close-up layer (js/closeup.js) -->
+<div class="cu" id="cu" data-cu="" aria-hidden="true" inert role="dialog" aria-labelledby="cuT"><!-- B5: the cinematic close-up layer (js/closeup.js) -->
   <div class="cu-art" id="cuArt"></div>
   <div class="cu-bar t"><span class="cu-ttl" id="cuT"></span><button class="cu-back" id="cuBack" title="Πίσω (Esc ή δεξί κλικ)">Πίσω</button></div>
   <div class="cu-bar b"><span class="cu-sub" id="cuSub"></span></div>
@@ -117,10 +117,27 @@
   <section class="op-sec" aria-labelledby="opHo"><h3 id="opHo">Οθόνη</h3>
    <div class="op-row"><button class="btn g" id="opMk" aria-pressed="true">Σημάδια: ναι</button><button class="btn g" id="opFx" hidden>Εφέ: υψηλά</button></div>
   </section>
+  <section class="op-sec" aria-labelledby="opHm"><h3 id="opHm">Κίνηση</h3><!-- ΣΤ2: RMOT (js/a11y.js) -->
+   <div class="seg s2" role="radiogroup" aria-labelledby="opHm" id="opMotion">
+    <label><input type="radio" name="opMotion" value="full"><span>Πλήρης</span></label><label><input type="radio" name="opMotion" value="reduced"><span>Μειωμένη</span></label>
+   </div>
+   <p class="op-note" id="opMotN">Μειωμένη: χωρίς κούνημα της κάμερας, χωρίς τρεμόπαιγμα της οθόνης του ΑΡΓΟΥ, η βροχή σχεδόν ακίνητη, το κείμενο εμφανίζεται αμέσως.</p>
+  </section>
+  <section class="op-sec op-keys" aria-labelledby="opHk"><h3 id="opHk">Πλήκτρα</h3><!-- ΣΤ2: js/keys.js -->
+   <dl class="keys">
+    <dt><kbd>Tab</kbd> / <kbd>←</kbd><kbd>→</kbd></dt><dd>επόμενο σημείο στη σκηνή</dd>
+    <dt><kbd>Enter</kbd> / <kbd>Space</kbd></dt><dd>ενέργεια · συνέχεια του διαλόγου</dd>
+    <dt><kbd>E</kbd> / <kbd>Shift</kbd>+<kbd>Enter</kbd></dt><dd>εξέταση</dd>
+    <dt><kbd>I</kbd></dt><dd>αποσκευές</dd>
+    <dt><kbd>N</kbd></dt><dd>σημειώσεις</dd>
+    <dt><kbd>↑</kbd><kbd>↓</kbd> · <kbd>1</kbd>–<kbd>9</kbd></dt><dd>επιλογή απάντησης</dd>
+    <dt><kbd>Esc</kbd></dt><dd>πίσω · άφησε το αντικείμενο · μενού</dd>
+   </dl>
+  </section>
 </div></div>
 
-<div class="ov" id="nts"><div class="card">
-  <h2>Σημειώσεις</h2>
+<div class="ov" id="nts" role="dialog" aria-modal="true" aria-labelledby="ntsT"><div class="card" tabindex="-1">
+  <h2 id="ntsT">Σημειώσεις</h2>
   <div class="goal" id="ngoal"></div>
   <ul class="notes" id="nlist"></ul>
   <div class="row"><button class="btn g" data-close="nts">Κλείσε</button></div>
@@ -138,7 +155,7 @@
   <div class="bag-x" id="bagX" hidden></div>
 </div></div>
 
-<div class="ov" id="end"><div class="card">
+<div class="ov" id="end" role="dialog" aria-modal="true" aria-labelledby="eT"><div class="card" tabindex="-1">
   <div class="epic" id="ePic"></div>
   <p class="sample">Η κρίση για τον Άρη</p>
   <h2 id="eT"></h2>
@@ -165,6 +182,7 @@
   <div class="mix-foot"><button class="btn g" id="mixMute" aria-pressed="true">Ήχος: ναι</button><p>Στους διαλόγους, το περιβάλλον και η μουσική χαμηλώνουν μόνα τους.</p></div>
 </div></div>
 
+<script src="js/a11y.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/art.js"></script>
 <script src="js/path.js"></script>
@@ -179,6 +197,7 @@
 <script src="js/portrait.js"></script>
 <script src="js/vista.js"></script>
 <script src="js/menu.js"></script>
+<script src="js/keys.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

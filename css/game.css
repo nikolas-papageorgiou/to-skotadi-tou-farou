@@ -27,7 +27,7 @@ body{margin:0;background:radial-gradient(ellipse at 50% 0,#0c1a1c,var(--bg) 60%)
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,.dlg:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 h1,h2,.who{font-family:"Advent Pro",system-ui,sans-serif;font-weight:700}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+html.rm *,html.rm *::before,html.rm *::after{animation:none!important;transition:none!important}
 .top{max-width:980px;margin:0 auto;padding:14px 12px 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .top h1{font-size:30px;line-height:1.05;margin:0;flex:1 1 220px;color:var(--gold)}
 .tb{background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:8px 14px;min-height:44px;font-size:15px}
@@ -86,7 +86,7 @@ body:has(.ov.show) .wh{opacity:0;transition:none}
 .ai .who{color:#6d1810;letter-spacing:.2em}.ai .txt{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;color:#3b1410}
 /* Δ4: while ΑΡΓΟΣ's synthetic voice reads the line, a cursor stands at its end (js/audio.js toggles #dlg.speak) */
 .ai.speak .txt::after{content:"▌";margin-left:.12em;opacity:.7;animation:blinkC .5s steps(2) infinite}
-@media (prefers-reduced-motion:reduce){.ai.speak .txt::after{animation:none}}
+html.rm .ai.speak .txt::after{animation:none}
 .idle{cursor:default}.idle .who{color:#3f5c5a}
 .more{position:absolute;right:14px;bottom:8px;font-size:13px;color:#7a6a4d}
 /* Γ4β: the speaker's portrait (js/portrait.js) — small, dark, lit from one side; ΑΡΓΟΣ only a screen, the narrator none */
@@ -394,7 +394,7 @@ body:has(.ov.show) .wh{opacity:0;transition:none}
 .cu-sw .spk{opacity:0}
 .cu-sw.on:not(:active) .spk{animation:spk1 .25s ease-out}
 @keyframes spk1{0%{opacity:.9}100%{opacity:0}}
-.cu-art.spark .cu-sw.on .spk{animation:spk .7s steps(6) both}
+.cu-art.spark .cu-sw.on .spk{animation:spk 1.05s steps(6) both}   /* ΣΤ2: three sparks in ~1 s, not faster */
 .cu-art.spark .cu-flash{background:radial-gradient(ellipse at 50% 45%,#dff3ffcc,#9fd8ff00 70%);animation:cuFlash .5s ease-out}
 @keyframes spk{0%,33%,66%{opacity:1;transform:translate(78px,58px) scale(1.15)}16%,50%{opacity:.2;transform:translate(78px,58px) scale(.8)}100%{opacity:0;transform:translate(78px,58px)}}
 .cu-art.spark{animation:cuShake .35s}
@@ -441,7 +441,7 @@ body:has(.ov.show) .wh{opacity:0;transition:none}
 @keyframes iris{0%,100%{transform:scale(1)}45%{transform:scale(.86)}55%{transform:scale(1.08)}}
 .cu-argos.talk .eye .glow{animation:eyeTalk .18s ease-in-out 7 alternate}
 @keyframes eyeTalk{from{opacity:.55;transform:scale(.9)}to{opacity:1;transform:scale(1.15)}}
-.cu-argos.blink .eye .glow,.cu-argos.blink .eye .iris{animation:blinkE .28s steps(2) infinite}
+.cu-argos.blink .eye .glow,.cu-argos.blink .eye .iris{animation:blinkE .7s steps(2) infinite}   /* ΣΤ2: ≤ 3 flashes a second (was .28 s) */
 @keyframes blinkE{50%{opacity:.15}}
 .cu-argos.glare .eye .glow{animation:none;opacity:1;transform:scale(1.35)}
 .cu-argos.eye-amber .eye{filter:hue-rotate(28deg) saturate(.7) brightness(.8)}
@@ -474,7 +474,7 @@ body:has(.ov.show) .wh{opacity:0;transition:none}
 .cu-argos.corner .spill{opacity:1;animation:eye .9s ease-in-out infinite}
 #opts .opt.seen{color:#6b604c;background:#f3ecdc;border-style:dashed}
 #opts .opt.seen::after{content:"✓";float:right;margin-left:10px;color:#8a7a55;font-size:.9em}
-@media (prefers-reduced-motion:reduce){.cu-argos.corner .cu-scr .scr-in,.cu-scr .ln.warn,.cu-scr .wr u,.cu-argos.corner .spill{animation:none!important}}
+html.rm .cu-argos.corner .cu-scr .scr-in,html.rm .cu-scr .ln.warn,html.rm .cu-scr .wr u,html.rm .cu-argos.corner .spill{animation:none!important}
 .cu-argos.eye-off .eye *{animation:none!important}
 .cu-argos.eye-off .spill{opacity:0;transition:opacity 1.2s}
 /* Ε1 — the store's padlock (js/closeup.js 'lock'): four knurled wheels, engraved arrows, «Τράβα»; Markos's wall ('wall') */
@@ -513,7 +513,7 @@ body:has(.ov.show) .wh{opacity:0;transition:none}
 .cu-lock .aeye{animation:ledR 3.2s ease-in-out infinite}
 .cu-wall .wl0{animation:wlB 2.4s steps(1) infinite}.cu-wall .wl1{animation:wlB 3.6s steps(1) infinite .7s}.cu-wall .wl2{animation:wlB 1.2s steps(1) infinite .3s}
 @keyframes wlB{0%{opacity:1}86%{opacity:.12}100%{opacity:1}}
-@media (prefers-reduced-motion:reduce){.stage.cu-push #cv,.stage.cu-push #gl,.stage.cu-push #sv{transform:none}.cu-art{transform:none}.cu-wheel .dg,.cu-wall [class^=wl],.cu-lock .aeye{animation:none!important}.cu-lock .shk,.cu-lock .chain,.cu-lock .lkb{transition:none}.cu-scr.m-dead .ln.gh{opacity:.6}}
+html.rm .stage.cu-push #cv,html.rm .stage.cu-push #gl,html.rm .stage.cu-push #sv{transform:none}html.rm .cu-art{transform:none}html.rm .cu-wheel .dg,html.rm .cu-wall [class^=wl],html.rm .cu-lock .aeye{animation:none!important}html.rm .cu-lock .shk,html.rm .cu-lock .chain,html.rm .cu-lock .lkb{transition:none}html.rm .cu-scr.m-dead .ln.gh{opacity:.6}
 /* Ε2 — the lamp room's lens (js/closeup.js 'lens'): eight shutter levers, the crank, ΑΡΓΟΣ's pin; the drum turning, the flashes */
 .cu-lv,.cu-crank,.cu-pin{position:absolute;padding:0;border:0;background:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}
 .cu-lv{border-radius:10%}
@@ -556,7 +556,7 @@ body:has(.ov.show) .wh{opacity:0;transition:none}
 .cu-lens.ok .glow{opacity:.22}.cu-lens.ok .core{opacity:.8}
 .cu-lens.bad{animation:cuShake .42s cubic-bezier(.36,.07,.19,.97)}
 .cu-lens.ok .cu-lv,.cu-lens.ok .cu-crank,.cu-lens.ok .cu-pin{pointer-events:none}
-@media (prefers-reduced-motion:reduce){.cu-lens .aeye,.cu-lens.turn .ph,.cu-lens.turn .fm.on,.cu-lens.turn .shine,.cu-lens.turn .gear{animation:none!important}.cu-lens .crk,.cu-lens .gear,.cu-lens .pin,.cu-lv .kn,.cu-lv .pc{transition:none}}
+html.rm .cu-lens .aeye,html.rm .cu-lens.turn .ph,html.rm .cu-lens.turn .fm.on,html.rm .cu-lens.turn .shine,html.rm .cu-lens.turn .gear{animation:none!important}html.rm .cu-lens .crk,html.rm .cu-lens .gear,html.rm .cu-lens .pin,html.rm .cu-lv .kn,html.rm .cu-lv .pc{transition:none}
 /* B5 fix 9: while ARGOS waits for an answer the close-up cannot be dismissed — «Πίσω» dims */
 .cu.lock .cu-back{opacity:.3!important;pointer-events:none}
 
@@ -657,7 +657,7 @@ body:has(.ov.show) .wh{opacity:0;transition:none}
 .cu-plot.ok .pl-e[data-pe="7"][data-side=l]::after{left:auto;right:68%;top:40%}
 .cu-plot.bad .pl-bd{animation:cuShake .4s}
 @container (max-width:520px){.cu-plot .pl-st .lg,.cu-plot .pl-hd{display:none}}
-@media (prefers-reduced-motion:reduce){.cu-plot .pl-swp,.cu-plot .pl-e .blip,.cu-plot .pl-st .w{animation:none!important}.cu-plot .pl-e{transition:none}}
+html.rm .cu-plot .pl-swp,html.rm .cu-plot .pl-e .blip,html.rm .cu-plot .pl-st .w{animation:none!important}html.rm .cu-plot .pl-e{transition:none}
 .cu-dash .ds-scr{position:absolute;display:flex;flex-direction:column;gap:.7cqw;padding:1cqw 1.2cqw;background:radial-gradient(ellipse at 50% 40%,#0e2a1f,#04100b 80%);box-shadow:inset 0 0 2.4cqw #000;color:#bfeed4;font:500 max(11px,1.4cqw)/1.25 var(--f-ui);overflow:hidden;animation:crtOn .45s ease-out both}
 .cu-dash .ds-hd{display:flex;justify-content:space-between;gap:1cqw;font:700 max(11px,1.35cqw)/1.1 var(--f-ui);letter-spacing:.06em;color:#8fe0b4;opacity:.9;flex-wrap:wrap}
 .cu-dash .ds-hd b{font-weight:700}.cu-dash .ds-op{opacity:.7}.cu-dash .ds-op i{font-style:normal;color:#f4f6f2}
@@ -695,7 +695,7 @@ body:has(.ov.show) .wh{opacity:0;transition:none}
  .cu-dash .ds-cat,.cu-dash .ds-ent{padding:0 4px;gap:4px;font-size:11px;line-height:1.1}
  .cu-dash .ds-cat i{display:none}
 }
-@media (prefers-reduced-motion:reduce){.cu-dash .ds-scr,.cu-dash.ok .ds-tl p:first-child,.cu-dash .ds-ent.gone{animation:none!important}.cu-dash .ds-ent.gone{opacity:.15}}
+html.rm .cu-dash .ds-scr,html.rm .cu-dash.ok .ds-tl p:first-child,html.rm .cu-dash .ds-ent.gone{animation:none!important}html.rm .cu-dash .ds-ent.gone{opacity:.15}
 /* the satchel's photo of the board */
 .dgreen{background:#04100b;color:#bfeed4;padding:14px 16px;border-radius:8px;box-shadow:inset 0 0 30px #000,0 18px 40px #000c;border:10px solid #16191a;font:500 15px/1.5 var(--f-ui)}
 .dgreen header{color:#8fe0b4;font-size:17px;letter-spacing:.08em}
@@ -836,3 +836,64 @@ html{--ts:1}html.ts-l{--ts:1.15}html.ts-xl{--ts:1.3}
 .bd-say{font-size:calc(15px*var(--ts))}
 .dlog .ent{font-size:calc(16.5px*var(--ts))}
 #bMenu{-webkit-tap-highlight-color:transparent}   /* ΣΤ1: the menu covers the header at once — no grey tap box left over the title scene */
+
+/* ---------- ΣΤ2: accessibility ---------- */
+/* text read by assistive tech only (the typewriter's whole line, js/engine.js twStart) */
+.sr{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+/* keyboard focus in the scene (js/keys.js): the hotspot is ringed in lamp light, its mark becomes a lit lamp core; the cursor's label names it */
+.hot:focus{outline:none}
+.hot.kb{fill:color-mix(in srgb,var(--lamp) 7%,transparent);stroke:var(--lamp);stroke-width:1.6;stroke-dasharray:7 4;rx:7px;filter:drop-shadow(0 0 4px color-mix(in srgb,var(--lamp) 70%,transparent))}
+.hot.kb+.mk,.nomk .hot.kb+.mk{display:inline;r:8px;fill:var(--lamp-core);stroke:var(--ink-0);stroke-width:2;filter:drop-shadow(0 0 6px var(--lamp));animation:none}
+.cl.kb{display:block!important;box-shadow:inset 0 -2px 0 var(--lamp)}
+/* every focusable thing shows lamp gold, never only the browser's blue */
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.card:focus,.card:focus-visible,.dlg:focus:not(:focus-visible){outline:none}
+.opt:focus-visible{outline:2px solid var(--gold);outline-offset:2px;box-shadow:0 0 0 4px color-mix(in srgb,var(--lamp) 22%,transparent)}
+.inv .it:focus-visible,.bagb:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+/* the settings: «Κίνηση» (two choices) and «Πλήκτρα» */
+.seg.s2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.op-keys .keys{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;margin:6px 0 0;font-size:calc(14px*var(--ts));align-items:baseline}
+.op-keys dt{white-space:nowrap;color:var(--ink)}.op-keys dd{margin:0;color:var(--mut)}
+kbd{display:inline-block;min-width:1.7em;padding:1px 5px;margin:0 1px;border:1px solid var(--bronze-dk);border-bottom-width:2px;border-radius:4px;background:var(--ink-1);color:var(--lamp-hi);font:600 .9em/1.3 var(--f-ui);text-align:center}
+@media (hover:none) and (pointer:coarse){.op-keys{display:none}}
+/* the text size reaches every text the player reads (html.ts-l / ts-xl), and nothing that must be read is under 12 px */
+.card p{font-size:calc(16px*var(--ts))}
+.verd{font-size:calc(17px*var(--ts))}
+.rk li,.dec,.prof div{font-size:calc(14px*var(--ts))}
+.rk b,.sample{font-size:calc(13px*var(--ts))}
+.card h2{font-size:calc(32px*min(var(--ts),1.15))}
+.bx-t{font-size:calc(16.5px*var(--ts))}
+.bag-hint{font-size:calc(12.5px*var(--ts))}
+.clk,.scn{font-size:calc(13px*var(--ts))}
+.wh{font-size:calc(clamp(15px,2.6vw,22px)*var(--ts))}
+.cl{font-size:calc(16px*var(--ts))}
+.cu-ttl{font-size:calc(clamp(12px,2.3cqw,18px)*var(--ts))}
+.cu-back{font-size:calc(clamp(12px,2cqw,16px)*var(--ts))}
+.mp-sub,.mp-msg{font-size:calc(14px*var(--ts))}
+.op-note,.mix-ch small,.mix-foot p{font-size:calc(13px*var(--ts))}
+.mm-ask p{font-size:calc(16px*var(--ts))}
+.dgreen{font-size:calc(15px*var(--ts))}.dgreen .op{font-size:calc(13px*var(--ts))}
+/* the close-up's subtitle (the puzzles' hints): ≥ 12 px, and on a phone it may take two or three lines instead of being cut */
+.cu-sub{font-size:calc(clamp(12px,1.85cqw,15px)*var(--ts))}
+@container (max-width:620px){.cu-bar.b{height:auto;min-height:9%;padding-block:3px}.cu-sub{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.25}
+ /* the radar picture on a phone: «Πίσω» sits over the map's top-right — the label of #7 goes to the echo's left, and the top bar (with «Πίσω») stays above the map */
+ .cu-plot.ok .pl-e[data-pe="7"]::after{left:auto;right:68%;top:40%}
+ .cu[data-cu=plot] .cu-bar.t,.cu[data-cu=dash] .cu-bar.t{z-index:8}}
+/* ΑΡΓΟΣ's CRT on a phone: bigger letters, fewer lines (every line is also in the dialogue box) */
+.cu-scr{font-size:max(9.5px,1.4cqw)}.scr-hd{font-size:max(8.5px,1.25cqw)}
+/* the puzzles' captions on a phone */
+.cu-plot .pl-hd,.cu-plot .pl-lb,.cu-plot .pl-st,.cu-plot .pl-a span,.cu-plot.ok .pl-e[data-pe="7"]::after{font-size:max(12px,1.45cqw)}
+.cu-dash .ds-scr,.cu-dash .ds-hd,.cu-dash .ds-cat,.cu-dash .ds-ent,.cu-dash .ds-ent time{font-size:max(12px,1.35cqw)}
+.cu-dash .ds-tl span{font-size:max(11.5px,1.15cqw)}
+/* the end card and every overlay scroll inside themselves */
+.ov .card,.mpanel,.mixer{overscroll-behavior:contain}
+#end .card{max-height:calc(100dvh - 24px)}
+/* the menu on a phone: an odd last line takes the whole row (js/menu.js .wide) */
+@media (max-aspect-ratio:9/10){.mi.wide{grid-column:1/-1}}
+/* a phone held sideways (844×390): the title card scrolls inside itself */
+@media (orientation:landscape) and (max-height:500px){#start.show{padding-top:8px;padding-bottom:8px}#start>.card{max-height:calc(100dvh - 16px);overflow:auto;padding:14px 18px}#start .ttl{font-size:clamp(30px,8vh,44px)}#start .intro.pitch{display:none}}
+/* touch targets at 390: the 08:00 board's rows */
+@container (max-width:620px){.cu-dash .ds-cats,.cu-dash .ds-ents{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-bottom:16px}.cu-dash .ds-cat,.cu-dash .ds-ent{flex:1 0 auto;min-height:44px}}
+/* «Πίσω» while ΑΡΓΟΣ holds the talk: faded, says why on hover (js/keys.js sets the title) */
+.cu.lock .cu-back{cursor:not-allowed}
+@media (max-width:430px){.clk,.scn{font-size:calc(12.5px*min(var(--ts),1.04))}}   /* the place and the clock share one row on a phone */

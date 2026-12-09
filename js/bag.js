@@ -55,7 +55,7 @@ const DANAI=`<svg viewBox="0 0 100 124" aria-hidden="true"><defs>
   <rect x="7" y="7" width="86" height="86" fill="#000" filter="url(#dnG)"/></g>
  <rect x="7" y="7" width="86" height="86" fill="none" stroke="#000" stroke-width=".6" opacity=".4"/>
  <text x="50" y="108" font-size="10.5" font-family="Noto Sans, DejaVu Sans, sans-serif" font-style="italic" font-weight="600" text-anchor="middle" fill="#2f2a5a" opacity=".85" transform="rotate(-2 50 108)">Δανάη, 9</text>
- <text x="50" y="118.5" font-size="6" font-family="Noto Sans, DejaVu Sans, sans-serif" font-style="italic" text-anchor="middle" fill="#2f2a5a" opacity=".75" textLength="80" lengthAdjust="spacingAndGlyphs" transform="rotate(-2 50 118)">Σύρος — πριν το χειρουργείο</text>
+ <text x="50" y="119" font-size="7" font-family="Noto Sans, DejaVu Sans, sans-serif" font-style="italic" text-anchor="middle" fill="#2f2a5a" opacity=".85" textLength="84" lengthAdjust="spacingAndGlyphs" transform="rotate(-2 50 118)">Σύρος — πριν το χειρουργείο</text>
 </svg>`;
 
 /* ---------- the document folder ---------- */

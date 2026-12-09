@@ -28,7 +28,7 @@
 const GLX=(()=>{
  const KEY='faros.fx',Q=['high','low','off'],NAME={high:'υψηλά',low:'χαμηλά',off:'όχι'};
  const stage=document.getElementById('stage'),cv=document.getElementById('cv');
- const RMQ=matchMedia('(prefers-reduced-motion: reduce)');
+ const RMQ=RMOT;   // ΣΤ2: the shared reduced-motion switch (js/a11y.js)
  let forced=false;try{forced=new URLSearchParams(location.search).get('gl')==='0'}catch(e){}
  const store={get(){try{return localStorage.getItem(KEY)}catch(e){return null}},set(v){try{localStorage.setItem(KEY,v)}catch(e){}}};
  let quality=Q.includes(store.get())?store.get():'high';
@@ -231,7 +231,7 @@ const GLX=(()=>{
   const who=dlg?dlg.dataset.who:'',judge=stage.classList.contains('judge'),speaks=judge&&who==='conscience';
   const tg=judge?(speaks?1:.6):0;GX.judge+=(tg-GX.judge)*Math.min(1,dt*1.4);if(!judge&&GX.judge<.01)GX.judge=0;
   // Γ5: while ΑΡΓΟΣ speaks, a low sustained interference with sudden spikes (~every 2 s, seeded by time); none once it stops
-  GX.base=0;if(who==='argos'){GX.base=.1;const b=Math.floor(now/90),hs=(Math.sin(b*12.9898)*43758.5453)%1,h=hs<0?hs+1:hs;if(h<.045)GX.pulse=Math.max(GX.pulse,.38+.3*h/.045)}
+  GX.base=0;if(who==='argos'){GX.base=.1;const b=Math.floor(now/90),hs=(Math.sin(b*12.9898)*43758.5453)%1,h=hs<0?hs+1:hs;if(h<.045&&now-(GX.spk||0)>340){GX.spk=now;GX.pulse=Math.max(GX.pulse,.38+.3*h/.045)}}   // ΣΤ2: never more than ~3 spikes a second
   GX.w=GX.judge*.85;GX.u=Math.min(1,Math.max(GX.pulse,GX.base,GX.judge*.32));
  }
 
@@ -304,7 +304,7 @@ const GLX=(()=>{
   const b=document.getElementById('bFx');
   if(b){b.hidden=forced||!supported;b.textContent='Εφέ: '+NAME[broken||forced?'off':quality];
    b.title=auto?TITLE0+' — ο ρυθμιστής απόδοσης τα χαμήλωσε αυτόματα: '+NAME[auto.split('→')[0]]+' → '+NAME[quality]+(auto.match(/\(.*\)/)?' '+auto.match(/\(.*\)/)[0]:''):TITLE0;
-   b.setAttribute('aria-pressed',String(live));if(broken)b.disabled=true}
+   b.removeAttribute('aria-pressed');b.setAttribute('aria-label',b.textContent+' — πάτα για να αλλάξεις: υψηλά, χαμηλά, όχι');if(broken)b.disabled=true}   /* ΣΤ2: three states, not a toggle: the label says the state and what a press does */
  }
  function set(q){if(!Q.includes(q))return;quality=q;store.set(q);iv=[];auto='';if(q==='off')frames=0;
   if(on()){try{sized();render(performance.now()/1000,null,true);frames++}catch(e){fail(e)}}

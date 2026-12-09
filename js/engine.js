@@ -12,18 +12,19 @@ const load=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e
 /* ΣΤ1: the player's settings ('faros-opts'): size = text size (n | l | xl → html.ts-l / html.ts-xl), speed = how a line appears
    (slow | normal | fast | instant), marks = the hotspot marks. Applied at once and at start-up; the panel is in js/menu.js. */
 const OPT=(()=>{
- const K='faros-opts',SIZES=['n','l','xl'],SPEEDS=['slow','normal','fast','instant'];
- const rm=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
+ const K='faros-opts',SIZES=['n','l','xl'],SPEEDS=['slow','normal','fast','instant'],MOTIONS=['full','reduced'];   // ΣΤ2: motion (unset = the system's preference; RMOT in js/a11y.js)
+ const rm=()=>{try{return RMOT.matches}catch(e){return false}};
  const DEF={size:'n',speed:rm()?'instant':'normal',marks:true};
  let v=Object.assign({},DEF);
- try{const o=JSON.parse(localStorage.getItem(K)||'null');if(o&&typeof o==='object'){if(SIZES.includes(o.size))v.size=o.size;if(SPEEDS.includes(o.speed))v.speed=o.speed;if(typeof o.marks==='boolean')v.marks=o.marks}}catch(e){}
+ try{const o=JSON.parse(localStorage.getItem(K)||'null');if(o&&typeof o==='object'){if(SIZES.includes(o.size))v.size=o.size;if(SPEEDS.includes(o.speed))v.speed=o.speed;if(typeof o.marks==='boolean')v.marks=o.marks;if(MOTIONS.includes(o.motion))v.motion=o.motion}}catch(e){}
  function apply(){const h=document.documentElement;h.classList.toggle('ts-l',v.size==='l');h.classList.toggle('ts-xl',v.size==='xl');
   const st=document.getElementById('stage'),b=document.getElementById('bMk');if(st)st.classList.toggle('nomk',!v.marks);
   if(b){b.textContent='Σημάδια: '+(v.marks?'ναι':'όχι');b.setAttribute('aria-pressed',String(v.marks))}}
  function set(k,x){if(k==='size'&&!SIZES.includes(x))return;if(k==='speed'&&!SPEEDS.includes(x))return;if(k==='marks')x=!!x;
+  if(k==='motion'){if(!MOTIONS.includes(x))return;RMOT.set(x);if(x==='reduced')v.speed='instant'}   /* ΣΤ2: reduced motion types nothing (the player may pick a speed again) */
   v[k]=x;try{localStorage.setItem(K,JSON.stringify(v))}catch(e){}apply();return v[k]}
  apply();
- return {get v(){return Object.assign({},v)},set,apply,defaults:()=>Object.assign({},DEF),SIZES,SPEEDS,cps:()=>({slow:30,normal:60,fast:120})[v.speed]||0};
+ return {get v(){return Object.assign({},v)},set,apply,defaults:()=>Object.assign({},DEF),SIZES,SPEEDS,MOTIONS,cps:()=>({slow:30,normal:60,fast:120})[v.speed]||0};
 })();
 
 const lit=()=>!!S.f.lit;
@@ -36,10 +37,11 @@ function render(){
  RND.build();
  /* data-k2 = action kind (look|take|use|talk|exit) for the context cursor; data-dir = exit arrow direction (L|R|U);
     data-sc = 1 on an exit whose go() really changes scene (double-click/tap jumps only there) */
- gHs.innerHTML=hsList().map(h=>{const[x,y,w,hh]=h.r,c=x+w/2;return `<rect class="hot" data-h="${h.id}" data-k2="${h.k||'look'}" data-sc="${h.k==='exit'&&h.sc?1:0}" data-dir="${c<200?'L':c>600?'R':'U'}" aria-label="${h.n}" x="${x}" y="${y}" width="${w}" height="${hh}"></rect><circle class="mk" cx="${x+w/2}" cy="${y+hh/2}" r="5"/>`}).join('');
+ gHs.innerHTML=hsList().map(h=>{const[x,y,w,hh]=h.r,c=x+w/2;return `<rect class="hot" data-h="${h.id}" data-k2="${h.k||'look'}" data-sc="${h.k==='exit'&&h.sc?1:0}" data-dir="${c<200?'L':c>600?'R':'U'}" role="button" tabindex="-1" aria-label="${h.n}" x="${x}" y="${y}" width="${w}" height="${hh}"></rect><circle class="mk" cx="${x+w/2}" cy="${y+hh/2}" r="5"/>`}).join('');
  $('#scn').textContent=sc.name;
  if(!moving){const p=NAV.snap(S.scene,hx,hy);hx=p[0];hy=p[1]} /* never stand inside an obstacle (e.g. an old save) */
  place();
+ if(typeof kbScene==='function')kbScene();   // ΣΤ2: the keyboard's way through the hotspots (js/keys.js)
  if(!busy)idle();
 }
 function place(){
@@ -319,13 +321,15 @@ function twFinish(){if(!TW.on)return false;const t=TW.t;twStop();txt.textContent
 function twFrame(now){if(!TW.on)return;const n=Math.min(TW.sp.length,Math.floor((now-TW.t0)*TW.cps/1000)+1);
  while(TW.i<n)TW.sp[TW.i++].className='tw v';
  if(TW.i>=TW.sp.length){const t=TW.t;twStop();txt.textContent=t;return}TW.raf=requestAnimationFrame(twFrame)}
+/* ΣΤ2: while a line is typed, assistive tech gets it once and whole (a visually hidden copy); the letters themselves are aria-hidden */
 function twStart(t){twStop();TW.t=t;const cps=OPT.cps(),L=[...t];
  if(!cps||L.length<3){txt.textContent=t;return}
- const f=document.createDocumentFragment(),sp=[];for(const ch of L){const s=document.createElement('span');s.className='tw';s.textContent=ch;f.append(s);sp.push(s)}
- txt.textContent='';txt.append(f);Object.assign(TW,{on:true,sp,i:0,t0:performance.now(),cps});D.classList.add('typing');TW.raf=requestAnimationFrame(twFrame)}
+ const f=document.createElement('span'),sp=[];f.setAttribute('aria-hidden','true');for(const ch of L){const s=document.createElement('span');s.className='tw';s.textContent=ch;f.append(s);sp.push(s)}
+ const sr=document.createElement('span');sr.className='sr';sr.textContent=t;
+ txt.textContent='';txt.append(sr,f);Object.assign(TW,{on:true,sp,i:0,t0:performance.now(),cps});D.classList.add('typing');TW.raf=requestAnimationFrame(twFrame)}
 function dlgNext(){if(twFinish())return;if(next)next()}
-function show(w,t,e){ringOff();D.className='dlg'+(w?'':' nar')+(w==='ΑΡΓΟΣ'?' ai':'');D.dataset.who=whoKey(w);who.textContent=w||'';twStart(t);opts.innerHTML='';more.hidden=false;if(typeof ptShow==='function')ptShow(w,t,e)}   // Γ4β: the speaker's portrait (js/portrait.js; e = optional expression)
-function idle(){twStop();if(typeof ptHide==='function')ptHide();D.className='dlg idle';D.dataset.who='idle';who.textContent=SC[S.scene].name;txt.textContent='Στόχος: '+goal();opts.innerHTML='';more.hidden=true;next=null;bagSync(true);
+function show(w,t,e){ringOff();D.className='dlg'+(w?'':' nar')+(w==='ΑΡΓΟΣ'?' ai':'');D.dataset.who=whoKey(w);who.textContent=w||'';twStart(t);opts.innerHTML='';more.hidden=false;if(typeof ptShow==='function')ptShow(w,t,e);if(typeof kbDlg==='function')kbDlg()}   // Γ4β: the speaker's portrait (js/portrait.js; e = optional expression)
+function idle(){twStop();if(typeof ptHide==='function')ptHide();D.className='dlg idle';D.dataset.who='idle';who.textContent=SC[S.scene].name;txt.textContent='Στόχος: '+goal();opts.innerHTML='';more.hidden=true;next=null;bagSync(true);if(typeof kbIdle==='function')kbIdle();
  /* once the current handler has finished (a microtask: a say()'s done() may still give an item or start more dialogue):
     bug 11 — save what the end of a dialogue gave (e.g. Nikos's fuse); B5 — a passive close-up (monument, ARGOS screen) ends with its dialogue */
  queueMicrotask(()=>{if(!S||busy||$('#start').classList.contains('show'))return;save();if(cuIsOpen()&&!CU.act())cuClose()})} /* never while the title card is up: the boot render() must not overwrite the saved game */
@@ -341,12 +345,12 @@ function ask(w,t,list,pre){
   list.filter(o=>o.when===undefined||o.when).forEach(o=>{const b=document.createElement('button');b.className='opt'+(o.c?' '+o.c:'');b.textContent=o.t;   // Ε3: o.c = 'seen' (a question already asked: faded, still clickable)
    if(o.c==='seen')b.setAttribute('aria-description','ειπώθηκε ήδη');
    b.onclick=ev=>{ev.stopPropagation();busy=false;idle();o.fn();save()};opts.append(b)});
-  dlgView()};
+  dlgView();if(typeof kbOpts==='function')kbOpts()};
  pre?say(pre,go):go();
 }
 D.addEventListener('click',dlgNext);
 /* bug 2: when choices appear below the fold (e.g. 1280x800), scroll the page just enough to show the whole dialogue box */
-const RM=matchMedia('(prefers-reduced-motion: reduce)');
+const RM=RMOT;   // ΣΤ2 (js/a11y.js)
 function dlgView(){requestAnimationFrame(()=>{const r=D.getBoundingClientRect();if(r.bottom>innerHeight-4||r.top<0)D.scrollIntoView({block:'nearest',behavior:RM.matches?'auto':'smooth'})})}
 D.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&(next||TW.on)){e.preventDefault();dlgNext()}});
 /* Ε3: the digits 1–9 pick a choice — also while a close-up (ΑΡΓΟΣ's console) holds the keyboard; never inside the keypad, padlock or lens,

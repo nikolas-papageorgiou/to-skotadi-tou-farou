@@ -19,7 +19,7 @@
    State classes on #cu: .on (bars in) → .art (picture in) → .ready (accepts input); data-cu = kind. */
 const CU=(()=>{
  const el=$('#cu'),art=$('#cuArt'),ttl=$('#cuT'),sub=$('#cuSub'),back=$('#cuBack');
- const RMQ=matchMedia('(prefers-reduced-motion: reduce)');
+ const RMQ=RMOT;   // ΣΤ2: the shared reduced-motion switch (js/a11y.js)
  let kind=null,tok=0,typeQ=[],typing=0,qgen=0,scrMode='',lastTouch=-1e9,retFocus=null,pend=null,amode='';
  const ACT={pad:1,sw:1,lock:1,lens:1};
  const HS={pad:['tower','door'],sw:['inside','box'],argos:['inside','argos'],stone:['harbor','plaque'],lock:['tower','shed'],wall:['store','wall'],lens:['lamp','mech']};
@@ -659,7 +659,7 @@ const CU=(()=>{
   if(k==='wall')sub.textContent='Το ίδιο βιαστικό γράψιμο σε όλα. Υπογραφή: Μ.Α.';
   if(REG[k]&&REG[k].sub)sub.textContent=REG[k].sub(o||{});
   if(k==='lens')sub.textContent='Οκτώ φατνώματα, ένα παραπέτασμα στο καθένα. Πάτα έναν μοχλό για να το ανοίξεις ή να το κλείσεις· μετά κούρδισε το βαρίδι.';
-  el.setAttribute('aria-hidden','false');
+  el.setAttribute('aria-hidden','false');el.inert=false;   /* ΣΤ2: closed, the close-up is inert (its «Πίσω» is out of the Tab order) */
   if(!cross){origin(k);stage.classList.add('cu-cam');void stage.offsetWidth;stage.classList.add('cu-push');el.classList.add('on');sfx('whoosh')}
   else origin(k);
   el.classList.remove('art','ready');
@@ -676,7 +676,7 @@ const CU=(()=>{
  function close(now){
   if(!kind)return;
   tok++;kind=null;typeQ=[];typing=0;scrMode='';pend=null;el.classList.remove('lock');
-  el.classList.remove('ready','art');el.setAttribute('aria-hidden','true');
+  el.classList.remove('ready','art');el.setAttribute('aria-hidden','true');el.inert=true;
   const fin=()=>{stage.scrollTop=stage.scrollLeft=0;art.innerHTML='';art.className='cu-art';sub.textContent='';stage.classList.remove('cu-push');el.classList.remove('on');
    later(now?0:600,()=>{stage.classList.remove('cu-cam');el.dataset.cu=''})};
   if(now)fin();else{sfx('whooshout');later(260,fin)}

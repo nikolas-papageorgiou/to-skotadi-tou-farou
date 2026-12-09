@@ -25,7 +25,7 @@
 const RND=(()=>{
  const cv=document.getElementById('cv'),ctx=cv.getContext('2d',{alpha:false});
  const DEFS=document.querySelector('#sv defs').innerHTML+(typeof ART_DEFS==='string'?ART_DEFS:'');  // + the Γ2 art kit (js/art.js)
- const RMQ=matchMedia('(prefers-reduced-motion: reduce)');
+ const RMQ=RMOT;   // ΣΤ2: the shared reduced-motion switch (js/a11y.js)
  const NS='http://www.w3.org/2000/svg';
  let dpr=0,cur=null,bid=0,frame=0;
  const cache=new Map();   // markup+box+res -> sprite (small sprites and the last few backgrounds)
@@ -334,7 +334,8 @@ const RND=(()=>{
   o={m:tint(PAL.moon),w:tint(PAL.lampHi),ap:Q.ap?new Path2D(Q.ap):null,dust:Array.from({length:Q.motes||0},()=>({v:r(),u:r()-.5,sp:(r()-.5)*.012,ph:r()*6.283,f:.4+r()*.9,sz:.8+r()*1.1,b:.35+r()*.65}))};
   SH.set(key,o);return o;
  }
- function sweepAt(t){const th=t*.785,s=Math.sin(th);return {g:s>0?s*s*s:0,c:Math.cos(th)}}   // the same turn as beam(): 8 s
+ function sweepAt(t){const th=t*.785,s=Math.sin(th);if(RMQ.matches)return {g:.18+.12*Math.sin(t*.2),c:0};   // ΣΤ2: under reduced motion no sweep across the window, a slow glow (≈31 s) instead
+  return {g:s>0?s*s*s:0,c:Math.cos(th)}}   // the same turn as beam(): 8 s
  function sweepLevels(t,b,Q){
   const W=sweepAt(t),px=Q.px+Q.k*W.c*(Q.py-Q.top);SW.x=px;
   for(const o of b.touch){if(!touchPrep(o,{x:Q.x})){o.a=0;continue}const d=Math.max(0,Math.abs(px-o.x)-o.hw);o.a=W.g*Math.max(0,1-d/Q.reach)*o.w}
