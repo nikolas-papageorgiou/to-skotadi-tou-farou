@@ -283,12 +283,16 @@ const GLX=(()=>{
     ΣΤ3: a gap is «long» from 1.5 s (it was 250 ms, so a phone that really ran at 3–4 fps was never stepped down); the tab
     being hidden restarts the count. */
  const OVS=document.getElementsByClassName('ov show'),CUA=document.getElementsByClassName('cu art');
- let lastF=0,iv=[],auto='';
+ let lastF=0,iv=[],auto='',strikes=0;
  function govern(){
   const n=performance.now(),d=n-lastF;lastF=n;
   if(!DBG.gov||OVS.length||CUA.length||d>1500||!d){return}
-  iv.push(d);if(iv.length<45&&!(iv.length>=12&&iv.slice().sort((a,b)=>a-b)[6]>110))return;   // ΣΤ3: very slow (≥ 110 ms over 12 frames) steps down at once
+  if(typeof RND!=='undefined'&&n-(RND.builtAt||0)<900)return;   // ΣΤ5: a scene build (+ its GC) is a hitch, not a slow device
+  iv.push(d);const fast=iv.length>=12&&iv.slice().sort((a,b)=>a-b)[6]>110;if(iv.length<45&&!fast)return;   // ΣΤ3: very slow (≥ 110 ms over 12 frames) steps down at once
   const m=iv.slice().sort((a,b)=>a-b)[iv.length>>1];iv=[];
+  if(m>42&&!fast&&++strikes<2)return;   // ΣΤ5: a slow 45-frame window must happen twice in a row (one hitch no longer costs «υψηλά» for the session)
+  if(m<=42){strikes=0;return}
+  strikes=0;
   if(m>42){auto=quality+'→'+(quality==='high'?'low':'off')+' ('+Math.round(m)+' ms/καρέ)';
    quality=quality==='high'?'low':'off';if(quality==='off')frames=0;apply();console.info('GLX: slow frames, effects '+auto)}
  }
@@ -302,7 +306,7 @@ const GLX=(()=>{
  const TITLE0=(document.getElementById('bFx')||{}).title||'';
  function apply(){
   const live=on()&&frames>0;
-  if(typeof RND!=='undefined'&&RND.dprCap)RND.dprCap(live&&quality==='low'?1:2);   // ΣΤ3: «low» shows a 1× frame — #cv is painted at 1× too
+  if(typeof RND!=='undefined'&&RND.dprCap)RND.dprCap(live&&quality==='low'?1.5:2);   // ΣΤ3: «low» shows a 1× frame — #cv is painted at 1× too
   stage.classList.toggle('gl',live);stage.dataset.gl=live?quality:'off';
   const b=document.getElementById('bFx');
   if(b){b.hidden=forced||!supported;b.textContent='Εφέ: '+NAME[broken||forced?'off':quality];
@@ -310,7 +314,7 @@ const GLX=(()=>{
    b.removeAttribute('aria-pressed');b.setAttribute('aria-label',b.textContent+' — πάτα για να αλλάξεις: υψηλά, χαμηλά, όχι');if(broken)b.disabled=true}   /* ΣΤ2: three states, not a toggle: the label says the state and what a press does */
  }
  function set(q){if(!Q.includes(q))return;quality=q;store.set(q);iv=[];auto='';if(q==='off')frames=0;
-  if(typeof RND!=='undefined'&&RND.dprCap)RND.dprCap(on()&&frames>0&&q==='low'?1:2);   // ΣΤ3: before this frame is rendered from #cv
+  if(typeof RND!=='undefined'&&RND.dprCap)RND.dprCap(on()&&frames>0&&q==='low'?1.5:2);   // ΣΤ3: before this frame is rendered from #cv
   if(on()){try{sized();render(performance.now()/1000,null,true);frames++}catch(e){fail(e)}}
   apply()}
 
@@ -318,7 +322,7 @@ const GLX=(()=>{
  apply();
  const btn=document.getElementById('bFx');
  if(btn)btn.addEventListener('click',()=>set(Q[(Q.indexOf(quality)+1)%Q.length]));
- document.addEventListener('visibilitychange',()=>{lastF=0;iv=[]});   // ΣΤ3: a hidden tab is not a slow GPU
+ document.addEventListener('visibilitychange',()=>{lastF=0;iv=[];strikes=0});   // ΣΤ3: a hidden tab is not a slow GPU
 
  function readStats(){const px=new Uint8Array(W*H*4);gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,px);return px}
  return {

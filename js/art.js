@@ -22,7 +22,9 @@ const STARS=(()=>{let s=11,a=[];const r=()=>(s=(s*9301+49297)%233280)/233280;for
 const sky=h=>`<rect width="800" height="${h}" fill="url(#gSky)"/>${STARS}<circle cx="110" cy="70" r="80" fill="url(#gMoon)"/><circle cx="110" cy="70" r="24" fill="#d8c8ae"/><circle cx="102" cy="64" r="5" fill="#c4b393"/>`;
 /* Sea wave lines, fog, beam, ghosts and NPC breathing are drawn live on the canvas by js/render.js (see each scene's sea/lamp/ghosts/npc/occ data). */
 const FONT='Noto Sans, DejaVu Sans, sans-serif';
-const sign=(x,y,t,left)=>`<g transform="translate(${x},${y})"><rect x="-2" y="0" width="4" height="42" fill="${PAL.bronzeDeep}"/><path d="${left?'M-24 -4h50v22h-50l-12-11z':'M-26 -4h50l12 11-12 11h-50z'}" fill="${PAL.lime}"/><text x="0" y="11" font-size="11" font-family="${FONT}" text-anchor="middle" fill="${PAL.paperInk}">${t}</text></g>`;
+/* ΣΤ5: the signs grew (11 → 14,5 px, a wider board) — they were 5–6 px on a 390 px phone; a left sign stands 14 px further in so
+   its arrow stays inside the frame */
+const sign=(x,y,t,left)=>`<g transform="translate(${left?x+14:x},${y})"><rect x="-2" y="0" width="4" height="42" fill="${PAL.bronzeDeep}"/><path d="${left?'M-30 -7h60v27h-60l-12-13.5z':'M-30 -7h60l12 13.5-12 13.5h-60z'}" fill="${PAL.lime}"/><text x="0" y="12" font-size="14.5" font-weight="600" font-family="${FONT}" text-anchor="middle" fill="${PAL.paperInk}"${t.length>6?' textLength="56" lengthAdjust="spacingAndGlyphs"':''}>${t}</text></g>`;
 /* Γ4β: Kyra-Maria, Nikos and Lefteris are drawn live on the canvas as light rigs (js/render.js, POSE/DRAW); each scene's
    npc() gives only id, ground point (x,y), box (the rig's canvas, local units, feet at 0,0) and rig. */
 

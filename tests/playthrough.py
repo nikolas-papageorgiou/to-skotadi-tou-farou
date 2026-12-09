@@ -126,6 +126,13 @@ undefined/NaN/null, double space, sentence said twice; Markos never free; the re
 of every Greek literal in js/*.js + index.html + the rendered endings (homoglyphs, final sigma, accents, doubled words, final ν,
 space before punctuation, gore words, «κυρα-Μαρία»), Markos's 5–6 choices unscrolled at 1280×800 and ≥ 44 px at 390; shots
 qa-end-*.png, qa-markos-*.png. Run alone: --only qa
+check_tension (ΣΤ5): the rhythm of dread (js/tension.js) — the four clock-and-story beats (the voice message ~02:38 outdoors after
+ΑΡΓΟΣ's log, the steps behind him ~02:52, the screen that measures him ~03:02 inside, the engine at sea and the lantern's gutter
+at 03:25) each fire once, only when idle (never under an overlay, a close-up, a dialogue, after the lamp or 03:40), cost no
+minute, are moved on by a click or Enter; the gutter is a dim (tdim) under reduced motion; the 03:33 whisper, the clock's .crit;
+the whispers come closer (TNS.near / gap); the captain's nod to the blind spot (S.f.noAis + a note); the second-level hint in
+«Σημειώσεις» (#nhint) once a goal has stood 14′; a second look is free, a walk costs 3′; the title states 30–45 minutes; shots
+tension-*.png at 390x844 and 1280x800. The story paths also assert that the beats fired. Run alone: --only tension
 
 Usage (from any directory):
     python3 tests/playthrough.py            # all paths against ./index.html
@@ -800,13 +807,16 @@ def back_inside(g):
 def path_clean(g, shots, late=False):
     opening(g, shots)
     if late:
-        # Stall at the harbour until the 03:40 boat hits the rocks.
-        for _ in range(200):
-            if "πολύ αργά" in g.page.inner_text("#clk"):
+        # Stall until the 03:40 boat hits the rocks. ΣΤ5: a second look at the same thing is free now (TNS.costs), so the
+        # stalling walks back and forth between the harbour and the beach (3′ a walk + 1′ the exit) instead of staring at the sea.
+        for _ in range(80):   # the hit that crosses 03:40 tells of the wreck instead of walking (lateCheck)
+            if g.page.evaluate("() => S.f.late === 2"):   # past 03:40 and the wreck told (a walk's tick may cross it first)
                 break
-            g.hit("far")
+            g.hit("toBeach" if g.scene() == "Το λιμάνι" else "toHarbor2")
         else:
             raise TestFailure("clock never passed 03:40")
+        if g.scene() != "Το λιμάνι":
+            g.go("toHarbor2", "Το λιμάνι")
     into_lighthouse_first_time(g)
     g.hit("argos", expect="opts")
     if shots:
@@ -7120,6 +7130,10 @@ def run_path(browser, base_url, page_path, label, name, shots):
             raise TestFailure("decision log is empty")
         if not any(p.startswith("Ο καθρέφτης:") for p in end["after"]):   # Ε4: every path passes through the vault
             raise TestFailure(f"no mirror line (Markos / Aris) in the aftermath: {end['after']}")
+        fired = g.page.evaluate("() => TNS.state().fired")   # ΣΤ5: the rhythm of dread on a real night
+        print(f"  [{name}] beats: {[(b['id'], b['t'], b['scene']) for b in fired]}")
+        if name in ("clean", "dark") and not {"voice", "steps", "knows"} <= {b["id"] for b in fired}:
+            raise TestFailure(f"the night's beats (voice, steps, knows) did not all fire: {fired}")
         result["ok"] = True
     except Exception as e:  # noqa: BLE001 - report every failure kind
         result["fail"] = f"{type(e).__name__}: {e}"
@@ -7545,6 +7559,165 @@ def check_qa(g):
     _qa_markos_layout(g)
 
 
+# --- ΣΤ5: the rhythm of dread, the clock's fairness, the second-level hints --------------------------------------------
+TNS_SETUP_JS = """([sc, x, y, t, fl]) => { next = null; busy = false; cuClose(1); document.querySelectorAll('.ov.show').forEach(o => o.classList.remove('show'));
+  Object.assign(S.f, fl || {}); S.t = t; clock(); goto(sc, x, y); }"""
+
+
+def _tns_said(g, limit=30):
+    """click through a beat's dialogue (a click per line), returning every line shown"""
+    said = []
+    for _ in range(limit):
+        s = g.state()
+        if s != "more":
+            return said, s
+        said.append(g.page.inner_text("#txt"))
+        g.page.click("#dlg")
+    raise TestFailure("tension: a beat's dialogue did not end")
+
+
+def _tns_shot(g, name):
+    pg = g.page
+    for w, h in ((1280, 800), (390, 844)):
+        pg.set_viewport_size({"width": w, "height": h})
+        pg.wait_for_timeout(250)
+        if pg.evaluate("() => document.documentElement.scrollWidth > document.documentElement.clientWidth"):
+            g.errors.append(f"tension: horizontal overflow at {w}px on {name!r}")
+        pg.screenshot(path=str(SHOTS / f"tension-{name}-{w}.png"))
+    pg.set_viewport_size({"width": 1280, "height": 800})
+
+
+def check_tension(g):
+    """ΣΤ5 (see the module docstring): beats, gutter / reduced motion, whispers, the clock, the nod, the hints, the clock's costs."""
+    pg = g.page
+    SHOTS.mkdir(exist_ok=True)
+    intro = pg.inner_text("#start .sample.intro")
+    if "30–45 λεπτά" not in intro:
+        raise TestFailure(f"tension: the title does not state the measured duration ({intro!r})")
+    pg.click("#bNew")
+    pg.wait_for_selector("#start", state="hidden")
+    g.expect("idle")
+    st = lambda: pg.evaluate("() => TNS.state()")
+    # 0. the quiet opening: no beat, whispers rare, nothing near
+    q = pg.evaluate("() => ({p: TNS.phase(), n: TNS.near(), gaps: [...Array(40)].map(() => TNS.gap())})")
+    if q["p"] != "quiet" or q["n"] != 0 or min(q["gaps"]) < 20 or st()["fired"]:
+        raise TestFailure(f"tension: the opening should be quiet ({q}, {st()})")
+    # 1. a second look is free, a first one costs a minute; a walk costs 3′ (+1′ the exit)
+    t0 = pg.evaluate("() => S.t")
+    g.hit("plaque")
+    t1 = pg.evaluate("() => S.t")
+    g.hit("plaque")
+    t2 = pg.evaluate("() => S.t")
+    g.go("toTower", "Ο κάβος")
+    t3 = pg.evaluate("() => S.t")
+    if (t1 - t0, t2 - t1, t3 - t2) != (1, 0, 4):
+        raise TestFailure(f"tension: clock costs (first look, second look, walk) = {(t1 - t0, t2 - t1, t3 - t2)}, want (1, 0, 4)")
+    # 2. the hints: none at first; after 14 game minutes on the same goal a plainer thought in «Σημειώσεις», announced once
+    pg.evaluate(TNS_SETUP_JS, ["harbor", 400, 450, 134, {}])
+    g.expect("idle")
+    if pg.evaluate("() => TNS.hint()"):
+        raise TestFailure("tension: a second-level hint before the player is stuck")
+    pg.evaluate("() => { S.t += 15; idle(); }")
+    pg.wait_for_function("() => document.getElementById('st').textContent.includes('Σημειώσεις')", timeout=3000)
+    pg.click("#bNotes")
+    pg.wait_for_selector("#nts.show")
+    nh = pg.evaluate("() => ({h: document.getElementById('nhint').hidden, t: document.getElementById('nhint').textContent, g: document.getElementById('ngoal').textContent})")
+    if nh["h"] or "κυρα-Μαρία" not in nh["t"]:
+        raise TestFailure(f"tension: «Σημειώσεις» should show the second-level hint ({nh})")
+    _tns_shot(g, "hint")
+    pg.click('#nts [data-close="nts"]')
+    # 3. the beats wait for idle: not under an overlay, a close-up or a dialogue; not after the lamp or 03:40
+    base = {"maria": 1, "unlocked": 1, "log": 1, "argosLog": 1}
+    pg.evaluate(TNS_SETUP_JS, ["tower", 300, 446, 158, dict(base, tb={"voice": 1})])
+    g.expect("idle")
+    for label, pre, post in (("an overlay", "$('#nts').classList.add('show')", "$('#nts').classList.remove('show')"),
+                             ("a dialogue", "say([['', 'Δοκιμή.']])", "next = null; busy = false; idle()"),
+                             ("a close-up", "cuOpen('argos')", "cuClose(1)"),
+                             ("the lamp", "S.f.lit = 1", "delete S.f.lit"),
+                             ("03:40", "S.f.late = 2", "delete S.f.late")):
+        if pg.evaluate(f"() => {{ {pre}; delete S.f.tb.voice; TNS.idle(); const r = !!S.f.tb.voice; S.f.tb.voice = 1; {post}; return r; }}"):
+            raise TestFailure(f"tension: a beat fired under {label}")
+        g.expect("idle")
+    # 4. the voice message (02:38, outdoors, after the log): once, free, a click per line, with its note; Enter moves it on too
+    tv = pg.evaluate("() => S.t")
+    pg.evaluate("() => { delete S.f.tb.voice; idle(); }")
+    said, end = _tns_said(g)
+    if not any("Εμείς προσέχουμε" in x for x in said) or end != "idle" or pg.evaluate("() => S.t") != tv:
+        raise TestFailure(f"tension: the voice message did not play / cost time ({said}, {end})")
+    if not pg.evaluate("() => S.notes.some(n => n.includes('Εμείς προσέχουμε'))"):
+        raise TestFailure("tension: the voice message left no note")
+    pg.evaluate("() => { delete S.f.tb.voice; idle(); }")
+    pg.wait_for_function("() => !document.getElementById('more').hidden")
+    _tns_shot(g, "voice")
+    first = pg.inner_text("#txt")
+    pg.focus("#dlg")
+    pg.keyboard.press("Enter")
+    pg.wait_for_function("t => document.getElementById('txt').textContent !== t", arg=first, timeout=3000)
+    _tns_said(g)
+    pg.evaluate("() => idle()")
+    if g.state() != "idle":
+        raise TestFailure("tension: a beat fired twice")
+    # 5. the steps behind him (02:52, outdoors) — four footsteps behind Aris, then the lines
+    s0 = pg.evaluate("() => SND.foleyStats().steps")
+    pg.evaluate(TNS_SETUP_JS, ["beach", 400, 440, 173, base])
+    said, _ = _tns_said(g)
+    pg.wait_for_timeout(2200)
+    s1 = pg.evaluate("() => SND.foleyStats().steps")
+    if not any("Ίδιος ρυθμός" in x for x in said) or s1 - s0 < 4:
+        raise TestFailure(f"tension: the steps beat ({said}, {s1 - s0} steps)")
+    # 6. the screen that measures him (03:02, inside): ΑΡΓΟΣ's close-up, his pulse, the lullaby line
+    pg.evaluate(TNS_SETUP_JS, ["inside", 300, 440, 183, base])
+    pg.wait_for_function("() => !document.getElementById('more').hidden")
+    pg.click("#dlg")
+    pg.wait_for_function("() => document.getElementById('txt').textContent.includes('Παλμός')")
+    if pg.evaluate("() => cuKind()") != "argos":
+        raise TestFailure("tension: the measuring beat should open ΑΡΓΟΣ's screen")
+    pg.wait_for_timeout(600)
+    _tns_shot(g, "knows")
+    said, _ = _tns_said(g)
+    if not any("Εγώ προσέχω" in x for x in said):
+        raise TestFailure(f"tension: the measuring beat ({said})")
+    pg.wait_for_function("() => !cuIsOpen()", timeout=5000)
+    # 7. 03:25 — the engine and the lantern's gutter (two dips; a single dim under reduced motion)
+    pg.evaluate(TNS_SETUP_JS, ["harbor", 400, 450, 205, base])
+    pg.wait_for_function("() => !document.getElementById('more').hidden")
+    an = pg.evaluate("() => { const c = document.querySelector('#stage.tflick canvas'); return c ? getComputedStyle(c).animationName : ''; }")
+    if an != "tflick":
+        raise TestFailure(f"tension: the lantern's gutter is not playing ({an!r})")
+    _tns_shot(g, "engine")
+    said, _ = _tns_said(g)
+    if not any("Δεκαπέντε λεπτά" in x for x in said) or "phase" not in st() or st()["phase"] != "peak":
+        raise TestFailure(f"tension: the 03:25 beat ({said}, {st()})")
+    pg.evaluate("() => OPT.set('motion', 'reduced')")
+    pg.evaluate("() => { delete S.f.tb.engine; idle(); }")
+    pg.wait_for_function("() => !document.getElementById('more').hidden")
+    an = pg.evaluate("() => { const c = document.querySelector('#stage.tflick canvas'); return c ? getComputedStyle(c).animationName : ''; }")
+    if an != "tdim":
+        raise TestFailure(f"tension: under reduced motion the gutter should be one slow dim ({an!r})")
+    _tns_said(g)
+    pg.evaluate("() => OPT.set('motion', 'full')")
+    # 8. the whispers come closer; 03:33 whispers the last minutes; the clock's last seven minutes
+    w = pg.evaluate("() => { const a = TNS.near(), g = [...Array(40)].map(() => TNS.gap()); return {a, gmax: Math.max(...g)}; }")
+    if not (w["a"] > .7 and w["gmax"] < min(q["gaps"])):   # closer, and always sooner than the quiet opening
+        raise TestFailure(f"tension: the whispers should be near and frequent at 03:25 ({w})")
+    pg.evaluate("() => { S.t = 212; tick(1); }")
+    pg.wait_for_function("() => document.getElementById('wh').textContent.includes('Επτά λεπτά')", timeout=5000)
+    if not pg.evaluate("() => document.getElementById('clk').classList.contains('crit')"):
+        raise TestFailure("tension: the clock should be .crit in the last seven minutes")
+    # 9. the captain's nod to the blind spot, when he gets his bag back
+    pg.evaluate("() => { S.t = 180; clock(); Object.assign(S.f, {cave: 1, metN: 1, prom: 'honest', bagTaken: 1}); delete S.f.noAis; give('bag'); }")
+    pg.evaluate(TNS_SETUP_JS, ["cave", 300, 450, 180, {}])
+    g.expect("idle")
+    g.use("bag", "lef")
+    if not pg.evaluate("() => S.f.noAis === 1 && S.notes.some(n => n.includes('δεν είχε ποτέ πομπό'))"):
+        raise TestFailure("tension: Lefteris's nod towards the blind spot (S.f.noAis, note) missing")
+    print(f"  [tension] beats fired: {[b['id'] for b in st()['fired']]}; steps +{s1 - s0}; whispers near {w['a']:.2f}")
+
+
+def run_tension(browser, base_url, page_path, label):
+    return _run_simple(browser, base_url, page_path, label, "tension", check_tension)
+
+
 def run_qa(browser, base_url, page_path, label):
     return _run_simple(browser, base_url, page_path, label, "qa", check_qa)
 
@@ -7576,7 +7749,7 @@ def main():
                       ("gl", run_gl), ("light", run_light), ("nogl", run_nogl), ("atmo", run_atmo),
                       ("title", run_title), ("endings", run_endings), ("epilogue", run_epilogue), ("omens", run_omens), ("puzzles", run_puzzles), ("audio", run_audio),
                       ("ambience", run_ambience), ("foley", run_foley), ("argos", run_argos),
-                      ("music", run_music), ("menu", run_menu), ("a11y", run_a11y), ("perf", run_perf), ("qa", run_qa)]
+                      ("music", run_music), ("menu", run_menu), ("a11y", run_a11y), ("perf", run_perf), ("qa", run_qa), ("tension", run_tension)]
             for cname, fn in checks:
                 if (only and cname not in only) or (cname == "nav" and args.no_nav):
                     continue

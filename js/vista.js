@@ -357,8 +357,8 @@ const VISTA=(()=>{
     if(ec){c.save();c.globalCompositeOperation='lighter';blob(c,430,318,120,10,ec,.07*ea);c.restore()}   // the machine's light on the wet stone (never on him)
     if(ec){c.save();c.globalCompositeOperation='lighter';c.fillStyle=lin(c,0,240,0,330,[[0,A(ec,.16*ea)],[1,A(ec,0)]]);c.fillRect(T.eye[0]-5,238,10,92);c.restore()}
     if(o.late)wreck(c,PAL.moonDk,.3,748,242,.3);
-    farLight(c,150,233,.9,PAL.ink1,PAL.moonDk,.3,t);   // Ε4β: Κάβος Ντόρο, dark
     fog(c,800,222,70,t*7,.5);
+    farLight(c,150,233,1.25,PAL.ink0,PAL.moonDk,.55,t);   // Ε4β: Κάβος Ντόρο, dark — ΣΤ5: in front of the first fog band and a little larger (it was lost in it)
     if(ec){blob(c,T.eye[0],T.eye[1],90,52,ec,.12*ea);eye(c,T.eye[0],T.eye[1],2.8,ec,ea)}
     fog(c,800,246,50,t*10+300,.32);
     c.drawImage(F.layer,0,0,800,400);

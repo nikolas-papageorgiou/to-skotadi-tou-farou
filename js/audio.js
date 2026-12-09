@@ -786,7 +786,7 @@ const SND=(()=>{
  /* the whispers around the player */
  function whisper(o){VO.wh.count++;if(!ready())return false;noiseBufs();
   const R=Math.random,dur=1.5+R()*.9,now=AC.currentTime,t0=now+.02,th0=(R()*2-1)*Math.PI,dir=R()<.5?-1:1,th1=th0+dir*Math.PI*(.55+R()*.85),echo=R()<.4;
-  const V=vox(N.bus.amb,.28);VO.wh.live++;
+  const nr=Math.max(0,Math.min(1,+(o&&o.near)||0)),V=vox(N.bus.amb,.28*(1+.45*nr));VO.wh.live++;   /* ΣΤ5: o.near 0..1 — as 03:40 nears the whisper comes closer: up to +3,2 dB, brighter, less far behind */
   const s=AC.createBufferSource();s.buffer=A_.white;s.loop=true;
   const b1=AC.createBiquadFilter(),b2=AC.createBiquadFilter(),g1=AC.createGain(),g2=AC.createGain(),env=AC.createGain(),sib=AC.createBiquadFilter(),sg=AC.createGain(),shape=AC.createGain(),lp=AC.createBiquadFilter(),p=AC.createStereoPanner();
   b1.type='bandpass';b1.Q.value=5;b2.type='bandpass';b2.Q.value=6;b2.frequency.value=2900;g1.gain.value=1;g2.gain.value=.6;env.gain.value=0;
@@ -800,12 +800,12 @@ const SND=(()=>{
    if(R()<.3){sg.gain.setTargetAtTime(.5,t-.02,.015);sg.gain.setTargetAtTime(0,t+.07,.02)}t+=len}
   const STEPS=16;p.pan.setValueAtTime(Math.sin(th0)*.92,t0);
   for(let j=1;j<=STEPS;j++){const tj=t0+dur*j/STEPS,th=th0+(th1-th0)*j/STEPS,back=Math.cos(th)<0;
-   p.pan.linearRampToValueAtTime(Math.sin(th)*.92,tj);lp.frequency.linearRampToValueAtTime(back?2000:7000,tj)}
+   p.pan.linearRampToValueAtTime(Math.sin(th)*.92,tj);lp.frequency.linearRampToValueAtTime(back?2000+2600*nr:7000,tj)}
   if(echo){const d=AC.createDelay(.5),eg=AC.createGain(),p2=AC.createStereoPanner();d.delayTime.value=.16+R()*.14;eg.gain.value=.35;p2.pan.value=Math.max(-.9,Math.min(.9,-Math.sin(th0)*.8));
    shape.connect(d);d.connect(eg);eg.connect(p2);p2.connect(V.out);V.n.push(d,eg,p2)}
   V.end=()=>{VO.wh.live--;if(VO.wh.cur&&VO.wh.cur.p===p)VO.wh.cur=null};
   voxSrc(V,s,now,t0+dur+(echo?.4:.05),R()*3);
-  VO.wh.last={pan0:r3(Math.sin(th0)*.92),pan1:r3(Math.sin(th1)*.92),dur:r3(dur),echo,cross:Math.sign(Math.sin(th0))!==Math.sign(Math.sin(th1)),t0:r3(t0)};
+  VO.wh.last={pan0:r3(Math.sin(th0)*.92),pan1:r3(Math.sin(th1)*.92),dur:r3(dur),echo,near:r3(nr),cross:Math.sign(Math.sin(th0))!==Math.sign(Math.sin(th1)),t0:r3(t0)};
   VO.wh.cur={p};return true}
  function voState(){const G=VO.sig,C=VO.cur,now=AC?AC.currentTime:0;
   return {lines:VO.lines,glitches:VO.glitches,lastGlitch:VO.lastGlitch,stops:VO.stops,live:VO.live,made:VO.made,mode:VO.mode,syl:VO.syl,ticks:VO.ticks,

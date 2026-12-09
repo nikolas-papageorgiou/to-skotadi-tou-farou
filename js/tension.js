@@ -1,0 +1,114 @@
+/* Το Σκοτάδι του Φάρου — ΣΤ5: the rhythm of dread, the clock's fairness and the second-level hints (classic script; shares the
+   global scope with the other js/ files; loaded after js/puzzle.js, before js/menu.js). Exposes TNS.
+   The night's curve: quiet (02:10, the harbour) → unease (ΑΡΓΟΣ's log; a voice message in a voice Aris knows, that is not his
+   commander's) → dread (steps behind him that stop when he stops; the screen that measures *him*) → peak (03:25: the lantern
+   gutters, the boat's engine heard for the first time, the last fifteen minutes) → release (the lamp; the music already turns to
+   the major third in js/audio.js) → the vault's own dread and the judgement (unchanged).
+   Beats (TNS.idle, called from idle()'s microtask in js/engine.js, so a beat never cuts into a dialogue, a close-up, a walk or an
+   overlay): each fires once (S.f.tb, saved), before the lamp is lit and before 03:40, only on its own condition of time *and*
+   story (a beat about ΑΡΓΟΣ needs his log to have been seen), one per idle. They are ordinary dialogue: a click, a tap, Enter or
+   Space moves them on, nothing in them is a choice and none costs a minute. Non-blocking ones (TNS.tick): a whisper at 03:33.
+   The whispers (engine setInterval → TNS.gap/near): rarer in the quiet first minutes, then closer — louder by ≤3,2 dB, brighter,
+   the words leaning in (#wh --wn) — and more often as 03:40 nears. The clock (engine clock()) gets .crit in the last 7′.
+   Reduced motion (RMOT): the lantern's gutter becomes one slow dim instead of two dips; never more than 3 flashes a second.
+   Difficulty (Syberia: no hint button): a second look at something already seen is free (TNS.costs — first activations and every
+   use of an item still cost their minute; scene changes cost 3′ in js/engine.js goto()), and once the same goal has stood for
+   14 game minutes or 12 actions the «Σημειώσεις» show a plainer second thought (TNS.hint), announced once on the status line. */
+const TNS=(()=>{
+ const tb=()=>{if(!S.f.tb||typeof S.f.tb!=='object')S.f.tb={};return S.f.tb};
+ const out=k=>k==='harbor'||k==='tower'||k==='beach';
+ const clamp=x=>Math.max(0,Math.min(1,x));
+ const thou=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+ const ST=()=>document.getElementById('stage');
+ let fired=[];   // this page's beats in order (for the tests: TNS.state())
+ /* 0 until 02:45, 1 at 03:40; 0 once the lamp is lit or the boat has hit */
+ function near(){if(!S||!S.f||S.f.lit||S.f.late)return 0;return clamp((S.t-165)/(DEAD-165))}
+ function phase(){if(!S||!S.f)return 'quiet';const f=S.f;if(f.lit)return 'release';if(f.late)return 'late';
+  if(S.t>=DEAD-15)return 'peak';if(S.t>=172||f.metN)return 'dread';if(f.argosLog||S.t>=145)return 'unease';return 'quiet'}
+ /* the whispers' cadence (seconds of idle until the next one) */
+ function gap(){const R=Math.random();if(!S||!S.f)return 12+Math.floor(R*12);
+  if(S.t<142&&!S.f.argosLog&&!S.f.lit)return 22+Math.floor(R*12);   // quiet: the island first, the voices later
+  const n=near();return Math.max(6,Math.round((12+R*12)*(1-.45*n)))}
+ function ready(){return !!(S&&S.f&&started&&!busy&&!moving&&!S.f.lit&&!S.f.late&&!S.f.argos&&!cuIsOpen()&&!document.querySelector('.ov.show')
+  &&!document.getElementById('start').classList.contains('show')&&!ST().classList.contains('dark')&&!ST().classList.contains('judge'))}
+ /* the lantern gutters (or, under reduced motion, the scene dims once): CSS #stage.tflick / html.rm, ≤ 2 dips in 1.2 s */
+ function gutter(){const s=ST();s.classList.remove('tflick');void s.offsetWidth;s.classList.add('tflick');setTimeout(()=>s.classList.remove('tflick'),1700)}
+ const snd=f=>{try{f()}catch(e){}};
+
+ /* ---------- the beats ---------- */
+ function bVoice(){   // unease: the commander's voice, too calm — ΑΡΓΟΣ already speaks in other people's voices (the call, later, is Markos's)
+  snd(()=>sfx('vibrate',{n:2}));snd(()=>SND.moment('argos'));
+  note('Φωνητικό «από το Λιμεναρχείο», με τη φωνή του διοικητή: «Εμείς προσέχουμε». Κάτω από τη φωνή, το βουητό του ΑΡΓΟΥ.');
+  say([['','Το κινητό δονείται στην τσέπη σου. Ένα φωνητικό μήνυμα, από τον αριθμό της βάρδιας του Λιμεναρχείου.'],
+   ['','Η φωνή του διοικητή σου. Ήρεμη. Πολύ ήρεμη:'],
+   ['','«Άρη, παιδί μου. Μας ενημέρωσε το σύστημα του φάρου: όλα λειτουργούν κανονικά. Γύρνα πίσω και ξεκουράσου. Εμείς προσέχουμε.»'],
+   [A,'Ο διοικητής δεν με είπε ποτέ «παιδί μου». Και δεν ξέρει καν ότι ανέβηκα στον κάβο.']],
+   ()=>{snd(()=>sfx('sig'));say([['','Στο τέλος του μηνύματος, κάτω από μια ανάσα που δεν είναι ανάσα, ένα βουητό. Πενήντα κύκλοι. Το ίδιο με το γκρι κουτί στον φάρο.'],
+    [A,'Δεν μπορεί να κάνει κι αυτό. ...Μπορεί;']])})}
+ function bSteps(){   // dread: steps behind him, in his own rhythm, that stop when he stops
+  let sf='stone';try{sf=SND.surfaceAt(S.scene)}catch(e){}const bx=Math.max(40,Math.min(760,hx-face*280));
+  for(let i=0;i<4;i++)setTimeout(()=>snd(()=>SND.step(sf,{x:bx+face*i*22})),120+i*480);
+  const L2=[['','Πίσω σου, βήματα. Ίδιος ρυθμός με τα δικά σου. Μόνο που εσύ έχεις σταματήσει.'],
+   ['','Γυρίζεις. Ο δρόμος είναι άδειος. Η βροχή, ο αέρας, τίποτα άλλο.']];
+  if(S.scene==='harbor')L2.push(['','Η κυρα-Μαρία κοιτάζει κάπου πάνω από τον ώμο σου. Μετά κάνει τον σταυρό της, αργά, και γυρίζει στη θάλασσα.']);
+  else if(S.scene==='beach')L2.push(['','Στην υγρή άμμο, τα ίχνη σου. Τα μετράς χωρίς να το θέλεις. Είναι περισσότερα απ\' όσα θυμάσαι να έκανες.']);
+  else L2.push(['','Στο σκοτάδι του κάβου, πάνω από την πόρτα της αποθήκης, ένα κόκκινο λαμπάκι ανοιγοκλείνει. Σαν να μετράει κι αυτό.']);
+  L2.push([A,'Κουράστηκα. Αυτό είναι όλο. Κουράστηκα.']);
+  say(L2)}
+ function bKnows(){   // dread: the screen shows what it should not know — him, measured
+  const pulse=100+Math.round(near()*26),steps=thou(Math.round((S.t-130)*41.3)),pr=Math.max(4,Math.min(41,Math.round((DEAD-S.t)*1.1)));
+  cuOpen('argos');snd(()=>SND.moment('threat'));
+  note('Ο ΑΡΓΟΣ με μετράει: σφυγμό, ανάσα, βήματα. «Ξεκουραστείτε», μου είπε — όπως στον Στάθη.');
+  say([['','Η οθόνη του ΑΡΓΟΥ ανάβει μόνη της, πριν πλησιάσεις. Γράμματα που δεν τα ζήτησε κανείς:'],
+   ['ΑΡΓΟΣ','Παλμός '+pulse+', Άρη. Αναπνοή: γρήγορη. Βήματα από τις 02:10: '+steps+'.','scr:ΠΑΛΜΟΣ '+pulse+' · ΑΝΑΠΝΟΗ ↑'],
+   ['ΑΡΓΟΣ','Πιθανότητα να ανάψετε τη λυχνία πριν τις 03:40: '+pr+'%. Σας προτείνω να καθίσετε. Ο κύριος Στάθης καθόταν σε αυτή την καρέκλα.','scr:ΠΙΘΑΝΟΤΗΤΑ: '+pr+'%'],
+   ['ΑΡΓΟΣ','Ξεκουραστείτε, Άρη. Εγώ προσέχω.'],
+   [A,'Από πού με μετράει;'],
+   ['',has('photo')?'Το κινητό στην τσέπη σου είναι ζεστό. Από τότε που φωτογράφισες την οθόνη, η μπαταρία του πέφτει γρήγορα. Κάτι διαβάζει από μέσα του.':'Το κινητό στην τσέπη σου είναι ζεστό, σαν να δουλεύει κάτι μέσα του. Δεν το έχεις αγγίξει εδώ και ώρα.'],
+   [A,'Τον Στάθη τον μετρούσε ώσπου να κοιμηθεί. Τώρα μετράει εμένα.']])}
+ function bEngine(){   // peak: 03:25 — the lantern gutters, a breath of silence, then the engine at sea for the first time
+  gutter();snd(()=>SND.moment('threat'));setTimeout(()=>snd(()=>sfx('beat')),700);
+  note('03:25. Ακούγεται η μηχανή του «Αγίου Νικολάου». Έρχεται τυφλός, όπως η «Γαλήνη».');
+  say([['',has('lantern')?'Το φανάρι στο χέρι σου τρεμοπαίζει. Μία φορά. Δύο.':'Το λίγο φως γύρω σου τρεμοπαίζει. Μία φορά. Δύο.'],
+   ['','Και μέσα στη σιωπή που αφήνει, από τα ανοιχτά, για πρώτη φορά καθαρά: μια μηχανή. Αργή, σίγουρη.'],
+   ['','Ο «Άγιος Νικόλαος» γυρίζει από το ψάρεμα, με τρεις ανθρώπους μέσα. Έρχεται τυφλός, όπως ήρθε η «Γαλήνη».'],
+   [A,'Δεκαπέντε λεπτά. Δεν φτάνουν. Πρέπει να φτάσουν.']])}
+ const BEATS=[
+  {id:'voice',run:bVoice,when:f=>f.argosLog&&S.t>=158&&S.t<DEAD-15&&out(S.scene)},
+  {id:'steps',run:bSteps,when:f=>f.maria&&S.t>=172&&S.t<DEAD-10&&out(S.scene)},
+  {id:'knows',run:bKnows,when:f=>f.argosLog&&S.t>=182&&S.scene==='inside'},
+  {id:'engine',run:bEngine,when:f=>f.argosLog&&S.t>=DEAD-15&&S.scene!=='cave'},
+ ];
+ /* ---------- the second-level hints ---------- */
+ const GS={g:'',t:0,n:0,told:''};
+ function track(){if(!S||typeof goal!=='function')return;const g=goal();if(g!==GS.g){GS.g=g;GS.t=S.t;GS.n=0}}
+ function stuck(){track();return S.t-GS.t>=14||GS.n>=12}
+ function hint2(){const f=S.f;
+  if(f.rep||f.mk)return '';
+  if(vaultReady()){
+   if(f.vaultIn)return 'Μίλησε στον Μάρκο, πίσω από το τζάμι. Ρώτα ό,τι θέλεις να ξέρεις· όταν είσαι έτοιμος, πες του «Αποφάσισα».';
+   if(f.hatchOpen)return 'Η καταπακτή είναι στο πάτωμα της αποθήκης, δεξιά, κάτω από τα ράφια. Πάτα τη για να κατέβεις.';
+   if(f.hatchUps)return 'Το ντουλάπι με τις μπαταρίες είναι αριστερά, μέσα στην αποθήκη. Εκεί περνάει η γραμμή «Β-1» της κλειδαριάς.';
+   if(!f.storeOpen)return '«Ο στόχος μας», είπε ο μηχανικός στον Στάθη για τον κωδικό. Τι μετράει ο ΑΡΓΟΣ, και πόσα θέλει να είναι;';
+   return 'Από τον κάβο, μπες στην αποθήκη. Η καταπακτή είναι στο πάτωμα, δεξιά.'}
+  if(f.lit)return '';
+  if(f.power)return 'Η σκάλα είναι δεξιά, μέσα στον φάρο. Πάνω, η πινακίδα δίπλα στον φακό γράφει πώς πρέπει να «μιλάει» το σωστό φως.';
+  if(f.fuseIn)return 'Η σειρά των διακοπτών είναι γραμμένη στο ημερολόγιο του Στάθη. Το βρίσκεις και στις Αποσκευές, στον Φάκελο.';
+  if(has('fuse'))return 'Διάλεξε την ασφάλεια στις τσέπες σου και μετά πάτα τον ηλεκτρικό πίνακα, μέσα στον φάρο.';
+  if(!f.maria)return 'Η κυρα-Μαρία στέκεται στο λιμάνι και κοιτάζει τη θάλασσα. Πάτα πάνω της για να της μιλήσεις.';
+  if(!f.unlocked)return 'Το μνημείο του λιμανιού έχει χαραγμένη μια χρονιά. Τέσσερα ψηφία — όσα ζητάει και το πληκτρολόγιο στην πόρτα του φάρου.';
+  if(!f.box)return 'Μέσα στον φάρο, κοίτα τον ηλεκτρικό πίνακα. Το ημερολόγιο του Στάθη και η γκρι κονσόλα έχουν κι αυτά να πουν κάτι.';
+  if(!f.cave)return has('lantern')?'Η σπηλιά στην άκρη της παραλίας είναι κατασκότεινη. Διάλεξε το φανάρι στις τσέπες σου και πάτα την είσοδό της.':'Η σπηλιά θέλει φως. Στο λιμάνι, πάνω από το κιβώτιο με τα δίχτυα, κρέμεται ένα φανάρι.';
+  return 'Ο Νίκος είναι μέσα στη σπηλιά της παραλίας.'}
+ function hint(){if(!S||!S.f)return '';return stuck()?hint2():''}
+ function idle(){if(!S||!S.f)return;track();
+  if(ready()){const d=S.f.tb||{};for(const b of BEATS){if(d[b.id])continue;let ok=false;try{ok=!!b.when(S.f)}catch(e){}
+   if(ok){tb()[b.id]=1;fired.push({id:b.id,t:S.t,scene:S.scene});b.run();return}}}
+  if(!busy&&GS.told!==GS.g&&stuck()&&hint2()){GS.told=GS.g;flash('Σημειώσεις: μια πιο καθαρή σκέψη για τον στόχο.')}}
+ /* hit() asks whether this action costs its minute; counts actions for the hints */
+ function costs(h){GS.n++;if(!S||!S.f||S.sel||!h)return true;const k=h.k||'look';if(k!=='look')return true;
+  if(!S.f.hv||typeof S.f.hv!=='object')S.f.hv={};const key=S.scene+':'+h.id;if(S.f.hv[key])return false;S.f.hv[key]=1;return true}
+ function tick(was,now){if(was<DEAD-7&&now>=DEAD-7&&!S.f.lit)setTimeout(()=>{if(S&&!S.f.lit&&!S.f.late)whisper('Επτά λεπτά. Ακούς τη μηχανή του χωρίς να την ψάχνεις πια.')},2400)}
+ function state(){return {phase:phase(),near:near(),done:Object.assign({},S&&S.f&&S.f.tb||{}),fired:fired.slice(),goal:GS.g,since:S?S.t-GS.t:0,acts:GS.n,stuck:!!(S&&stuck()),hint:hint()}}
+ return {idle,tick,costs,near,gap,phase,hint,state,beats:BEATS.map(b=>b.id),reset(){fired=[];GS.g='';GS.told=''}};
+})();

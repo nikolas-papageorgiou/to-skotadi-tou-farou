@@ -301,7 +301,7 @@ addEventListener('resize',()=>{ringOff();tpEnd()});
 document.addEventListener('pointerdown',e=>{if(ringH&&!ring.contains(e.target))ringOff()},true); /* touching the pockets/dialogue also closes the ring */
 function hit(id){
  const h=hsList().find(o=>o.id===id);if(!h)return;
- flash(h.n);tick(1);if(lateCheck())return;
+ flash(h.n);if(typeof TNS==='undefined'||TNS.costs(h))tick(1);if(lateCheck())return;   /* ΣΤ5: a second look at the same thing is free (TNS.costs, js/tension.js) */
  const act=()=>{
   if(S.sel){const it=S.sel;S.sel=null;drawInv();const fn=h.use&&h.use[it];fn?fn():say([[A,'Δεν βλέπω πώς θα βοηθούσε αυτό εδώ.']])}
   else h.go();
@@ -311,7 +311,7 @@ function hit(id){
 function goto(sc,x,y){const from=S&&S.scene,dr=k=>k==='inside'||k==='store';if((from==='tower'&&dr(sc))||(dr(from)&&sc==='tower'))sfx('door',{x:hx}); /* Δ3: the lighthouse door, where he stood (Ε1: and the store's) */
  else if((from==='inside'&&sc==='lamp')||(from==='lamp'&&sc==='inside'))sfx('stairs',{x:hx});   /* Ε2: the iron spiral stair */
  else if(from==='vault'||sc==='vault')sfx('ladder',{x:hx});   /* Ε4: the steel ladder under the store's hatch */
- tick(from==='lamp'||sc==='lamp'?1:4);S.scene=sc;SND.scene(sc);   /* Ε2: the stair to the lamp room is a minute, not four */hx=x;hy=y;moving=false;arrive=null;way=[];gHero.classList.remove('walking');face=x>400?-1:1;render();save()}
+ tick(from==='lamp'||sc==='lamp'?1:3);S.scene=sc;SND.scene(sc);   /* Ε2: the stair to the lamp room is a minute; ΣΤ5: a walk between places is three, not four (difficulty balance) */hx=x;hy=y;moving=false;arrive=null;way=[];gHero.classList.remove('walking');face=x>400?-1:1;render();save()}
 
 /* dialogue */
 /* Γ5 (Γ5α2 note 5): #dlg[data-who] names who speaks as a key — argos | conscience | nar | person | idle — for the glitch
@@ -337,7 +337,7 @@ function show(w,t,e){ringOff();D.className='dlg'+(w?'':' nar')+(w==='ΑΡΓΟΣ'
 function idle(){twStop();if(typeof ptHide==='function')ptHide();D.className='dlg idle';D.dataset.who='idle';who.textContent=SC[S.scene].name;txt.textContent='Στόχος: '+goal();opts.innerHTML='';more.hidden=true;next=null;bagSync(true);if(typeof kbIdle==='function')kbIdle();
  /* once the current handler has finished (a microtask: a say()'s done() may still give an item or start more dialogue):
     bug 11 — save what the end of a dialogue gave (e.g. Nikos's fuse); B5 — a passive close-up (monument, ARGOS screen) ends with its dialogue */
- queueMicrotask(()=>{if(!S||busy||$('#start').classList.contains('show'))return;save();if(cuIsOpen()&&!CU.act())cuClose()})} /* never while the title card is up: the boot render() must not overwrite the saved game */
+ queueMicrotask(()=>{if(!S||busy||$('#start').classList.contains('show'))return;save();if(cuIsOpen()&&!CU.act())cuClose();if(typeof TNS!=='undefined')TNS.idle()})}   /* ΣΤ5: the rhythm of dread may speak now (js/tension.js) */ /* never while the title card is up: the boot render() must not overwrite the saved game */
 const glCue=(w,c)=>{if(typeof GLX!=='undefined')GLX.cue(w,c)};   // Γ5α2: ΑΡΓΟΣ's lines and console cues pulse the WebGL glitch (js/gl.js)
 const voCue=(w,t,c)=>{try{if(typeof SND!=='undefined'&&SND.argos)SND.argos.line(w,t,c)}catch(e){}};   // Δ4: the same moment heard — ΑΡΓΟΣ's glitch, signature and voice (js/audio.js)
 function say(lines,done){
@@ -388,18 +388,18 @@ const DEAD=220;
 const hm=t=>`0${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`;
 function clock(){const c=$('#clk');if(!c||!S)return;const left=DEAD-S.t;
  c.textContent=S.f.lit?hm(Math.min(S.t,999)):S.f.late?hm(S.t)+' · πολύ αργά':`${hm(S.t)} · επόμενο σκάφος ${hm(DEAD)}`;
- c.classList.toggle('hot',!S.f.lit&&!S.f.late&&left<=25)}
-function tick(n){if(!S||S.f.lit)return;const was=S.t;S.t+=n;if(was<DEAD-25&&S.t>=DEAD-25)whisper('Ακούγεται μια μηχανή. Κάπου στα ανοιχτά.');if(S.t>=DEAD&&!S.f.late)S.f.late=1;clock()}
+ c.classList.toggle('hot',!S.f.lit&&!S.f.late&&left<=25);c.classList.toggle('crit',!S.f.lit&&!S.f.late&&left<=7)}   /* ΣΤ5: the last seven minutes */
+function tick(n){if(!S||S.f.lit)return;const was=S.t;S.t+=n;if(was<DEAD-25&&S.t>=DEAD-25)whisper('Ακούγεται μια μηχανή. Κάπου στα ανοιχτά.');if(typeof TNS!=='undefined')TNS.tick(was,S.t);if(S.t>=DEAD&&!S.f.late)S.f.late=1;clock()}
 function lateCheck(){if(S.f.late!==1)return false;S.f.late=2;sfx('beat');SND.moment('late');S.log.push('Άργησες: στις 03:40 ο «Άγιος Νικόλαος» χτύπησε στα βράχια, όσο εσύ έψαχνες ακόμα.');
  say([['','03:40. Από τα ανοιχτά, μια κόρνα. Μακριά. Μετά άλλη μία, πιο κοντά.'],['','Και μετά, ο ήχος από ξύλο που σπάει.'],[A,'Όχι. Όχι, όχι, όχι...'],['','Σιωπή. Μόνο το κύμα.']]);return true}
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 let whT=0,idleS=0,nextW=14;
-function whisper(t){const w=$('#wh');w.textContent=t;w.classList.add('show');sfx('whisper');clearTimeout(whT);whT=setTimeout(()=>w.classList.remove('show'),3800)}
+function whisper(t){const w=$('#wh');w.textContent=t;w.style.setProperty('--wn',typeof TNS!=='undefined'?TNS.near().toFixed(2):'0');   /* ΣΤ5: the words lean in as 03:40 nears */w.classList.add('show');sfx('whisper',{near:typeof TNS!=='undefined'?TNS.near():0});clearTimeout(whT);whT=setTimeout(()=>w.classList.remove('show'),3800)}
 setInterval(()=>{if(!S||busy||moving||document.querySelector('.ov.show')||cuIsOpen()){idleS=0;return}
- if(++idleS>=nextW){idleS=0;nextW=12+Math.floor(Math.random()*12);whisper(pick(whispers()))}},1000);
+ if(++idleS>=nextW){idleS=0;nextW=typeof TNS!=='undefined'?TNS.gap():12+Math.floor(Math.random()*12);whisper(pick(whispers()))}},1000);   /* ΣΤ5: rarer in the quiet first minutes, closer and more often as 03:40 nears */
 /* ---------- menus ---------- */
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>$('#'+b.dataset.close).classList.remove('show')));
-$('#bNotes').addEventListener('click',()=>{$('#ngoal').textContent='Στόχος: '+goal();$('#nlist').innerHTML=S.notes.length?S.notes.map(()=>'<li></li>').join(''):'<li>Τίποτα ακόμα.</li>';if(S.notes.length)[...$('#nlist').children].forEach((li,i)=>li.textContent=S.notes[i]);$('#nts').classList.add('show')});
+$('#bNotes').addEventListener('click',()=>{$('#ngoal').textContent='Στόχος: '+goal();{const nh=$('#nhint'),h=typeof TNS!=='undefined'?TNS.hint():'';if(nh){nh.textContent=h||'';nh.hidden=!h}}   /* ΣΤ5: a second, plainer thought once the player seems stuck */$('#nlist').innerHTML=S.notes.length?S.notes.map(()=>'<li></li>').join(''):'<li>Τίποτα ακόμα.</li>';if(S.notes.length)[...$('#nlist').children].forEach((li,i)=>li.textContent=S.notes[i]);$('#nts').classList.add('show')});
 $('#bMk').addEventListener('click',()=>OPT.set('marks',$('#stage').classList.contains('nomk')));   // ΣΤ1: stored with the settings
 $('#bAgain').addEventListener('click',()=>{$('#end').classList.remove('show');newGame()});
 $('#bSnd').addEventListener('click',()=>{audio();SND.mute(sndOn)});   // Δ1: the mixer (js/audio.js) keeps the text «Ήχος: ναι/όχι», aria-pressed and the stored setting

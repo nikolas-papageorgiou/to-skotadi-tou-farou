@@ -922,3 +922,25 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
  .wrap{max-width:min(980px,calc((100vh - 60px) * 1.6 + 24px));max-width:min(980px,calc((100dvh - 60px) * 1.6 + 24px))}
  .mixov{padding-top:56px}
 }
+
+/* ΣΤ5: the rhythm of dread (js/tension.js). The whispers lean in as 03:40 nears (--wn 0..1: a little larger, tighter, nearer);
+   the clock in its last seven minutes; the lantern gutters twice at 03:25 (≤ 2 dips in 1.2 s — under reduced motion one slow dim);
+   the «Σημειώσεις» second-level thought, plainer than the goal, in the paper's ink */
+.wh.show{opacity:calc(.85 + .12*var(--wn,0));letter-spacing:calc(.06em - .05em*var(--wn,0));transform:scale(calc(1 + .07*var(--wn,0)))}
+.clk.crit{color:#ffb4a4;background:#2a0a07d9;box-shadow:0 0 0 1px #ff3b2b66}
+#stage.tflick canvas{animation:tflick 1.2s linear 1}
+@keyframes tflick{0%,12%{filter:none}16%,26%{filter:brightness(.42)}32%,48%{filter:none}54%,62%{filter:brightness(.55)}70%,100%{filter:none}}
+html.rm #stage.tflick canvas{animation:tdim 1.6s ease-in-out 1!important}
+@keyframes tdim{0%,100%{filter:none}50%{filter:brightness(.68)}}
+.goal2{margin:8px 0 0;padding:8px 12px;border-left:2px solid var(--gold);color:#cfc6b0;font:italic calc(15px*var(--ts,1))/1.5 "Noto Sans",sans-serif}
+.goal2[hidden]{display:none}
+/* ΣΤ5: at 390 px the header title keeps to one line (it broke in two): a little smaller, never wrapped, the buttons a hair tighter */
+@media (max-width:430px){.top h1{font-size:clamp(13px,3.6vw,19px);letter-spacing:-.005em;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}.top .tb{padding:8px 7px}}
+/* ΣΤ5: the panels' inner hairline frame was an absolutely placed ::before inside a scrolling box, so on a 390 px phone it scrolled
+   away with the settings and looked like a second, cut frame. It is now an outline on the panel itself: it stays put while the
+   content scrolls under it */
+.mpanel::before{display:none}
+.mpanel{outline:1px solid #b8935022;outline-offset:-7px}
+/* ΣΤ5: «Πολύ μεγάλο» text with Markos's 5–6 choices on a 1280×800 screen: the choices step down to the «Μεγάλο» size (still larger
+   than normal) and pack a little tighter, so the whole box fits without scrolling the page */
+@media (min-width:760px){html.ts-xl .opts.many .opt{font-size:calc(16px*1.12);padding:4px 10px;line-height:1.2;min-height:38px}html.ts-xl .opts.many{gap:5px;margin-top:6px}}

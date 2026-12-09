@@ -110,7 +110,8 @@ const RND=(()=>{
  }
 
  /* ---------- building a scene's static layers (called from render()) ---------- */
- function build(){
+ let builtAt=0;   // ΣΤ5: when the last scene was built (the GL governor ignores the frames right after it)
+ function build(){builtAt=performance.now();
   if(!S)return;
   const sc=SC[S.scene],b={id:++bid,scene:S.scene,sc};
   // split at <!--sea--> so the live sea/clouds sit between the far background and everything standing in front of the water
@@ -1379,8 +1380,8 @@ const RND=(()=>{
  /* ΣΤ3: the 2D stage's pixel ratio cap — js/gl.js sets 1 while WebGL runs at «low» (its output is 1× and CSS scales it up), so a
     phone paints a quarter of the pixels and the GL stage uploads #cv as it is (no per-frame downscale copy); 2 otherwise */
  let inDraw=false;
- function dprCap(n){n=n===1?1:2;if(n===dcap)return dpr;dcap=n;if(resize()&&S){build();if(!inDraw&&cur){const f=frame;try{draw(performance.now())}catch(e){}frame=f}}return dpr}   // redrawn at once outside a frame: #cv is never left blank
- return {build,draw,heroScale,dprCap,get dpr(){return dpr},get frames(){return frame},   // ΣΤ3 tests: frames really drawn (none under #start, none while hidden)
+ function dprCap(n){n=n===1||n===1.5?n:2;   /* ΣΤ5: «low» asks for 1.5× (1× was too soft on DPR 2–3 screens) */if(n===dcap)return dpr;dcap=n;if(resize()&&S){build();if(!inDraw&&cur){const f=frame;try{draw(performance.now())}catch(e){}frame=f}}return dpr}   // redrawn at once outside a frame: #cv is never left blank
+ return {build,draw,heroScale,dprCap,get builtAt(){return builtAt},get dpr(){return dpr},get frames(){return frame},   // ΣΤ3 tests: frames really drawn (none under #start, none while hidden)
   ready:()=>!!(cur&&S&&cur.scene===S.scene&&cur.bg.ok),
   order:y=>order(y).map(i=>i.id),feetCovered,
   touch:id=>{const o=cur&&cur.touch.find(o=>o.id===id);return o?o.a:0},   // tests: how strongly the beam lights `id` now
