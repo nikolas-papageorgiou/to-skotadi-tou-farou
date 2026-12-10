@@ -144,7 +144,7 @@ function bagDetail(){
  const it=bagSel[0]==='i',id=bagSel.slice(2);
  const acts=it?[['ex','Εξέτασε'],['hold',S.sel===id?'Άφησέ το':'Κράτα / Χρησιμοποίησε'],['comb','Συνδύασε με…']]:[['read','Διάβασε'],['comb','Συνδύασε με…']];
  bagDet.innerHTML=`<div class="bd-art">${it?svgU(ITEMS[id].big):DTH[id]}</div><h3 class="bd-n"></h3><p class="bd-d"></p>
-  <div class="bd-acts">${acts.map(([a,t])=>`<button class="bbtn${a==='comb'&&bagComb?' on':''}" data-ba="${a}"${a==='hold'&&busy?' disabled title="Περίμενε να τελειώσει η κουβέντα."':''}>${t}</button>`).join('')}</div>
+  <div class="bd-acts">${acts.map(([a,t])=>`<button class="bbtn${a==='comb'&&bagComb?' on':''}" data-ba="${a}">${t}</button>`).join('')}</div>
   <div class="bd-comb" ${bagComb?'':'hidden'}><span>Με τι;</span>${[...S.inv.map(k=>'i:'+k),...S.docs.map(k=>'d:'+k)].filter(k=>ck(k)!==ck(bagSel)).map(k=>`<button class="chip" data-ct="${k}">${keyN(k)}</button>`).join('')||'<em>Δεν έχεις τίποτα άλλο.</em>'}<button class="chip no" data-ct="">Άκυρο</button></div>
   <div class="bd-say" id="bagSay" aria-live="polite"></div>`;
  bagDet.querySelector('.bd-n').textContent=keyN(bagSel);
@@ -211,7 +211,7 @@ bagOv.addEventListener('click',e=>{
  if(!bagSel)return;
  if(a==='ex'||a==='read')return closeUp(bagSel);
  if(a==='comb'){bagComb=!bagComb;bagDetail();const c=bagDet.querySelector('.chip');bagComb&&c&&c.focus({preventScroll:true});return}
- if(a==='hold'&&bagSel[0]==='i'&&!busy){const id=bagSel.slice(2);bagClose();hold(id);return}
+ if(a==='hold'&&bagSel[0]==='i'){   /* Ζ1: a talk no longer holds the pockets */const id=bagSel.slice(2);bagClose();hold(id);return}
 });
 /* right click = the satchel (mouse); on touch the long press keeps its meaning (the browser's synthetic contextmenu is swallowed) */
 stage.addEventListener('contextmenu',e=>{

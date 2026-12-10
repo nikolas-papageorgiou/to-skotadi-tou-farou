@@ -133,6 +133,12 @@ minute, are moved on by a click or Enter; the gutter is a dim (tdim) under reduc
 the whispers come closer (TNS.near / gap); the captain's nod to the blind spot (S.f.noAis + a note); the second-level hint in
 «Σημειώσεις» (#nhint) once a goal has stood 14′; a second look is free, a walk costs 3′; the title states 30–45 minutes; shots
 tension-*.png at 390x844 and 1280x800. The story paths also assert that the beats fired. Run alone: --only tension
+check_walkaway (Ζ1, PROGRESS.md §0 Γ): dialogue that never holds the player — lines move on by themselves (a talk with no question ends
+within its computed time, no click), Aris walks while a cinematic goes on, a click/tap on the ground in the middle of a talk makes it
+vanish at once (kept in PEND and S.f.dl), the next touch resumes it with the «↩» line and the first unsaid line and only then runs its
+done() (Nikos's fuse), a waiting question is never answered by walking away and comes back with «↺», a passive close-up closes on a
+click outside it (taking its talk along); 1280×800 mouse and 390×844 touch; shots walkaway-*-1280/-390.png. The other suites play with
+window.__FAROS_HOLD = 1 (a line waits for the click, as before Ζ1) unless FAROS_HOLD=0. Run alone: --only walkaway
 
 Usage (from any directory):
     python3 tests/playthrough.py            # all paths against ./index.html
@@ -166,11 +172,19 @@ import os
 # game's own default (the typewriter; Game.advance() clicks on through it), or slow / normal / fast / instant.
 TEXT_SPEED = os.environ.get("FAROS_TEXT_SPEED", "instant")
 OPTS_INIT_JS = ("(() => { try { if (!localStorage.getItem('faros-opts')) localStorage.setItem('faros-opts', JSON.stringify({speed: '%s'})); } catch (e) {} })();" % TEXT_SPEED)
+# Ζ1: dialogue lines now run by themselves (a duration per line; a click only hurries them). The story checks were written to click
+# through each line and to look at it while it is on screen, so by default every context sets window.__FAROS_HOLD = 1: a line then
+# waits for the click, as before (the only difference from play). FAROS_HOLD=0 plays every suite with the real timing (Game.advance()
+# still clicks, which only hurries). check_walkaway (--only walkaway) always plays with the real timing and checks it.
+HOLD = os.environ.get("FAROS_HOLD", "1") != "0"
+HOLD_JS = "window.__FAROS_HOLD = 1;"
 _pw_new_context = _PWBrowser.new_context
 def _new_context_with_opts(self, *a, **k):
     ctx = _pw_new_context(self, *a, **k)
     if TEXT_SPEED != "default":
         ctx.add_init_script(OPTS_INIT_JS)
+    if HOLD:
+        ctx.add_init_script(HOLD_JS)
     return ctx
 _PWBrowser.new_context = _new_context_with_opts
 
@@ -252,7 +266,7 @@ STATE_JS = """() => {
   if (cu && !cu.classList.contains('ready')) return null;
   if (cu && (cu.dataset.cu === 'pad' || cu.dataset.cu === 'sw' || cu.dataset.cu === 'lock' || cu.dataset.cu === 'lens')) return 'cu:' + cu.dataset.cu;
   if (document.querySelectorAll('#opts .opt').length) return 'opts';
-  if (!document.querySelector('#more').hidden) return 'more';
+  if (document.querySelector('#dlg[data-st="line"]')) return 'more';  // Ζ1: a line is on screen (it moves on by itself; a click hurries it)
   if (document.querySelector('#dlg.idle')) return 'idle';
   return null;
 }"""
@@ -444,7 +458,8 @@ class Game:
             s = self.state()
             if s != "more":
                 return s
-            self.page.click("#dlg")
+            # Ζ1: a click on the strip hurries the line; near its top-left corner, never on a choice that may just have appeared
+            self.page.click("#dlg", position={"x": 6, "y": 6})
         raise TestFailure("dialogue did not end")
 
     def expect(self, want):
@@ -1062,13 +1077,15 @@ def check_cursor(g):
     seen["item"] = hover_hs("boat", "item", "Χρήση: Φανάρι σε Η «Γαλήνη»")
     g.page.click('#inv [data-k="lantern"]')
     g.page.wait_for_selector('#inv [data-k="lantern"]:not(.on)')
-    # busy (dialogue): plain cursor, no label
+    # Ζ1: a talk no longer holds the player — while a line is on screen the cursor still names what is under it
     g.hit("far", expect=None)
     hover_hs_none = g.page.evaluate(SVG_TO_CLIENT_JS, [690, 190])
     g.page.mouse.move(hover_hs_none[0] + 2, hover_hs_none[1])
-    g.page.wait_for_function("() => document.getElementById('stage').dataset.cur === 'none'", timeout=3000)
-    if g.page.evaluate(CUR_JS)["shown"]:
-        raise TestFailure("cursor label still shown during dialogue")
+    if g.state() != "more":
+        raise TestFailure("cursor: the lighthouse's line should be on screen")
+    g.page.wait_for_function("() => (document.getElementById('stage').dataset.cur || 'none') !== 'none'", timeout=3000)
+    if not g.page.evaluate(CUR_JS)["shown"]:
+        raise TestFailure("cursor: during a line the label should still name the hotspot under the pointer (Ζ1)")
     g.expect("idle")
     # double-click on the ground: the walk started by the first click goes on, now running
     cx, cy = g.page.evaluate(SVG_TO_CLIENT_JS, [140, 468])
@@ -1739,6 +1756,10 @@ def check_closeup(g):
     pg.keyboard.press("Escape"); gone("Esc (ARGOS)")
     g.expect("idle")
     g.require_item("photo")
+    # Ζ1: Esc closed the console in the middle of the talk — it is kept and the next touch finishes it before anything new
+    if pg.evaluate("() => PEND.has('inside:argos')"):
+        g.hit("argos", expect="idle")
+        pg.wait_for_selector("#cu:not(.on)", timeout=6000)
     g.hit("argos", expect=None); ready("argos")
     pg.click("#cuBack"); gone("Πίσω (ARGOS)")
     g.expect("idle")
@@ -3007,8 +3028,8 @@ def check_argos_talk(g):
     """Ε3: the question tree at ΑΡΓΟΣ's console after the log and the creator — four branches with follow-ups and the way back,
     S.f.aq and one note per branch, asked questions faded (.opt.seen), the digits 1–9 by keyboard, «Δεν βρέθηκαν αρχεία» without
     proof, the confrontation with proof (S.f.argosCornered, the screen cornered, a line in the decisions and the aftermath), the
-    smaller trees once lit (advisor / restore), the dead screen silent; the store's and lamp room's speakers; the console still
-    cannot be left while a question waits; Marcos is never revealed. Shots argos-talk-*.png (1280x800 and 390x844)."""
+    smaller trees once lit (advisor / restore), the dead screen silent; the store's and lamp room's speakers; Ζ1: Esc closes the
+    console and its tree at any time, the next touch brings the tree back; Marcos is never revealed. Shots argos-talk-*.png (1280x800 and 390x844)."""
     pg = g.page
     pg.click("#bNew")
     pg.wait_for_selector("#start", state="hidden")
@@ -3069,11 +3090,15 @@ def check_argos_talk(g):
         raise TestFailure(f"argos talk: root options {root}")
     if not any("Δεν βρέθηκαν αρχεία" in t for t in said):
         raise TestFailure("argos talk: the old «Δεν βρέθηκαν αρχεία» lines should open the tree the first time")
-    # the console cannot be left while ΑΡΓΟΣ waits for a question
+    # Ζ1 (PROGRESS.md §0 Γ): the console closes with Esc even while the tree waits — the [ΘΕΜΑΤΑ] list just goes (nothing kept,
+    # nothing answered) and comes back on the next touch of the console
     pg.keyboard.press("Escape")
-    pg.wait_for_timeout(300)
-    if pg.evaluate("() => cuKind()") != "argos":
-        raise TestFailure("argos talk: Esc closed the console while a question was waiting")
+    pg.wait_for_selector("#cu:not(.on)", timeout=4000)
+    if g.state() != "idle" or pg.evaluate("() => PEND.size"):
+        raise TestFailure(f"argos talk: Esc should close the console and its question tree ({g.state()!r})")
+    g.hit("argos", expect="opts")
+    if opts() != root or pg.evaluate("() => cuKind()") != "argos":
+        raise TestFailure(f"argos talk: the next touch should bring the tree back ({opts()})")
     pg.wait_for_timeout(500)
     shoot("argos-talk-root")
     # 1. purpose → «Και η Γαλήνη;» → root
@@ -3208,7 +3233,7 @@ def check_argos_talk(g):
         step("Φτάνει", expect="idle")
     pg.evaluate("() => { busy = false; S.f.argos = 'kill'; }")
     g.hit("argos", expect="idle")
-    # 9. the keyboard only, at 1280: Enter/Space move ΑΡΓΟΣ on (never the focused «‹ Πίσω»), Esc cannot leave mid-tree,
+    # 9. the keyboard only, at 1280: Enter/Space move ΑΡΓΟΣ on (never the focused «‹ Πίσω»), Esc leaves mid-tree and Enter comes back (Ζ1),
     #    digits choose; the console stays open all the way to «Φτάνει.» (Κριτής Ε3, round 1)
     pg.evaluate("() => { busy = false; S.f.lit = 0; S.f.argos = undefined; goto('inside', 300, 440); argosConsole(); }")
     pg.wait_for_selector("#cu.ready[data-cu='argos']")
@@ -3229,9 +3254,15 @@ def check_argos_talk(g):
         raise TestFailure("argos talk (keyboard): no root options")
     pg.keyboard.press("1")
     pg.wait_for_timeout(100)
-    pg.keyboard.press("Escape")       # mid-tree, while ΑΡΓΟΣ talks: locked
-    pg.wait_for_timeout(300)
-    kb_on("after Esc mid-tree")
+    pg.keyboard.press("Escape")       # Ζ1: mid-tree, while ΑΡΓΟΣ talks: the console closes and keeps the talk for the next touch
+    pg.wait_for_selector("#cu:not(.on)", timeout=4000)
+    if not pg.evaluate("() => PEND.has('inside:argos')"):
+        raise TestFailure("argos talk (keyboard): Esc mid-tree should keep ΑΡΓΟΣ's answer for the next touch")
+    pg.wait_for_timeout(700)
+    pg.focus('#hs [data-h="argos"]')
+    pg.keyboard.press("Enter")        # back to the console by the keyboard: «↩», then the rest of the answer
+    pg.wait_for_selector("#cu.ready[data-cu='argos']")
+    kb_on("after coming back")
     if kb_through("in the purpose branch") != "opts" or not any("Γαλήνη" in o for o in opts()):
         raise TestFailure(f"argos talk (keyboard): no follow-up ({opts()})")
     pg.keyboard.press("1")
@@ -4682,6 +4713,8 @@ def _run_simple(browser, base_url, page_path, label, name, fn, ctx_opts=None):
         result["ok"] = True
     except Exception as e:  # noqa: BLE001
         result["fail"] = f"{type(e).__name__}: {e}"
+        if os.environ.get("FAROS_TB"):
+            import traceback; traceback.print_exc()
         try:
             SHOTS.mkdir(exist_ok=True)
             g.page.screenshot(path=str(SHOTS / f"FAIL-{label}-{name}.png"))
@@ -6563,15 +6596,15 @@ def check_menu(g):
     pg.click("#bNew")
     pg.wait_for_selector("#start", state="hidden")
     pg.wait_for_timeout(250)
-    t0 = pg.evaluate("() => ({t: ($('#txt>[aria-hidden]')||$('#txt')).textContent, typing: $('#dlg').classList.contains('typing'), v: document.querySelectorAll('#txt .tw.v').length, n: document.querySelectorAll('#txt .tw').length})")
+    t0 = pg.evaluate("() => ({t: $('#subT').textContent, typing: $('#dlg').classList.contains('typing'), v: document.querySelectorAll('#subT .tw.v').length, n: document.querySelectorAll('#subT .tw').length})")  # Ζ1: the words type into the subtitle
     if not t0["typing"] or not (0 < t0["v"] < t0["n"]) or "Αλκυόνη" not in t0["t"]:
         raise TestFailure(f"menu: «Αργή» should type the first line in ({t0})")
     pg.click("#dlg")
-    t1 = pg.evaluate("() => ({t: ($('#txt>[aria-hidden]')||$('#txt')).textContent, typing: $('#dlg').classList.contains('typing'), n: document.querySelectorAll('#txt .tw').length})")
+    t1 = pg.evaluate("() => ({t: $('#subT').textContent, typing: $('#dlg').classList.contains('typing'), n: document.querySelectorAll('#subT .tw').length})")
     if t1["typing"] or t1["t"] != t0["t"] or t1["n"]:
         raise TestFailure(f"menu: a click should complete the line, not skip it ({t1})")
     pg.click("#dlg")
-    t2 = pg.evaluate("() => ($('#txt>[aria-hidden]')||$('#txt')).textContent")
+    t2 = pg.evaluate("() => $('#subT').textContent")
     if t2 == t0["t"]:
         raise TestFailure("menu: the second click should move the dialogue on")
     fs = pg.evaluate("() => parseFloat(getComputedStyle($('#txt')).fontSize)")
@@ -6783,7 +6816,7 @@ def check_menu_touch(g):
     pg.screenshot(path=str(SHOTS / "menu-dialogue-xl-touch-390.png"))
     pg.evaluate("() => OPT.set('speed', 'instant')")
     for _ in range(12):
-        if pg.evaluate("() => !document.querySelector('#more').hidden"):
+        if pg.evaluate("() => document.querySelector('#dlg').dataset.st === 'line'"):
             pg.locator("#dlg").tap()
             pg.wait_for_timeout(60)
     pg.locator("#bMenu").tap()
@@ -6925,7 +6958,7 @@ def check_a11y(g):
     _menu_shot(g, "a11y-focus")
     # 3. Enter talks (walks there first), the talk goes on by Enter, the focus comes back to Maria
     kb("Enter")
-    pg.wait_for_function("() => busy || !document.getElementById('more').hidden || document.querySelectorAll('#opts .opt').length", timeout=STEP_TIMEOUT)
+    pg.wait_for_function("() => busy || document.getElementById('dlg').dataset.st === 'line' || document.querySelectorAll('#opts .opt').length", timeout=STEP_TIMEOUT)
     _a11y_until_idle(g)
     pg.wait_for_timeout(100)
     if foc()["h"] != "maria":
@@ -6934,7 +6967,7 @@ def check_a11y(g):
     _a11y_tab_to(g, "plaque")
     t0 = pg.evaluate("() => S.t")
     kb("e")
-    pg.wait_for_function("() => !document.getElementById('more').hidden", timeout=STEP_TIMEOUT)
+    pg.wait_for_function("() => document.getElementById('dlg').dataset.st === 'line'", timeout=STEP_TIMEOUT)
     said = pg.inner_text("#txt")
     ex = pg.evaluate("() => SC[S.scene].hs().find(o => o.id === 'plaque').ex")
     if said != ex or pg.evaluate("() => S.t") != t0:
@@ -7072,7 +7105,8 @@ def check_a11y(g):
     line = "Κάτι στο νησί δεν είναι σωστό απόψε, και το ξέρει όλη η θάλασσα."
     pg.evaluate("t => { next = null; say([[A, t]]); }", line)
     pg.wait_for_timeout(150)
-    tw = pg.evaluate("() => ({typing: $('#dlg').classList.contains('typing'), sr: ($('#txt .sr') || {}).textContent, hid: ($('#txt>[aria-hidden]') || {getAttribute: () => null}).getAttribute('aria-hidden')})")
+    # Ζ1: the letters type into the subtitle (#sub, aria-hidden); #txt in the live strip holds the whole line at once
+    tw = pg.evaluate("() => ({typing: $('#dlg').classList.contains('typing'), sr: $('#txt').textContent, hid: $('#sub').getAttribute('aria-hidden')})")
     if not tw["typing"] or tw["sr"] != line or tw["hid"] != "true":
         raise TestFailure(f"a11y: the typed line should be exposed whole to assistive tech ({tw})")
     pg.evaluate("() => OPT.set('speed', 'instant')")
@@ -7647,7 +7681,7 @@ def check_tension(g):
     if not pg.evaluate("() => S.notes.some(n => n.includes('Εμείς προσέχουμε'))"):
         raise TestFailure("tension: the voice message left no note")
     pg.evaluate("() => { delete S.f.tb.voice; idle(); }")
-    pg.wait_for_function("() => !document.getElementById('more').hidden")
+    pg.wait_for_function("() => document.getElementById('dlg').dataset.st === 'line'")
     _tns_shot(g, "voice")
     first = pg.inner_text("#txt")
     pg.focus("#dlg")
@@ -7667,7 +7701,7 @@ def check_tension(g):
         raise TestFailure(f"tension: the steps beat ({said}, {s1 - s0} steps)")
     # 6. the screen that measures him (03:02, inside): ΑΡΓΟΣ's close-up, his pulse, the lullaby line
     pg.evaluate(TNS_SETUP_JS, ["inside", 300, 440, 183, base])
-    pg.wait_for_function("() => !document.getElementById('more').hidden")
+    pg.wait_for_function("() => document.getElementById('dlg').dataset.st === 'line'")
     pg.click("#dlg")
     pg.wait_for_function("() => document.getElementById('txt').textContent.includes('Παλμός')")
     if pg.evaluate("() => cuKind()") != "argos":
@@ -7680,7 +7714,7 @@ def check_tension(g):
     pg.wait_for_function("() => !cuIsOpen()", timeout=5000)
     # 7. 03:25 — the engine and the lantern's gutter (two dips; a single dim under reduced motion)
     pg.evaluate(TNS_SETUP_JS, ["harbor", 400, 450, 205, base])
-    pg.wait_for_function("() => !document.getElementById('more').hidden")
+    pg.wait_for_function("() => document.getElementById('dlg').dataset.st === 'line'")
     an = pg.evaluate("() => { const c = document.querySelector('#stage.tflick canvas'); return c ? getComputedStyle(c).animationName : ''; }")
     if an != "tflick":
         raise TestFailure(f"tension: the lantern's gutter is not playing ({an!r})")
@@ -7690,7 +7724,7 @@ def check_tension(g):
         raise TestFailure(f"tension: the 03:25 beat ({said}, {st()})")
     pg.evaluate("() => OPT.set('motion', 'reduced')")
     pg.evaluate("() => { delete S.f.tb.engine; idle(); }")
-    pg.wait_for_function("() => !document.getElementById('more').hidden")
+    pg.wait_for_function("() => document.getElementById('dlg').dataset.st === 'line'")
     an = pg.evaluate("() => { const c = document.querySelector('#stage.tflick canvas'); return c ? getComputedStyle(c).animationName : ''; }")
     if an != "tdim":
         raise TestFailure(f"tension: under reduced motion the gutter should be one slow dim ({an!r})")
@@ -7722,6 +7756,338 @@ def run_qa(browser, base_url, page_path, label):
     return _run_simple(browser, base_url, page_path, label, "qa", check_qa)
 
 
+# --- Ζ1: dialogue that never holds the player (--only walkaway) ---------------------------------------------------------
+WALK_INIT_JS = "window.__FAROS_HOLD = 0;"   # the real timing: lines move on by themselves (registered after HOLD_JS, so it wins)
+DLG_JS = """() => ({st: document.querySelector('#dlg').dataset.st, sub: document.querySelector('#sub').classList.contains('on'),
+  txt: document.querySelector('#txt').textContent, key: DLC ? DLC.key : null, kind: DLC ? DLC.kind : null,
+  pend: [...PEND.keys()], dl: JSON.parse(JSON.stringify(S.f.dl || {})), walking: !!document.querySelector('#hero.walking'),
+  hx: Math.round(hx), opts: document.querySelectorAll('#opts .opt').length})"""
+
+
+FREE_GROUND_JS = """([x0, y0]) => { const H = hsList(), far = 90; let best = null;
+  for (let y = 380; y <= 490; y += 6) for (let x = 20; x <= 780; x += 8) {
+    if (!NAV.free(S.scene, x, y) || H.some(h => x > h.r[0] - 14 && x < h.r[0] + h.r[2] + 14 && y > h.r[1] - 14 && y < h.r[1] + h.r[3] + 14)) continue;
+    if (Math.hypot(x - hx, y - hy) < far) continue;
+    const d = Math.hypot(x - x0, y - y0); if (!best || d < best[2]) best = [x, y, d]; }
+  return best ? [best[0], best[1]] : [x0, y0]; }"""
+
+
+def check_walkaway(g, touch=False):
+    """Ζ1 (PROGRESS.md §0 Γ): lines run by themselves (no click: a talk with no question ends within its computed time); Aris walks
+    while a cinematic plays and the line goes on; a click/tap on the ground in the middle of a talk makes it vanish at once and Aris
+    walks; the next touch of the same person resumes it — the «↩» line, then the first unsaid line — and its done() (the fuse) runs only
+    then; a waiting question (Nikos's promise) is never answered by walking away, comes back with its «↺» line and waits again; a
+    passive close-up closes on a click outside it and takes its talk along; a tap on the subtitle hurries it. Desktop (mouse) and
+    390×844 touch. Shots walkaway-*-1280.png / -390.png."""
+    pg = g.page
+    tag = "390" if touch else "1280"
+    cdp = g.ctx.new_cdp_session(pg) if touch else None
+    pg.evaluate(WALK_INIT_JS)
+
+    def st():
+        return pg.evaluate(DLG_JS)
+
+    def touch_ev(kind, x, y):
+        pts = [] if kind == "touchEnd" else [{"x": x, "y": y, "id": 1}]
+        cdp.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": pts})
+
+    def press_at(x, y):
+        if touch:
+            touch_ev("touchStart", x, y)
+            pg.wait_for_timeout(50)
+            touch_ev("touchEnd", x, y)
+            pg.wait_for_timeout(450)   # past the double-tap window: the next tap is a fresh tap
+        else:
+            pg.mouse.click(x, y)
+
+    def ground(x, y):
+        """click/tap the ground near scene point (x, y), away from every hotspot — walking away"""
+        if pg.evaluate("() => !cuIsOpen() && document.getElementById('stage').classList.contains('cu-cam')"):
+            pg.wait_for_selector("#stage:not(.cu-cam)", timeout=4000)
+            pg.wait_for_timeout(150)
+        p = pg.evaluate(FREE_GROUND_JS, [x, y])
+        cx, cy = pg.evaluate(SVG_TO_CLIENT_JS, p)
+        press_at(cx, cy)
+
+    def touch_hs(hid):
+        if pg.evaluate("() => !cuIsOpen() && document.getElementById('stage').classList.contains('cu-cam')"):
+            pg.wait_for_selector("#stage:not(.cu-cam)", timeout=4000)   # the camera coming back out of a close-up
+            pg.wait_for_timeout(150)
+        b = pg.locator(f'#hs [data-h="{hid}"]').bounding_box()
+        if not b:
+            raise TestFailure(f"walkaway: hotspot {hid} not on screen")
+        press_at(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2)
+
+    def hurry():
+        """tap the subtitle (or the strip) — it only hurries the line"""
+        if pg.evaluate("() => document.querySelector('#sub').classList.contains('on')"):
+            b = pg.locator("#sub").bounding_box()
+            press_at(b["x"] + 8, b["y"] + 6)
+        else:
+            b = pg.locator("#dlg").bounding_box()
+            press_at(b["x"] + 6, b["y"] + 6)
+
+    def until(cond, what, limit=40, hurry_on=True):
+        for _ in range(limit):
+            s = st()
+            if cond(s):
+                return s
+            if hurry_on and s["st"] == "line":
+                hurry()
+            pg.wait_for_timeout(120)
+        raise TestFailure(f"walkaway ({tag}): {what} never came ({st()})")
+
+    def settle():
+        pg.wait_for_function("() => !moving", timeout=STEP_TIMEOUT)
+        pg.wait_for_timeout(300)
+
+    def cu_clear(name):
+        """in a close-up the subtitle never covers the caption (or sits where the caption has stepped aside); shot"""
+        r = pg.evaluate("""() => { const a = document.querySelector('#sub').getBoundingClientRect(), c = document.querySelector('#cu .cu-sub'),
+          b = c.getBoundingClientRect(), op = +getComputedStyle(c).opacity, hit = a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+          return {hit: hit && op > .05 && !!c.textContent, sub: document.querySelector('#sub').classList.contains('on')}; }""")
+        if not r["sub"] or r["hit"]:
+            raise TestFailure(f"walkaway ({tag}): in the {name} close-up the subtitle covers the caption ({r})")
+        shot("cu-" + name)
+
+    def shot(name):
+        SHOTS.mkdir(exist_ok=True)
+        pg.screenshot(path=str(SHOTS / f"walkaway-{name}-{tag}.png"))
+
+    pg.click("#bNew") if not touch else pg.locator("#bNew").tap()
+    pg.wait_for_selector("#start", state="hidden")
+    pg.wait_for_timeout(400)
+    print(f"  [walkaway {tag}] step 1")
+    # 1. a cinematic (the opening, nothing behind it) goes on while Aris walks; no line waits for a click
+    s0 = st()
+    if s0["st"] != "line" or not s0["sub"] or s0["key"] is not None:
+        raise TestFailure(f"walkaway ({tag}): the opening should be a running subtitle with no owner ({s0})")
+    first = s0["txt"]
+    ground(640, 462)
+    pg.wait_for_timeout(200)
+    s1 = st()
+    if not s1["walking"] or s1["st"] != "line":
+        raise TestFailure(f"walkaway ({tag}): Aris should walk while the opening goes on ({s1})")
+    shot("opening")
+    # nothing clicked: the first line moves on by itself within its computed time
+    ms = pg.evaluate("t => lineMs(t)", first)
+    t0 = time.time()
+    pg.wait_for_function("t => document.querySelector('#txt').textContent !== t", arg=first, timeout=ms + 4000)
+    took = (time.time() - t0) * 1000
+    print(f"  [walkaway {tag}] the first line moved on by itself after ~{took:.0f} ms (computed {ms} ms)")
+    if took > ms + 3000:
+        raise TestFailure(f"walkaway ({tag}): the line took {took:.0f} ms, computed {ms}")
+    until(lambda s: s["st"] == "idle", "the end of the opening")
+    settle()
+    print(f"  [walkaway {tag}] step 2")
+    # 2. a talk with no question ends by itself (no click at all) — the crate: its lines' time, then idle
+    touch_hs("crate")
+    s = until(lambda s: s["st"] == "line", "the crate's first line", hurry_on=False)
+    total = pg.evaluate("() => DLC.lines.reduce((a, l) => a + lineMs(l[1]), 0)")
+    t0 = time.time()
+    pg.wait_for_function("() => document.querySelector('#dlg').dataset.st === 'idle'", timeout=total + 6000)
+    took = (time.time() - t0) * 1000
+    print(f"  [walkaway {tag}] the crate's talk ended by itself in ~{took:.0f} ms (computed {total} ms)")
+    if took < total * .5:
+        raise TestFailure(f"walkaway ({tag}): the crate's talk ended too soon ({took:.0f} < {total})")
+    g.require_item("lantern")
+    settle()
+    print(f"  [walkaway {tag}] step 3")
+    # 3. Kyra-Maria: walk away in the middle → gone at once, Aris walks; come back → «↩» and the first unsaid line
+    touch_hs("maria")
+    until(lambda s: s["st"] == "line" and s["key"] == "harbor:maria", "Maria's talk", hurry_on=False)
+    pg.wait_for_timeout(200)
+    hurry()
+    hurry()
+    pg.wait_for_function("() => DLC && DLC.cur >= 2", timeout=STEP_TIMEOUT)
+    if pg.evaluate("() => S.f.maria || S.notes.length") or "Ρώτα κάποιον" not in pg.evaluate("() => goal()"):
+        raise TestFailure(f"walkaway ({tag}): what Maria tells must not be known (goal, notes) before she has told it")
+    shot("talk")
+    orig = pg.evaluate("() => DLC.lines.map(l => l[1])")
+    ground(700, 470)
+    pg.wait_for_timeout(120)
+    s = st()
+    if s["sub"] or s["st"] != "idle" or "harbor:maria" not in s["pend"] or not s["walking"]:
+        raise TestFailure(f"walkaway ({tag}): a click on the ground should end Maria's talk at once and walk ({s})")
+    kept = [l[1] for l in s["dl"].get("harbor:maria", {}).get("lines", [])]
+    cut = len(orig) - len(kept)
+    if not kept or not 0 < cut < len(orig) or kept != orig[cut:]:
+        raise TestFailure(f"walkaway ({tag}): the save should keep Maria's unsaid lines ({s['dl']})")
+    settle()
+    shot("away")
+    touch_hs("maria")
+    s = until(lambda s: s["st"] == "line" and s["key"] == "harbor:maria", "Maria again", hurry_on=False)
+    if "Έφυγες σαν τον Νίκο" not in s["txt"]:
+        raise TestFailure(f"walkaway ({tag}): Maria should take it up with her «↩» line, said {s['txt']!r}")
+    hurry()
+    s = until(lambda s: s["txt"] != "" and "Έφυγες" not in s["txt"], "Maria's next line", hurry_on=False)
+    if s["txt"] != orig[cut]:
+        raise TestFailure(f"walkaway ({tag}): after «↩» Maria should go on from her first unsaid line {orig[cut]!r}, said {s['txt']!r}")
+    until(lambda s: s["st"] == "idle", "the end of Maria's talk")
+    if pg.evaluate("() => PEND.size || Object.keys(S.f.dl || {}).length"):
+        raise TestFailure(f"walkaway ({tag}): a finished talk should leave nothing pending ({st()})")
+    settle()
+    print(f"  [walkaway {tag}] step 4")
+    # 4. a passive close-up closes on a click outside it and takes its talk along; the next touch picks it up
+    touch_hs("plaque")
+    pg.wait_for_selector('#cu.ready[data-cu="stone"]')
+    until(lambda s: s["st"] == "line", "the monument's text", hurry_on=False)
+    pg.wait_for_timeout(300)
+    cu_clear("stone")
+    if not touch:   # Enter / Space hurry a line in a passive close-up too
+        t0 = st()["txt"]
+        pg.keyboard.press("Enter")
+        pg.wait_for_timeout(150)
+        if st()["txt"] == t0 or not pg.evaluate("() => cuKind() === 'stone'"):
+            raise TestFailure(f"walkaway ({tag}): Enter should hurry the monument's line ({st()})")
+    if touch:
+        b = pg.locator("#cu .cu-bar.t").bounding_box()
+        press_at(b["x"] + b["width"] * .7, b["y"] + b["height"] / 2)   # the letterbox, outside the stone
+    else:
+        # the page outside the stage (the dark margin beside it)
+        r = pg.evaluate("() => { const R = document.querySelector('#stage').getBoundingClientRect(); return [R.left, R.top, R.height]; }")
+        if r[0] < 12:
+            raise TestFailure(f"walkaway ({tag}): no page margin beside the stage at 1280 ({r})")
+        pg.mouse.click(r[0] / 2, r[1] + r[2] / 2)
+    pg.wait_for_selector("#cu:not(.on)", timeout=4000)
+    s = st()
+    if s["sub"] or "harbor:plaque" not in s["pend"]:
+        raise TestFailure(f"walkaway ({tag}): closing the close-up should take its talk along and keep it ({s})")
+    settle()
+    touch_hs("plaque")
+    pg.wait_for_selector('#cu.art[data-cu="stone"]')
+    until(lambda s: s["st"] == "idle", "the monument's text, resumed")
+    pg.wait_for_selector("#cu:not(.on)", timeout=6000)   # a passive close-up ends with its talk
+    settle()
+    print(f"  [walkaway {tag}] step 5")
+    # 5. the cave: Nikos's talk (owned by him: a dark moment, then his lines) cut and resumed; his question waits, walking away never
+    #    answers it, it comes back with «↺»; his last lines cut — the fuse only once they are really over
+    touch_hs("toBeach")
+    pg.wait_for_function("() => S.scene === 'beach' && !moving", timeout=STEP_TIMEOUT)
+    settle()
+    pg.locator('#inv [data-k="lantern"]').click() if not touch else pg.locator('#inv [data-k="lantern"]').tap()
+    pg.wait_for_selector('#inv [data-k="lantern"].on')
+    touch_hs("cave")
+    pg.wait_for_function("() => S.scene === 'cave' && !document.querySelector('#stage.dark')", timeout=STEP_TIMEOUT)
+    s = until(lambda s: s["st"] == "line" and s["key"] == "cave:nikos", "Nikos's first words", hurry_on=False)
+    hurry()
+    pg.wait_for_function("() => DLC && DLC.cur >= 1", timeout=STEP_TIMEOUT)
+    ground(560, 470)
+    pg.wait_for_timeout(120)
+    s = st()
+    if s["sub"] or "cave:nikos" not in s["pend"]:
+        raise TestFailure(f"walkaway ({tag}): walking away from Nikos should end his talk at once ({s})")
+    settle()
+    touch_hs("nikos")
+    s = until(lambda s: s["st"] == "line" and s["key"] == "cave:nikos", "Nikos again", hurry_on=False)
+    if not s["txt"].startswith("Γύρισες"):
+        raise TestFailure(f"walkaway ({tag}): Nikos should take it up with «↩», said {s['txt']!r}")
+    s = until(lambda s: s["st"] == "ask", "Nikos's question")
+    shot("ask")
+    pg.wait_for_timeout(int(pg.evaluate("() => lineMs('x'.repeat(200))")) + 500)   # a question never moves on by itself
+    if st()["st"] != "ask" or pg.evaluate("() => S.f.prom"):
+        raise TestFailure(f"walkaway ({tag}): the question must wait for the player ({st()})")
+    ground(560, 470)
+    pg.wait_for_timeout(120)
+    s = st()
+    if s["opts"] or s["st"] != "idle" or pg.evaluate("() => S.f.prom || S.f.metN || 0"):
+        raise TestFailure(f"walkaway ({tag}): walking away must hide the question unanswered ({s})")
+    settle()
+    touch_hs("nikos")
+    s = until(lambda s: s["st"] in ("line", "ask"), "Nikos asking again", hurry_on=False)
+    if "Θα το πεις, ή όχι" not in s["txt"]:
+        raise TestFailure(f"walkaway ({tag}): Nikos should ask again with «↺», said {s['txt']!r}")
+    until(lambda s: s["st"] == "ask", "the question again")
+    loc = pg.locator("#opts .opt", has_text=OPT["promHonest"])
+    loc.tap() if touch else loc.click()
+    until(lambda s: s["st"] == "line" and s["key"] == "cave:nikos", "Nikos's answer", hurry_on=False)
+    if pg.evaluate("() => S.f.prom") != "honest":
+        raise TestFailure("walkaway: the chosen answer was not recorded")
+    hurry()
+    pg.wait_for_timeout(150)
+    ground(560, 470)
+    pg.wait_for_timeout(120)
+    if g.has_item("fuse"):
+        raise TestFailure(f"walkaway ({tag}): Nikos's talk was cut before its end — the fuse must wait for it ({st()})")
+    settle()
+    # the cut survives a save and a reload: the unsaid lines themselves are in the save, replayed without the story function
+    rest = pg.evaluate("() => (S.f.dl['cave:nikos'] || {}).lines || null")
+    if not rest:
+        raise TestFailure(f"walkaway ({tag}): the save should hold Nikos's unsaid lines ({st()['dl']})")
+    rest = [l[1] for l in rest]
+    pg.evaluate("() => save()")
+    pg.reload()
+    pg.wait_for_selector("#start.show")
+    pg.evaluate(WALK_INIT_JS)
+    pg.locator("#bCont").tap() if touch else pg.click("#bCont")
+    pg.wait_for_selector("#start", state="hidden")
+    settle()
+    if pg.evaluate("() => PEND.size") or g.has_item("fuse"):
+        raise TestFailure(f"walkaway ({tag}): after the reload nothing should be in memory, and no fuse yet ({st()})")
+    touch_hs("nikos")
+    said = []
+    for _ in range(60):
+        s = st()
+        if s["st"] == "line" and (not said or said[-1] != s["txt"]):
+            said.append(s["txt"])
+        if s["st"] == "idle" and said:
+            break
+        if s["st"] == "line":
+            hurry()
+        pg.wait_for_timeout(120)
+    if not said or not said[0].startswith("Γύρισες") or said[1:] != rest:
+        raise TestFailure(f"walkaway ({tag}): after the reload Nikos should say «↩» and then exactly {rest}, said {said}")
+    g.require_item("fuse")
+    shot("done")
+    # 6b. the subtitle in the other passive close-ups (the notes, the console): clear of the caption
+    for name, js in (("wall", "() => storeWall()"), ("argos", "() => { cuOpen('argos'); say([['ΑΡΓΟΣ', 'Δεν βρέθηκαν αρχεία για το διάστημα 21:00–02:00. Η ανθρώπινη μνήμη είναι αναξιόπιστη μετά τις 02:00.']]); }")):
+        pg.evaluate(js)
+        pg.wait_for_selector(f'#cu.ready[data-cu="{name}"]')
+        pg.wait_for_timeout(400)
+        cu_clear(name)
+        until(lambda s: s["st"] == "idle", f"the end of the {name} text")
+        pg.wait_for_selector("#cu:not(.on)", timeout=6000)
+        settle()
+    # 6. a question with nobody behind it (like the phone, the report, the conscience): walking away sets it aside unanswered; once
+    #    Aris has stood still for a moment it is asked again with its ↺ line, and waits again (a synthetic question, from the test)
+    print(f"  [walkaway {tag}] step 6")
+    pg.evaluate("""() => { window.__ans = 0; ask('', 'Μια ερώτηση χωρίς κανέναν πίσω της;', [{t: 'Ναι.', fn() { window.__ans = 1; }}, {t: 'Όχι.', fn() { window.__ans = 2; }}],
+      null, {re: [['', 'Η ερώτηση ξαναγυρίζει.']]}); }""")
+    s = until(lambda s: s["st"] == "ask" and s["key"] is None, "the keyless question", hurry_on=False)
+    ground(300, 460)
+    pg.wait_for_timeout(150)
+    s = st()
+    if s["opts"] or s["st"] != "idle" or pg.evaluate("() => window.__ans") or not pg.evaluate("() => !!RE_Q"):
+        raise TestFailure(f"walkaway ({tag}): walking away should set the keyless question aside, unanswered ({s})")
+    settle()
+    s = until(lambda s: s["st"] in ("line", "ask") and "ξαναγυρίζει" in s["txt"], "the ↺ of the keyless question", limit=60, hurry_on=False)
+    until(lambda s: s["st"] == "ask", "the keyless question again")
+    loc = pg.locator("#opts .opt", has_text="Όχι.")
+    loc.tap() if touch else loc.click()
+    if pg.evaluate("() => window.__ans") != 2 or pg.evaluate("() => !!RE_Q"):
+        raise TestFailure("walkaway: the keyless question's answer was not taken")
+    print(f"  [walkaway {tag}] cut / ↩ / ↺ / close-up / fuse after the real end / keyless question set aside and asked again: ok")
+
+
+def run_walkaway(browser, base_url, page_path, label):
+    res = []
+    for touch in (False, True):
+        opts = TOUCH_CTX if touch else {"viewport": {"width": 1280, "height": 800}}
+        def fn(g, touch=touch):
+            g.ctx.add_init_script(WALK_INIT_JS)
+            check_walkaway(g, touch=touch)
+        res.append(_run_simple(browser, base_url, page_path, label, "walkaway-" + ("390" if touch else "1280"), fn, ctx_opts=opts))
+    ok = all(r["ok"] for r in res)
+    out = res[0]
+    out["ok"] = ok
+    out["errors"] = res[0]["errors"] + res[1]["errors"]
+    if not res[1]["ok"]:
+        out["fail"] = (out.get("fail") or "") + " | 390: " + str(res[1].get("fail"))
+    out["path"] = "walkaway"
+    out["secs"] = round(res[0]["secs"] + res[1]["secs"], 1)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--paths", default="clean,dark,late", help="comma list of: " + ",".join(PATHS))
@@ -7749,7 +8115,8 @@ def main():
                       ("gl", run_gl), ("light", run_light), ("nogl", run_nogl), ("atmo", run_atmo),
                       ("title", run_title), ("endings", run_endings), ("epilogue", run_epilogue), ("omens", run_omens), ("puzzles", run_puzzles), ("audio", run_audio),
                       ("ambience", run_ambience), ("foley", run_foley), ("argos", run_argos),
-                      ("music", run_music), ("menu", run_menu), ("a11y", run_a11y), ("perf", run_perf), ("qa", run_qa), ("tension", run_tension)]
+                      ("music", run_music), ("menu", run_menu), ("a11y", run_a11y), ("perf", run_perf), ("qa", run_qa), ("tension", run_tension),
+                      ("walkaway", run_walkaway)]
             for cname, fn in checks:
                 if (only and cname not in only) or (cname == "nav" and args.no_nav):
                     continue

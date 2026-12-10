@@ -525,7 +525,7 @@ const CU=(()=>{
   <rect width="800" height="500" fill="url(#cuMoonW)" style="mix-blend-mode:screen"/>
   <rect width="800" height="500" fill="url(#cuVigW)"/>`;
   const fx=`<g class="wleds">${[60,170,250,360,440,560,640,750].map((x,i)=>`<circle cx="${x}" cy="${486-(i%2)*6}" r="3" fill="#ff4a30" class="wl${i%3}"/><circle cx="${x+12}" cy="${486-(i%2)*6}" r="3" fill="#ff4a30" class="wl${i%3}"/>`).join('')}</g>`;
-  return svg('cu-bg',body,defs)+svg('cu-fx',fx);
+  return svg('cu-bg dev',body,defs)+svg('cu-fx',fx);
  }
 
  /* ================= 7. Ε2 the lens and its 1931 mechanism (the lamp room; the logic lives in js/story.js) =================
@@ -689,7 +689,9 @@ const CU=(()=>{
   if(e.target.closest('#cuBack')||e.target.closest('.cu-bar'))return userClose();
   if(!e.target.isConnected||e.target.closest('button'))return; /* the puzzle buttons ([data-d], [data-s], Ε1 [data-w]…) are handled in story.js (a wheel redraws itself under the click: its old target is detached) */
   if(ACT[kind]){if(!e.target.closest('.dev'))userClose();return}
-  dlgNext(); /* ΣΤ1: completes a line still being typed first. Passive close-up: the picture belongs to the dialogue — a click moves it on */
+  /* Ζ1: a passive close-up — a tap on the thing itself (the screen, the stone, the notes) hurries the line; a tap outside it closes
+     the close-up, and the talk with it (it waits for the next touch) */
+  if(e.target.closest('.dev'))dlgNext();else userClose();
  });
  /* right click closes (mouse); a touch long press only swallows the menu */
  el.addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation();if(performance.now()-lastTouch<1500)return;if(kind)userClose()});
@@ -719,17 +721,24 @@ const CU=(()=>{
    if(done){e.preventDefault();return}
   }
   /* Ε3 (Κριτής): at ΑΡΓΟΣ's console Enter/Space move the dialogue on — never the focused «‹ Πίσω» while he is still talking */
-  if(kind==='argos'&&(e.key==='Enter'||e.key===' ')&&!$('#more').hidden&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#opts'))){
+  /* Ζ1 (Κριτής): the same in every passive close-up (the stone, the notes): Enter/Space hurry the line */
+  if(!ACT[kind]&&(e.key==='Enter'||e.key===' ')&&$('#dlg').dataset.st==='line'&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#opts'))){
    e.preventDefault();e.stopPropagation();$('#dlg').click();return}
   if(e.key==='Tab'){ /* keep the keyboard inside the close-up */
-   const F=[...el.querySelectorAll('button'),...(kind==='argos'?[$('#dlg')]:[]),...document.querySelectorAll('#opts .opt')].filter(b=>b.offsetParent);   /* Ε3: ΑΡΓΟΣ's questions are reachable too */if(!F.length)return;const i=F.indexOf(document.activeElement);
+   const F=[...el.querySelectorAll('button'),...(!ACT[kind]?[$('#dlg')]:[]),...document.querySelectorAll('#opts .opt')].filter(b=>b.offsetParent);   /* Ε3: ΑΡΓΟΣ's questions are reachable too */if(!F.length)return;const i=F.indexOf(document.activeElement);
    if(e.shiftKey&&i<=0){e.preventDefault();F[F.length-1].focus()}else if(!e.shiftKey&&i===F.length-1){e.preventDefault();F[0].focus()}}
  },true);
  back.addEventListener('click',e=>{e.stopPropagation();userClose()});
  /* B5 fix 9: while ARGOS waits for an answer (#opts has buttons) the player cannot walk away from the console —
-    otherwise the photo / purge / shutdown cues would play with no screen. Story code still closes it with cuClose(). */
- const locked=()=>kind==='argos'&&(!!document.querySelector('#opts .opt')||(typeof ARGT!=='undefined'&&ARGT));   /* Ε3: and all through the question tree — leave with «Φτάνει.» */
- function userClose(){if(locked()){el.classList.add('lock');sfx('tick');return}close()}
+    otherwise the photo / purge / shutdown cues would play with no screen. Story code still closes it with cuClose().
+    Ζ1 (PROGRESS.md §0 Γ): no more — a close-up closes with any click outside it, also while ΑΡΓΟΣ waits for an answer or his question
+    tree is open; the talk goes with it (dlCuClosed: a question comes back on the next touch, the tree just goes), puzzle state is kept. */
+ const locked=()=>false;
+ function userClose(){close();if(typeof dlCuClosed==='function')dlCuClosed()}
+ /* Ζ1: a click anywhere outside the close-up (the page around the scene) closes it too — not on the strip with the dialogue and its
+    choices, the pockets, the top bar or an overlay */
+ document.addEventListener('click',e=>{if(!kind||!el.classList.contains('art'))return;const t=e.target;
+  if(!t||!t.isConnected||el.contains(t)||(t.closest&&t.closest('#dlg,.inv,header,.ov,#sub,button,a,input')))return;userClose()});
  new MutationObserver(()=>el.classList.toggle('lock',locked())).observe($('#opts'),{childList:true});
 
  /* ---------- puzzle feedback (called from story.js) ---------- */

@@ -1,9 +1,11 @@
 /* Το Σκοτάδι του Φάρου — engine: state, save/load, render/walk loop, input, dialogue, inventory, notes, clock, menus (classic script; shares the global scope with the other js/ files)
    B5: a dialogue line may carry a 3rd slot, a close-up cue ([who,text,cue]); say()/ask() hand every line to cuLine() (js/closeup.js).
-   Walking, whispers and touch gestures stand still while a close-up (#cu) is open. Bug 11: idle() saves once the dialogue has really ended. */
+   Walking, whispers and touch gestures stand still while a close-up (#cu) is open. Bug 11: idle() saves once the dialogue has really ended.
+   Ζ1: dialogue never holds the player — lines run by themselves as subtitles over the speaker, Aris walks freely, walking away ends the
+   talk at once and the next touch picks it up (see «Ζ1» below, above say()). `busy` = a talk is on screen; it no longer blocks input. */
 const $=s=>document.querySelector(s);
 const sv=$('#sv'),gBg=$('#bg'),gHero=$('#hero'),gHb=$('#hb'),gFx=$('#fx'),gHs=$('#hs');
-const D=$('#dlg'),who=$('#who'),txt=$('#txt'),opts=$('#opts'),more=$('#more'),st=$('#st'),inv=$('#inv');
+const D=$('#dlg'),who=$('#who'),txt=$('#txt'),opts=$('#opts'),st=$('#st'),inv=$('#inv');
 const KEY='faros-ch1';
 let S,hx=400,hy=450,tx=0,ty=0,way=[],moving=false,running=false,arrive=null,face=1,busy=false,next=null,ft=0;
 const fresh=()=>({scene:'harbor',inv:[],sel:null,f:{},notes:[],log:[],docs:[],eth:{h:0,c:0,r:0},t:130,x:400,y:450}); /* docs: the satchel's document folder (js/bag.js), in the order found */
@@ -69,22 +71,24 @@ function loop(t){
    else{hx+=dx/d*sp;hy+=dy/d*sp;sp=0}}
   place()}
  if(ptr&&!curQ&&++aimF%8===0)aim(); /* the cursor/label follow state changes (dialogue, scene, items) even with a still mouse */
+ dlTick(t);   // Ζ1: the line's own clock, the subtitle over the speaker, a question set aside coming back
  RND.draw(t);
  requestAnimationFrame(loop);
 }
 function pt(e){const p=sv.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(sv.getScreenCTM().inverse())}
 let clk={sc:null,id:null},touchT=-1e9;
 sv.addEventListener('click',e=>{
- if(busy||e.detail>1||e.pointerType==='touch'||performance.now()-touchT<800)return; /* (a click that names its pointer as touch is always the browser's echo of a tap) touch taps are handled by the touch model below; the 2nd click of a double-click never repeats the action: 'dblclick' upgrades the walk instead */
+ if(!S||e.detail>1||e.pointerType==='touch'||performance.now()-touchT<800)return; /* (a click that names its pointer as touch is always the browser's echo of a tap) touch taps are handled by the touch model below; the 2nd click of a double-click never repeats the action: 'dblclick' upgrades the walk instead */
  const h=e.target.closest('[data-h]');
  clk={sc:S.scene,id:h?h.dataset.h:null};
  if(h){hit(h.dataset.h);return}
+ dlAway();   // Ζ1: a click on the ground walks away from the talk — it vanishes at once
  const p=pt(e);walkTo(p.x,p.y,null);
 });
 /* double-click = run (the walk started by the first click goes on at double speed); on an exit that really changes scene
    (hotspot flag `sc`, see art.js) = go there at once; any other exit (e.g. the cave mouth before the first visit) = a run */
 function dblAct(id){
- if(busy||clk.sc!==S.scene)return;
+ if(!S||clk.sc!==S.scene)return;   // Ζ1: no longer held by a talk
  const h=id&&id===clk.id&&hsList().find(o=>o.id===id);
  if(h&&h.k==='exit'&&h.sc&&!S.sel){
   moving=false;running=false;arrive=null;way=[];gHero.classList.remove('walking');
@@ -143,7 +147,7 @@ function aim(){
  curQ=0;if(!ptr)return;
  let k='none',css='default',lab='';
  const el=document.elementFromPoint(ptr.clientX,ptr.clientY);
- if(S&&!busy&&el&&sv.contains(el)&&!document.querySelector('.ov.show')&&!cuIsOpen()){
+ if(S&&el&&sv.contains(el)&&!document.querySelector('.ov.show')&&!cuIsOpen()){   // Ζ1: the cursor works while people talk
   const r=el.closest('[data-h]'),h=r&&hsList().find(o=>o.id===r.dataset.h);
   if(h){if(S.sel){k='item';css=curItem(S.sel);lab=`Χρήση: ${ITEMS[S.sel].n} σε ${h.n}`}
    else{k=r.dataset.k2;css=k==='exit'?CUR['exit'+r.dataset.dir]:CUR[k];lab=h.n}}
@@ -179,7 +183,7 @@ const LP=450,SLOP=10,TAPSLOP=24,DTAP=380;
 let tp=null,lastTap=null,ringH=null,ringArm=0,tagT=0,dtapUntil=0;
 const nowMs=()=>performance.now();
 const clampN=(v,a,b)=>b<a?(a+b)/2:Math.max(a,Math.min(b,v));
-const blocked=()=>busy||!!document.querySelector('.ov.show')||cuIsOpen();
+const blocked=()=>!S||!!document.querySelector('.ov.show')||cuIsOpen();   // Ζ1: a talk no longer blocks the touch model
 function hsAt(cx,cy){const el=document.elementFromPoint(cx,cy),r=el&&sv.contains(el)&&el.closest('[data-h]');return r?r.dataset.h:null}
 function chgOn(cx,cy){const R=stage.getBoundingClientRect();chg.style.transform=`translate(${(cx-R.left).toFixed(0)}px,${(cy-R.top).toFixed(0)}px)`;chg.classList.remove('on');void chg.offsetWidth;chg.classList.add('on')}
 const chgOff=()=>chg.classList.remove('on');
@@ -217,6 +221,7 @@ function tap(cx,cy){
  lastTap={t,x:cx,y:cy,sc:S.scene};
  clk={sc:S.scene,id};
  if(id){hit(id);return}
+ dlAway();   // Ζ1
  const p=pt({clientX:cx,clientY:cy});walkTo(p.x,p.y,null);
 }
 function longPress(t){
@@ -231,9 +236,11 @@ function longPress(t){
 /* «Εξέτασε»: walk to the hotspot and say one short line. Free: no tick(), no flags, no inventory, no ethics. */
 function examine(h){
  if(blocked()||!h)return;
+ if(DLC&&!DLC.key&&DLC.kind==='say')return;   // Ζ1: a cinematic line is on — a glance can wait for it
+ dlAway();DEFER=null;
  flash(h.n);
  const line=h.ex||`${h.n}. Τίποτα περισσότερο απ' όσο δείχνει με την πρώτη ματιά.`;
- const act=()=>say([[A,line]]);
+ const act=()=>say([[A,line]],null,{key:S.scene+':'+h.id+':ex',drop:1});   /* Ζ1: a glance just vanishes if he walks on */
  if(h.at)walkTo(h.at[0],h.at[1],()=>{const c=h.r[0]+h.r[2]/2;face=c<hx?-1:1;place();act()});else act();
 }
 const VERB={look:'Ψάξε καλά',take:'Πάρε',use:'Άγγιξε',talk:'Μίλα',exit:'Πήγαινε'};
@@ -301,60 +308,196 @@ addEventListener('resize',()=>{ringOff();tpEnd()});
 document.addEventListener('pointerdown',e=>{if(ringH&&!ring.contains(e.target))ringOff()},true); /* touching the pockets/dialogue also closes the ring */
 function hit(id){
  const h=hsList().find(o=>o.id===id);if(!h)return;
+ const key=S.scene+':'+id;
+ /* Ζ1: touching the one who speaks hurries the line; a cinematic (a talk with no thing behind it) goes on — Aris walks there and
+    acts when it is over (DEFER); anything else ends the talk on screen at once, and it waits for the next touch (dlAway) */
+ if(DLC){if(DLC.key===key&&!S.sel)return dlgNext();
+  if(!DLC.key&&DLC.kind==='say'){DEFER={id,sc:S.scene};DLC.fast=1;DLC.left=Math.min(DLC.left,1300);flash(h.n);   /* the cinematic hurries (≤ 1.3 s a line) so the touch is not kept waiting */if(h.at)walkTo(h.at[0],h.at[1],()=>{const c=h.r[0]+h.r[2]/2;face=c<hx?-1:1;place()});return}
+  dlAway()}
+ DEFER=null;
  flash(h.n);if(typeof TNS==='undefined'||TNS.costs(h))tick(1);if(lateCheck())return;   /* ΣΤ5: a second look at the same thing is free (TNS.costs, js/tension.js) */
- const act=()=>{
-  if(S.sel){const it=S.sel;S.sel=null;drawInv();const fn=h.use&&h.use[it];fn?fn():say([[A,'Δεν βλέπω πώς θα βοηθούσε αυτό εδώ.']])}
-  else h.go();
- };
+ const act=()=>{CTX=key;try{   /* Ζ1: whatever this touch says belongs to this thing (its key) */
+  if(S.sel){const it=S.sel;S.sel=null;drawInv();const fn=h.use&&h.use[it];fn?fn():say([[A,'Δεν βλέπω πώς θα βοηθούσε αυτό εδώ.']],null,{drop:1})}
+  else if(!dlResume(key))h.go();   /* Ζ1: a talk left in the middle is picked up where it stopped */
+ }finally{CTX=null}};
  if(h.at)walkTo(h.at[0],h.at[1],()=>{const c=h.r[0]+h.r[2]/2;face=c<hx?-1:1;place();act()});else act();
 }
 function goto(sc,x,y){const from=S&&S.scene,dr=k=>k==='inside'||k==='store';if((from==='tower'&&dr(sc))||(dr(from)&&sc==='tower'))sfx('door',{x:hx}); /* Δ3: the lighthouse door, where he stood (Ε1: and the store's) */
  else if((from==='inside'&&sc==='lamp')||(from==='lamp'&&sc==='inside'))sfx('stairs',{x:hx});   /* Ε2: the iron spiral stair */
  else if(from==='vault'||sc==='vault')sfx('ladder',{x:hx});   /* Ε4: the steel ladder under the store's hatch */
- tick(from==='lamp'||sc==='lamp'?1:3);S.scene=sc;SND.scene(sc);   /* Ε2: the stair to the lamp room is a minute; ΣΤ5: a walk between places is three, not four (difficulty balance) */hx=x;hy=y;moving=false;arrive=null;way=[];gHero.classList.remove('walking');face=x>400?-1:1;render();save()}
+ tick(from==='lamp'||sc==='lamp'?1:3);if(CHAIN)CHAIN=null;CTX=null;S.scene=sc;   /* Ζ1: a talk that changes place no longer belongs to the thing that started it */SND.scene(sc);   /* Ε2: the stair to the lamp room is a minute; ΣΤ5: a walk between places is three, not four (difficulty balance) */hx=x;hy=y;moving=false;arrive=null;way=[];gHero.classList.remove('walking');face=x>400?-1:1;render();save()}
 
 /* dialogue */
 /* Γ5 (Γ5α2 note 5): #dlg[data-who] names who speaks as a key — argos | conscience | nar | person | idle — for the glitch
    and the judgement (js/gl.js reads it instead of the #who text) */
 const whoKey=w=>!w?'nar':w==='ΑΡΓΟΣ'?'argos':typeof C==='string'&&w===C?'conscience':'person';
-/* ΣΤ1: the text speed — a line comes in letter by letter (OPT.cps() letters a second; «Άμεση» = all at once, as before). The whole line is
-   in the DOM from the start (each letter a span, the unread ones transparent), so the box keeps its size and its text; a click, tap,
-   Enter or Space first completes the line, and only the next one moves the dialogue on (dlgNext). */
+/* ---------- Ζ1: dialogue that never holds the player (PROGRESS.md §0 Γ; docs/SCENARIO.md §0 «Συμβάσεις διαλόγου», §10.2) ----------
+   A line runs by itself: its subtitle (#sub) floats over whoever speaks and stays for a time that follows its length and the
+   «Ταχύτητα κειμένου» setting (lineMs); a tap on it (or on #dlg, Enter, Space) hurries it — it completes the typing, then moves on.
+   No line waits for a click. The one exception is a question (ask()): it stops and waits for the player's choice — no timer, no
+   answer given for him. #dlg (the paper strip under the scene) keeps the speaker's portrait and name, the goal, the question and its
+   choices; its #txt holds the whole line for assistive tech (visually hidden while a line runs: the subtitle shows it).
+   Aris walks freely all the time. A talk started by touching something belongs to it — key '<scene>:<hotspot id>' (also inherited by
+   what its done()/choices say next, CHAIN, and taken from the speaker when nothing started it, dlKey). A click on the ground, on another
+   hotspot or outside a close-up ends it on screen at once (dlAway): what was left unsaid is kept (PEND; in the save as S.f.dl[key]) and
+   the next touch of the same thing picks it up after a «↩» line (dlBack, js/story.js) — its done() (flags, items) runs only then, so
+   nothing is lost. A question comes back with its «↺» line (o.re lines before it / o.reT instead of it; o.redo = the story function
+   that asks it again after a load); a [ΘΕΜΑΤΑ] list (o.topics) just goes and comes back on the next visit.
+   A talk with nothing behind it (the opening, narration after a puzzle, the night's turns) is a «cinematic»: it goes on while Aris walks;
+   a touch on a hotspot meanwhile walks him there, hurries it (≤ 1.3 s a line) and acts when it is over (DEFER). A question with nothing behind it (the phone, the
+   report, the conscience) is set aside when he walks (RE_Q) and asked again, with its ↺, once he has stood still for a moment.
+   Tests only: window.__FAROS_HOLD = 1 makes a line wait for a click as before Ζ1 (tests/playthrough.py; the walkaway suite plays without). */
+const subE=$('#sub'),subW=$('#subW'),subT=$('#subT'),dlP=$('#dlP'),dlG=$('#dlG');
+const dlHeld=()=>!!window.__FAROS_HOLD;
+let DLC=null,CHAIN,CTX=null,RE_Q=null,DEFER=null,DLRE=false,stillT=0,dlT0=0;
+const PEND=new Map();
+/* who speaks → the hotspot he stands at (the subtitle's anchor, and the owner of a talk nothing else started) */
+const DLSPK={'Κυρα-Μαρία':'maria','Νίκος':'nikos','Λευτέρης':'lef','Μάρκος':'markos','ΑΡΓΟΣ':'argos'};
+function spkHs(w){const id=DLSPK[w];return id&&S&&SC[S.scene]?hsList().find(h=>h.id===id)||null:null}
+function dlKey(o,ws){if(o&&'key' in o)return o.key;if(CHAIN)return CHAIN;if(CTX)return CTX;
+ for(const w of ws){const h=w&&spkHs(w);if(h)return S.scene+':'+h.id}return null}
+/* how long a line stays: ~19 letters a second to read, 2.3 s at least, 12 s at most (slower «Αργή», quicker «Γρήγορη»), plus the typing */
+function lineMs(t){const n=[...String(t)].length,k={slow:1.3,fast:.75}[OPT.v.speed]||1,c=OPT.cps();
+ return Math.round(Math.min(12000,Math.max(2300,1500+55*n))*k+(c?n*1000/c:0))}
+function dlMark(key,v){if(!S||!key)return;if(!S.f.dl||typeof S.f.dl!=='object')S.f.dl={};if(v==null)delete S.f.dl[key];else S.f.dl[key]=v}
+const dlPaused=()=>document.hidden||!!document.querySelector('.ov.show')||(typeof bagIsOpen==='function'&&bagIsOpen());
+/* ΣΤ1: the text speed — a line comes in letter by letter (OPT.cps() letters a second; «Άμεση» = all at once). The whole line is in
+   the subtitle from the start (each letter a span, the unread ones transparent), so it keeps its size; a tap completes it. */
 const TW={on:false,sp:null,i:0,t0:0,cps:0,raf:0,t:''};
 function twStop(){if(TW.raf)cancelAnimationFrame(TW.raf);TW.raf=0;TW.on=false;TW.sp=null;D.classList.remove('typing')}
-function twFinish(){if(!TW.on)return false;const t=TW.t;twStop();txt.textContent=t;return true}
+function twFinish(){if(!TW.on)return false;const t=TW.t;twStop();subT.textContent=t;return true}
 function twFrame(now){if(!TW.on)return;const n=Math.min(TW.sp.length,Math.floor((now-TW.t0)*TW.cps/1000)+1);
  while(TW.i<n)TW.sp[TW.i++].className='tw v';
- if(TW.i>=TW.sp.length){const t=TW.t;twStop();txt.textContent=t;return}TW.raf=requestAnimationFrame(twFrame)}
-/* ΣΤ2: while a line is typed, assistive tech gets it once and whole (a visually hidden copy); the letters themselves are aria-hidden */
+ if(TW.i>=TW.sp.length){const t=TW.t;twStop();subT.textContent=t;return}TW.raf=requestAnimationFrame(twFrame)}
 function twStart(t){twStop();TW.t=t;const cps=OPT.cps(),L=[...t];
- if(!cps||L.length<3){txt.textContent=t;return}
- const f=document.createElement('span'),sp=[];f.setAttribute('aria-hidden','true');for(const ch of L){const s=document.createElement('span');s.className='tw';s.textContent=ch;f.append(s);sp.push(s)}
- const sr=document.createElement('span');sr.className='sr';sr.textContent=t;
- txt.textContent='';txt.append(sr,f);Object.assign(TW,{on:true,sp,i:0,t0:performance.now(),cps});D.classList.add('typing');TW.raf=requestAnimationFrame(twFrame)}
-function dlgNext(){if(twFinish())return;if(next)next()}
-function show(w,t,e){ringOff();D.className='dlg'+(w?'':' nar')+(w==='ΑΡΓΟΣ'?' ai':'');D.dataset.who=whoKey(w);who.textContent=w||'';twStart(t);opts.innerHTML='';more.hidden=false;if(typeof ptShow==='function')ptShow(w,t,e);if(typeof kbDlg==='function')kbDlg()}   // Γ4β: the speaker's portrait (js/portrait.js; e = optional expression)
-function idle(){twStop();if(typeof ptHide==='function')ptHide();D.className='dlg idle';D.dataset.who='idle';who.textContent=SC[S.scene].name;txt.textContent='Στόχος: '+goal();opts.innerHTML='';more.hidden=true;next=null;bagSync(true);if(typeof kbIdle==='function')kbIdle();
+ if(!cps||L.length<3){subT.textContent=t;return}
+ const f=document.createDocumentFragment(),sp=[];for(const ch of L){const s=document.createElement('span');s.className='tw';s.textContent=ch;f.append(s);sp.push(s)}
+ subT.textContent='';subT.append(f);Object.assign(TW,{on:true,sp,i:0,t0:performance.now(),cps});D.classList.add('typing');TW.raf=requestAnimationFrame(twFrame)}
+/* the subtitle: over the speaker (Aris, the Conscience and voices on the phone over Aris; ΑΡΓΟΣ over his console, else from the
+   ceiling: the top of the scene; narration at the top), at the foot of a close-up while one is open; always inside the stage */
+const SUB={on:false,w:'',ph:false,bw:0,bh:0,rw:0,dirty:true};
+function subShow(w,t,q){
+ const long=q&&[...t].length>170;   /* a long question is read in the strip below, beside its choices */
+ subE.className='sub'+(w?'':' nar')+(w==='ΑΡΓΟΣ'?' ai':'')+(typeof C==='string'&&w===C?' cs':'')+(q?' q':'');
+ subW.textContent=w||'';
+ if(long){subHide();return}
+ if(q){twStop();subT.textContent=t}else twStart(t);
+ Object.assign(SUB,{on:true,w,ph:!!(DLC&&DLC.o&&DLC.o.phone),dirty:true});subE.classList.add('on');subPlace()}
+function subHide(){SUB.on=false;subE.classList.remove('on','tail');twStop()}
+const heroTop=()=>[hx,hy-132*(typeof RND!=='undefined'&&RND.heroScale?RND.heroScale():1)];
+function subPlace(){if(!SUB.on)return;const R=stage.getBoundingClientRect();if(!R.width)return;
+ if(SUB.dirty||SUB.rw!==R.width){SUB.dirty=false;SUB.rw=R.width;SUB.bw=subE.offsetWidth;SUB.bh=subE.offsetHeight}
+ const bw=SUB.bw,bh=SUB.bh,top0=Math.min(34,R.height*.12),w=SUB.w;let x,y,ax=null;
+ const cuK=cuIsOpen()?cuKind():null;subE.classList.toggle('cub',cuK==='argos');
+ /* in a close-up (Κριτής Ζ1): never over its caption or the thing itself — under the top bar (the stone's inscription starts lower and
+    the fresh «Λ. Μ.» is low on it; the notes, the devices), at the console below the screen, over the bottom bar whose caption fades */
+ if(cuK){const bt=document.querySelector('#cu .cu-bar.t');x=(R.width-bw)/2;
+  y=cuK==='argos'?R.height-bh-4:(bt?bt.offsetHeight:R.height*.09)+4}
+ else{let p=null;
+  if(w&&(w===A||(typeof C==='string'&&w===C)||SUB.ph))p=heroTop();
+  else if(w){const h=spkHs(w);if(h)p=[h.r[0]+h.r[2]/2,h.r[1]];else if(w!=='ΑΡΓΟΣ')p=heroTop()}
+  if(p){const m=sv.getScreenCTM();if(m){ax=m.a*p[0]+m.c*p[1]+m.e-R.left;const ay=m.b*p[0]+m.d*p[1]+m.f-R.top;x=ax-bw/2;y=ay-bh-12}}
+  if(x==null){x=(R.width-bw)/2;y=top0}}
+ x=Math.max(6,Math.min(x,R.width-bw-6));const yc=Math.max(top0,Math.min(y,R.height-bh-6));
+ const tail=ax!=null&&Math.abs(yc-y)<1;subE.classList.toggle('tail',tail);
+ if(tail)subE.style.setProperty('--tx',Math.max(16,Math.min(bw-16,ax-x)).toFixed(0)+'px');
+ subE.style.transform=`translate(${x.toFixed(0)}px,${yc.toFixed(0)}px)`}
+addEventListener('resize',()=>{SUB.dirty=true});
+new MutationObserver(()=>{SUB.dirty=true}).observe(document.documentElement,{attributes:true,attributeFilter:['class']});   /* the text size (html.ts-l / ts-xl) */
+function show(w,t,e,q){ringOff();D.className='dlg '+(q?'ask':'line')+(w?'':' nar')+(w==='ΑΡΓΟΣ'?' ai':'');D.dataset.who=whoKey(w);D.dataset.st=q?'ask':'line';
+ who.textContent=w||(q?'':SC[S.scene].name);txt.textContent=t;dlG.dataset.g=q?'':'Στόχος: '+goal();   /* the goal is drawn by CSS (::before): not part of the strip's text */   /* narration: the place's name over the goal, as at rest */opts.innerHTML='';dlP.style.transform='scaleX(0)';subShow(w,t,q);
+ if(typeof ptShow==='function')ptShow(w,t,e);if(typeof kbDlg==='function')kbDlg()}   // Γ4β: the speaker's portrait (js/portrait.js; e = optional expression)
+function idle(){DLC=null;twStop();subHide();   /* Ζ1: at rest no talk is on screen (story and tests may end one by setting busy = false) */
+ if(typeof ptHide==='function')ptHide();D.className='dlg idle';D.dataset.who='idle';D.dataset.st='idle';who.textContent=SC[S.scene].name;txt.textContent='Στόχος: '+goal();dlG.dataset.g='';opts.innerHTML='';next=null;bagSync(true);if(typeof kbIdle==='function')kbIdle();
  /* once the current handler has finished (a microtask: a say()'s done() may still give an item or start more dialogue):
     bug 11 — save what the end of a dialogue gave (e.g. Nikos's fuse); B5 — a passive close-up (monument, ARGOS screen) ends with its dialogue */
- queueMicrotask(()=>{if(!S||busy||$('#start').classList.contains('show'))return;save();if(cuIsOpen()&&!CU.act())cuClose();if(typeof TNS!=='undefined')TNS.idle()})}   /* ΣΤ5: the rhythm of dread may speak now (js/tension.js) */ /* never while the title card is up: the boot render() must not overwrite the saved game */
+ queueMicrotask(()=>{if(!S||busy||$('#start').classList.contains('show'))return;save();if(cuIsOpen()&&!CU.act())cuClose();if(typeof TNS!=='undefined')TNS.idle();
+  if(DEFER){const d=DEFER;DEFER=null;if(d.sc===S.scene)setTimeout(()=>{if(!DLC&&S.scene===d.sc&&!cuIsOpen())hit(d.id)},0)}})}   /* Ζ1: the touch that waited for a cinematic */ /* ΣΤ5: the rhythm of dread may speak now (js/tension.js) */ /* never while the title card is up: the boot render() must not overwrite the saved game */
 const glCue=(w,c)=>{if(typeof GLX!=='undefined')GLX.cue(w,c)};   // Γ5α2: ΑΡΓΟΣ's lines and console cues pulse the WebGL glitch (js/gl.js)
 const voCue=(w,t,c)=>{try{if(typeof SND!=='undefined'&&SND.argos)SND.argos.line(w,t,c)}catch(e){}};   // Δ4: the same moment heard — ΑΡΓΟΣ's glitch, signature and voice (js/audio.js)
-function say(lines,done){
- busy=true;let i=0;
- const step=()=>{if(i>=lines.length){next=null;busy=false;idle();save();done&&done();return}const[w,t,c,e]=lines[i++];show(w,t,e);cuLine(w,t,c);glCue(w,c);voCue(w,t,c);next=step};   // Γ4β: an optional 4th slot = the portrait's expression
- step();
-}
-function ask(w,t,list,pre){
- const go=()=>{busy=true;show(w,t);cuLine(w,t);glCue(w);voCue(w,t);more.hidden=true;next=null;
-  const shown=list.filter(o=>o.when===undefined||o.when);opts.classList.toggle('many',shown.length>=5);   // ΣΤ4: 5+ short choices → two columns on wide screens (css .opts.many)
-  shown.forEach(o=>{const b=document.createElement('button');b.className='opt'+(o.c?' '+o.c:'');b.textContent=o.t;   // Ε3: o.c = 'seen' (a question already asked: faded, still clickable)
-   if(o.c==='seen')b.setAttribute('aria-description','ειπώθηκε ήδη');
-   b.onclick=ev=>{ev.stopPropagation();busy=false;idle();o.fn();save()};opts.append(b)});
+/* say(lines, done, o) — lines [[who, text, cue, expr]…]; o: {key, drop (nothing kept if he walks away: a glance), phone (over Aris)} */
+function say(lines,done,o){
+ o=o||{};const key=dlKey(o,lines.map(l=>l[0]));
+ DLC=null;next=null;   /* story code never stacks two talks: a new one replaces the old */
+ DLC={kind:'say',key,lines,extra:o.extra||0,i:0,cur:0,done,o,cu:cuKind(),ms:0,left:0};busy=true;sayStep()}
+/* what a cut talk must still do when it ends, in a form the save can keep: a named story function ({fn}), or one that asks a question
+   again ({fn, re}); null = nothing; undefined = a closure the save cannot keep (after a load the story function then runs afresh) */
+function dlFin(done){if(!done)return null;if(done.fin)return done.fin;const n=done.name;return n&&typeof window[n]==='function'&&window[n]===done?{fn:n}:undefined}
+function dlRun(f){const d=()=>{const g=window[f.fn];if(typeof g!=='function')return;if(f.re){DLRE=true;try{g()}finally{DLRE=false}}else g()};d.fin=f;return d}
+function sayStep(){const c=DLC;if(!c||c.kind!=='say')return;
+ if(c.i>=c.lines.length)return sayEnd(c);
+ c.cur=c.i;const[w,t,cue,e]=c.lines[c.i++];c.ms=c.left=c.fast?Math.min(1300,lineMs(t)):lineMs(t);
+ show(w,t,e);cuLine(w,t,cue);glCue(w,cue);voCue(w,t,cue);next=sayStep}   // Γ4β: an optional 4th slot = the portrait's expression
+function sayEnd(c){DLC=null;next=null;busy=false;if(c.key){PEND.delete(c.key);if(S.f.dl&&S.f.dl[c.key])dlMark(c.key,null)}
+ idle();save();CHAIN=c.key||null;try{c.done&&c.done()}finally{CHAIN=undefined}}
+/* ask(who, question, choices, pre, o) — waits for the player; o: {key, topics ([ΘΕΜΑΤΑ]: just goes if he walks away), re (↺ lines
+   said before it when it comes back), reT (↺: the question in other words), redo (the story function that asks it again), phone} */
+function ask(w,t,list,pre,o){
+ o=o||{};const re=DLRE;DLRE=false;
+ if(re){if(o.re)pre=o.re;else pre=null;if(o.reT)t=o.reT}
+ const key=dlKey(o,[w].concat((pre||[]).map(l=>l[0])));
+ const go=()=>{DLC=null;
+  const c=DLC={kind:'ask',key,w,t,list,o,cu:cuKind()};busy=true;next=null;
+  show(w,t,undefined,true);cuLine(w,t);glCue(w);voCue(w,t);
+  const shown=list.filter(x=>x.when===undefined||x.when);opts.classList.toggle('many',shown.length>=5);   // ΣΤ4: 5+ short choices → two columns on wide screens (css .opts.many)
+  shown.forEach(x=>{const b=document.createElement('button');b.className='opt'+(x.c?' '+x.c:'');b.textContent=x.t;   // Ε3: x.c = 'seen' (a question already asked: faded, still clickable)
+   if(x.c==='seen')b.setAttribute('aria-description','ειπώθηκε ήδη');
+   b.onclick=ev=>{ev.stopPropagation();if(DLC===c)dlPick(c,x)};opts.append(b)});
   dlgView();if(typeof kbOpts==='function')kbOpts()};
- pre?say(pre,go):go();
+ if(o.redo)go.fin={fn:o.redo,re:1};   /* a cut before the question: after a load the question is asked again (with its ↺) */
+ pre&&pre.length?say(pre,go,{key,phone:o.phone}):go();
 }
+function dlPick(c,x){DLC=null;next=null;busy=false;RE_Q=null;
+ if(c.key){PEND.delete(c.key);dlMark(c.key,null)}if(S.f.dl&&c.o.redo&&S.f.dl._q===c.o.redo)dlMark('_q',null);
+ idle();CHAIN=c.key||null;try{x.fn()}finally{CHAIN=undefined}save()}
+/* the player walks away (a click elsewhere, a close-up closed by hand): the talk on screen vanishes at once */
+function dlAway(){const c=DLC;if(!c)return;
+ if(!c.key){if(c.kind!=='ask')return;   /* a cinematic line goes on while he walks */
+  DLC=null;next=null;busy=false;RE_Q=Object.assign({},c,{sc:S.scene});stillT=0;if(c.o.redo)dlMark('_q',c.o.redo);idle();return}
+ DLC=null;next=null;busy=false;
+ if(c.kind==='say'){if(!c.o.drop){const i=c.cur+(c.ms-c.left>c.ms*.6?1:0);   /* a line mostly heard counts as said */
+   if(i<c.lines.length||c.done){const rest=c.lines.slice(Math.max(i,c.extra));   /* never the «↩» itself: it is said again on return */
+    const said=i>0||c.extra>0||!!c.o.resumed;PEND.set(c.key,{kind:'say',lines:rest,done:c.done,o:c.o,cu:c.cu,said});
+    /* Ζ1 (Κριτής): the unsaid lines themselves go into the save, with what must happen at their end — a load replays them as they
+       were, without running the story function again (which may already have moved on: flags set before the talk) */
+    const f=dlFin(c.done);dlMark(c.key,f===undefined?null:{lines:rest.map(l=>l.slice(0,4)),fin:f,cu:c.cu||null,said})}}}
+ else if(!c.o.topics){PEND.set(c.key,{kind:'ask',w:c.w,t:c.t,list:c.list,o:c.o,cu:c.cu});dlMark(c.key,c.o.redo?{q:c.o.redo}:null)}
+ const cu=cuIsOpen()&&c.cu&&cuKind()===c.cu&&!CU.act();idle();if(cu)cuClose()}
+/* the next touch of the same thing: what was left unsaid (after ↩), or the question again (after ↺) */
+function dlResume(key){
+ const p=PEND.get(key);
+ if(!p){const m=S.f.dl&&S.f.dl[key];if(!m)return false;
+  if(m.q&&typeof window[m.q]==='function'){dlMark(key,null);DLRE=true;try{window[m.q]()}finally{DLRE=false}return true}
+  if(Array.isArray(m.lines)){dlMark(key,null);if(m.cu&&!cuIsOpen())cuOpen(m.cu);const b=m.said!==false&&typeof dlBack==='function'?dlBack(key):null;   /* a talk cut before a load */
+   say((b?[b]:[]).concat(m.lines),m.fin?dlRun(m.fin):null,{key,resumed:1,extra:b?1:0});return true}
+  dlMark(key,null);return false}
+ PEND.delete(key);dlMark(key,null);
+ if(p.cu&&!cuIsOpen())cuOpen(p.cu);
+ if(p.kind==='say'){const b=p.said&&typeof dlBack==='function'?dlBack(key):null;
+  say((b?[b]:[]).concat(p.lines),p.done,Object.assign({},p.o,{key,resumed:1,extra:b?1:0}));return true}
+ dlReask(p,key);return true}
+function dlReask(p,key){
+ if(p.redo&&!p.list){if(typeof window[p.redo]==='function'){DLRE=true;try{window[p.redo]()}finally{DLRE=false}}return}
+ const o=p.o||{},w=p.w,t=o.reT||p.t;
+ let re=o.re;if(!re&&!o.reT)re=w&&w!==A&&!(typeof C==='string'&&w===C)?[[w,w==='ΑΡΓΟΣ'?'Αναμένω την απάντησή σας, Άρη.':'Λοιπόν; Δεν μου απάντησες.']]:null;
+ ask(w,t,p.list,re,Object.assign({},o,{key}))}
+/* every frame (engine loop): the line's clock (stopped under an overlay, the satchel or a hidden page; an ΑΡΓΟΣ line also waits for
+   his voice to finish: #dlg.speak), the subtitle following its speaker, a question set aside coming back once Aris stands still */
+function dlTick(now){const dt=dlT0?Math.min(250,now-dlT0):0;dlT0=now;
+ if(SUB.on)subPlace();
+ const c=DLC;
+ if(c&&c.kind==='say'&&!dlHeld()&&!dlPaused()){c.left-=dt;dlP.style.transform=`scaleX(${Math.max(0,Math.min(1,1-c.left/c.ms)).toFixed(3)})`;
+  if(c.left<=0&&!(D.classList.contains('speak')&&c.left>-15000))sayStep()}
+ if(RE_Q&&!DLC&&!moving&&!dlPaused()&&!cuIsOpen()&&S&&!$('#start').classList.contains('show')){if(!stillT)stillT=now;
+  if(now-stillT>(RE_Q.sc!==S.scene?700:2600)){const q=RE_Q;RE_Q=null;stillT=0;dlReask(q,null)}}else stillT=0}
+function dlReset(){DLC=null;next=null;PEND.clear();RE_Q=null;DEFER=null;CHAIN=undefined;CTX=null;DLRE=false;subHide()}
+/* a close-up closed by the player takes its talk with it (js/closeup.js) */
+function dlCuClosed(){if(DLC&&(DLC.key||DLC.kind==='ask'))dlAway()}
+/* tap = hurry: complete the typing, then the next line (a question waits for its choice) */
+function dlgNext(){if(twFinish()){if(DLC&&DLC.kind==='say')DLC.left=Math.min(DLC.left,DLC.ms*.5);return}if(DLC&&DLC.kind==='say')sayStep()}
 D.addEventListener('click',dlgNext);
+subE.addEventListener('click',e=>{e.stopPropagation();dlgNext()});
+subE.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')touchT=nowMs()});
 /* bug 2: when choices appear below the fold (e.g. 1280x800), scroll the page just enough to show the whole dialogue box */
 const RM=RMOT;   // ΣΤ2 (js/a11y.js)
 function dlgView(){requestAnimationFrame(()=>{const r=D.getBoundingClientRect();if(r.bottom>innerHeight-4||r.top<0)D.scrollIntoView({block:'nearest',behavior:RM.matches?'auto':'smooth'})})}
@@ -381,7 +524,7 @@ function drawInv(){
  drawStatus();
 }
 function hold(k){S.sel=S.sel===k?null:k;drawInv();if(S.sel)flash(`${ITEMS[k].n}: ${ITEMS[k].d} Πάτα κάπου στη σκηνή για να το χρησιμοποιήσεις.`)}
-inv.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b||busy)return;hold(b.dataset.k)});
+inv.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;dlAway();hold(b.dataset.k)});   /* Ζ1: a pocket touched in the middle of a talk is a step away from it, like any other click */
 
 /* ---------- dread: clock, whispers, sound ---------- */
 const DEAD=220;
@@ -412,6 +555,7 @@ function resume(s){
  ['end','nts'].forEach(id=>$('#'+id).classList.remove('show'));
  if(typeof storyReset==='function')storyReset();
  S=Object.assign(fresh(),s);SND.scene(S.scene);hx=S.x;hy=S.y;moving=false;running=false;arrive=null;way=[];gHero.classList.remove('walking');
- busy=false;next=null;started=true;render();drawInv();$('#start').classList.remove('show');
+ dlReset();busy=false;next=null;started=true;render();drawInv();$('#start').classList.remove('show');
+ if(S.f.dl&&S.f.dl._q&&typeof window[S.f.dl._q]==='function')RE_Q={redo:S.f.dl._q,sc:S.scene};   /* Ζ1: a question with nobody behind it, set aside before the save (the phone…) */
  setTimeout(()=>RESUME.forEach(f=>{try{f()}catch(e){console.warn('onResume',e)}}),0);
 }

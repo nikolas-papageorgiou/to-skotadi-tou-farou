@@ -48,6 +48,7 @@
 <div class="chg" id="chg" aria-hidden="true"><svg viewBox="0 0 64 64"><circle class="c0" cx="32" cy="32" r="24"/><circle class="c1" cx="32" cy="32" r="24"/><circle class="c2" cx="32" cy="32" r="5"/></svg></div>
 <div class="tags" id="tags" aria-hidden="true"></div>
 <div class="ring" id="ring" role="menu" aria-label="Ενέργειες"></div>
+<div class="sub" id="sub" aria-hidden="true"><b class="sw" id="subW"></b><span class="stx" id="subT"></span></div><!-- Ζ1: the subtitle over whoever speaks (js/engine.js subShow/subPlace); a tap hurries it -->
 <div class="cu" id="cu" data-cu="" aria-hidden="true" inert role="dialog" aria-labelledby="cuT"><!-- B5: the cinematic close-up layer (js/closeup.js) -->
   <div class="cu-art" id="cuArt"></div>
   <div class="cu-bar t"><span class="cu-ttl" id="cuT"></span><button class="cu-back" id="cuBack" title="Πίσω (Esc ή δεξί κλικ)">Πίσω</button></div>
@@ -55,12 +56,13 @@
 </div>
 </div>
 
-<section class="dlg idle" id="dlg" tabindex="0" aria-live="polite">
+<section class="dlg idle" id="dlg" tabindex="0" aria-live="polite" data-st="idle">
   <div class="pt" id="pt" aria-hidden="true"></div><!-- Γ4β: the speaker's portrait (js/portrait.js) -->
   <div class="who" id="who"></div>
   <p class="txt" id="txt"></p>
+  <p class="dg" id="dlG"></p><!-- Ζ1: while a line runs (its words are in the subtitle over the speaker) the strip keeps the goal -->
   <div class="opts" id="opts"></div>
-  <span class="more" id="more" hidden>πάτα για συνέχεια ▸</span>
+  <span class="dlp" aria-hidden="true"><i id="dlP"></i></span><!-- Ζ1: the line's own time, running out by itself -->
 </section>
 <div class="inv">
   <button class="bagb" id="bBag" aria-haspopup="dialog" aria-expanded="false" aria-controls="bag" title="Αποσκευές (δεξί κλικ ή I)"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M9 19Q9 14 14 14H34Q39 14 39 19L41 38Q41 42 37 42H11Q7 42 7 38Z" fill="#4a2a18" stroke="#0b0f10" stroke-width="2"/><path d="M11 21Q10 30 11.5 38" stroke="#8a5a36" stroke-width="1.6" fill="none" opacity=".7"/><path d="M17 14Q17 6 24 6Q31 6 31 14" stroke="#0b0f10" stroke-width="5" fill="none"/><path d="M17 14Q17 6 24 6Q31 6 31 14" stroke="#6e4428" stroke-width="2.6" fill="none"/><path d="M8.5 18Q24 13 39.5 18L38 29Q24 25 10 29Z" fill="#5c3520" stroke="#0b0f10" stroke-width="1.8"/><path d="M11 20Q24 16 37 20" stroke="#d8bd78" stroke-width="1" stroke-dasharray="2 2" fill="none" opacity=".8"/><rect x="20" y="24" width="8" height="8" rx="1.5" fill="none" stroke="#0b0f10" stroke-width="4"/><rect x="20" y="24" width="8" height="8" rx="1.5" fill="none" stroke="#d8bd78" stroke-width="2"/><path d="M24 25V31" stroke="#d8bd78" stroke-width="1.6"/></svg><span class="bl">Αποσκευές</span><b aria-hidden="true"></b></button>
@@ -113,7 +115,7 @@
     <label><input type="radio" name="opSpeed" value="slow"><span>Αργή</span></label><label><input type="radio" name="opSpeed" value="normal"><span>Κανονική</span></label><label><input type="radio" name="opSpeed" value="fast"><span>Γρήγορη</span></label><label><input type="radio" name="opSpeed" value="instant"><span>Άμεση</span></label>
    </div>
    <div class="op-prev" id="opPrev" aria-hidden="true"><b>Άρης</b><p id="opPrevT"></p></div>
-   <p class="op-note">Πάτα στο κείμενο για να εμφανιστεί αμέσως όλη η φράση· ξανά, για να προχωρήσεις.</p>
+   <p class="op-note">Οι φράσεις προχωρούν μόνες τους· η ταχύτητα ορίζει πόσο μένει η καθεμιά. Ένα πάτημα στο κείμενο εμφανίζει αμέσως όλη τη φράση· ένα ακόμα την προσπερνά.</p>
   </section>
   <section class="op-sec" aria-labelledby="opHo"><h3 id="opHo">Οθόνη</h3>
    <div class="op-row"><button class="btn g" id="opMk" aria-pressed="true">Σημάδια: ναι</button><button class="btn g" id="opFx" hidden>Εφέ: υψηλά</button></div>
@@ -127,7 +129,7 @@
   <section class="op-sec op-keys" aria-labelledby="opHk"><h3 id="opHk">Πλήκτρα</h3><!-- ΣΤ2: js/keys.js -->
    <dl class="keys">
     <dt><kbd>Tab</kbd> / <kbd>←</kbd><kbd>→</kbd></dt><dd>επόμενο σημείο στη σκηνή</dd>
-    <dt><kbd>Enter</kbd> / <kbd>Space</kbd></dt><dd>ενέργεια · συνέχεια του διαλόγου</dd>
+    <dt><kbd>Enter</kbd> / <kbd>Space</kbd></dt><dd>ενέργεια · βιάζει τη φράση του διαλόγου</dd>
     <dt><kbd>E</kbd> / <kbd>Shift</kbd>+<kbd>Enter</kbd></dt><dd>εξέταση</dd>
     <dt><kbd>I</kbd></dt><dd>αποσκευές</dd>
     <dt><kbd>N</kbd></dt><dd>σημειώσεις</dd>

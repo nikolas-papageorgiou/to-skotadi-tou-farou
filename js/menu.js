@@ -43,7 +43,7 @@ const MENU=(()=>{
 
  function write(i){
   if(!started||!S)return false;
-  if(busy){msg('Τελείωσε πρώτα τον διάλογο — μετά αποθήκευσε.');return false}
+  if(busy||RE_Q){msg('Τελείωσε πρώτα τον διάλογο — μετά αποθήκευσε.');return false}   /* Ζ1: also while a question waits, set aside */
   save();
   const s=JSON.parse(JSON.stringify(S));s.x=hx;s.y=hy;
   const o={v:1,at:Date.now(),scene:s.scene,name:sceneName(s),t:s.t,goal:goal(),thumb:thumbNow||shot(),s};
@@ -106,7 +106,7 @@ const MENU=(()=>{
   if(pause&&S)pk.textContent=`Παύση · ${sceneName(S)} · ${clockOf(S)}`;
   vis('#bResume',pause);vis('#bCont',!pause&&any);vis('#bSave',pause);vis('#bLoad',any);
   $('#mwCont').textContent=L?`${sceneName(L.o.s)} · ${clockOf(L.o.s)}`:'';
-  const bs=$('#bSave');bs.setAttribute('aria-disabled',String(!!(pause&&busy)));$('#mwSave').textContent=pause&&busy?'μετά τον διάλογο':'';
+  const hb=busy||!!RE_Q;const bs=$('#bSave');bs.setAttribute('aria-disabled',String(!!(pause&&hb)));$('#mwSave').textContent=pause&&hb?'μετά τον διάλογο':'';
   ask.hidden=true;mm.hidden=false;
   [...mm.querySelectorAll('.mi')].forEach(b=>b.classList.remove('pri'));const p=mm.querySelector('.mi:not([hidden])');if(p)p.classList.add('pri');
   /* ΣΤ2: on a phone (two columns) an odd last line takes the whole row */
@@ -172,7 +172,7 @@ const MENU=(()=>{
  $('#bNew').addEventListener('click',()=>{audio();if(pause){mm.hidden=true;ask.hidden=false;$('#mmNo').focus({preventScroll:true});return}newGame()});
  $('#mmYes').addEventListener('click',()=>{audio();ask.hidden=true;mm.hidden=false;newGame()});
  $('#mmNo').addEventListener('click',()=>{ask.hidden=true;mm.hidden=false;$('#bNew').focus({preventScroll:true})});
- $('#bSave').addEventListener('click',()=>{audio();if(busy){snd('tick');$('#mwSave').textContent='τελείωσε πρώτα τον διάλογο';return}snd('paper');openSlots('save')});
+ $('#bSave').addEventListener('click',()=>{audio();if(busy||RE_Q){snd('tick');$('#mwSave').textContent='τελείωσε πρώτα τον διάλογο';return}snd('paper');openSlots('save')});
  $('#bLoad').addEventListener('click',()=>{audio();snd('paper');openSlots('load')});
  $('#bOpts').addEventListener('click',()=>{audio();snd('key');openOpts()});
  $('#slClose').addEventListener('click',()=>closePanel(slOv));

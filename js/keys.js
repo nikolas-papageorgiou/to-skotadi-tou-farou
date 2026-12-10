@@ -4,7 +4,7 @@
      lamp light (CSS .hot.kb) and named by the cursor's own label (#cl) — «Χρήση: <item> σε <hotspot>» while an item is held.
      Enter / Space = the click (walk there and act; an exit changes scene; a held item is used on it), E or Shift+Enter = «Εξέτασε»
      (the long press), N = the notes, I = the satchel (js/bag.js), Esc = drop the held item, else the pause menu.
-   Dialogue: when a line starts from the keyboard the focus goes to the dialogue box (#dlg: Enter/Space go on, js/engine.js); choices take
+   Dialogue: when a line starts from the keyboard the focus goes to the dialogue box (#dlg: Enter/Space hurry the line — Ζ1: it moves on by itself; js/engine.js); choices take
      the focus (↑/↓ move, Enter picks, 1–9 as before); when the talk is over the focus comes back to the hotspot.
    Overlays: the notes (#nts) and the end card (#end) take the focus when shown, keep Tab inside, and give it back when closed
      (the menu, the panels, the mixer, the satchel and the close-ups already do so in their own files).
@@ -94,7 +94,7 @@ document.addEventListener('keydown',e=>{
   const L=kbList(),i=L.findIndex(o=>o.r===ae),o=L[i];if(!o)return;
   if(k==='Tab'){const j=i+(e.shiftKey?-1:1);if(j>=0&&j<L.length){e.preventDefault();kbFocus(L[j].r)}return}   // past the ends: out of the scene
   if(/^Arrow(Left|Right|Up|Down)$/.test(k)){e.preventDefault();const d=k==='ArrowRight'||k==='ArrowDown'?1:-1;kbFocus(L[(i+d+L.length)%L.length].r);return}
-  if(busy){if(k==='Enter'||k===' '){e.preventDefault();dlgNext()}return}
+  /* Ζ1: Enter on the one who speaks hurries the line (hit() knows); on anything else it walks away from the talk and acts */
   if((k==='Enter'&&e.shiftKey)||/^[eEεΕ]$/.test(k)){e.preventDefault();if(!e.repeat)examine(o.h);return}
   if(k==='Enter'||k===' '){e.preventDefault();if(e.repeat)return;clk={sc:S.scene,id:o.id};hit(o.id);return}
   return}
@@ -109,7 +109,7 @@ document.addEventListener('keydown',e=>{
 });
 /* ΑΡΓΟΣ's console: «Πίσω» is faded while he holds the talk — say why (Κριτής Ε3, note 3) */
 new MutationObserver(()=>{const c=$('#cu'),b=$('#cuBack');if(!c||!b)return;const l=c.classList.contains('lock');
- const t=l?'Ο ΑΡΓΟΣ δεν σε αφήνει να φύγεις στη μέση. Πες «Φτάνει.»':'Πίσω (Esc ή δεξί κλικ)';if(b.title!==t){b.title=t;b.setAttribute('aria-disabled',String(l))}})
+ const t=l?'Ο ΑΡΓΟΣ δεν σε αφήνει να φύγεις στη μέση. Πες «Φτάνει.»':'Πίσω (Esc, δεξί κλικ ή κλικ έξω)';if(b.title!==t){b.title=t;b.setAttribute('aria-disabled',String(l))}})
  .observe($('#cu'),{attributes:true,attributeFilter:['class']});
 /* a resize moves the scene under the label: put it back on the focused hotspot */
 addEventListener('resize',()=>{const ae=document.activeElement;if(ae&&ae.classList&&ae.classList.contains('kb')&&gHs.contains(ae))requestAnimationFrame(()=>kbLabel(ae));else kbUnlabel()});

@@ -944,3 +944,44 @@ html.rm #stage.tflick canvas{animation:tdim 1.6s ease-in-out 1!important}
 /* ΣΤ5: «Πολύ μεγάλο» text with Markos's 5–6 choices on a 1280×800 screen: the choices step down to the «Μεγάλο» size (still larger
    than normal) and pack a little tighter, so the whole box fits without scrolling the page */
 @media (min-width:760px){html.ts-xl .opts.many .opt{font-size:calc(16px*1.12);padding:4px 10px;line-height:1.2;min-height:38px}html.ts-xl .opts.many{gap:5px;margin-top:6px}}
+/* ---------- Ζ1: dialogue that never holds the player ----------
+   #sub: the subtitle over whoever speaks (js/engine.js subPlace) — ink on the night, a lamp-gold name, a small tail down to the
+   speaker; ΑΡΓΟΣ cold, monospace, a red hairline; the narrator plain italic with no tail; the Conscience italic, colder. A tap on it
+   hurries the line. #dlg below the scene: the speaker's name and portrait, the goal, a thin line of the line's own time (#dlP) —
+   the words themselves are in the subtitle (#txt stays for assistive tech); a question shows here whole, with its choices. */
+.sub{position:absolute;left:0;top:0;z-index:6;max-width:min(92%,34em);padding:.42em .78em .5em;border-radius:8px;
+ background:color-mix(in srgb,var(--ink-0,#05080a) 80%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--gold) 30%,transparent),0 6px 18px #000a;
+ color:#f1e6c8;font:500 calc(var(--ts)*clamp(13px,.9vw + 6.5px,18px))/1.42 var(--f-body);text-shadow:0 1px 1px #000;
+ opacity:0;visibility:hidden;pointer-events:none;transition:opacity .22s ease,visibility 0s linear .22s;will-change:transform;cursor:pointer;
+ -webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+.sub.on{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .18s ease}
+.sub .sw{display:block;font:700 calc(var(--ts)*clamp(12px,.6vw + 7px,15px))/1.1 var(--f-ui);letter-spacing:.08em;color:var(--gold);margin-bottom:.12em}
+.sub .sw:empty{display:none}
+.sub .stx{display:block}
+.sub.tail::after{content:"";position:absolute;left:var(--tx,50%);bottom:-7px;width:12px;height:12px;margin-left:-6px;transform:rotate(45deg);
+ background:inherit;box-shadow:1px 1px 0 color-mix(in srgb,var(--gold) 30%,transparent);border-radius:0 0 3px 0;-webkit-backdrop-filter:none;backdrop-filter:none}
+.sub.nar{font-style:italic;color:#e6ddd0;background:color-mix(in srgb,#000 66%,transparent);box-shadow:0 6px 18px #0008}
+.sub.ai{font-family:var(--f-mono);font-size:calc(var(--ts)*clamp(12.5px,.85vw + 6px,17px));color:#ffd9c2;letter-spacing:.01em;
+ background:color-mix(in srgb,#120403 84%,transparent);box-shadow:0 0 0 1px #ff5a3c55,0 6px 18px #000a}
+.sub.ai .sw{color:#ff8a6a;letter-spacing:.22em}
+.sub.cs{font-style:italic;color:#d7e4e2;background:color-mix(in srgb,#06110f 82%,transparent);box-shadow:0 0 0 1px #5fa8a555,0 6px 18px #000a}
+.sub.cs .sw{color:#8fc4c0}
+.sub.q{box-shadow:0 0 0 1.5px var(--gold),0 6px 18px #000a}
+body:has(#dlg.ai.speak) .sub.ai .stx::after{content:"▌";margin-left:.12em;opacity:.7;animation:blinkC .5s steps(2) infinite}
+html.rm .sub,html.rm .sub.on{transition:none}
+html.rm body:has(#dlg.ai.speak) .sub.ai .stx::after{animation:none}
+@media (max-width:599px){.sub{max-width:94%;padding:.34em .62em .42em;border-radius:7px}}
+/* the strip under the scene */
+.dlg{min-height:92px}
+.dlg.line,.dlg.ask{cursor:default}
+.dlg.line .txt{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+.dg{margin:2px 0 0;font-size:calc(14.5px*var(--ts));line-height:1.45;color:#5b5140;font-style:italic;display:none}
+.dlg.line .dg{display:block}.dg::before{content:attr(data-g)}
+.dlg.line{cursor:pointer}
+.dlp{position:absolute;left:22px;right:16px;bottom:8px;height:2px;border-radius:1px;background:color-mix(in srgb,var(--paper-ink) 12%,transparent);overflow:hidden;display:none}
+.dlg.line .dlp{display:block}
+.dlp i{position:absolute;inset:0;background:var(--oxblood-dk,#5a1a12);transform-origin:0 50%;transform:scaleX(0)}
+.dlg.nar .who{color:#3f5c5a}
+/* Ζ1 (Κριτής): at ΑΡΓΟΣ's console the subtitle sits over the bottom bar — its caption steps aside while a line is on */
+.sub.cub{max-width:min(94%,40em)}
+#stage:has(#sub.on.cub) .cu-sub{opacity:0!important;transition:opacity .15s}
