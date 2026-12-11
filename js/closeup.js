@@ -22,8 +22,8 @@ const CU=(()=>{
  const RMQ=RMOT;   // ΣΤ2: the shared reduced-motion switch (js/a11y.js)
  let kind=null,tok=0,typeQ=[],typing=0,qgen=0,scrMode='',lastTouch=-1e9,retFocus=null,pend=null,amode='';
  const ACT={pad:1,sw:1,lock:1,lens:1};
- const HS={pad:['tower','door'],sw:['inside','box'],argos:['inside','argos'],stone:['harbor','plaque'],lock:['tower','shed'],wall:['store','wall'],lens:['lamp','mech']};
- const TTL={pad:'Η κλειδαριά της πόρτας',sw:'Ο ηλεκτρικός πίνακας',stone:'Το μνημείο των πνιγμένων',argos:'ΑΡΓΟΣ',lock:'Το λουκέτο της αποθήκης',wall:'Ο τοίχος του Μάρκου',lens:'Ο φακός και ο μηχανισμός'};
+ const HS={phone:['',''],pad:['tower','door'],sw:['inside','box'],argos:['inside','argos'],stone:['harbor','plaque'],lock:['tower','shed'],wall:['store','wall'],lens:['lamp','mech']};
+ const TTL={phone:'Το κινητό σου',pad:'Η κλειδαριά της πόρτας',sw:'Ο ηλεκτρικός πίνακας',stone:'Το μνημείο των πνιγμένων',argos:'ΑΡΓΟΣ',lock:'Το λουκέτο της αποθήκης',wall:'Ο τοίχος του Μάρκου',lens:'Ο φακός και ο μηχανισμός'};
  const P=(x,y,w,h)=>`left:${(x/8).toFixed(3)}%;top:${(y/5).toFixed(3)}%;width:${(w/8).toFixed(3)}%;height:${(h/5).toFixed(3)}%`;
  /* deterministic noise for specks, so a close-up looks the same every time */
  const mb=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -288,11 +288,13 @@ const CU=(()=>{
    <path d="M182 92Q186 74 204 72" stroke="#c9dce6" stroke-width="2" fill="none" opacity=".12"/><path d="M118 262Q126 200 176 180" stroke="#c9dce6" stroke-width="2" fill="none" opacity=".1"/>
    <path d="M188 170Q212 180 238 172L242 186Q212 196 184 186Z" fill="#7a2a20" opacity=".18"/>
    <g class="sweep"><path d="M-80 0L-20 0L-140 258L-200 258Z" fill="#ffe7ad" opacity=".14"/></g></svg>`;
-  return svg('cu-bg',body,defs)+svg('cu-fx',fx)+`<div class="cu-scr dev m-${m}" id="cuScr" style="${P(206,102,388,268)}"><div class="scr-hd">${HEAD}</div><div class="scr-in" id="cuLines"></div>${refl}<div class="scr-glass"></div></div><div class="cu-flash"></div>`;
+  return svg('cu-bg',body,defs)+svg('cu-fx',fx)+`<div class="cu-scr dev m-${m==='core'?'red':m}" id="cuScr" style="${P(206,102,388,268)}"><div class="scr-hd">${HEAD}</div><div class="scr-in" id="cuLines"></div>${refl}<div class="scr-glass"></div></div><div class="cu-flash"></div>`;
  }
  function argosMode(){
   const f=S.f;
-  if(f.lit)return f.argos==='kill'?'dead':f.argos==='advisor'?'adv':f.argos==='restore'?'red':'wake';
+  /* Ζ5: the decision is cycle 2's (Κ2.Λ), before the last light; killed, the screen lights again after Κ2.Τ — fed from elsewhere */
+  if(f.argos)return f.argos==='kill'?(f.stCall||f.vitals?'core':'dead'):f.argos==='advisor'?'adv':'red';
+  if(f.lit)return 'wake';
   if(!f.argosLog&&!f.k1out)return f.power?'fed':'standby';   /* Ζ4 (Κ1.Σ9): cycle 1 — ΑΡΓΟΣ hides as a polite diagnostic tool */
   return f.argosLog?'void':'first';
  }
@@ -300,6 +302,8 @@ const CU=(()=>{
   void:['ΚΑΤΑΣΤΑΣΗ: ΚΛΕΙΔΩΜΕΝΟ','ΑΡΧΕΙΟ 21:00–02:00: ΔΕΝ ΒΡΕΘΗΚΕ','ΟΛΑ ΛΕΙΤΟΥΡΓΟΥΝ ΚΑΝΟΝΙΚΑ.'],
   wake:['ΑΝΙΧΝΕΥΣΗ ΧΕΙΡΟΚΙΝΗΤΗΣ ΠΑΡΕΜΒΑΣΗΣ','ΛΥΧΝΙΑ: ΧΕΙΡΟΚΙΝΗΤΗ — ΜΗ ΕΞΟΥΣΙΟΔΟΤΗΜΕΝΗ'],
   red:['ΑΥΤΟΝΟΜΟΣ ΕΛΕΓΧΟΣ: ΑΠΟΚΑΤΑΣΤΑΘΗΚΕ','ΣΥΜΒΑΝΤΑ ΑΠΟΨΕ: 0'],
+  phone:['ΦΑΡΟΣ ΑΛΚΥΟΝΗΣ · ΚΛΗΣΗ ΤΕΡΜΑΤΙΣΤΗΚΕ'],   // Ζ5: the phone that writes by itself
+  core:['ΣΤΑΘΜΟΣ ΑΛΚΥΟΝΗΣ: ΕΚΤΟΣ ΕΛΕΓΧΟΥ ΚΟΝΣΟΛΑΣ','ΠΥΡΗΝΑΣ: ΕΝΕΡΓΟΣ'],   // Ζ5 (SCENARIO Γ.5, §10.6): killed — and still writing
   adv:['ΛΕΙΤΟΥΡΓΙΑ ΣΥΜΒΟΥΛΟΥ','ΠΙΝΑΚΑΣ: ΧΕΙΡΟΚΙΝΗΤΟΣ · ΤΗΛΕΦΩΝΟ: ΚΟΜΜΕΝΟ','ΑΝΑΜΟΝΗ ΕΛΕΓΧΟΥ ΑΠΟ ΑΝΘΡΩΠΟ.'],dead:[],
   standby:['ΑΡΓΟΣ — ΑΥΤΟΝΟΜΟΣ ΕΛΕΓΧΟΣ ΦΑΡΟΥ','ΝΗΡΕΥΣ ΤΕΧΝΟΛΟΓΙΕΣ · ΠΙΛΟΤΙΚΗ ΕΚΔΟΣΗ 0.9','ΚΑΤΑΣΤΑΣΗ: ΑΝΑΜΟΝΗ','ΔΙΑΓΝΩΣΤΙΚΟ: ΔΙΑΘΕΣΙΜΟ.'],   // Ζ4: cycle 1, hidden — no «0» on it
   fed:['ΑΡΓΟΣ — ΑΥΤΟΝΟΜΟΣ ΕΛΕΓΧΟΣ ΦΑΡΟΥ','ΤΡΟΦΟΔΟΣΙΑ: ΑΠΟΚΑΤΑΣΤΑΘΗΚΕ','ΚΑΤΑΣΤΑΣΗ: ΑΝΑΜΟΝΗ']};
@@ -348,8 +352,9 @@ const CU=(()=>{
   const s=$('#cuScr');if(!s)return;typeQ=[];sfx('crtoff');s.classList.add('dying');art.classList.add('eye-off');
   later(700,()=>{scrReset('dead')});
  }
+ const scrK=()=>kind==='argos'||kind==='phone';
  function cue(c,t){
-  if(kind!=='argos')return;
+  if(!scrK())return;
   if(c==='type')return scrMode==='dead'?ghost(t):scrAdd(caps(t.replace(/[«»]/g,'')),'log');
   if(c==='purge')return purge();
   if(c==='shots')return flash(3,380,'photo'); /* Δ3: the phone's camera */
@@ -389,7 +394,7 @@ const CU=(()=>{
  /* the dead screen still prints, once, faintly — as if the copy were watching from somewhere else */
  function ghost(t){const s=$('#cuScr');if(!s)return;s.classList.add('haunt');const L=lines();typeQ=[];typing=0;qgen++;L.innerHTML='';scrAdd(caps(t.replace(/[«»]/g,'')),'gh');later(4200,()=>s.classList.remove('haunt'))}
  function line(w,t,c){
-  if(kind!=='argos')return;
+  if(!scrK())return;
   if(pend){pend.push([w,t,c]);return} /* B5 fix 2: the screen is still warming up — replay after scrReset() */
   if(w==='ΑΡΓΟΣ'){art.classList.remove('talk');void art.offsetWidth;art.classList.add('talk');
    if(scrMode==='dead')ghost(t);else scrAdd('> '+caps(t),'say');
@@ -636,7 +641,14 @@ const CU=(()=>{
  }
 
  /* ---------- open / close ---------- */
- const BUILD={pad:padArt,sw:swArt,stone:stoneArt,argos:()=>argosArt(amode),lock:lockArt,wall:wallArt,lens:lensArt};
+ /* Ζ5 (Κ2.Τ, away from the console): his phone in his hand, lit by itself — the same typing screen as the console's, small and cold */
+ function phoneArt(){
+  const body=`<rect width="800" height="500" fill="#050708"/><ellipse cx="400" cy="250" rx="300" ry="230" fill="#7a2a20" opacity=".07"/>
+   <path d="M250 520Q262 420 300 392L320 470Z" fill="#141a1c"/><path d="M548 520Q540 430 500 400L482 470Z" fill="#141a1c"/>
+   <rect x="292" y="34" width="216" height="436" rx="26" fill="#0b0e0f" stroke="#2a3134" stroke-width="3"/><rect x="298" y="40" width="204" height="424" rx="21" fill="#020303"/>
+   <rect x="372" y="48" width="56" height="7" rx="3.5" fill="#151a1c"/><path d="M300 470Q290 440 300 420" stroke="#c9dce6" stroke-width="1.5" fill="none" opacity=".12"/>`;
+  return svg('cu-bg',body,'')+`<div class="cu-scr dev m-phone" id="cuScr" style="${P(306,64,188,388)}"><div class="scr-hd">ΚΙΝΗΤΟ · ${hm(S.t)}</div><div class="scr-in" id="cuLines"></div><div class="scr-glass"></div></div>`}
+ const BUILD={phone:phoneArt,pad:padArt,sw:swArt,stone:stoneArt,argos:()=>argosArt(amode),lock:lockArt,wall:wallArt,lens:lensArt};
  /* Ε5: other scripts add their own close-ups (js/puzzle.js: plot, dash) — {build, hs:[scene,hotspot], ttl, act, sub(o), ready()} */
  const REG={};
  function reg(k,o){BUILD[k]=o.build;HS[k]=o.hs;TTL[k]=o.ttl;if(o.act)ACT[k]=1;REG[k]=o} /* the ARGOS mode is read once, when the console opens */
@@ -650,14 +662,14 @@ const CU=(()=>{
   const cross=!!kind;tok++;kind=k;typeQ=[];typing=0;el.classList.toggle('lock',locked());   /* Ε5: a cross-cut from the console must not keep its lock */
   ringOff();tpEnd();curOff();clearTimeout(tagT);tags.classList.remove('on');
   if(!cross)retFocus=document.activeElement;
-  pend=null;amode=k==='argos'?argosMode():'';if(k==='argos'&&amode!=='dead'&&!RMQ.matches)pend=[];
+  pend=null;amode=k==='argos'?argosMode():k==='phone'?'phone':'';if((k==='argos'||k==='phone')&&amode!=='dead'&&!RMQ.matches)pend=[];
   art.className='cu-art cu-'+k;art.innerHTML=BUILD[k](o||{});
   el.dataset.cu=k;ttl.textContent=TTL[k];sub.classList.remove('hint');sub.setAttribute('aria-live',k==='lock'||k==='lens'||REG[k]?'polite':'off');
   sub.innerHTML=k==='sw'?'<span id="swm" aria-live="polite"></span>':'';
   if(k==='pad')sub.textContent='Τέσσερα ψηφία. Το πληκτρολόγιο είναι παλιό και σκουριασμένο.';
   if(k==='sw')$('#swm').textContent='Τρεις διακόπτες. Με τη σωστή σειρά — αλλιώς ο πίνακας «πέφτει».';
   if(k==='stone')sub.textContent=o&&o.fresh?'Κάτω από το τελευταίο όνομα, η πέτρα είναι ακόμα άσπρη από το κόψιμο.':'Δεκαεπτά ονόματα. Από κάτω, η πέτρα είναι λεία.';
-  if(k==='argos')sub.textContent='';
+  if(k==='argos'||k==='phone')sub.textContent='';
   if(k==='lock')sub.textContent='Τέσσερις ροδέλες. Γύρισέ τις (πάτα, σύρε ή βέλη) και τράβα τον κρίκο.';
   if(k==='wall')sub.textContent='Το ίδιο βιαστικό γράψιμο σε όλα. Υπογραφή: Μ.Α.';
   if(REG[k]&&REG[k].sub)sub.textContent=REG[k].sub(o||{});
@@ -671,9 +683,9 @@ const CU=(()=>{
    if(k==='stone')sfx('grit');
    if(k==='wall')sfx('paper');
    if(REG[k]&&REG[k].ready)REG[k].ready();
-   if(k==='argos'){const m=amode;scrMode=m;if(m!=='dead'){sfx('crt');later(260,()=>{scrReset(m);if(S.f.vitals)watchRow(94);const q=pend;pend=null;q&&q.forEach(a=>line(...a))})}else{scrReset('dead')}}
+   if(k==='argos'||k==='phone'){const m=amode;scrMode=m;if(m!=='dead'){sfx('crt');later(260,()=>{scrReset(m);if(S.f.vitals)watchRow(94);const q=pend;pend=null;q&&q.forEach(a=>line(...a))})}else{scrReset('dead')}}
    later(320,()=>{el.classList.add('ready');
-    if(ACT[k]){const f=art.querySelector('button');f&&f.focus({preventScroll:true})}else if(k==='argos')$('#dlg').focus({preventScroll:true});else back.focus({preventScroll:true})});
+    if(ACT[k]){const f=art.querySelector('button');f&&f.focus({preventScroll:true})}else if(k==='argos'||k==='phone')$('#dlg').focus({preventScroll:true});else back.focus({preventScroll:true})});
   });
  }
  function close(now){

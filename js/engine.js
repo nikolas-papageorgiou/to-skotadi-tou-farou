@@ -484,6 +484,7 @@ function dlResume(key){
   say((b?[b]:[]).concat(p.lines),p.done,Object.assign({},p.o,{key,resumed:1,extra:b?1:0}));return true}
  dlReask(p,key);return true}
 function dlReask(p,key){
+ if(p.o&&p.o.away&&typeof window[p.o.away]==='function'&&window[p.o.away]())return;   /* Ζ5: a question whose moment passed while he was away (the log purged, Κ2.Σ1) */
  if(p.redo&&!p.list){if(typeof window[p.redo]==='function'){DLRE=true;try{window[p.redo]()}finally{DLRE=false}}return}
  const o=p.o||{},w=p.w,t=o.reT||p.t;
  let re=o.re;if(!re&&!o.reT)re=w&&w!==A&&!(typeof C==='string'&&w===C)?[[w,w==='ΑΡΓΟΣ'?'Αναμένω την απάντησή σας, Άρη.':'Λοιπόν; Δεν μου απάντησες.']]:null;

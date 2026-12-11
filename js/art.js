@@ -70,6 +70,11 @@ const redWin=()=>!!(S&&S.f&&S.f.k1out&&!beamOn()&&S.f.argos!=='kill');
    the late husband's binoculars on the sill; Nikos wrapped in a blanket on the step while the breath (and its twist) lasts. */
 const k1Door=()=>!!(S&&S.f&&S.f.k1lit);
 const k1Breath=()=>typeof CYC!=='undefined'&&S&&S.f&&S.f.k1lit&&CYC.is('1.Λ','1.Α','1.Τ');
+/* Ζ5 — BRIDGE Ζ8 (SCENARIO Κ2.Σ12, Κ2.Α): from cycle 1's twist Nikos stays at the café with Maria, and the captain, carried down from
+   the cave by Pantelis and Sotiris, sits by the stove in the open doorway, a blanket on his shoulders, a cloth round his head (the
+   cave is empty after cycle 1). Ζ8 moves them inside the café's own scene. */
+const k2Door=()=>typeof CYC!=='undefined'&&S&&S.f&&S.f.k1out&&CYC.is('2.Σ','2.Λ','2.Α','2.Τ','3.Σ','3.Λ','3.Α');
+const k1Cave=()=>!(S&&S.f&&S.f.k1out);
 const HB={
  moon:[505,72],
  hill:x=>x<140?188+(x+10)*.007:x<300?189+(x-140)*.27:232+(x-300)*.45,
@@ -451,7 +456,7 @@ const IN={
   return s},
  /* the ARGOS console: an ugly grey box screwed to a 130-year-old wall. Its screen says what the flags say. */
  scr(){const a=S.f.argos,lt=lit();
-  return a==='kill'?{m:'dead',t:'ΑΝΕΝΕΡΓΟ'}:a==='advisor'?{m:'adv',t:'ΣΥΜΒΟΥΛΟΣ'}:a==='restore'?{m:'red',t:'ΕΠΑΝΑΦΟΡΑ'}:lt?{m:'red',t:'ΧΕΙΡΟΚΙΝΗΤΟ'}:typeof argosHidden==='function'&&argosHidden()?{m:'red',t:'ΑΝΑΜΟΝΗ'}:{m:'red',t:'ΚΛΕΙΔΩΜΕΝΟ'}},   // Ζ4: cycle 1, hiding: «standby»
+  return a==='kill'?(S.f.stCall||S.f.vitals?{m:'red',t:'ΠΥΡΗΝΑΣ: ΕΝΕΡΓΟΣ'}:{m:'dead',t:'ΑΝΕΝΕΡΓΟ'}):   /* Ζ5: killed — and lit again after Κ2.Τ, fed from elsewhere */a==='advisor'?{m:'adv',t:'ΣΥΜΒΟΥΛΟΣ'}:a==='restore'?{m:'red',t:'ΕΠΑΝΑΦΟΡΑ'}:lt?{m:'red',t:'ΧΕΙΡΟΚΙΝΗΤΟ'}:typeof argosHidden==='function'&&argosHidden()?{m:'red',t:'ΑΝΑΜΟΝΗ'}:{m:'red',t:'ΚΛΕΙΔΩΜΕΝΟ'}},   // Ζ4: cycle 1, hiding: «standby»
  argos(){const st=this.scr(),dead=st.m==='dead',col=st.m==='adv'?PAL.argosAdv:PAL.argosTxt;
   let s=`<path d="M300 262Q302 300 300 338" stroke="${PAL.ink0}" stroke-width="3.4" fill="none"/><path d="M292 186V36" stroke="${PAL.ink0}" stroke-width="2.6"/><path d="M291.2 186V40" stroke="${PAL.slateVein}" stroke-width=".5" opacity=".3"/>`
    +`<path d="M334 224H360" stroke="${PAL.ink0}" stroke-width="3"/><path d="M334 223.2H360" stroke="${PAL.slateVein}" stroke-width=".5" opacity=".35"/>`;
@@ -1526,12 +1531,16 @@ harbor:{name:'Το λιμάνι',w:[30,770,405,488],s:[.78,1.05],
   {id:'crate',occ:'crate',m:HB.crateBody,box:[574,384,72,58],base:438}
  ],
  npc:()=>[{id:'maria',x:215,y:422,box:[-30,-108,60,112],rig:'maria'},
-  ...(k1Breath()?[{id:'nikos',x:176,y:403,box:[-24,-69,48,72],rig:'nikos'}]:[])],   // Γ4β: a live rig (render.js); Ζ4 — BRIDGE Ζ8: Nikos on the café's step in the breath
+  ...(k1Breath()||k2Door()?[{id:'nikos',x:176,y:403,box:[-24,-69,48,72],rig:'nikos'}]:[])],   // Γ4β: a live rig (render.js); Ζ4 — BRIDGE Ζ8: Nikos on the café's step in the breath
  occ:()=>[
   {id:'crate',base:438,box:[574,344,76,98],m:`${HB.crateBody}${S.f.lantern?'':`<g transform="translate(612,394)"><circle cy="-14" r="30" fill="url(#gGlow)"/><path d="M-6 -24Q0 -34 6 -24" stroke="${PAL.ink2}" stroke-width="2" fill="none"/><rect x="-7" y="-24" width="14" height="19" rx="2" fill="url(#aWin)" stroke="${PAL.ink2}" stroke-width="2"/><path d="M0 -10q-2.5 -3 0 -7q2.5 4 0 7z" fill="${PAL.lampCore}"/><rect x="-9" y="-6" width="18" height="5" fill="${PAL.ink2}"/></g>`}`},
   ...(k1Door()?[{id:'ctable',base:402,box:[30,354,60,50],m:`<ellipse cx="60" cy="372" rx="20" ry="4" fill="${PAL.ink2}"/><path d="M41 372Q60 377 79 372" stroke="${PAL.lampHi}" stroke-width=".8" fill="none" opacity=".45"/><path d="M58.5 375V400M52 401H68" stroke="${PAL.ink2}" stroke-width="3"/>`
     +`<path d="M55 368H63L62 372H56Z" fill="${PAL.paper}"/><path d="M63 369Q66 369.5 63 371" stroke="${PAL.paper}" stroke-width="1" fill="none"/><ellipse cx="59" cy="372.3" rx="6" ry="1.2" fill="${PAL.stone}"/>`
     +(S.f.k1cup?'':`<path d="M57.5 366q-1.5 -3 0 -6M60.5 366q1.5 -3 0 -6" stroke="${PAL.moon}" stroke-width=".7" fill="none" opacity=".45"/>`)}]:[]),
+  /* Ζ5: Lefteris in the doorway (BRIDGE Ζ8) — a seated silhouette against the warm room, the bandage catching the light */
+  ...(k2Door()?[{id:'lefSeat',base:388,box:[110,300,48,90],m:`<g transform="translate(133,386)"><path d="M-15 0V-32Q-16 -49 -8 -55Q0 -59 8 -55Q16 -49 15 -32V0Z" fill="${PAL.ink0}"/>`
+    +`<path d="M-14 -40Q0 -47 14 -40" stroke="${PAL.lampHi}" stroke-width=".8" fill="none" opacity=".35"/><circle cy="-63" r="7" fill="${PAL.ink0}"/>`
+    +`<path d="M-7 -66Q0 -71 7 -66" stroke="${PAL.paper}" stroke-width="2.2" fill="none" opacity=".7"/><path d="M-5 -31H5V-27H-5Z" fill="${PAL.paper}" opacity=".55"/></g>`}]:[]),
   /* Ζ4 (Π3): far down the beach path, a small figure with something yellow on its shoulders — for a moment */
   ...(typeof P3FIG!=='undefined'&&P3FIG?[{id:'p3fig',base:396,box:[2,358,26,40],m:`<path d="M10 396V384L8 378Q9 370 14 369Q19 370 20 378L18 384V396H15.5V386H12.5V396Z" fill="${PAL.ink0}"/><circle cx="14" cy="365" r="3.4" fill="${PAL.ink0}"/>`
     +`<path d="M9 371Q14 368 19 371L19.5 379Q14 381 8.5 379Z" fill="${PAL.lamp}" opacity=".8"/><path d="M9.5 372Q14 369.5 18.5 372" stroke="${PAL.lampHi}" stroke-width=".6" fill="none" opacity=".7"/>`}]:[]),
@@ -1554,6 +1563,10 @@ harbor:{name:'Το λιμάνι',w:[30,770,405,488],s:[.78,1.05],
    {id:'nikos',k:'talk',ex:'Τυλιγμένος σε μια κουβέρτα ως τα αυτιά. Τρέμει λίγο. Λέει πως δεν κρυώνει.',r:[152,330,46,76],n:'Νίκος',at:[140,444],go:cafeNikos},
    {id:'coffee',k:'take',ex:S.f.k1cup?'Ένα άδειο φλιτζάνι. Ο πάτος του πικρός.':'Ένα φλιτζάνι που αχνίζει, στο τραπεζάκι δίπλα στην πόρτα.',r:[34,354,52,48],n:'Ο καφές',at:[72,436],go:cafeCoffee},
    {id:'bino',k:'look',ex:'Παλιά κιάλια, γυαλισμένα στα σημεία που τα πιάνει κανείς.',r:[28,280,40,22],n:'Τα κιάλια',at:[72,436],go:cafeBino}]:[]),
+  /* Ζ5 — BRIDGE Ζ8: cycle 2 at the café's door (SCENARIO Κ2.Σ12, Κ2.Α): Nikos on the step, Lefteris in the doorway */
+  ...(k2Door()?[
+   {id:'lef',k:'talk',ex:'Ο Λευτέρης, στο κατώφλι, δίπλα στη σόμπα. Μια κουβέρτα στους ώμους, ένα πανί στο κεφάλι. Τα μάτια του είναι καθαρά τώρα.',r:[110,300,42,86],n:'Λευτέρης',at:[126,440],go:lefK2,use:{bag:giveBag}},
+   {id:'nikos',k:'talk',ex:CYC.is('2.Α','2.Τ')?'Κοιμάται καθιστός, με το κεφάλι στον τοίχο.':'Τυλιγμένος στην κουβέρτα, στο σκαλί. Κοιτάζει τον πύργο.',r:[154,330,44,76],n:'Νίκος',at:[176,446],go:nikosK2}]:[]),
   {id:'toTower',k:'exit',sc:1,ex:'Το μονοπάτι ανεβαίνει στον κάβο. Ο αέρας εκεί πάνω σφυρίζει σαν να φωνάζει κάποιον με το όνομά του.',r:[712,392,88,74],n:'Προς τον φάρο',at:[772,452],go:()=>goto('tower',124,462)},
   {id:'toBeach',k:'exit',sc:1,ex:'Ο δρόμος για την παραλία. Από εκεί έρχεται μυρωδιά από φύκια — και κάτι πιο βαρύ.',r:[0,420,76,64],n:'Προς την παραλία',at:[32,460],go:toBeachGo}
  ]},
@@ -1737,9 +1750,9 @@ lamp:{name:'Η λυχνία',w:[36,770,404,494],s:[.98,1.14],
   {id:'rail',base:520,box:[-14,404,146,80],m:LR.railM}
  ],
  hs:()=>[
-  {id:'lens',k:'look',ex:lit()?'Ο φακός γυρίζει. Κάθε οκτώ δευτερόλεπτα το φως του με περνάει, σαν να με μετράει.':'Ένα μελίσσι από γυάλινα δαχτυλίδια, ψηλότερο από άνθρωπο. Μέσα του, μια λυχνία όχι μεγαλύτερη από μια γροθιά.',r:[304,108,192,190],n:'Ο φακός',at:[456,442],go:lensLook},
-  {id:'mech',k:lit()?'look':'use',ex:lit()?'Ο μηχανισμός χτυπάει σαν ρολόι. Το βαρίδι κατεβαίνει αργά μέσα στον πύργο.':'Ο μηχανισμός του 1931: γρανάζια, μια μανιβέλα, ένα βαρίδι που κρέμεται μέσα στον πύργο. Και ένας φακός που δεν γυρίζει.',r:[258,312,98,96],n:'Ο μηχανισμός',at:[250,442],go:lensMech},
-  {id:'brake',k:lit()?'look':'use',ex:S.f.argos==='kill'?'Το γκρι κουτί είναι σκοτεινό. Ένα κουτί, τίποτα παραπάνω.':'Ένα γκρι πλαστικό κουτί, βιδωμένο στραβά πάνω στον ορείχαλκο. Το κόκκινο λαμπάκι του ανασαίνει.',r:[446,320,62,58],n:'Γκρι κουτί',at:[532,442],go:lensBrake},
+  {id:'lens',k:'look',ex:beamOn()?'Ο φακός γυρίζει. Κάθε οκτώ δευτερόλεπτα το φως του με περνάει, σαν να με μετράει.':'Ένα μελίσσι από γυάλινα δαχτυλίδια, ψηλότερο από άνθρωπο. Μέσα του, μια λυχνία όχι μεγαλύτερη από μια γροθιά.',r:[304,108,192,190],n:'Ο φακός',at:[456,442],go:lensLook},
+  {id:'mech',k:beamOn()?'look':'use',ex:beamOn()?'Ο μηχανισμός χτυπάει σαν ρολόι. Το βαρίδι κατεβαίνει αργά μέσα στον πύργο.':'Ο μηχανισμός του 1931: γρανάζια, μια μανιβέλα, ένα βαρίδι που κρέμεται μέσα στον πύργο. Και ένας φακός που δεν γυρίζει.',r:[258,312,98,96],n:'Ο μηχανισμός',at:[250,442],go:lensMech},
+  {id:'brake',k:beamOn()?'look':'use',ex:S.f.argos==='kill'?'Το γκρι κουτί είναι σκοτεινό. Ένα κουτί, τίποτα παραπάνω.':'Ένα γκρι πλαστικό κουτί, βιδωμένο στραβά πάνω στον ορείχαλκο. Το κόκκινο λαμπάκι του ανασαίνει.',r:[446,320,62,58],n:'Γκρι κουτί',at:[532,442],go:lensBrake},
   {id:'plate',k:'look',ex:'Μια ορειχάλκινη πλάκα στο στηθαίο. Το αλάτι έφαγε τις άκρες της· τα γράμματα άντεξαν.',r:[184,320,84,52],n:'Ορειχάλκινη πλάκα',at:[220,432],go:lampPlate},
   {id:'seaView',k:'look',ex:S.f.late?'Στα ανοιχτά δεν υπάρχει πια κανένα φως.':S.t>=180?'Δύο μικρά φώτα στα ανοιχτά, το ένα πάνω από το άλλο. Έρχονται.':'Μαύρη θάλασσα ως τον ορίζοντα. Η βροχή γράφει πλάγιες γραμμές στο τζάμι.',r:[20,104,270,190],n:'Τα ανοιχτά',at:null,go:lampSea},
   {id:'harborView',k:'look',ex:'Το λιμάνι χωράει σε μια παλάμη από εδώ πάνω. Και η «Γαλήνη», σκυμμένη πάνω στα βράχια.',r:[540,104,252,196],n:'Το λιμάνι, από ψηλά',at:null,go:lampHarbor},
@@ -1798,8 +1811,8 @@ cave:{name:'Η σπηλιά',w:[120,770,420,488],s:[.82,1.02],
  mouth:{d:CV.mouthD,wedge:CV.wedge,wa:.5,sea:[334,430],mx:742,x0:672,x1:812,lift:[[300,410,58,.32]]},   // lift: where the eyes adapt (Nikos stays a faint silhouette in the dark)
  pool:{...CV.pool,mx:676},
  drips:{pts:CV.drips(),seed:41,freeze:1.25},
- shadows:[{id:'pillar',sb:442},{id:'crock',sb:500},{id:'nikos',npc:1,sb:446,a:.7}],
- npc:()=>[{id:'nikos',x:300,y:446,box:[-28,-80,56,84],rig:'nikos'},{id:'lefteris',x:438,y:462,box:[-24,-36,172,40],rig:'lefteris'}],   // Γ4β: live rigs (render.js)
+ get shadows(){return [{id:'pillar',sb:442},{id:'crock',sb:500},...(k1Cave()?[{id:'nikos',npc:1,sb:446,a:.7}]:[])]},
+ npc:()=>k1Cave()?[{id:'nikos',x:300,y:446,box:[-28,-80,56,84],rig:'nikos'},{id:'lefteris',x:438,y:462,box:[-24,-36,172,40],rig:'lefteris'}]:[],   // Γ4β: live rigs (render.js); Ζ5: empty after cycle 1 (they are at the café)
  lantern:true,
  occ:()=>[
   /* a stalagmite between the wreck and the sea mouth: Aris passes behind it when his feet are above y=440 (kept right of the Lefteris talk point at x 612) */
@@ -1808,8 +1821,9 @@ cave:{name:'Η σπηλιά',w:[120,770,420,488],s:[.82,1.02],
   {id:'crock',base:520,box:[104,452,162,52],m:CV.crockM}
  ],
  hs:()=>[
-  {id:'nikos',k:'talk',ex:'Ένα αγόρι, δεκατεσσάρων χρονών ίσως. Τρέμει, αλλά δεν κλαίει. Σαν να ξέχασε πώς.',r:[268,384,64,66],n:'Νίκος',at:[358,462],go:nikosTalk},
-  {id:'lef',k:'talk',ex:'Ο Λευτέρης, ξαπλωμένος στο υγρό πάτωμα της σπηλιάς. Ανασαίνει ρηχά — αλλά ανασαίνει.',r:[420,420,170,50],n:'Λευτέρης',at:[612,474],go:lefTalk,use:{bag:giveBag}},
+  ...(k1Cave()?[{id:'nikos',k:'talk',ex:'Ένα αγόρι, δεκατεσσάρων χρονών ίσως. Τρέμει, αλλά δεν κλαίει. Σαν να ξέχασε πώς.',r:[268,384,64,66],n:'Νίκος',at:[358,462],go:nikosTalk},
+  {id:'lef',k:'talk',ex:'Ο Λευτέρης, ξαπλωμένος στο υγρό πάτωμα της σπηλιάς. Ανασαίνει ρηχά — αλλά ανασαίνει.',r:[420,420,170,50],n:'Λευτέρης',at:[612,474],go:lefTalk,use:{bag:giveBag}}]
+   :[{id:'traces',k:'look',ex:'Το υγρό πάτωμα, πατημένο. Ένα κίτρινο σωσίβιο, ξεχασμένο.',r:[420,420,170,50],n:'Ίχνη',at:[612,474],go:()=>say([['','Εδώ ήταν ο Λευτέρης. Στο υγρό πάτωμα, το αποτύπωμα ενός σώματος, και το κίτρινο σωσίβιο που έκανε για μαξιλάρι.'],[A,'Τον κατέβασαν στο καφενείο. Καλά.']])}]),
   {id:'out2',k:'exit',sc:1,ex:'Το στόμα της σπηλιάς προς τη θάλασσα. Το φεγγαρόφωτο σταματά ακριβώς στο κατώφλι, σαν να φοβάται να μπει.',r:[712,250,88,186],n:'Έξοδος',at:[766,458],go:()=>goto('beach',256,438)}
  ]}
 };
