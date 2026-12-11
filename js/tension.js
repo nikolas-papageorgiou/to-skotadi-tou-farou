@@ -15,6 +15,12 @@
    Difficulty (Syberia: no hint button): a second look at something already seen is free (TNS.costs — first activations and every
    use of an item still cost their minute; scene changes cost 3′ in js/engine.js goto()), and once the same goal has stood for
    14 game minutes or 12 actions the «Σημειώσεις» show a plainer second thought (TNS.hint), announced once on the status line. */
+/* Ζ3 — rebound to the cycles (docs/SCENARIO.md §9.6; js/cycle.js): the beats no longer fall by the clock but in their phase —
+   `steps` in the last third of 1.Σ (Κ1.Σ13), `voice` in the first half of 2.Σ (Κ2.Σ4), `knows` in the last third of 2.Σ (Κ2.Σ14),
+   `engine` at 03:25 and the 03:33 whisper in the search that carries the real deadline (Κ4.Σ5; BRIDGE: 2.Σ until Ζ7), «the last
+   third» measured on the clock towards the phase's soft limit (CYC.progB). The whispers only in a search, never in a breath, at one
+   level always; their cadence follows the pulse's density (CYC.gap). `.hot` / `.crit` only in the deadline search (js/engine.js
+   clock()). Nothing here is random in time any more except the whispers' small spread. TNS.phase() is the cycle's phase id. */
 const TNS=(()=>{
  const tb=()=>{if(!S.f.tb||typeof S.f.tb!=='object')S.f.tb={};return S.f.tb};
  const out=k=>k==='harbor'||k==='tower'||k==='beach';
@@ -23,13 +29,10 @@ const TNS=(()=>{
  const ST=()=>document.getElementById('stage');
  let fired=[];   // this page's beats in order (for the tests: TNS.state())
  /* 0 until 02:45, 1 at 03:40; 0 once the lamp is lit or the boat has hit */
- function near(){if(!S||!S.f||S.f.lit||S.f.late)return 0;return clamp((S.t-165)/(DEAD-165))}
- function phase(){if(!S||!S.f)return 'quiet';const f=S.f;if(f.lit)return 'release';if(f.late)return 'late';
-  if(S.t>=DEAD-15)return 'peak';if(S.t>=172||f.metN)return 'dread';if(f.argosLog||S.t>=145)return 'unease';return 'quiet'}
+ function near(){if(!S||!S.f||S.f.lit||S.f.late||!CYC.deadline())return 0;return clamp(CYC.progT())}   // Ζ3: only the deadline search leans in
+ function phase(){return S&&S.f?CYC.id():'0.Π'}
  /* the whispers' cadence (seconds of idle until the next one) */
- function gap(){const R=Math.random();if(!S||!S.f)return 12+Math.floor(R*12);
-  if(S.t<142&&!S.f.argosLog&&!S.f.lit)return 22+Math.floor(R*12);   // quiet: the island first, the voices later
-  const n=near();return Math.max(6,Math.round((12+R*12)*(1-.45*n)))}
+ function gap(){if(!S||!S.f)return 26+Math.floor(Math.random()*12);return CYC.gap()}   // Ζ3: the pulse's density sets the cadence
  function ready(){return !!(S&&S.f&&started&&!busy&&!moving&&!S.f.lit&&!S.f.late&&!S.f.argos&&!cuIsOpen()&&!document.querySelector('.ov.show')
   &&!document.getElementById('start').classList.contains('show')&&!ST().classList.contains('dark')&&!ST().classList.contains('judge'))}
  /* the lantern gutters (or, under reduced motion, the scene dims once): CSS #stage.tflick / html.rm, ≤ 2 dips in 1.2 s */
@@ -75,14 +78,14 @@ const TNS=(()=>{
    ['','Ο «Άγιος Νικόλαος» γυρίζει από το ψάρεμα, με τρεις ανθρώπους μέσα. Έρχεται τυφλός, όπως ήρθε η «Γαλήνη».'],
    [A,'Δεκαπέντε λεπτά. Δεν φτάνουν. Πρέπει να φτάσουν.']])}
  const BEATS=[
-  {id:'voice',run:bVoice,when:f=>f.argosLog&&S.t>=158&&S.t<DEAD-15&&out(S.scene)},
-  {id:'steps',run:bSteps,when:f=>f.maria&&S.t>=172&&S.t<DEAD-10&&out(S.scene)},
-  {id:'knows',run:bKnows,when:f=>f.argosLog&&S.t>=182&&S.scene==='inside'},
-  {id:'engine',run:bEngine,when:f=>f.argosLog&&S.t>=DEAD-15&&S.scene!=='cave'},
+  {id:'voice',run:bVoice,when:f=>f.argosLog&&CYC.is('2.Σ')&&CYC.progB()<.5&&S.scene!=='cave'&&S.scene!=='vault'},
+  {id:'steps',run:bSteps,when:f=>f.maria&&CYC.is('1.Σ')&&CYC.progB()>=2/3&&out(S.scene)},
+  {id:'knows',run:bKnows,when:f=>f.argosLog&&CYC.is('2.Σ')&&CYC.progB()>=2/3&&S.scene==='inside'},
+  {id:'engine',run:bEngine,when:f=>f.argosLog&&CYC.deadline()&&S.t>=DEAD-15&&S.scene!=='cave'},
  ];
  /* ---------- the second-level hints ---------- */
  const GS={g:'',t:0,n:0,told:''};
- function track(){if(!S||typeof goal!=='function')return;const g=goal();if(g!==GS.g){GS.g=g;GS.t=S.t;GS.n=0}}
+ function track(){if(!S||typeof stepGoal!=='function')return;const g=stepGoal();   /* Ζ3: the step, not the phase's goal */if(g!==GS.g){GS.g=g;GS.t=S.t;GS.n=0}}
  function stuck(){track();return S.t-GS.t>=14||GS.n>=12}
  function hint2(){const f=S.f;
   if(f.rep||f.mk)return '';
@@ -104,12 +107,12 @@ const TNS=(()=>{
  function hint(){if(!S||!S.f)return '';return stuck()?hint2():''}
  function idle(){if(!S||!S.f)return;track();
   if(ready()){const d=S.f.tb||{};for(const b of BEATS){if(d[b.id])continue;let ok=false;try{ok=!!b.when(S.f)}catch(e){}
-   if(ok){tb()[b.id]=1;fired.push({id:b.id,t:S.t,scene:S.scene});b.run();return}}}
+   if(ok){tb()[b.id]=1;fired.push({id:b.id,t:S.t,scene:S.scene,ph:CYC.id()});b.run();return}}}
   if(!busy&&GS.told!==GS.g&&stuck()&&hint2()){GS.told=GS.g;flash('Σημειώσεις: μια πιο καθαρή σκέψη για τον στόχο.')}}
  /* hit() asks whether this action costs its minute; counts actions for the hints */
  function costs(h){GS.n++;if(!S||!S.f||S.sel||!h)return true;const k=h.k||'look';if(k!=='look')return true;
   if(!S.f.hv||typeof S.f.hv!=='object')S.f.hv={};const key=S.scene+':'+h.id;if(S.f.hv[key])return false;S.f.hv[key]=1;return true}
- function tick(was,now){if(was<DEAD-7&&now>=DEAD-7&&!S.f.lit)setTimeout(()=>{if(S&&!S.f.lit&&!S.f.late)whisper('Επτά λεπτά. Ακούς τη μηχανή του χωρίς να την ψάχνεις πια.')},2400)}
+ function tick(was,now){if(was<DEAD-7&&now>=DEAD-7&&!S.f.lit&&CYC.deadline())setTimeout(()=>{if(S&&!S.f.lit&&!S.f.late)whisper('Επτά λεπτά. Ακούς τη μηχανή του χωρίς να την ψάχνεις πια.')},2400)}
  function state(){return {phase:phase(),near:near(),done:Object.assign({},S&&S.f&&S.f.tb||{}),fired:fired.slice(),goal:GS.g,since:S?S.t-GS.t:0,acts:GS.n,stuck:!!(S&&stuck()),hint:hint()}}
  return {idle,tick,costs,near,gap,phase,hint,state,beats:BEATS.map(b=>b.id),reset(){fired=[];GS.g='';GS.told=''}};
 })();

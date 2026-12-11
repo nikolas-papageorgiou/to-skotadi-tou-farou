@@ -778,6 +778,9 @@ html.rm .cu-dash .ds-scr,html.rm .cu-dash.ok .ds-tl p:first-child,html.rm .cu-da
 .sl-n{font:600 15px/1.1 var(--f-ui);letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
 .sl-sc{font-size:16.5px;line-height:1.3;color:var(--lime)}
 .slot.empty .sl-sc{color:var(--mut);font-style:italic}
+/* Ζ3: a night from the previous version — faded like an old photograph, never loaded (a touch tells why) */
+.slot.old .sl-main{opacity:.55;filter:grayscale(.8)}
+.slot.old .sl-g{font-style:italic}
 .sl-dt{font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
 .sl-g{font-size:13.5px;line-height:1.35;color:var(--moon-dk);font-style:italic;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .sl-g:empty{display:none}
@@ -985,3 +988,14 @@ html.rm body:has(#dlg.ai.speak) .sub.ai .stx::after{animation:none}
 /* Ζ1 (Κριτής): at ΑΡΓΟΣ's console the subtitle sits over the bottom bar — its caption steps aside while a line is on */
 .sub.cub{max-width:min(94%,40em)}
 #stage:has(#sub.on.cub) .cu-sub{opacity:0!important;transition:opacity .15s}
+
+/* Ζ3: the light of the cycle's phase (#stage[data-cyl], js/cycle.js). A breath is warm: the lamp-gold of the human light rises from the
+   bottom of the frame and the vignette opens a little (§0 Α: «πιο ζεστό φως»); the dawn is a pale moon-silver lift. Never a colour
+   on the people, never red (red belongs to ΑΡΓΟΣ alone, §5.1); a slow crossfade, no flash. Above the picture, below every overlay. */
+.stage::after{content:'';position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 6s ease-in-out;
+ background:radial-gradient(ellipse 85% 70% at 50% 100%,rgba(255,211,122,.13) 0%,rgba(216,189,120,.06) 45%,transparent 75%)}
+.stage[data-cyl="warm"]:not(.judge)::after{opacity:1}
+.stage[data-cyl="dawn"]:not(.judge)::after,.stage[data-cyl="morning"]:not(.judge)::after{opacity:1;background:linear-gradient(180deg,rgba(207,226,232,.10),rgba(207,226,232,0) 70%)}
+.stage[data-cyl="warm"]:not(.judge) .vig{opacity:.8}
+.stage.gl[data-cyl="warm"]:not(.judge) .vig{opacity:.5}   /* with WebGL the vignette rests at .62: the breath opens it too */
+html.rm .stage::after{transition:none}

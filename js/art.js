@@ -62,7 +62,7 @@ const skyAt=(h,mx,my)=>`<rect width="800" height="${h}" fill="url(#gSky)"/>${STA
 const HB={
  moon:[505,72],
  hill:x=>x<140?188+(x+10)*.007:x<300?189+(x-140)*.27:232+(x-300)*.45,
- far(){const lt=lit();
+ far(){const lt=beamOn();
   const isl='M150 299Q176 291 204 292Q226 286 256 291L280 299Z';
   const isl2='M296 299Q322 292 352 291Q380 284 410 288Q446 286 470 294L486 299Z';
   const cape='M462 299Q500 296 530 280Q556 262 582 246Q612 228 650 226L708 221Q748 224 780 240Q800 248 830 252V299Z';
@@ -232,7 +232,7 @@ const CP={
    +[580,550,526].map(x=>`<rect x="${x-1.5}" y="${x===580?414:x===550?415.5:412}" width="3" height="4" fill="${PAL.slate}"/>`).join('');
   return s},
  doorD:'M434 422V360Q460 330 486 360V422Z',
- tower(){const lt=lit(),r=rng(1931),B='M406 422L426 112H494L514 422Z';
+ tower(){const lt=beamOn(),r=rng(1931),B='M406 422L426 112H494L514 422Z';
   let s=lt?`<circle cx="460" cy="78" r="170" fill="url(#gGlow)" opacity=".32"/>`:'';
   // the body: lime-washed stone, moonlit on the left, hatched into shadow on the right
   s+=`<path d="${B}" fill="${PAL.moon}" opacity=".4" transform="translate(-1.4 0)"/><path d="${B}" fill="${PAL.ink3}"/><path d="${B}" fill="url(#aTw)"/>`
@@ -330,7 +330,7 @@ const IN={
  /* the window: outer edge of the splayed embrasure, the glazed opening, the sill */
  winO:'M546 247V176Q546 125 590 122Q634 125 634 176V247Z',
  winA:'M566 236V178Q566 151 590 148Q614 151 614 178V236Z',
- wall(){const r=rng(1931),lt=lit();let s='',bl='',fl='',fe='';
+ wall(){const r=rng(1931),lt=beamOn();let s='',bl='',fl='',fe='';
   s+=`<path d="${this.wallD()}" fill="${PAL.ink2}"/>`;
   // dressed stone under the lime: courses that follow the curve of the tower, seeded joints and tones
   for(let Y=30,row=0;Y<402;row++){const h=19+r()*6,Y2=Math.min(402,Y+h);let x=-10-r()*40;
@@ -363,7 +363,7 @@ const IN={
   // the skirting shadow where wall meets floor
   s+=`<path d="M-10 ${this.base(-10).toFixed(1)}`+Array.from({length:21},(_,i)=>{const x=-10+i*41;return `L${x} ${this.base(x).toFixed(1)}`}).join('')+`" stroke="${PAL.ink0}" stroke-width="5" fill="none" opacity=".85"/>`;
   return s},
- ceiling(){const lt=lit();let s=`<path d="M-10 -10H810V${this.cy(34,810).toFixed(1)}`+Array.from({length:21},(_,i)=>{const x=810-i*41;return `L${x} ${this.cy(34,x).toFixed(1)}`}).join('')+`Z" fill="${PAL.ink1}"/>`;
+ ceiling(){const lt=beamOn();let s=`<path d="M-10 -10H810V${this.cy(34,810).toFixed(1)}`+Array.from({length:21},(_,i)=>{const x=810-i*41;return `L${x} ${this.cy(34,x).toFixed(1)}`}).join('')+`Z" fill="${PAL.ink1}"/>`;
   // joists of the floor above, converging towards the middle; the stairwell opening on the right is a hole into the dark
   for(let i=0;i<11;i++){const x=-30+i*72,xb=400+(x-400)*.86;s+=`<path d="M${x} -10L${x+16} -10L${(xb+12).toFixed(1)} ${this.cy(30,xb).toFixed(1)}L${xb.toFixed(1)} ${this.cy(30,xb).toFixed(1)}Z" fill="${PAL.ink2}"/><path d="M${x} -10L${xb.toFixed(1)} ${this.cy(30,xb).toFixed(1)}" stroke="${PAL.moonDk}" stroke-width=".6" opacity=".12"/>`}
   s+=`<path d="${this.line(32)}" stroke="${PAL.ink0}" stroke-width="5" fill="none"/>`
@@ -371,7 +371,7 @@ const IN={
   if(lt)s+=`<radialGradient id="inWell" cx=".5" cy="0" r="1"><stop offset="0" stop-color="${PAL.lampCore}" stop-opacity=".9"/><stop offset=".35" stop-color="${PAL.lamp}" stop-opacity=".35"/><stop offset="1" stop-color="${PAL.lamp}" stop-opacity="0"/></radialGradient>`
    +`<path d="M650 -10H812V${this.cy(36,812).toFixed(1)}L650 ${this.cy(36,650).toFixed(1)}Z" fill="url(#inWell)"/>`;
   return s},
- window(){const lt=lit(),O=this.winO,A=this.winA;
+ window(){const lt=beamOn(),O=this.winO,A=this.winA;
   let s=`<path d="${O}" fill="${PAL.ink2}"/><path d="${O}" fill="${PAL.lime}" opacity=".1"/><path d="${O}" fill="${PAL.stone}" filter="url(#aStone)" opacity=".18"/>`
    // the reveals: left catches the moon, right and top fall into hatching
    +`<path d="M546 247V176Q546 125 590 122L590 148Q566 151 566 178V236Z" fill="${PAL.moonDk}" opacity=".16"/>`
@@ -485,7 +485,7 @@ const IN={
  /* the spiral stair: cast-iron treads round a column, a handrail helix, everything above the third turn swallowed by the dark */
  C:722,R:74,
  tread(i){const th=-1.1+i*.58;return {th,y:420-i*30.5}},
- stair(){const lt=lit(),C=this.C,R=this.R,f=.24,n=14;let back='',front='',rb='',rf='';
+ stair(){const lt=beamOn(),C=this.C,R=this.R,f=.24,n=14;let back='',front='',rb='',rf='';
   const P=(th,y,rr=R)=>[(C+rr*Math.sin(th)),(y+rr*Math.cos(th)*f)];
   for(let i=0;i<n;i++){const {th,y}=this.tread(i),a=th-.28,b=th+.28,p1=P(a,y),p2=P(th,y),p3=P(b,y),fr=Math.cos(th)>-.15;
    const top=`M${C} ${y}L${p1[0].toFixed(1)} ${p1[1].toFixed(1)}Q${p2[0].toFixed(1)} ${(p2[1]+.6).toFixed(1)} ${p3[0].toFixed(1)} ${p3[1].toFixed(1)}Z`;
@@ -588,7 +588,7 @@ const BC={
  sea(){const [mx]=this.moon;   // base layer: the moonlit stretch of open water (the live lines and reflections go over it)
   return `<radialGradient id="bcSea"><stop offset="0" stop-color="${PAL.moon}" stop-opacity=".09"/><stop offset="1" stop-color="${PAL.moon}" stop-opacity="0"/></radialGradient>
   <ellipse cx="${mx}" cy="262" rx="230" ry="34" fill="url(#bcSea)"/>`},
- far(){const lt=lit(),r=rng(612);let s='';
+ far(){const lt=beamOn(),r=rng(612);let s='';
   s+=`<rect x="-12" y="236" width="824" height="12" fill="${PAL.moon}" opacity=".035"/>`;
   const isl='M346 247Q364 241 386 240Q404 235 424 238Q442 240 456 247Z',isl2='M478 247Q490 243.4 502 243.6L512 247Z';
   s+=rim(isl,PAL.ink2,.2,1)+`<path d="${isl}" fill="url(#aH)" opacity=".4"/>`+rim(isl2,PAL.ink2,.18,.8);
@@ -927,7 +927,7 @@ const ST={
  doorA:'M65 288L65 414L3 445L3 295Z',                           // the doorway in the left wall (the cape's night beyond)
  hatchQ(){const a=this.p(585,402,1.02),b=this.p(685,402,1.02),c=this.p(685,402,1.16),d=this.p(585,402,1.16);return [a,b,c,d]},
  /* the night beyond the door: moonlit cape, a strip of sea, the lighthouse's foot in the dark */
- outside(){const lt=lit();
+ outside(){const lt=beamOn();
   return `<linearGradient id="stOut" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${PAL.ink1}"/><stop offset=".55" stop-color="${PAL.sea0}"/><stop offset="1" stop-color="${PAL.ink0}"/></linearGradient>`
    +`<path d="${this.doorA}" fill="url(#stOut)"/>`
    +`<path d="M3 360L65 352V364L3 374Z" fill="${PAL.sea2}" opacity=".55"/><path d="M3 362L65 354" stroke="${PAL.moon}" stroke-width=".8" opacity=".45"/>`
@@ -1430,7 +1430,7 @@ const LR={
    +`</g><path d="M478 372Q482 392 470 404Q520 414 560 410Q700 404 820 420" stroke="${PAL.ink0}" stroke-width="3.2" fill="none"/><path d="M478 372Q482 392 470 404" stroke="${PAL.slateVein}" stroke-width=".5" fill="none" opacity=".35"/>`;
   return s},
  /* the lens: thick glass over the view, prism rings above and below the belt, four bull's-eye panels facing us, the burner */
- lens(){const f=this.f,lt=lit(),pw=lt||!!S.f.power,D=this.lensD,cx=400;let s='';
+ lens(){const f=this.f,lt=beamOn(),pw=lt||!!S.f.power,D=this.lensD,cx=400;let s='';
   s+=`<path d="${D}" fill="${PAL.ink1}" opacity=".5"/><path d="${D}" fill="${PAL.sea2}" opacity=".16"/>`;
   const ring=(y,up,a)=>{const r=this.lr(y),ry=Math.max(2,r*.085);return `<path d="M${f(cx-r)} ${f(y)}A${f(r)} ${f(ry)} 0 0 ${up?1:0} ${f(cx+r)} ${f(y)}" stroke="${PAL.ink0}" stroke-width="2" fill="none"/>`
    +`<path d="M${f(cx-r)} ${f(y-1)}A${f(r)} ${f(ry)} 0 0 ${up?1:0} ${f(cx+r)} ${f(y-1)}" stroke="${lt?PAL.lampHi:PAL.moon}" stroke-width=".8" fill="none" opacity="${a}" stroke-dasharray="${f(r*.9)} ${f(r*3)}"/>`};
@@ -1565,14 +1565,14 @@ inside:{name:'Μέσα στον φάρο',w:[40,640,412,488],s:[.92,1.1],
  /* the floor in front of the desk/panel, up to the foot of the stairs; the oil drum blocks its base (the chair stands at the camera, base 520, outside the floor) */
  walk:[[40,412],[640,412],[646,488],[36,488]],
  holes:[foot('barrel',508,446,34,6)],
- bg:()=>`${IN.floor()}${IN.wall()}${IN.ceiling()}${IN.window()}${IN.door()}${IN.notice()}${IN.lamp()}${IN.desk()}${IN.argos()}${IN.panel()}${IN.stair()}${lit()?IN.litWash():''}
+ bg:()=>`${IN.floor()}${IN.wall()}${IN.ceiling()}${IN.window()}${IN.door()}${IN.notice()}${IN.lamp()}${IN.desk()}${IN.argos()}${IN.panel()}${IN.stair()}${beamOn()?IN.litWash():''}
  ${sign(40,430,'Έξοδος',1)}`,
  /* live layers (js/render.js). eye: the console's LED (4th slot: it breathes, 3.2 s, it does not blink); red: the screen's
     breathing glow on the wall (small range, never on a face; both gone when ΑΡΓΟΣ is killed). shaft: the moonlight through the
     window — body poly, floor pool, cuts (the drum's shadow), the axis/width the dust motes drift in; litK: how much of it is
     left when the lamp burns; sweep: while lit, the turning beam passes the window every 8 s (skewed copy in lamp-hi, touching
     sc.touch by distance to where it falls). Nothing here has parallax. */
- eye:[292,252,.8,1],red:[{x:292,y:222,r:58,a:.2}],dark:()=>lit()?0:.06,
+ eye:[292,252,.8,1],red:[{x:292,y:222,r:58,a:.2}],dark:()=>beamOn()?0:.06,
  shaft:{ap:IN.winA,top:150,poly:[[566,164],[590,148],[614,152],[614,236],[518,418],[466,470],[392,470]],pool:[[470,418],[518,418],[466,470],[392,470]],
   cuts:[[[490,444],[528,444],[496,476],[448,476]],[[484,406],[503,401],[503,449],[484,446]]],lines:IN.seams(),axis:[[590,196],[460,444]],w:[40,84],a:1,litK:.45,motes:54,seed:73,
   sweep:{k:.45,x:590,px:455,py:444,reach:130,a:.8}},
@@ -1602,14 +1602,14 @@ store:{name:'Η αποθήκη',w:[24,750,418,490],s:[.8,1.12],
     the steel hatch at the back right and of the cable drum at the camera */
  walk:[[50,420],[566,418],[574,446],[660,446],[650,490],[24,490]],
  holes:[foot('ups',182,452,52,6)],
- bg:()=>`${ST.roof()}${ST.back()}${ST.sides()}${ST.floor()}${ST.board()}${ST.cables()}${ST.hatch()}${ST.racks()}${ST.dash()}${lit()?ST.litWash():''}
+ bg:()=>`${ST.roof()}${ST.back()}${ST.sides()}${ST.floor()}${ST.board()}${ST.cables()}${ST.hatch()}${ST.racks()}${ST.dash()}${beamOn()?ST.litWash():''}
  ${sign(42,432,'Έξοδος',1)}`,
  /* live layers (js/render.js). leds: the racks' red LEDs, in pairs like eyes, each on its own fixed rhythm (never changes; still
     under reduced motion; dark when ΑΡΓΟΣ is shut down); red: their breath on the floor, on Markos's board above them and on the
     battery cabinet; eye: the magnetic lock's LED over the hatch (it breathes). shaft: the cape's moonlight through the open door
     (apBox: the doorway's box for the rain seen beyond it; glass:false — no beads, there is no pane; src: where the GL stage puts
     this moon), with dust in it; lit, the beam sweeps past the doorway every 8 s and touches the battery cabinet, the racks, the hatch. */
- leds:ST.leds(),get eye(){return S&&S.f&&S.f.hatchOpen?null:[651,328,.45,1]},dark:()=>lit()?0:.04,   // Ε4: the maglock's LED dies when the hatch opens
+ leds:ST.leds(),get eye(){return S&&S.f&&S.f.hatchOpen?null:[651,328,.45,1]},dark:()=>beamOn()?0:.04,   // Ε4: the maglock's LED dies when the hatch opens
  red:[{x:400,y:330,r:175,a:.2,k:.8},{x:400,y:252,r:240,a:.15,k:.42},{x:178,y:356,r:40,a:.14}],
  shaft:{ap:ST.doorA,apBox:[2,286,64,160],glass:false,src:[34,360],top:290,
   poly:[[65,292],[65,414],[232,434],[214,488],[0,478],[0,300]],pool:[[65,414],[232,434],[214,488],[0,478],[0,448]],
@@ -1676,7 +1676,7 @@ lamp:{name:'Η λυχνία',w:[36,770,404,494],s:[.98,1.14],
  holes:[foot('spare',640,452,42,6)],
  bg:()=>`${skyAt(200,196,112)}<rect y="196" width="800" height="150" fill="url(#gSea)"/>
  <!--far-->${LR.far()}<!--mid-->${LR.mid()}<!--sea-->
- ${LR.glass()}${LR.dome()}${LR.frame()}${LR.parapet()}${LR.floor()}${LR.ped()}${LR.lens()}${LR.brake()}${lit()?LR.litWash():''}
+ ${LR.glass()}${LR.dome()}${LR.frame()}${LR.parapet()}${LR.floor()}${LR.ped()}${LR.lens()}${LR.brake()}${beamOn()?LR.litWash():''}
  ${sign(178,404,'Κάτω',1)}`,
  /* live layers (js/render.js). The view through the glass is an outdoor scene (sea, moon with its clouds, parallax far/mid, warm
     windows of the village) cut by the room in the front layer. lamp: the lens itself is the light — its beam turns from the
@@ -1691,7 +1691,7 @@ lamp:{name:'Η λυχνία',w:[36,770,404,494],s:[.98,1.14],
  lens:{x:400,y:211,r:92,pr:36},
  ship:{x0:22,x1:262,y:199,t0:175,t1:220},
  glass:{ap:LR.glassD(),box:[0,68,800,264]},
- eye:[488,338,.5,1],red:[{x:488,y:340,r:34,a:.14,k:.9}],dark:()=>lit()?0:.03,
+ eye:[488,338,.5,1],red:[{x:488,y:340,r:34,a:.14,k:.9}],dark:()=>beamOn()?0:.03,
  touch:()=>[
   {id:'spare',occ:'spare',m:LR.spareM,box:[600,408,84,52],base:452}
  ],

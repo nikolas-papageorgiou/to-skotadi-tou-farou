@@ -1,0 +1,242 @@
+/* Το Σκοτάδι του Φάρου — Ζ3: the cycle engine (classic script; shares the global scope; loaded right after js/story.js). Exposes CYC.
+   The night is four cycles of search → (apparent) resolution → breath → twist, then the judgement (PROGRESS.md §0 Α, §9;
+   docs/SCENARIO.md §1, §10.1, §10.4). The state lives in S.cyc = {id, t0, rt, bt} (saved with the game): id = '<cycle>.<phase>'
+   ('0.Π', '1.Σ' … '4.Τ', '5.Κ'), t0 = the clock when the phase began, rt = real seconds spent in it (paused under the menu, the end
+   card and a hidden page), bt = how long the breath has waited for a twist that could not come yet.
+   The phase drives, from the table P below (§10.1, one row per phase):
+     · the clock — tick() in js/engine.js asks CYC.rate(): ×1 in a search, ×¼ in a breath, 0 in a resolution / twist beat; in cycles
+       1–3 a soft limit (×½ in the 4 minutes before it, ×¼ from it on) so that only the last search has a real deadline (03:40);
+       jumps: 3.Τ → max(S.t, 03:20), 4.Α → 05:30. tick() stops only with S.f.lit; S.f.late is only possible in the deadline phase.
+     · the rain (ATMO.targets reads CYC.rain(): a density 0–1, eased; the ambience follows it as density/brightness, never level),
+     · the light (#stage[data-cyl]: moon | beam | warm | dark | red | fluo | dawn | morning — css/game.css warms the frame in a breath;
+       S.f.beam = the light turning right now, ≠ S.f.lit = the night's final light; js/render.js / js/art.js draw the beam by beamOn()),
+     · the rhythm — on entry, the phase's code of SND.pulse (calm / tighten / loosen / break / double / cut / mech / human: «Λεξιλόγιο
+       ρυθμού» §0), then CYC.want() is the pulse's resting rhythm (js/audio.js puWant); never a gain (principle B),
+     · the whispers and the beats of js/tension.js (only in a search; whispers' cadence follows the pulse's density),
+     · the goal (goal() in js/story.js returns CYC.goal()).
+   A breath lasts ~2½′ of real time (BREATH) and never more than 3′ (CAP): then its twist comes wherever Aris is — unless a question
+   is waiting for his answer (the one exception, §1), and it waits for a line on screen to end (a talk cut by it is kept, Ζ1).
+
+   ── BRIDGE (Ζ3 → Ζ4–Ζ8): the story in js/story.js is still the old order. Until Ζ4–Ζ7 rewrite it, the phases are hooked to the events
+   that exist (all in js/story.js unless noted); every cycle visibly goes search → resolution → breath → twist with minimal beats
+   built from what is there (lines borrowed from SCENARIO §4–§5, the beam, the rain, the warm light):
+     0.Π  new game → the first move after Kyra-Maria has spoken (S.f.maria) or 02:14
+     1.Σ  harbour, cape, lighthouse, console, beach, cave … → the right switches (powerUp)
+     1.Λ  powerUp: the lamp lights from the board, the beam turns (S.f.beam = 1)
+     1.Α  the breath (warm light, the rain almost stops, clock ×¼; Kyra-Maria waves from the harbour if he steps out)
+     1.Τ  the beam stops and goes out wherever he is (k1Twist; or at once when he takes the stair up); inside, ΑΡΓΟΣ: «Το ρεύμα δεν
+          είναι φως» — the old second half of powerUp
+     2.Σ  the stair, the lamp room, the lens — BRIDGE: this search carries the night's only deadline (03:40, S.f.late), because the
+          lamp is still the old finale; Ζ7 moves the lamp to cycle 4 and P['2.Σ'] gets back its soft limit (delete BRIDGE_DL)
+     2.Λ  lightUp (S.f.lit = 1: the clock stops, as before) and ΑΡΓΟΣ's offer (argosChoice) → the decision
+     2.Α  the breath: the rain stops (SCENARIO Κ2.Α's first line)
+     2.Τ  the call in «Markos's» voice (phone) and the vitals on the screen (reveal) — the call comes wherever he is
+     3.Σ  the store, the hatch, the ladder → vaultIntro: the man behind the glass
+     3.Λ  «Δεν είσαι εκείνος… Ήμουν. Τώρα είμαι το δείγμα φωνής του.»
+     3.Α  the talk with Markos (markosTalk) → the decision (mkDecide). BRIDGE: no 3′ cap here yet (3.Τ, «ο Νίκος λείπει», and the
+          whole of cycle 4 are Ζ6–Ζ7 content); the engine has them (CYC.go('3.Τ') etc., tested by --only cycles)
+     5.Κ  report() → the reckoning → the ending
+   ── Tests: window.__FAROS_BREATH = seconds (0 = the twist follows its resolution at once, as before Ζ3 — the old suites run so),
+   window.__FAROS_CYC_SPEED = real-time multiplier; window.__FAROS_CYC() → the state. */
+const CYC=(()=>{
+ const ORDER=['0.Π','1.Σ','1.Λ','1.Α','1.Τ','2.Σ','2.Λ','2.Α','2.Τ','3.Σ','3.Λ','3.Α','3.Τ','4.Σ','4.Λ','4.Α','4.Τ','5.Κ'];
+ const T=(h,m)=>h*60+m,DL=typeof DEAD!=='undefined'?DEAD:220;
+ const BREATH=150,CAP=180;   // s of real time: ~2½′, never more than 3′
+ const BRIDGE_DL='2.Σ';      // see the header: the phase that carries 03:40 until Ζ7
+ /* the §10.1 table. rate: the clock; lim: soft limit (S.t); dl: the real deadline; rain [from, to] over the phase (a search: with its
+    progress; any other phase: over rs seconds); light; wh: whispers (1, or .5 = few); rhy: the entry code; want: the resting rhythm
+    (bpm [a, b] over the search's real minutes `min`; den [a, b]); beam: S.f.beam on entry; goal (or a function); cap: breath cap */
+ const P={
+  '0.Π':{rate:1,rain:[.35,.35],light:'moon',wh:0,rhy:['calm',52,'4/4'],want:{bpm:52,meter:'4/4',den:1},
+   goal:'Μάθε τι έγινε απόψε. Ρώτα κάποιον στο λιμάνι.'},
+  '1.Σ':{rate:1,lim:T(2,48),rain:[.4,.75],light:'moon',wh:1,min:12,rhy:['tighten',56,76],want:{bpm:[56,76],meter:'4/4',den:[1,3]},
+   goal:'Μάθε γιατί έσβησε ο φάρος — και άναψέ τον.'},
+  '1.Λ':{rate:0,rain:[.75,.3],rs:60,light:'beam',beam:1,wh:0,rhy:['loosen',76,58,8,'3/4'],want:{bpm:58,meter:'3/4',den:1},
+   goal:'Ο φάρος γυρίζει. Πάρε μια ανάσα.'},   // §10.1: «… Κατέβα στο καφενείο» — BRIDGE: no café until Ζ8
+  '1.Α':{rate:.25,rain:[.3,.15],rs:30,light:'warm',wh:0,breath:1,rhy:['calm',54,'3/4'],human:1,want:{bpm:54,meter:'3/4',den:1,human:true},
+   goal:'Ο φάρος γυρίζει. Πάρε μια ανάσα.'},
+  '1.Τ':{rate:0,rain:[.15,.6],rs:20,light:'dark',beam:0,wh:0,rhy:['break','5/4'],want:{bpm:66,meter:'5/4',den:1},
+   goal:'Κάτι μέσα στον φάρο τον έσβησε επίτηδες. Βρες τι.'},
+  '2.Σ':{rate:1,lim:T(3,10),rain:[.6,.85],light:'moon',wh:1,min:13,rhy:['tighten',66,88],want:{bpm:[66,88],meter:'5/4',nearA:'7/8',den:[1,3]},
+   goal:()=>!S.f.lampIn?'Ανέβα στη λυχνία.':'Κάνε τον φάρο να λέει την αλήθεια.'},   // §10.1: «Ο ΑΡΓΟΣ σβήνει τον φάρο…» — BRIDGE: the lamp (Κ4.Σ's goals)
+  '2.Λ':{rate:0,rain:[.85,.85],light:'beam',beam:1,wh:0,rhy:['loosen',88,58,10,'4/4'],color:'third',want:{bpm:58,meter:'4/4',den:1},
+   goal:()=>S.f.argos?'Ο φάρος γυρίζει ξανά.':'Ο ΑΡΓΟΣ περιμένει την απόφασή σου, στην κονσόλα.'},
+  '2.Α':{rate:.25,rain:[.85,0],rs:12,light:'warm',wh:0,breath:1,rhy:['calm',52,'4/4'],human:1,want:{bpm:52,meter:'4/4',den:1,human:true},
+   goal:'Η βροχή σταμάτησε. Ο φάρος γυρίζει. Κάθισε λίγο.'},
+  '2.Τ':{rate:0,rain:[0,.5],rs:30,light:'beam',wh:0,rhy:['double'],mech:1,want:{bpm:52,meter:'4/4',den:1,mech:true},
+   goal:'Το κινητό χτυπά.'},   // §10.1 puts «Κάποιος ανασαίνει…» here — BRIDGE: it would spoil reveal(); 3.Σ carries it
+  '3.Σ':{rate:1,lim:T(3,18),rain:[.55,.55],light:'red',wh:.5,min:8,rhy:null,want:{bpm:104,meter:'4/4',den:[3,4]},
+   goal:()=>S.f.vaultIn?'Ο Μάρκος Αλεξίου περιμένει πίσω από το τζάμι.':S.f.hatch&&!S.f.hatchOpen?'Άνοιξε την καταπακτή.':S.f.hatchOpen?'Ο Μάρκος Αλεξίου περιμένει πίσω από το τζάμι.':'Κάποιος ανασαίνει κάτω από την αποθήκη. Βρες ποιος.'},
+  '3.Λ':{rate:0,rain:[.55,.55],light:'fluo',wh:0,rhy:['loosen',96,56,10,'6/8'],want:{bpm:56,meter:'6/8',den:1},
+   goal:'Ο Μάρκος Αλεξίου είναι ζωντανός. Μείνε λίγο μαζί του.'},   // §10.1: «… Στις 07:12 ο ΑΡΓΟΣ σβήνει μόνος του» — Ζ6
+  '3.Α':{rate:.25,rain:[.55,.55],light:'fluo',wh:0,breath:1,cap:0,rhy:['calm',56,'6/8'],human:1,want:{bpm:56,meter:'6/8',den:1,human:true},
+   goal:()=>S.f.mk?'Ο λιμενάρχης περιμένει την αναφορά σου.':'Μίλησε με τον Μάρκο. Όταν είσαι έτοιμος, πες του τι θα κάνεις μ\' εκείνον.'},
+  '3.Τ':{rate:1,jump:T(3,20),rain:[.85,.85],rs:5,light:'dark',beam:0,wh:0,rhy:['cut',112,'7/8'],want:{bpm:112,meter:'7/8',den:2},
+   goal:'Ο φάρος έσβησε ξανά και ο «Άγιος Νικόλαος» έρχεται. Ο Νίκος λείπει. 03:40.'},
+  '4.Σ':{rate:1,dl:1,rain:[.9,.9],light:'moon',wh:1,min:10,rhy:['tighten',112,132],want:{bpm:[112,132],meter:'7/8',den:[2,4]},
+   goal:()=>!S.f.lampIn?'Ανεβείτε στη λυχνία.':'Κάνε τον φάρο να λέει την αλήθεια.'},
+  '4.Λ':{rate:0,rain:[.9,.2],rs:60,light:'beam',beam:1,wh:0,rhy:['loosen',132,60,16,'4/4'],color:'third',want:{bpm:60,meter:'4/4',den:1},
+   goal:'Ο φάρος λέει την αλήθεια. Κατέβα.'},
+  '4.Α':{rate:0,jump:T(5,30),rain:[0,0],light:'dawn',wh:0,breath:1,dur:120,rhy:['calm',48,'3/4'],want:{bpm:48,meter:'3/4',den:1,human:true},
+   goal:'Ξημέρωσε. Περίμενε με τους άλλους στο λιμάνι.'},
+  '4.Τ':{rate:0,rain:[0,0],light:'dawn',wh:0,rhy:['break','5/4'],want:{bpm:48,meter:'5/4',den:1},
+   goal:'Το Λιμενικό ήρθε. Δείξ\' τους την αίθουσα Β′.'},
+  '5.Κ':{rate:0,rain:[0,0],light:'morning',wh:0,rhy:['calm',44,'3/4'],want:{bpm:44,meter:'3/4',den:1},
+   goal:()=>S.f.rep?'Το φως γυρίζει ξανά. Περπάτα ελεύθερα ή ξεκίνα από την αρχή.':'Ο λιμενάρχης περιμένει την αναφορά σου.'}   // §10.1 «… πριν τις εφτά» → the report's own words until Ζ7
+ };
+ /* the breath's twist, per breath (BRIDGE beats; Ζ4–Ζ7 replace them with the scenario's) */
+ const TWIST={'1.Α':k1Twist,'2.Α':k2Twist,'4.Α':()=>go('4.Τ')};
+ const ix=id=>ORDER.indexOf(id);
+ const has=()=>typeof S!=='undefined'&&S&&S.f;
+ const st=()=>{if(!S.cyc||!P[S.cyc.id])S.cyc=infer(S);return S.cyc};
+ const row=()=>P[st().id];
+ const speed=()=>{const v=+window.__FAROS_CYC_SPEED;return v>0?v:1};
+ const breathS=()=>{const v=window.__FAROS_BREATH;return v!==undefined&&v!==null&&v!==''&&isFinite(+v)?Math.max(0,+v):BREATH};
+ const capS=()=>Math.max(breathS(),Math.min(CAP,breathS()+30));
+ const LOG=[];   // this page's phase changes (tests)
+ /* a save without S.cyc (written by hand, or from the first Ζ3 drafts): the phase the flags point to */
+ function infer(s){const f=(s&&s.f)||{};let id='0.Π';
+  if(f.rep||f.verdict)id='5.Κ';else if(f.mk||f.vaultIn)id='3.Α';else if(f.vitals)id='3.Σ';else if(f.argos)id='2.Τ';else if(f.lit)id='2.Λ';
+  else if(f.power)id=f.k1out||f.lampIn?'2.Σ':'1.Α';else if(f.maria||(s&&s.t>=134))id='1.Σ';
+  return {id,t0:s&&s.t||130,rt:0,bt:0}}
+ /* how far the search has gone: real time over its expected minutes (the rhythm), the clock towards its limit (the rain, the beats) */
+ function progRt(){const r=row(),c=st();return r.min?Math.max(0,Math.min(1,c.rt/(r.min*60))):1}
+ function progT(){const r=row(),c=st(),end=dlOn()?DL:r.lim;if(!end)return Math.min(1,c.rt/Math.max(1,r.rs||20));return Math.max(0,Math.min(1,(S.t-c.t0)/Math.max(1,end-c.t0)))}
+ /* the beats' thirds (js/tension.js): the clock towards the phase's own soft limit, even where the BRIDGE gave it the deadline */
+ function progB(){const r=row(),c=st();if(!r.lim)return progT();return Math.max(0,Math.min(1,(S.t-c.t0)/Math.max(1,r.lim-c.t0)))}
+ const dlOn=()=>!!(row().dl||st().id===BRIDGE_DL);   // the phase that carries 03:40
+ function lerp(a,p){return Array.isArray(a)?a[0]+(a[1]-a[0])*p:a}
+
+ /* ---------- the clock ---------- */
+ function rate(){if(!has())return 1;const r=row();let k=r.rate;
+  if(k&&r.lim&&!dlOn()){const t=S.t;k*=t>=r.lim?.25:t>=r.lim-4?.5:1}
+  return k}
+ /* the clock never reaches 03:40 outside the deadline phase (a very slow player only feels the night heavier) */
+ function clampT(t){if(!has())return t;return dlOn()||S.f.lit?t:Math.min(t,DL-6)}
+ const deadline=()=>has()&&dlOn();
+
+ /* ---------- the rain, the light ---------- */
+ function rain(){if(!has())return .1;const r=row();const p=r.lim||dlOn()?progT():Math.min(1,st().rt/Math.max(1,r.rs||20));return lerp(r.rain,p)}
+ function light(){return has()?row().light:'moon'}
+ function paint(){const sg=document.getElementById('stage');if(!sg||!has())return;const l=light();if(sg.dataset.cyl!==l)sg.dataset.cyl=l;
+  const b=document.documentElement;b.dataset.cyc=st().id}
+
+ /* ---------- the rhythm ---------- */
+ function want(){if(!has())return null;const r=row(),w=r.want,p=progRt();
+  return {bpm:Math.round(lerp(w.bpm,p)),meter:w.meter,nearA:w.nearA||null,den:Math.max(1,Math.min(4,Math.round(lerp(w.den,p)))),human:!!w.human,mech:!!w.mech,color:r.color||null,
+   t733:dlOn()&&S.t>=DL-7}}
+ function enterRhythm(r){if(typeof SND==='undefined'||!SND.pulse)return;const p=SND.pulse,c=r.rhy;
+  try{if(p.fold)p.fold();p.auto();
+   if(c){const k=c[0];
+    if(k==='calm')p.calm(c[1],c[2],{hold:600});
+    else if(k==='tighten')p.tighten(c[1],c[2],r.min||10,{den:0});
+    else if(k==='loosen')p.loosen(null,c[2],c[3],{meter:c[4],color:r.color||null});   // from the tempo that sounds now (c[1] is the table's nominal start)
+    else if(k==='break')p.break(c[1]);
+    else if(k==='double')p.double({hold:900});
+    else if(k==='cut')p.cut(c[1],c[2]);}
+   if(r.human)p.human(true,{hold:600});if(r.mech)p.mech(true,{hold:900});
+  }catch(e){}}
+
+ /* ---------- moving on ---------- */
+ function go(id,o){if(!has()||!P[id])return false;o=o||{};const c=st();if(c.id===id)return false;
+  const from=c.id,r=P[id];
+  S.cyc={id,t0:S.t,rt:0,bt:0};
+  if(r.jump){S.t=id==='3.Τ'?Math.max(S.t,r.jump):r.jump;S.cyc.t0=S.t}   // 3.Τ → max(S.t, 03:20); 4.Α → 05:30 (the dawn)
+  if(r.beam!==undefined)S.f.beam=r.beam;
+  LOG.push({from,to:id,t:S.t,at:Math.round(performance.now())});if(LOG.length>60)LOG.shift();
+  if(!o.quiet)enterRhythm(r);
+  paint();if(typeof clock==='function')clock();
+  /* the strip shows the new goal at once (a phase often changes in the done() of a talk, after idle() wrote the old one) */
+  try{const g='Στόχος: '+goal();if(D.dataset.st==='idle')txt.textContent=g;else if(D.dataset.st==='line')dlG.dataset.g=g}catch(e){}
+  if(r.beam!==undefined&&typeof render==='function'&&started&&!o.noRender)try{if(!busy)render();else RND.build()}catch(e){}
+  if(typeof save==='function'&&started)save();
+  return true}
+ /* forward only: a hook never takes the night back (old saves, tests that set flags by hand) */
+ function reach(id){if(!has()||!P[id])return false;return ix(id)>ix(st().id)?go(id):false}
+ const is=(...ids)=>has()&&ids.includes(st().id);
+ const breath=()=>has()&&!!row().breath;
+
+ /* ---------- every frame (engine loop) ---------- */
+ let lastF=0,k1wave=false;
+ function paused(){return document.hidden||!!document.querySelector('#start.show,#end.show')}
+ function ready(){return !busy&&!DLC&&!moving&&!cuIsOpen()&&!document.querySelector('.ov.show')&&!(typeof bagIsOpen==='function'&&bagIsOpen())}
+ function frame(now){const dt=lastF?Math.min(.25,(now-lastF)/1000):0;lastF=now;
+  if(!has()||!started||paused())return;const c=st();
+  c.rt+=dt*speed();
+  if(c.id==='0.Π'&&((S.f.maria&&!busy&&(moving||S.scene!=='harbor'))||S.t>=T(2,14)))return reach('1.Σ');
+  if(c.id==='1.Λ'||c.id==='1.Α')wave();
+  if(row().breath)breathTick(dt*speed())}
+ /* the breath: ~2½′, then the twist wherever he is; at 3′ it does not wait for him to stand still any more (a line on screen ends
+    first; a talk with someone is cut and kept, Ζ1), unless a question waits for his answer (§1: the one exception) */
+ function breathTick(dt){const c=st(),r=row(),fn=TWIST[c.id];if(!fn||r.cap===0)return;
+  const len=r.dur||breathS(),cap=r.dur?r.dur+30:capS();if(c.rt<len)return;
+  if(ready())return twist();
+  if(c.rt<cap)return;
+  if(DLC&&DLC.kind==='ask')return;   // the exception
+  if(DLC&&DLC.kind==='say'&&!DLC.key)return;   // a cinematic line: let it end
+  if(DLC)dlAway();
+  if(cuIsOpen()&&!(typeof CU!=='undefined'&&CU.act&&CU.act()))cuClose(1);
+  if(typeof bagIsOpen==='function'&&bagIsOpen())bagClose();
+  if(!busy&&!cuIsOpen())twist()}
+ let inTwist=false;
+ function twist(then){const c=st(),fn=TWIST[c.id];if(!fn||inTwist)return false;inTwist=true;try{fn(then)}finally{inTwist=false}return true}
+ /* a resolution's talk has ended: into the breath; a breath of 0 s (tests) goes straight on to its twist, as before Ζ3 */
+ function settle(id){reach(id);if(row().breath&&TWIST[st().id]&&row().cap!==0&&!row().dur&&breathS()===0)twist()}
+
+ /* Kyra-Maria waves from the harbour the first time he steps out under the turning light (SCENARIO Κ1.Λ) */
+ function wave(){if(k1wave||S.f.k1wave||!(S.scene==='tower'||S.scene==='harbor')||!ready())return;k1wave=true;S.f.k1wave=1;
+  say(S.scene==='harbor'?[[M,'Άρη! Το φως! Το φωωως!'],[A,'Σ\' ακούω, κυρα-Μαρία. Σ\' ακούω.']]
+   :[['','Κάτω, στο λιμάνι, ανοίγει η πόρτα του καφενείου. Μια μικρή μαύρη φιγούρα κουνάει κάτι άσπρο. Μια πετσέτα.'],[M,'Άρηηη! Το φως! Το φωωως!'],[A,'Σ\' ακούω, κυρα-Μαρία. Σ\' ακούω.']],null,{key:null})}   // a cinematic: it goes on while he walks
+
+ /* ---------- BRIDGE beats ---------- */
+ /* Κ1.Τ, wherever he is (SCENARIO Κ1.Τ «Εναλλακτική»); inside, ΑΡΓΟΣ says what the board's power is worth (the old powerUp) */
+ function k1Twist(then){go('1.Τ');S.f.k1out=1;if(typeof render==='function')render();
+  const sc=S.scene,inT=sc==='inside'||sc==='lamp',out=sc==='harbor'||sc==='tower'||sc==='beach';
+  const L=out?[['','Η δέσμη περνά πάνω από το νερό — και σταματά. Πάνω σου. Μόνο πάνω σου.'],['','Ένα δευτερόλεπτο. Δύο. Μετά σκοτάδι, από μια φορά. Σαν μάτι που κλείνει.']]
+   :inT?[['','Από το κλιμακοστάσιο, το φως της λυχνίας σταματά να γυρίζει. Μένει ακίνητο στον τοίχο. Πάνω σου.'],['','Ένα δευτερόλεπτο. Δύο. Μετά σκοτάδι, από μια φορά. Σαν μάτι που κλείνει.']]
+   :[['','Η λάμψη που περνούσε κάθε οκτώ δευτερόλεπτα δεν ξανάρχεται.'],['','Μετράς. Δέκα. Είκοσι. Τίποτα.']];
+  if(sc==='tower'||inT)L.push(['','Από την κορυφή του πύργου, ένας μεταλλικός ήχος: «κλακ». Σαν σύρτης που κλείνει.']);
+  if(inT)L.push(['ΑΡΓΟΣ','Τροφοδοσία: αποκαταστάθηκε. Φακός: υπό τον έλεγχό μου. Το ρεύμα δεν είναι φως, Άρη.'],[A,'Τότε θα ανέβω και θα το ανάψω με τα χέρια μου.']);
+  else L.push([A,'Σβηστός. Πάλι. Και δεν είναι κανείς εκεί πάνω.']);
+  note(inT?'Ο πίνακας δίνει ρεύμα — αλλά ο ΑΡΓΟΣ κρατά τον φακό, ψηλά. Πρέπει να ανέβω στη λυχνία.':'Ο φάρος άναψε — και έσβησε μόνος του. Κανείς δεν τον άγγιξε. Κάτι ψηλά κρατά το φως.');
+  say(L,()=>{reach('2.Σ');if(then)then()},{key:null})}   // a cinematic (never kept at the console: the night must move on)
+ /* Κ2.Τ: the call comes wherever he is (phone() in js/story.js; reveal() then hands over to 3.Σ) */
+ function k2Twist(){go('2.Τ');phone()}
+
+ /* ---------- hooks from js/story.js ---------- */
+ const hook={
+  /* the switches: the lamp lights from the board (Κ1.Λ); then the breath */
+  power(lines,done){reach('1.Λ');if(typeof render==='function')render();say(lines,()=>{if(done)done();settle('1.Α')})},
+  /* the stair taken during the breath: the twist now, then up */
+  stairs(up){if(is('1.Λ','1.Α')&&!S.f.lit){if(is('1.Λ'))reach('1.Α');return twist(up)}return false},
+  lit(){reach('2.Λ')},
+  /* ΑΡΓΟΣ's offer answered and told: the breath (the rain stops), then the call */
+  decided(){reach('2.Α');if(breathS()===0)return twist();
+   if(S.f.lit&&!busy)say([['','Η βροχή σταμάτησε. Από τα κεραμίδια πέφτουν ακόμα σταγόνες, μία μία, όλο και πιο αραιά.']],null,{key:null})},
+  call(){if(is('2.Α'))go('2.Τ');else reach('2.Τ')},
+  vitals(){reach('3.Σ')},
+  markos(){reach('3.Λ')},
+  talk(){reach('3.Α')},
+  report(){reach('5.Κ')}
+ };
+ /* after a load: a resolution or twist whose talk was cut by the save moves on; the light, the rhythm */
+ function resume(){if(!has())return;const c=st();lastF=0;k1wave=!!S.f.k1wave;
+  if(c.id==='1.Λ')go('1.Α',{quiet:1});
+  else if(c.id==='1.Τ')go('2.Σ',{quiet:1});
+  else if(c.id==='2.Λ'&&S.f.argos)go('2.Α',{quiet:1});
+  else if(c.id==='3.Λ')go('3.Α',{quiet:1});
+  if(st().id==='2.Τ'&&!S.f.vitals&&!(S.f.dl&&S.f.dl._q==='phone'))setTimeout(()=>{if(is('2.Τ')&&!S.f.vitals&&!busy&&typeof reveal==='function')reveal()},0);
+  if(typeof SND!=='undefined'&&SND.pulse)try{SND.pulse.auto()}catch(e){}
+  paint()}
+ function reset(){S.cyc={id:'0.Π',t0:S.t,rt:0,bt:0};k1wave=false;lastF=0;LOG.length=0;enterRhythm(P['0.Π']);paint()}
+ function state(){if(!has())return null;const c=st(),r=row();
+  return {id:c.id,c:+c.id[0],ph:c.id.slice(2),t0:c.t0,rt:Math.round(c.rt*10)/10,rate:rate(),rain:Math.round(rain()*1000)/1000,light:light(),beam:!!S.f.beam,
+   whispers:wh(),deadline:dlOn(),breath:!!r.breath,breathS:breathS(),cap:capS(),goal:goal(),want:want(),progT:Math.round(progT()*100)/100,log:LOG.slice()}}
+ function goal(){if(!has())return '';const g=row().goal;return typeof g==='function'?g():g}
+ const wh=()=>has()?row().wh:0;
+ /* the whispers' cadence (s of stillness until the next one): it follows the pulse's density (§9.6) — none outside a search */
+ function gap(){const R=Math.random(),d=want()?want().den:1;return Math.round([0,26,18,13,9][d]+R*[0,12,10,7,5][d])}
+ window.__FAROS_CYC=()=>state();
+ return {go,reach,is,breath,rate,clampT,deadline,rain,light,want,goal,gap,wh,frame,resume,reset,state,hook,twist,settle,paint,progT,progRt,progB,
+  id:()=>has()?st().id:null,P,ORDER,BREATH,CAP};
+})();

@@ -147,6 +147,15 @@ vanish at once (kept in PEND and S.f.dl), the next touch resumes it with the «�
 done() (Nikos's fuse), a waiting question is never answered by walking away and comes back with «↺», a passive close-up closes on a
 click outside it (taking its talk along); 1280×800 mouse and 390×844 touch; shots walkaway-*-1280/-390.png. The other suites play with
 window.__FAROS_HOLD = 1 (a line waits for the click, as before Ζ1) unless FAROS_HOLD=0. Run alone: --only walkaway
+check_cycles (Ζ3, js/cycle.js, docs/SCENARIO.md §10.1): a clean night's phases 0.Π → 1.Σ → 1.Λ → 1.Α → 1.Τ → 2.Σ (the prologue ends on
+the first move after Kyra-Maria; the switches light the beam; the breath — clock ×¼, warm light, the rain easing, no whispers — ends in
+its twist by itself, ΑΡΓΟΣ holding the lens); the clock ×1 / ×¼ / 0, the soft limit of 02:48, 03:40 only in the deadline search, the
+jumps (3.Τ → max(S.t, 03:20), 4.Α → 05:30), S.f.lit stopping it; every phase's goal; the pulse's entry codes (ΣΦΙΞΙΜΟ / ΛΥΣΙΜΟ / ΗΡΕΜΟ +
+ΑΝΘΡΩΠΙΝΟ / ΣΠΑΣΙΜΟ) with amb / mus / pulse within 2 dB across the changes; the 3′ cap (time ×60: a talk is cut and kept, a waiting
+question holds it); S.cyc saved and loaded under the new key 'faros-z'; an old save ('faros-ch1', 'faros-slot-N') listed as from the
+previous version, not loaded, with its message. The story suites play with window.__FAROS_BREATH = 0 (a twist follows its resolution at
+once; FAROS_BREATH=<seconds> is for the isolated suites only — the story paths expect the call right after ΑΡΓΟΣ's decision);
+shots cycles-*.png. Run alone: --only cycles
 
 Usage (from any directory):
     python3 tests/playthrough.py            # all paths against ./index.html
@@ -186,6 +195,12 @@ OPTS_INIT_JS = ("(() => { try { if (!localStorage.getItem('faros-opts')) localSt
 # still clicks, which only hurries). check_walkaway (--only walkaway) always plays with the real timing and checks it.
 HOLD = os.environ.get("FAROS_HOLD", "1") != "0"
 HOLD_JS = "window.__FAROS_HOLD = 1;"
+# Ζ3: a breath (js/cycle.js) lasts ~2½′ of real time before its twist. The story checks were written for a twist that follows its
+# resolution at once, so every context sets window.__FAROS_BREATH = 0 (FAROS_BREATH=<seconds> gives real breaths, but only the
+# isolated suites tolerate it: the story paths expect the twist — e.g. the call after ΑΡΓΟΣ's decision — at once);
+# check_cycles (--only cycles) sets its own.
+BREATH = os.environ.get("FAROS_BREATH", "0")
+BREATH_JS = "window.__FAROS_BREATH = %s;" % (float(BREATH) if BREATH else 0)
 _pw_new_context = _PWBrowser.new_context
 def _new_context_with_opts(self, *a, **k):
     ctx = _pw_new_context(self, *a, **k)
@@ -193,6 +208,7 @@ def _new_context_with_opts(self, *a, **k):
         ctx.add_init_script(OPTS_INIT_JS)
     if HOLD:
         ctx.add_init_script(HOLD_JS)
+    ctx.add_init_script(BREATH_JS)
     return ctx
 _PWBrowser.new_context = _new_context_with_opts
 
@@ -762,7 +778,7 @@ def to_vault(g, shots, decision, charges=("tests", "trials", "saying", "stathis"
     pg = g.page
     if not pg.evaluate("() => S.f.vitals === 1 && !S.f.rep && !S.f.mk"):
         raise TestFailure(f"vault: after the call the screen should show the vitals and wait ({pg.evaluate('() => [S.f.vitals, S.f.rep, S.f.mk]')})")
-    if "αποθήκη" not in pg.inner_text("#dlg"):
+    if "αποθήκη" not in pg.inner_text("#dlg") and "καταπακτή" not in pg.inner_text("#dlg"):   # Ζ3: 3.Σ's goals (§10.1)
         raise TestFailure(f"vault: the goal does not point to the store ({pg.inner_text('#dlg')!r})")
     g.go("out", "Ο κάβος")
     g.go("shed", "Η αποθήκη")
@@ -829,17 +845,6 @@ def back_inside(g):
 
 def path_clean(g, shots, late=False):
     opening(g, shots)
-    if late:
-        # Stall until the 03:40 boat hits the rocks. ΣΤ5: a second look at the same thing is free now (TNS.costs), so the
-        # stalling walks back and forth between the harbour and the beach (3′ a walk + 1′ the exit) instead of staring at the sea.
-        for _ in range(80):   # the hit that crosses 03:40 tells of the wreck instead of walking (lateCheck)
-            if g.page.evaluate("() => S.f.late === 2"):   # past 03:40 and the wreck told (a walk's tick may cross it first)
-                break
-            g.hit("toBeach" if g.scene() == "Το λιμάνι" else "toHarbor2")
-        else:
-            raise TestFailure("clock never passed 03:40")
-        if g.scene() != "Το λιμάνι":
-            g.go("toHarbor2", "Το λιμάνι")
     into_lighthouse_first_time(g)
     g.hit("argos", expect="opts")
     if shots:
@@ -871,6 +876,21 @@ def path_clean(g, shots, late=False):
     g.choose(OPT["lureRefuse"], expect="opts")
     g.choose(OPT["defy"], expect="cu:sw")
     g.switches(["Β", "Γ", "Α"])
+    if late:
+        # Ζ3: 03:40 belongs only to the search that carries the deadline (js/cycle.js — BRIDGE: 2.Σ, after the light went out again);
+        # before it the clock has soft limits and never reaches the boat. So the stalling is here: out to the cape and back in
+        # (1′ the exit + 3′ the walk) until the 03:40 boat hits the rocks; the hit that crosses it tells of the wreck (lateCheck).
+        g.expect("idle")
+        if g.page.evaluate("() => CYC.id()") != "2.Σ":
+            raise TestFailure(f"late: after the switches' twist the night should be in 2.Σ ({g.page.evaluate('() => CYC.id()')})")
+        for _ in range(80):
+            if g.page.evaluate("() => S.f.late === 2"):   # past 03:40 and the wreck told (a walk's tick may cross it first)
+                break
+            g.hit("out" if g.scene() == "Μέσα στον φάρο" else "door")
+        else:
+            raise TestFailure("clock never passed 03:40")
+        if g.scene() != "Μέσα στον φάρο":
+            g.go("door", "Μέσα στον φάρο")
     g.climb_and_light(shots=shots)   # Ε2: power, the stair, the lens by mouse
     g.choose(OPT["advisor"], expect="opts")
     g.choose(OPT["bribeNo"])           # Ε4: the call, the vitals on the screen — then idle: the report waits for the vault
@@ -2561,7 +2581,7 @@ def check_vault(g):
         raise TestFailure(f"vault: the vitals never showed on ΑΡΓΟΣ's screen (state {s}, seen {seen})")
     if not pg.evaluate("() => S.f.vitals === 1 && !S.f.rep && vaultReady() && !cuIsOpen()"):
         raise TestFailure("vault: after the call the report should wait (S.f.vitals, no report)")
-    if "αποθήκη" not in g.dlg_text():
+    if "αποθήκη" not in g.dlg_text() and "καταπακτή" not in g.dlg_text():   # Ζ3: 3.Σ — «Άνοιξε την καταπακτή.» once the hatch is known
         raise TestFailure(f"vault: goal {g.dlg_text()!r}")
     # 2. the hatch, ΑΡΓΟΣ restored: refused, the lie about the lamp; the batteries
     snap = pg.evaluate("() => JSON.stringify(S)")
@@ -4293,10 +4313,10 @@ def check_atmo(g):
     pg.wait_for_function("() => RND.ready()")
     pg.evaluate("() => GLX.debug({gov: false})")
     SHOTS.mkdir(exist_ok=True)
-    # 1. the clock drives the rain
+    # 1. Ζ3: the cycle's phase drives the rain (js/cycle.js): a breath almost dry, a search half-way, 03:40 passed in the deadline search
     seen = []
-    for t in (130, 175, 220):
-        pg.evaluate(f"() => {{ S.t = {t}; clock(); }}")
+    for ph, t, t0, rt, late in (("1.Α", 160, 160, 60, 0), ("1.Σ", 150, 130, 0, 0), ("2.Σ", 219, 160, 0, 1)):
+        pg.evaluate(CYC_AT_JS, [ph, t, t0, rt, late])
         pg.wait_for_timeout(3800)
         r = pg.evaluate("() => ({lv: ATMO.level(), st: ATMO.state()})")
         seen.append(r)
@@ -4304,7 +4324,7 @@ def check_atmo(g):
     rn = [r["st"]["rain"] for r in seen]
     dr = [r["st"]["drops"] for r in seen]
     if not (tg[0] < tg[1] < tg[2] and rn[0] < rn[1] < rn[2] and dr[0] < dr[1] < dr[2]):
-        raise TestFailure(f"atmo: rain does not rise with the clock (targets {tg}, levels {rn}, drops {dr})")
+        raise TestFailure(f"atmo: rain does not follow the phase (targets {tg}, levels {rn}, drops {dr})")
     if not (0 < tg[0] <= .15 and tg[2] > .95 and dr[0] > 0 and dr[2] > 3 * dr[0]):
         raise TestFailure(f"atmo: drizzle → heavy rain range wrong (targets {tg}, drops {dr})")
     h = seen[2]["st"]
@@ -4317,7 +4337,7 @@ def check_atmo(g):
     print(f"    atmo: rain target {[round(v, 2) for v in tg]} level {[round(v, 2) for v in rn]} drops {dr} · harbour heavy rings {h['rings']}"
           f" splash {h['splash']} fog bands {h['bands']} spray {h['motes']} · dark {dk['dark']:.0%}")
     # 2. the cape (lit: the beam catches the rain) and the beach
-    pg.evaluate("() => { busy = false; S.f.lit = 1; goto('tower', 300, 446); }")
+    pg.evaluate("() => { busy = false; S.f.late = 0; S.f.lit = 1; goto('tower', 300, 446); }")
     pg.wait_for_function("() => RND.ready()")
     best = None
     for _ in range(45):
@@ -5881,15 +5901,17 @@ def check_ambience(g):
     pg.evaluate("() => { hx = 400; }")
     # 3. Ζ2: the rain follows the clock (ATMO.level) as DENSITY and brightness — its lowpass opens — while its gain is compensated
     #    (never rising); the judgement muffles the island (a lowpass on the bed), it does not make it quieter
-    pg.evaluate("() => { S.t = 130; }")
-    a = _wait_amb(pg, "a.rain < .15 && a.rainLp > 0 && a.rainLp < 2200", "drizzle at 02:10 (dark, sparse)")
+    #    Ζ3: the rain follows the cycle's phase (a breath: it stops; a search: half-way; past 03:40: all of it)
+    pg.evaluate(CYC_AT_JS, ["2.Α", 175, 175, 60, 0])
+    a = _wait_amb(pg, "a.rain < .15 && a.rainLp > 0 && a.rainLp < 2200", "the rain stops in a breath (dark, sparse)")
     r0, l0 = a["rainGain"], a["rainLp"]
-    pg.evaluate("() => { S.t = 175; }")
-    a = _wait_amb(pg, f"a.rain > .3 && a.rain < .8 && a.rainLp > {l0 + 600}", "rain at 02:55 (brighter, denser)")
+    pg.evaluate(CYC_AT_JS, ["1.Σ", 150, 130, 0, 0])
+    a = _wait_amb(pg, f"a.rain > .3 && a.rain < .8 && a.rainLp > {l0 + 600}", "rain half-way through a search (brighter, denser)")
     r1, l1 = a["rainGain"], a["rainLp"]
-    pg.evaluate("() => { S.t = 219; }")
+    pg.evaluate(CYC_AT_JS, ["2.Σ", 219, 160, 0, 1])
     a = _wait_amb(pg, f"a.rain > .95 && a.rainLp > {l1 + 600}", "heavy rain at 03:39")
     r2, l2 = a["rainGain"], a["rainLp"]
+    pg.evaluate("() => { S.f.late = 0; }")
     if not (r0 >= r1 >= r2 and r2 > .015):
         raise TestFailure(f"ambience: the rain's gain must not rise with the rain (Ζ2) — {r0} → {r1} → {r2}")
     pg.evaluate("() => document.getElementById('stage').classList.add('judge')")
@@ -6469,12 +6491,13 @@ def check_music(g):
     print(f"    music: under ΑΡΓΟΣ thin + ΜΗΧΑΝΙΚΟ, short-term {mt['st']['mus']} dBFS (ref {mt['ref']['mus']})")
     pg.evaluate("() => { SND.mood(null); SND.pulse.auto(); }")
     # 6. the clock: Ζ2 — the pulse tightens (ΣΦΙΞΙΜΟ: tempo and density) and the music's density / filter follow; the level does not
-    pg.evaluate("() => { S.t = 136; S.f.maria = 1; clock(); }")
-    _wait_pulse(pg, "p.why === 'search' && p.want.bpm <= 60", "the search's pulse at 02:16")
+    # Ζ3: the phase, not the clock — the start of 1.Σ, then the deadline search (4.Σ) ten minutes in
+    pg.evaluate("() => { S.t = 136; S.f.maria = 1; CYC.go('1.Σ', {quiet: 1}); SND.pulse.auto(); clock(); }")
+    _wait_pulse(pg, "p.why === 'cyc:1.Σ' && p.want.bpm <= 60", "the search's pulse at its start")
     pg.wait_for_timeout(1500)
     a = _mus(pg)
     pa = pg.evaluate("() => SND.pulse.state()")
-    pg.evaluate("() => { S.t = 205; clock(); }")
+    pg.evaluate("() => { S.t = 205; CYC.go('4.Σ', {quiet: 1}); S.cyc.rt = 600; SND.pulse.auto(); clock(); }")
     _wait_pulse(pg, "p.want.bpm >= 95 && p.want.den >= 3", "03:25: the pulse wants to be tight", 3000)
     pg.wait_for_timeout(6000)
     b = _mus(pg)
@@ -6489,7 +6512,7 @@ def check_music(g):
         raise TestFailure(f"music: drama level {lv}")
     print(f"    music: clock → pulse {pa['bpm']}/{pa['density']} → {pb['bpm']}/{pb['density']}, lowpass {a['tone']} → {b['tone']} Hz; late ×2; drama RMS {lv['rms']} peak {lv['peak']}")
     # 7. the lamp relit: the happy theme (the major third), ΛΥΣΙΜΟ — the pulse slows and loosens, the third as its colour
-    pg.evaluate("() => { S.f.late = 0; S.t = 180; S.f.lit = 1; SND.moment('lit'); clock(); }")
+    pg.evaluate("() => { S.f.late = 0; S.t = 180; S.f.lit = 1; SND.moment('lit'); CYC.go('4.Λ'); clock(); }")
     _wait_mus(pg, "m.cur === 'happy' && m.xf >= 1", "lit → happy", 8000)
     _wait_pulse(pg, "p.density === 1 && p.color === 'third' && p.meter === '4/4'", "lit: ΛΥΣΙΜΟ, 4/4, the third", 4000)
     b1 = pg.evaluate("() => SND.pulse.state().bpm")
@@ -6699,7 +6722,7 @@ def check_menu(g):
     kick = pg.text_content("#pzKick")
     if "Ο κάβος" not in kick or "02:" not in kick:
         raise TestFailure(f"menu: pause line {kick!r}")
-    auto = pg.evaluate("() => { const s = JSON.parse(localStorage.getItem(KEY)); return {scene: s.scene, t: s.t, at: +localStorage.getItem('faros-auto-at'), th: (localStorage.getItem('faros-auto-thumb') || '').slice(0, 15)}; }")
+    auto = pg.evaluate("() => { const s = JSON.parse(localStorage.getItem(KEY)); return {scene: s.scene, t: s.t, at: +localStorage.getItem('faros-z-at'), th: (localStorage.getItem('faros-z-thumb') || '').slice(0, 15)}; }")
     if auto["scene"] != "tower" or auto["t"] != snap["t"] or not auto["at"] or auto["th"] != "data:image/jpeg":
         raise TestFailure(f"menu: the pause menu should autosave first, with a picture ({auto})")
     _menu_shot(g, "menu-pause")
@@ -6716,8 +6739,8 @@ def check_menu(g):
     if pg.text_content("#slT") != "Αποθήκευση" or not pg.evaluate("() => $('#slList [data-slot=auto] .sl-main').disabled"):
         raise TestFailure("menu: the save panel (title, the autosave not writable)")
     pg.click("#slList [data-slot='2'] .sl-main")
-    pg.wait_for_function("() => !!localStorage.getItem('faros-slot-2')")
-    s2 = pg.evaluate("() => JSON.parse(localStorage.getItem('faros-slot-2'))")
+    pg.wait_for_function("() => !!localStorage.getItem('faros-z-slot-2')")
+    s2 = pg.evaluate("() => JSON.parse(localStorage.getItem('faros-z-slot-2'))")
     if s2["s"]["scene"] != "tower" or s2["s"]["t"] != snap["t"] or s2["s"]["f"] != snap["f"] or s2["s"]["inv"] != snap["inv"] \
             or not s2["thumb"].startswith("data:image/jpeg") or s2["name"] != "Ο κάβος" or not s2["goal"]:
         raise TestFailure(f"menu: slot 2 contents ({ {k: s2[k] for k in ('name', 'goal', 't', 'scene')} })")
@@ -6736,18 +6759,18 @@ def check_menu(g):
         raise TestFailure("menu: the overwrite question")
     _menu_shot(g, "slots-overwrite", sizes=((390, 844),))
     pg.click("#slList [data-slot='2'] .sl-no")
-    if pg.evaluate("() => JSON.parse(localStorage.getItem('faros-slot-2')).at") != at0:
+    if pg.evaluate("() => JSON.parse(localStorage.getItem('faros-z-slot-2')).at") != at0:
         raise TestFailure("menu: «Όχι» should keep the slot")
     pg.click("#slList [data-slot='2'] .sl-main")
     pg.click("#slList [data-slot='2'] .sl-yes")
-    pg.wait_for_function("at => JSON.parse(localStorage.getItem('faros-slot-2')).at > at", arg=at0)
+    pg.wait_for_function("at => JSON.parse(localStorage.getItem('faros-z-slot-2')).at > at", arg=at0)
     # slot 3 too, then delete it (asks)
     pg.click("#slList [data-slot='3'] .sl-main")
-    pg.wait_for_function("() => !!localStorage.getItem('faros-slot-3')")
+    pg.wait_for_function("() => !!localStorage.getItem('faros-z-slot-3')")
     pg.click("#slList [data-slot='3'] .sl-del")
     pg.wait_for_selector("#slList [data-slot='3'] .sl-ask:not([hidden])")
     pg.click("#slList [data-slot='3'] .sl-yes")
-    pg.wait_for_function("() => !localStorage.getItem('faros-slot-3')")
+    pg.wait_for_function("() => !localStorage.getItem('faros-z-slot-3')")
     if "Κενή θέση" not in pg.inner_text("#slList [data-slot='3']"):
         raise TestFailure("menu: a deleted slot should read «Κενή θέση»")
     pg.keyboard.press("Escape")
@@ -6877,7 +6900,7 @@ def check_menu_touch(g):
     pg.locator("#bSave").tap()
     pg.wait_for_selector("#slots.show")
     pg.locator("#slList [data-slot='1'] .sl-main").tap()
-    pg.wait_for_function("() => !!localStorage.getItem('faros-slot-1')")
+    pg.wait_for_function("() => !!localStorage.getItem('faros-z-slot-1')")
     small = pg.evaluate("() => [...document.querySelectorAll('#slots button')].filter(e => e.offsetParent).map(e => [e.className || e.id, Math.round(e.getBoundingClientRect().height), Math.round(e.getBoundingClientRect().width)]).filter(x => x[1] < 44 || x[2] < 44)")
     if small:
         raise TestFailure(f"menu (touch): slot buttons under 44 px {small}")
@@ -7264,7 +7287,7 @@ def check_loudness(g, path="clean"):
             print(f"    loudness [{path}] {c:5}: median {v[0]} dBFS, spread {v[1]:+}/{v[2]:+} dB over {v[3]} samples")
     # rhythm, not loudness: the pulse moves at the events
     run = [s for s in samples if s["ctx"] == "running"]
-    first = next((s for s in run if s["why"] in ("prologue", "search")), None)
+    first = next((s for s in run if s["why"].startswith("cyc:")), None)   # Ζ3: the phase drives the rhythm (why = "cyc:<phase>")
     pre_lit = [s for s in run if not s["lit"]]
     if not first or not pre_lit or max(s["bpm"] for s in pre_lit) < first["bpm"] + 10:
         bad.append(f"rhythm: the pulse does not tighten during the search ({first and first['bpm']} → {max((s['bpm'] for s in pre_lit), default=None)})")
@@ -7323,8 +7346,13 @@ def run_path(browser, base_url, page_path, label, name, shots):
             raise TestFailure(f"no mirror line (Markos / Aris) in the aftermath: {end['after']}")
         fired = g.page.evaluate("() => TNS.state().fired")   # ΣΤ5: the rhythm of dread on a real night
         print(f"  [{name}] beats: {[(b['id'], b['t'], b['scene']) for b in fired]}")
-        if name in ("clean", "dark") and not {"voice", "steps", "knows"} <= {b["id"] for b in fired}:
-            raise TestFailure(f"the night's beats (voice, steps, knows) did not all fire: {fired}")
+        # Ζ3: the beats belong to their phase (SCENARIO §9.6) — a quick player may pass the last third of 2.Σ (knows) by; the
+        # steps (1.Σ) and the voice (2.Σ) come on every night of these paths, and each beat only ever in its own phase
+        if name in ("clean", "dark") and not {"voice", "steps"} <= {b["id"] for b in fired}:
+            raise TestFailure(f"the night's beats (voice, steps) did not both fire: {fired}")
+        home = {"steps": "1.Σ", "voice": "2.Σ", "knows": "2.Σ", "engine": "2.Σ"}
+        if any(b.get("ph") != home[b["id"]] for b in fired):
+            raise TestFailure(f"a beat fired outside its phase: {fired}")
         result["ok"] = True
     except Exception as e:  # noqa: BLE001 - report every failure kind
         result["fail"] = f"{type(e).__name__}: {e}"
@@ -7751,8 +7779,9 @@ def check_qa(g):
 
 
 # --- ΣΤ5: the rhythm of dread, the clock's fairness, the second-level hints --------------------------------------------
-TNS_SETUP_JS = """([sc, x, y, t, fl]) => { next = null; busy = false; cuClose(1); document.querySelectorAll('.ov.show').forEach(o => o.classList.remove('show'));
-  Object.assign(S.f, fl || {}); S.t = t; clock(); goto(sc, x, y); }"""
+# Ζ3: an optional 6th/7th argument puts the night in a phase (js/cycle.js) that began at the clock t0 — the beats are bound to phases now
+TNS_SETUP_JS = """([sc, x, y, t, fl, ph, t0]) => { next = null; busy = false; cuClose(1); document.querySelectorAll('.ov.show').forEach(o => o.classList.remove('show'));
+  Object.assign(S.f, fl || {}); if (ph) { S.t = t0 || t; CYC.go(ph, {quiet: 1}); } S.t = t; clock(); goto(sc, x, y); }"""
 
 
 def _tns_said(g, limit=30):
@@ -7791,7 +7820,7 @@ def check_tension(g):
     st = lambda: pg.evaluate("() => TNS.state()")
     # 0. the quiet opening: no beat, whispers rare, nothing near
     q = pg.evaluate("() => ({p: TNS.phase(), n: TNS.near(), gaps: [...Array(40)].map(() => TNS.gap())})")
-    if q["p"] != "quiet" or q["n"] != 0 or min(q["gaps"]) < 20 or st()["fired"]:
+    if q["p"] != "0.Π" or q["n"] != 0 or min(q["gaps"]) < 20 or st()["fired"]:
         raise TestFailure(f"tension: the opening should be quiet ({q}, {st()})")
     # 1. a second look is free, a first one costs a minute; a walk costs 3′ (+1′ the exit)
     t0 = pg.evaluate("() => S.t")
@@ -7819,7 +7848,7 @@ def check_tension(g):
     pg.click('#nts [data-close="nts"]')
     # 3. the beats wait for idle: not under an overlay, a close-up or a dialogue; not after the lamp or 03:40
     base = {"maria": 1, "unlocked": 1, "log": 1, "argosLog": 1}
-    pg.evaluate(TNS_SETUP_JS, ["tower", 300, 446, 158, dict(base, tb={"voice": 1})])
+    pg.evaluate(TNS_SETUP_JS, ["tower", 300, 446, 172, dict(base, tb={"voice": 1}), "2.Σ", 170])   # Ζ3: the first half of 2.Σ
     g.expect("idle")
     for label, pre, post in (("an overlay", "$('#nts').classList.add('show')", "$('#nts').classList.remove('show')"),
                              ("a dialogue", "say([['', 'Δοκιμή.']])", "next = null; busy = false; idle()"),
@@ -7850,14 +7879,19 @@ def check_tension(g):
         raise TestFailure("tension: a beat fired twice")
     # 5. the steps behind him (02:52, outdoors) — four footsteps behind Aris, then the lines
     s0 = pg.evaluate("() => SND.foleyStats().steps")
-    pg.evaluate(TNS_SETUP_JS, ["beach", 400, 440, 173, base])
+    # Ζ3: never in a breath, nor before the last third of 1.Σ (the clock towards its soft limit, 02:48)
+    pg.evaluate(TNS_SETUP_JS, ["beach", 400, 440, 150, base, "1.Σ", 140])
+    g.expect("idle")
+    if pg.evaluate("() => { delete S.f.tb.steps; S.t = 164; CYC.go('1.Α', {quiet: 1}); TNS.idle(); const r = !!S.f.tb.steps || busy; return [r, CYC.wh()]; }") != [False, 0]:
+        raise TestFailure("tension: a beat (or whispers) in a breath")
+    pg.evaluate(TNS_SETUP_JS, ["beach", 400, 440, 163, base, "1.Σ", 140])
     said, _ = _tns_said(g)
     pg.wait_for_timeout(2200)
     s1 = pg.evaluate("() => SND.foleyStats().steps")
     if not any("Ίδιος ρυθμός" in x for x in said) or s1 - s0 < 4:
         raise TestFailure(f"tension: the steps beat ({said}, {s1 - s0} steps)")
     # 6. the screen that measures him (03:02, inside): ΑΡΓΟΣ's close-up, his pulse, the lullaby line
-    pg.evaluate(TNS_SETUP_JS, ["inside", 300, 440, 183, base])
+    pg.evaluate(TNS_SETUP_JS, ["inside", 300, 440, 186, base, "2.Σ", 170])   # Ζ3: the last third of 2.Σ
     pg.wait_for_function("() => document.getElementById('dlg').dataset.st === 'line'")
     pg.click("#dlg")
     pg.wait_for_function("() => document.getElementById('txt').textContent.includes('Παλμός')")
@@ -7870,14 +7904,15 @@ def check_tension(g):
         raise TestFailure(f"tension: the measuring beat ({said})")
     pg.wait_for_function("() => !cuIsOpen()", timeout=5000)
     # 7. 03:25 — the engine and the lantern's gutter (two dips; a single dim under reduced motion)
-    pg.evaluate(TNS_SETUP_JS, ["harbor", 400, 450, 205, base])
+    pg.evaluate(TNS_SETUP_JS, ["harbor", 400, 450, 205, base, "2.Σ", 150])   # Ζ3: the deadline search (BRIDGE: 2.Σ); 900 s into it
+    pg.evaluate("() => { S.cyc.rt = 900; }")
     pg.wait_for_function("() => document.getElementById('dlg').dataset.st === 'line'")
     an = pg.evaluate("() => { const c = document.querySelector('#stage.tflick canvas'); return c ? getComputedStyle(c).animationName : ''; }")
     if an != "tflick":
         raise TestFailure(f"tension: the lantern's gutter is not playing ({an!r})")
     _tns_shot(g, "engine")
     said, _ = _tns_said(g)
-    if not any("Δεκαπέντε λεπτά" in x for x in said) or "phase" not in st() or st()["phase"] != "peak":
+    if not any("Δεκαπέντε λεπτά" in x for x in said) or "phase" not in st() or st()["phase"] != "2.Σ":
         raise TestFailure(f"tension: the 03:25 beat ({said}, {st()})")
     pg.evaluate("() => OPT.set('motion', 'reduced')")
     pg.evaluate("() => { delete S.f.tb.engine; idle(); }")
@@ -7889,7 +7924,7 @@ def check_tension(g):
     pg.evaluate("() => OPT.set('motion', 'full')")
     # 8. the whispers come closer; 03:33 whispers the last minutes; the clock's last seven minutes
     w = pg.evaluate("() => { const a = TNS.near(), g = [...Array(40)].map(() => TNS.gap()); return {a, gmax: Math.max(...g)}; }")
-    if not (w["a"] > .7 and w["gmax"] < min(q["gaps"])):   # closer, and always sooner than the quiet opening
+    if not (w["a"] > .7 and w["gmax"] < min(q["gaps"])):   # closer, and always sooner than the quiet opening (Ζ3: the pulse's density)
         raise TestFailure(f"tension: the whispers should be near and frequent at 03:25 ({w})")
     pg.evaluate("() => { S.t = 212; tick(1); }")
     pg.wait_for_function("() => document.getElementById('wh').textContent.includes('Επτά λεπτά')", timeout=5000)
@@ -8245,6 +8280,214 @@ def run_walkaway(browser, base_url, page_path, label):
     return out
 
 
+# --- Ζ3: the cycle engine (--only cycles) --------------------------------------------------------------------------------
+# js/cycle.js: S.cyc drives the clock (×1 / ×¼ / 0, soft limits, the jumps), the rain, the light, the pulse's entry codes, the
+# whispers and the goal; a breath ends in its twist after ~2½′ and never later than 3′ (unless a question waits); saves moved to
+# a new key. Run alone: --only cycles
+CYC_GOALS = {   # docs/SCENARIO.md §10.1, word for word where the BRIDGE keeps them
+    "0.Π": "Μάθε τι έγινε απόψε. Ρώτα κάποιον στο λιμάνι.",
+    "1.Σ": "Μάθε γιατί έσβησε ο φάρος — και άναψέ τον.",
+    "1.Τ": "Κάτι μέσα στον φάρο τον έσβησε επίτηδες. Βρες τι.",
+    "2.Α": "Η βροχή σταμάτησε. Ο φάρος γυρίζει. Κάθισε λίγο.",
+    "2.Τ": "Το κινητό χτυπά.",   # BRIDGE: «Κάποιος ανασαίνει…» waits for reveal() (3.Σ)
+    "3.Τ": "Ο φάρος έσβησε ξανά και ο «Άγιος Νικόλαος» έρχεται. Ο Νίκος λείπει. 03:40.",
+    "4.Λ": "Ο φάρος λέει την αλήθεια. Κατέβα.",
+    "4.Α": "Ξημέρωσε. Περίμενε με τους άλλους στο λιμάνι.",
+    "4.Τ": "Το Λιμενικό ήρθε. Δείξ' τους την αίθουσα Β′.",
+}
+CYC_JS = "() => window.__FAROS_CYC()"
+# put the night in a phase begun at t0, rt real seconds in, the clock at t (late: 03:40 has passed)
+# (a breath set this way never ends in its twist here: window.__FAROS_BREATH is made huge; Kyra-Maria has already waved)
+CYC_AT_JS = """([ph, t, t0, rt, late]) => { window.__FAROS_BREATH = 1e6; S.f.k1wave = 1; S.t = t0; CYC.go(ph, {quiet: 1}); S.cyc.rt = rt; S.t = t; S.f.late = late ? 1 : 0; clock(); }"""
+
+
+def _cyc(pg):
+    return pg.evaluate(CYC_JS)
+
+
+def _cyc_wait(pg, ph, timeout=15000):
+    try:
+        pg.wait_for_function("p => window.__FAROS_CYC() && window.__FAROS_CYC().id === p", arg=ph, timeout=timeout)
+    except Exception:
+        raise TestFailure(f"cycles: the night never reached {ph} (now {_cyc(pg)['id']})")
+
+
+def _cyc_levels(pg, ms=3300):
+    """the short-term level of amb / mus / pulse (dBFS, 3 s), after waiting ms"""
+    pg.wait_for_timeout(ms)
+    m = pg.evaluate("() => SND.meter()")
+    return {c: m["st"][c] for c in ("amb", "mus", "pulse")}
+
+
+def check_cycles(g):
+    pg = g.page
+    pg.evaluate("() => { window.__FAROS_BREATH = 6; }")   # a breath of 6 s here; the 3′ cap is checked with time sped up
+    pg.click("#bNew")
+    pg.wait_for_selector("#start", state="hidden")
+    g.expect("idle")
+    c = _cyc(pg)
+    if c["id"] != "0.Π" or c["rate"] != 1 or c["whispers"] or c["goal"] != CYC_GOALS["0.Π"] or pg.evaluate("() => goal()") != CYC_GOALS["0.Π"]:
+        raise TestFailure(f"cycles: a new night should begin in the prologue (0.Π, ×1, no whispers, its goal): {c}")
+    if pg.evaluate("() => JSON.parse(localStorage.getItem(KEY)).cyc.id") != "0.Π" or pg.evaluate("() => KEY") != "faros-z":
+        raise TestFailure("cycles: S.cyc is not in the save under the new key 'faros-z'")
+    # 0.Π → 1.Σ: the first move after Kyra-Maria has spoken
+    g.hit("maria")
+    if _cyc(pg)["id"] != "0.Π":
+        raise TestFailure("cycles: the prologue ended before Aris moved on")
+    g.hit("plaque")
+    _cyc_wait(pg, "1.Σ")
+    c = _cyc(pg)
+    if c["goal"] != CYC_GOALS["1.Σ"] or not c["whispers"] or c["rate"] != 1 or "Στόχος: " + CYC_GOALS["1.Σ"] not in pg.inner_text("#dlg"):
+        raise TestFailure(f"cycles: 1.Σ — goal / whispers / clock ({c})")
+    log = pg.evaluate("() => SND.pulse.state().log.map(x => x.code)")
+    if "tighten" not in log:
+        raise TestFailure(f"cycles: the search did not start with ΣΦΙΞΙΜΟ (pulse log {log})")
+    # soft limit (02:48): ×½ in the 4 minutes before, ×¼ from it on; the clock never reaches 03:40 in cycle 1
+    r = pg.evaluate("""() => { const t = S.t; const out = [];
+      for (const x of [150, 165, 168, 200]) { S.t = x; out.push(CYC.rate()); }
+      S.t = 216; tick(10); out.push(S.t, !!S.f.late); S.t = t; clock(); return out; }""")
+    if r[:4] != [1, .5, .25, .25] or r[4] >= 220 or r[5]:
+        raise TestFailure(f"cycles: 1.Σ soft limit / no 03:40 outside the deadline ({r})")
+    # the switches (the rest of 1.Σ is played by the story suites): 1.Λ — the clock stands, the beam turns, the pulse loosens
+    pg.evaluate("""() => { Object.assign(S.f, {maria: 1, unlocked: 1, log: 1, box: 1, fuseIn: 1, metN: 1, cave: 1, k1wave: 1}); S.t = 160; clock();
+      goto('inside', 300, 440); }""")
+    g.expect("idle")
+    lv0 = _cyc_levels(pg, 4500)   # in the same place before and after (each place's bed sits at the reference on its own)
+    pg.evaluate("() => openSw()")
+    g.switches(["Β", "Γ", "Α"])
+    _cyc_wait(pg, "1.Λ")
+    c = _cyc(pg)
+    t0 = pg.evaluate("() => { const t = S.t; tick(1); tick(3); return [t, S.t]; }")
+    if t0[0] != t0[1] or not c["beam"] or c["light"] != "beam" or pg.evaluate("() => SND.pulse.state().log.slice(-1)[0].code") != "loosen":
+        raise TestFailure(f"cycles: 1.Λ — clock 0 ({t0}), beam ({c})")
+    if not pg.evaluate("() => beamOn() && !lit()"):
+        raise TestFailure("cycles: 1.Λ — the beam should turn (beamOn) while S.f.lit stays for the final light")
+    g.expect("idle")   # the resolution's lines end: the breath
+    _cyc_wait(pg, "1.Α")
+    c = _cyc(pg)
+    t1 = pg.evaluate("() => { const t = S.t; tick(1); return [t, S.t]; }")
+    if abs(t1[1] - t1[0] - .25) > 1e-6 or c["light"] != "warm" or c["whispers"] or pg.evaluate("() => document.getElementById('stage').dataset.cyl") != "warm":
+        raise TestFailure(f"cycles: 1.Α — clock ×¼ ({t1}), warm light, no whispers ({c})")
+    if pg.evaluate("() => SND.pulse.state().log.slice(-2).map(x => x.code).join()") != "calm,human":
+        raise TestFailure(f"cycles: 1.Α should enter with ΗΡΕΜΟ + ΑΝΘΡΩΠΙΝΟ ({pg.evaluate('() => SND.pulse.state().log.slice(-3)')})")
+    pg.wait_for_timeout(2500)
+    rain = pg.evaluate("() => [CYC.rain(), CYC.P['1.Α'].rain[1], CYC.P['1.Σ'].rain[1]]")
+    if not (rain[0] < .35 and rain[1] <= .15 and rain[0] < rain[2]):
+        raise TestFailure(f"cycles: the rain should be easing towards almost nothing in the breath ({rain})")
+    g.shoot("cycles-breath")
+    # the twist after the breath (6 s here), wherever Aris is, with no click: the beam stops and goes out, ΣΠΑΣΙΜΟ(5/4)
+    _cyc_wait(pg, "1.Τ", timeout=12000)
+    c = _cyc(pg)
+    if c["beam"] or c["goal"] != CYC_GOALS["1.Τ"] or pg.evaluate("() => SND.pulse.state().log.slice(-1)[0].code") != "break":
+        raise TestFailure(f"cycles: 1.Τ — beam off, goal, ΣΠΑΣΙΜΟ ({c}, {pg.evaluate('() => SND.pulse.state().log.slice(-2)')})")
+    if not any("Το ρεύμα δεν είναι φως" in x for x in [pg.inner_text("#txt")] + _tns_said(g)[0]):
+        raise TestFailure("cycles: inside, the twist should end with ΑΡΓΟΣ holding the lens")
+    _cyc_wait(pg, "2.Σ")
+    c = _cyc(pg)
+    if not c["deadline"] or c["goal"] != "Ανέβα στη λυχνία." or pg.evaluate("() => SND.pulse.state().log.slice(-1)[0].code") != "tighten":
+        raise TestFailure(f"cycles: 2.Σ — the deadline search (BRIDGE), its goal, ΣΦΙΞΙΜΟ ({c})")
+    # constant loudness across these phase changes (principle B): amb / mus / pulse within 2 dB of where they were
+    lv1 = _cyc_levels(pg)
+    jump = {k: round(lv1[k] - lv0[k], 1) for k in lv0 if lv0[k] > -90 and lv1[k] > -90}
+    if not jump or any(abs(v) > 2 for v in jump.values()):
+        raise TestFailure(f"cycles: a channel's level moved over 2 dB across the phase changes ({lv0} → {lv1})")
+    print(f"  [cycles] 0.Π→1.Σ→1.Λ→1.Α→1.Τ→2.Σ; level change {jump} dB")
+    # the save keeps S.cyc; a load gives the same phase back
+    pg.evaluate("() => save()")
+    sv = pg.evaluate("() => JSON.parse(localStorage.getItem(KEY)).cyc")
+    pg.evaluate("() => { const s = JSON.parse(localStorage.getItem(KEY)); s.cyc.rt = 42; S.cyc = {id: '0.Π', t0: 130, rt: 0, bt: 0}; resume(s); }")
+    back = _cyc(pg)
+    if sv["id"] != "2.Σ" or back["id"] != "2.Σ" or abs(back["rt"] - 42) > 2:
+        raise TestFailure(f"cycles: save/load of S.cyc ({sv} → {back})")
+    # 03:40 only in the deadline search; .hot / .crit with it
+    r = pg.evaluate("() => { S.t = 214; tick(1); return [document.getElementById('clk').classList.contains('crit'), !!S.f.late]; }")
+    if r != [True, False]:
+        raise TestFailure(f"cycles: the last minutes of the deadline search ({r})")
+    pg.evaluate("() => { S.t = 180; clock(); }")
+    # the 3′ cap, with time sped up ×60: a talk with someone holds the twist only until 3′ (it is cut and kept); a question waits
+    pg.evaluate("() => { delete window.__FAROS_BREATH; window.__FAROS_CYC_SPEED = 60; }")
+    pg.evaluate("() => { goto('harbor', 400, 450); }")
+    g.expect("idle")
+    pg.evaluate("() => { delete S.f.k1out; CYC.go('1.Α'); say([[M, 'Μια κουβέντα που κρατάει.'], [M, 'Κι άλλη μία.']], null, {key: 'harbor:maria'}); }")
+    pg.wait_for_function("() => CYC.state().rt >= 155", timeout=8000)
+    if _cyc(pg)["id"] != "1.Α":
+        raise TestFailure("cycles: the breath ended at 2½′ while someone was talking (it should wait, up to 3′)")
+    _cyc_wait(pg, "1.Τ", timeout=8000)
+    rt = pg.evaluate("() => CYC.state().log.slice(-1)[0]")
+    kept = pg.evaluate("() => PEND.has('harbor:maria') || !!(S.f.dl && S.f.dl['harbor:maria'])")
+    if not kept:
+        raise TestFailure("cycles: the talk cut by the 3′ cap was not kept for later (Ζ1)")
+    _tns_said(g)
+    pg.evaluate("() => { delete S.f.k1out; CYC.go('1.Α'); ask('', 'Μια ερώτηση που περιμένει;', [{t: 'Ναι', fn() {}}], null, {key: 'harbor:maria'}); }")
+    pg.wait_for_function("() => CYC.state().rt >= 200", timeout=8000)
+    if _cyc(pg)["id"] != "1.Α":
+        raise TestFailure("cycles: a waiting question should hold the breath past 3′ (the one exception)")
+    g.choose("Ναι", expect=None)
+    _cyc_wait(pg, "1.Τ", timeout=8000)
+    _tns_said(g)
+    pg.evaluate("() => { window.__FAROS_CYC_SPEED = 1; window.__FAROS_BREATH = 6; }")
+    # the jumps: 3.Τ → max(S.t, 03:20); 4.Α → 05:30; S.f.lit stops the clock
+    j = pg.evaluate("""() => { const o = []; delete S.f.lit; S.t = 190; CYC.go('3.Τ'); o.push(S.t); CYC.go('3.Σ'); S.t = 205; CYC.go('3.Τ'); o.push(S.t);
+      CYC.go('4.Σ'); S.t = 219; tick(2); o.push(!!S.f.late); S.f.late = 0; S.f.lit = 1; CYC.go('4.Λ'); const a = S.t; tick(5); o.push(S.t === a);
+      CYC.go('4.Α'); o.push(S.t); return o; }""")
+    if j != [200, 205, True, True, 330]:
+        raise TestFailure(f"cycles: the clock's jumps / late only in cycle 4 / lit stops it ({j})")
+    g.expect("idle")
+    # every phase's goal (§10.1 word for word where the BRIDGE keeps it), its light, its rate
+    seen = {}
+    for ph, want in CYC_GOALS.items():
+        got = pg.evaluate("p => { busy = false; CYC.go(p, {quiet: 1}); return [goal(), CYC.rate(), CYC.light()]; }", ph)
+        seen[ph] = got[1]
+        if got[0] != want:
+            raise TestFailure(f"cycles: the goal of {ph} is {got[0]!r}, want {want!r}")
+    rates = pg.evaluate("() => CYC.ORDER.map(p => [p, CYC.P[p].rate])")
+    if any(r for p, r in rates if p[2] in "ΛΤ" and p != "3.Τ") or any(r != .25 for p, r in rates if p in ("1.Α", "2.Α", "3.Α")):
+        raise TestFailure(f"cycles: rates per phase ({rates})")
+    # TNS: the beats only in their phase, the whispers only in a search
+    b = pg.evaluate("""() => { const o = []; for (const p of ['1.Α', '2.Α', '1.Λ']) { CYC.go(p, {quiet: 1}); o.push(CYC.wh()); }
+      CYC.go('2.Σ', {quiet: 1}); o.push(CYC.wh()); return o; }""")
+    if b != [0, 0, 0, 1]:
+        raise TestFailure(f"cycles: whispers only in a search ({b})")
+    print(f"  [cycles] goals and rates per phase ok; jumps {j}")
+
+
+def check_cycles_oldsave(g):
+    """a save from before Ζ3 ('faros-ch1', 'faros-slot-N') shows in «Φόρτωση» as from the previous version and does not load"""
+    pg = g.page
+    pg.evaluate("""() => { const s = {scene: 'tower', inv: ['lantern'], sel: null, f: {maria: 1}, notes: [], log: [], docs: [], eth: {h: 0, c: 0, r: 0}, t: 150, x: 400, y: 450};
+      localStorage.setItem('faros-ch1', JSON.stringify(s)); localStorage.setItem('faros-auto-at', String(Date.now()));
+      localStorage.setItem('faros-slot-2', JSON.stringify({v: 1, at: Date.now(), scene: 'tower', s})); }""")
+    pg.reload()
+    pg.wait_for_selector("#start.show")
+    if pg.is_visible("#bCont") or not pg.is_visible("#bLoad"):
+        raise TestFailure("cycles: with only old saves, «Συνέχεια» should be hidden and «Φόρτωση» shown")
+    pg.click("#bLoad")
+    pg.wait_for_selector("#slots.show")
+    old = pg.locator("#slList .slot.old")
+    if old.count() != 2:
+        raise TestFailure(f"cycles: the two old saves should be listed as from the previous version ({old.count()})")
+    g.shoot("cycles-oldsave")
+    old.first.locator(".sl-main").click()
+    msg = pg.inner_text("#slMsg")
+    if "Αυτή η νύχτα παίχτηκε με άλλους κανόνες" not in msg or not pg.is_visible("#slots") or pg.evaluate("() => started"):
+        raise TestFailure(f"cycles: an old save loaded, or no message ({msg!r})")
+    print(f"  [cycles] old saves: {msg!r}")
+
+
+def run_cycles(browser, base_url, page_path, label):
+    b2 = browser.browser_type.launch(headless=True, args=AUDIO_FLAGS)
+    try:
+        r = _run_simple(b2, base_url, page_path, label, "cycles", check_cycles)
+        if not r["ok"]:
+            return r
+        r2 = _run_simple(b2, base_url, page_path, label, "cycles", check_cycles_oldsave)
+        r2["secs"] = round(r["secs"] + r2["secs"], 1)
+        r2["errors"] = r["errors"] + r2["errors"]
+        return r2
+    finally:
+        b2.close()
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--paths", default="clean,dark,late", help="comma list of: " + ",".join(PATHS))
@@ -8273,7 +8516,7 @@ def main():
                       ("title", run_title), ("endings", run_endings), ("epilogue", run_epilogue), ("omens", run_omens), ("puzzles", run_puzzles), ("audio", run_audio),
                       ("ambience", run_ambience), ("foley", run_foley), ("argos", run_argos),
                       ("music", run_music), ("menu", run_menu), ("a11y", run_a11y), ("perf", run_perf), ("qa", run_qa), ("tension", run_tension),
-                      ("walkaway", run_walkaway), ("loudness", run_loudness)]
+                      ("walkaway", run_walkaway), ("loudness", run_loudness), ("cycles", run_cycles)]
             for cname, fn in checks:
                 if (only and cname not in only) or (cname == "nav" and args.no_nav):
                     continue

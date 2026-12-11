@@ -6,10 +6,10 @@
 const $=s=>document.querySelector(s);
 const sv=$('#sv'),gBg=$('#bg'),gHero=$('#hero'),gHb=$('#hb'),gFx=$('#fx'),gHs=$('#hs');
 const D=$('#dlg'),who=$('#who'),txt=$('#txt'),opts=$('#opts'),st=$('#st'),inv=$('#inv');
-const KEY='faros-ch1';
+const KEY='faros-z',KEY_AT='faros-z-at';   /* Ζ3: a new key — the cycles changed what the flags mean (S.f.lit, S.cyc); the old 'faros-ch1' saves are shown in the menu as from the previous version and not loaded (js/menu.js) */
 let S,hx=400,hy=450,tx=0,ty=0,way=[],moving=false,running=false,arrive=null,face=1,busy=false,next=null,ft=0;
-const fresh=()=>({scene:'harbor',inv:[],sel:null,f:{},notes:[],log:[],docs:[],eth:{h:0,c:0,r:0},t:130,x:400,y:450}); /* docs: the satchel's document folder (js/bag.js), in the order found */
-const save=()=>{try{S.x=hx;S.y=hy;localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem('faros-auto-at',String(Date.now()))}catch(e){}};   /* ΣΤ1: KEY is the «Αυτόματη» slot (js/menu.js); its time beside it */
+const fresh=()=>({scene:'harbor',inv:[],sel:null,f:{},notes:[],log:[],docs:[],eth:{h:0,c:0,r:0},t:130,x:400,y:450,cyc:{id:'0.Π',t0:130,rt:0,bt:0}});   /* Ζ3: S.cyc — the cycle and its phase (js/cycle.js) */ /* docs: the satchel's document folder (js/bag.js), in the order found */
+const save=()=>{try{S.x=hx;S.y=hy;localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(KEY_AT,String(Date.now()))}catch(e){}};   /* ΣΤ1: KEY is the «Αυτόματη» slot (js/menu.js); its time beside it */
 const load=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}};
 /* ΣΤ1: the player's settings ('faros-opts'): size = text size (n | l | xl → html.ts-l / html.ts-xl), speed = how a line appears
    (slow | normal | fast | instant), marks = the hotspot marks. Applied at once and at start-up; the panel is in js/menu.js. */
@@ -30,6 +30,9 @@ const OPT=(()=>{
 })();
 
 const lit=()=>!!S.f.lit;
+/* Ζ3: the light turning right now (S.f.beam: on at each resolution, off at a twist) — what js/render.js and js/art.js draw; S.f.lit is the
+   night's final light (the clock stops, the endings). A save from before S.f.beam with the lamp lit counts as turning. */
+const beamOn=()=>!!(S&&S.f&&(S.f.beam||(S.f.lit&&S.f.beam===undefined)));
 const powered=()=>!!(S.f.power||S.f.lit);   // Ε2: the board gives power (the lamp room's stair opens); an old save already lit counts as powered
 /* ---------- engine ---------- */
 const hsList=()=>SC[S.scene].hs();
@@ -71,6 +74,7 @@ function loop(t){
    else{hx+=dx/d*sp;hy+=dy/d*sp;sp=0}}
   place()}
  if(ptr&&!curQ&&++aimF%8===0)aim(); /* the cursor/label follow state changes (dialogue, scene, items) even with a still mouse */
+ if(typeof CYC!=='undefined')CYC.frame(t);   // Ζ3: the phase's real time, the breath's end, the prologue's end
  dlTick(t);   // Ζ1: the line's own clock, the subtitle over the speaker, a question set aside coming back
  RND.draw(t);
  requestAnimationFrame(loop);
@@ -528,17 +532,22 @@ inv.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)retu
 
 /* ---------- dread: clock, whispers, sound ---------- */
 const DEAD=220;
-const hm=t=>`0${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`;
+const hm=t=>{t=Math.floor(t);return `0${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`};   // Ζ3: the clock runs in quarters in a breath
 function clock(){const c=$('#clk');if(!c||!S)return;const left=DEAD-S.t;
  c.textContent=S.f.lit?hm(Math.min(S.t,999)):S.f.late?hm(S.t)+' · πολύ αργά':`${hm(S.t)} · επόμενο σκάφος ${hm(DEAD)}`;
- c.classList.toggle('hot',!S.f.lit&&!S.f.late&&left<=25);c.classList.toggle('crit',!S.f.lit&&!S.f.late&&left<=7)}   /* ΣΤ5: the last seven minutes */
-function tick(n){if(!S||S.f.lit)return;const was=S.t;S.t+=n;if(was<DEAD-25&&S.t>=DEAD-25)whisper('Ακούγεται μια μηχανή. Κάπου στα ανοιχτά.');if(typeof TNS!=='undefined')TNS.tick(was,S.t);if(S.t>=DEAD&&!S.f.late)S.f.late=1;clock()}
+ const dl=typeof CYC==='undefined'||CYC.deadline();   /* Ζ3: .hot / .crit only in the search that has the real deadline */
+ c.classList.toggle('hot',dl&&!S.f.lit&&!S.f.late&&left<=25);c.classList.toggle('crit',dl&&!S.f.lit&&!S.f.late&&left<=7)}   /* ΣΤ5: the last seven minutes */
+/* Ζ3: an action's minutes × the phase's rate (×1 search, ×¼ breath, 0 a resolution/twist beat; soft limits in cycles 1–3 — js/cycle.js);
+   the clock stops only with S.f.lit; 03:40 (S.f.late) and its whispers belong only to the search with the real deadline */
+function tick(n){if(!S||S.f.lit)return;const was=S.t,C=typeof CYC!=='undefined'?CYC:null;S.t=C?C.clampT(S.t+n*C.rate()):S.t+n;S.t=Math.round(S.t*100)/100;
+ const dl=!C||C.deadline();
+ if(dl&&was<DEAD-25&&S.t>=DEAD-25)whisper('Ακούγεται μια μηχανή. Κάπου στα ανοιχτά.');if(typeof TNS!=='undefined')TNS.tick(was,S.t);if(dl&&S.t>=DEAD&&!S.f.late)S.f.late=1;clock()}
 function lateCheck(){if(S.f.late!==1)return false;S.f.late=2;sfx('beat');SND.moment('late');S.log.push('Άργησες: στις 03:40 ο «Άγιος Νικόλαος» χτύπησε στα βράχια, όσο εσύ έψαχνες ακόμα.');
  say([['','03:40. Από τα ανοιχτά, μια κόρνα. Μακριά. Μετά άλλη μία, πιο κοντά.'],['','Και μετά, ο ήχος από ξύλο που σπάει.'],[A,'Όχι. Όχι, όχι, όχι...'],['','Σιωπή. Μόνο το κύμα.']]);return true}
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 let whT=0,idleS=0,nextW=14;
 function whisper(t){const w=$('#wh');w.textContent=t;w.style.setProperty('--wn',typeof TNS!=='undefined'?TNS.near().toFixed(2):'0');   /* ΣΤ5: the words lean in as 03:40 nears */w.classList.add('show');sfx('whisper',{near:typeof TNS!=='undefined'?TNS.near():0});clearTimeout(whT);whT=setTimeout(()=>w.classList.remove('show'),3800)}
-setInterval(()=>{if(!S||busy||moving||document.querySelector('.ov.show')||cuIsOpen()){idleS=0;return}
+setInterval(()=>{if(!S||busy||moving||document.querySelector('.ov.show')||cuIsOpen()||(typeof CYC!=='undefined'&&!CYC.wh())){idleS=0;return}   /* Ζ3: whispers only in a search */
  if(++idleS>=nextW){idleS=0;nextW=typeof TNS!=='undefined'?TNS.gap():12+Math.floor(Math.random()*12);whisper(pick(whispers()))}},1000);   /* ΣΤ5: rarer in the quiet first minutes, closer and more often as 03:40 nears */
 /* ---------- menus ---------- */
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>$('#'+b.dataset.close).classList.remove('show')));
@@ -555,7 +564,7 @@ function resume(s){
  ['end','nts'].forEach(id=>$('#'+id).classList.remove('show'));
  if(typeof storyReset==='function')storyReset();
  S=Object.assign(fresh(),s);SND.scene(S.scene);hx=S.x;hy=S.y;moving=false;running=false;arrive=null;way=[];gHero.classList.remove('walking');
- dlReset();busy=false;next=null;started=true;render();drawInv();$('#start').classList.remove('show');
+ dlReset();busy=false;next=null;started=true;if(typeof CYC!=='undefined')CYC.resume();render();drawInv();$('#start').classList.remove('show');
  if(S.f.dl&&S.f.dl._q&&typeof window[S.f.dl._q]==='function')RE_Q={redo:S.f.dl._q,sc:S.scene};   /* Ζ1: a question with nobody behind it, set aside before the save (the phone…) */
  setTimeout(()=>RESUME.forEach(f=>{try{f()}catch(e){console.warn('onResume',e)}}),0);
 }

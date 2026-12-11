@@ -9,8 +9,12 @@
    Settings (#opts-ov): the master volume, mute and the mixer (#mix opens above everything), the text size and speed (OPT in js/engine.js),
    the hotspot marks and the WebGL effects. Keyboard: ↑/↓ move, Enter/Space choose, Esc goes back one level (from the pause menu: back to
    the game); no game shortcut reaches the game under the menu. */
+/* Ζ3: the cycles changed what the flags mean (S.f.lit, S.cyc), so the saves moved to new keys ('faros-z', 'faros-z-at', 'faros-z-thumb',
+   'faros-z-slot-1..3'); the nights saved before ('faros-ch1', 'faros-slot-1..3') still show in «Φόρτωση», faded, «από την προηγούμενη
+   έκδοση» — a touch says why they do not load. Nothing is deleted. */
 const MENU=(()=>{
- const N=3,SK=i=>'faros-slot-'+i,AT='faros-auto-at',TH='faros-auto-thumb';
+ const N=3,SK=i=>'faros-z-slot-'+i,AT=KEY_AT,TH='faros-z-thumb';
+ const OLD={auto:'faros-ch1',at:'faros-auto-at',thumb:'faros-auto-thumb',slot:i=>'faros-slot-'+i};
  const st=$('#start'),mm=$('#mm'),ask=$('#mmAsk'),slOv=$('#slots'),opOv=$('#opts-ov'),slList=$('#slList'),slMsg=$('#slMsg');
  const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
  const lsDel=k=>{try{localStorage.removeItem(k)}catch(e){}};
@@ -27,6 +31,18 @@ const MENU=(()=>{
   if(i==='auto'){const s=load();return s&&s.scene?{s,at:+lsGet(AT)||0,thumb:lsGet(TH)||'',auto:true}:null}
   try{const o=JSON.parse(lsGet(SK(i))||'null');return o&&o.s&&o.s.scene?o:null}catch(e){return null}}
  function all(){const L=[{id:'auto',o:read('auto')}];for(let i=1;i<=N;i++)L.push({id:i,o:read(i)});return L}
+ /* the previous version's nights (never loaded) */
+ function readOld(){const L=[];try{const a=JSON.parse(lsGet(OLD.auto)||'null');if(a&&a.scene)L.push({id:'old-auto',o:{s:a,at:+lsGet(OLD.at)||0,thumb:lsGet(OLD.thumb)||''}})}catch(e){}
+  for(let i=1;i<=N;i++)try{const o=JSON.parse(lsGet(OLD.slot(i))||'null');if(o&&o.s&&o.s.scene)L.push({id:'old-'+i,o})}catch(e){}
+  return L}
+ const OLDMSG='Αυτή η νύχτα παίχτηκε με άλλους κανόνες. Δεν φορτώνεται — ξεκίνα μια καινούργια.';
+ function oldLi(x){const o=x.o,li=document.createElement('li');li.className='slot old';li.dataset.slot=x.id;
+  li.innerHTML=`<button class="sl-main"><span class="sl-ph"><b class="sl-clk"></b></span><span class="sl-tx"><b class="sl-n"></b><span class="sl-sc"></span><span class="sl-dt"></span><span class="sl-g"></span></span></button>`;
+  if(o.thumb&&/^data:image\/(jpeg|png);base64,/.test(o.thumb)){const im=new Image();im.alt='';im.src=o.thumb;li.querySelector('.sl-ph').prepend(im)}
+  li.querySelector('.sl-n').textContent=x.id==='old-auto'?'Αυτόματη · προηγούμενη έκδοση':`Θέση ${x.id.slice(4)} · προηγούμενη έκδοση`;
+  li.querySelector('.sl-clk').textContent=hm(Math.max(0,Math.min(+o.s.t||0,599)));li.querySelector('.sl-sc').textContent=sceneName(o.s);
+  li.querySelector('.sl-dt').textContent=when(o.at);li.querySelector('.sl-g').textContent='Από την προηγούμενη έκδοση του παιχνιδιού.';
+  li.querySelector('.sl-main').setAttribute('aria-label',`${li.querySelector('.sl-n').textContent}: ${sceneName(o.s)} — δεν φορτώνεται`);return li}
  function latest(){let b=null;for(const x of all())if(x.o&&(!b||(x.o.at||0)>(b.o.at||0)))b=x;return b}
  /* a small photograph of the scene as it is now: desaturated, lifted out of the dark, fogged at the edges (moon mist, §5.1) */
  function shot(){try{const c=$('#cv');if(!c||!c.width)return '';const t=document.createElement('canvas');t.width=192;t.height=120;const x=t.getContext('2d');
@@ -81,6 +97,7 @@ const MENU=(()=>{
   $('#slT').textContent=sv?'Αποθήκευση':'Φόρτωση';
   $('#slSub').textContent=sv?'Διάλεξε θέση. Η αυτόματη γράφεται μόνη της σε κάθε βήμα σου.':'Από πού θα συνεχίσεις τη νύχτα;';
   slList.textContent='';all().forEach(x=>slList.append(slotLi(x)));
+  if(!sv)readOld().forEach(x=>slList.append(oldLi(x)));   /* Ζ3 */
   if(flash){const li=slList.querySelector(`[data-slot="${flash}"]`);if(li){li.classList.add('fresh');const b=li.querySelector('.sl-main');b&&b.focus({preventScroll:true})}}}
  function slotAsk(li,text,yes){
   const a=li.querySelector('.sl-ask');a.querySelector('p').textContent=text;a.hidden=false;li.classList.add('asking');
@@ -89,6 +106,7 @@ const MENU=(()=>{
   a.querySelector('.sl-no').focus({preventScroll:true})}
  slList.addEventListener('click',e=>{
   const li=e.target.closest('.slot');if(!li||e.target.closest('.sl-ask'))return;
+  if(li.classList.contains('old')){snd('tick');msg(OLDMSG);return}   /* Ζ3: the previous version's nights do not load */
   const id=li.dataset.slot==='auto'?'auto':+li.dataset.slot,o=read(id);
   if(e.target.closest('.sl-del')){if(o)slotAsk(li,`Να σβηστεί η θέση ${id}; Δεν γυρίζει πίσω.`,()=>remove(id));return}
   if(!e.target.closest('.sl-main')||e.target.closest('.sl-main').disabled)return;
@@ -104,7 +122,7 @@ const MENU=(()=>{
   st.classList.toggle('pause',pause);st.classList.toggle('saved',any);   // a returning player: on a phone the long pitch gives its room to the menu
   $('#kick').hidden=pause;const pk=$('#pzKick');pk.hidden=!pause;
   if(pause&&S)pk.textContent=`Παύση · ${sceneName(S)} · ${clockOf(S)}`;
-  vis('#bResume',pause);vis('#bCont',!pause&&any);vis('#bSave',pause);vis('#bLoad',any);
+  vis('#bResume',pause);vis('#bCont',!pause&&any);vis('#bSave',pause);vis('#bLoad',any||readOld().length>0);
   $('#mwCont').textContent=L?`${sceneName(L.o.s)} · ${clockOf(L.o.s)}`:'';
   const hb=busy||!!RE_Q;const bs=$('#bSave');bs.setAttribute('aria-disabled',String(!!(pause&&hb)));$('#mwSave').textContent=pause&&hb?'μετά τον διάλογο':'';
   ask.hidden=true;mm.hidden=false;
@@ -205,6 +223,7 @@ const MENU=(()=>{
 
  return {open,back,sync,latest,read,all,write,remove,shot,autoThumb,openSlots,openOpts,
   get pause(){return pause},title(){pause=false;sync()},
+  old:()=>readOld().map(x=>x.id),oldMsg:OLDMSG,
   state:()=>({pause,mode,slots:all().map(x=>x.o?{id:x.id,at:x.o.at||0,scene:x.o.s.scene,t:x.o.s.t,thumb:!!x.o.thumb}:{id:x.id}),
    open:{start:st.classList.contains('show'),slots:slOv.classList.contains('show'),opts:opOv.classList.contains('show'),mix:SND.isOpen()}})};
 })();

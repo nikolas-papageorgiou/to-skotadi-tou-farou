@@ -182,7 +182,7 @@ const RND=(()=>{
  }
  function moonHalo(sc,t){
   const [mx,my]=sc.moon,tg=1-.85*Math.min(1,cloudCover(t,mx,my)*1.25),d=Math.abs(t-mlT);mlT=t;ML=d>1?tg:ML+(tg-ML)*Math.min(1,d*2.5);  // eased: light fades, never snaps
-  const lk=lit()&&sc.lamp?.7:1;LK=d>1?lk:LK+(lk-LK)*Math.min(1,d*1.5);MG=ML*LK;
+  const lk=beamOn()&&sc.lamp?.7:1;LK=d>1?lk:LK+(lk-LK)*Math.min(1,d*1.5);MG=ML*LK;
   if(LK<.995){ctx.globalAlpha=(1-LK)*1.4;ctx.fillStyle=PAL.ink1;ctx.beginPath();ctx.arc(mx,my,23.4,0,6.283);ctx.fill()}  // the painted disc itself steps back
   ctx.globalAlpha=.4+.6*MG;ctx.save();ctx.translate(mx,my);ctx.scale(110,110);ctx.fillStyle=T.halo;ctx.fillRect(-1,-1,2,2);ctx.restore();ctx.globalAlpha=1;
  }
@@ -342,7 +342,7 @@ const RND=(()=>{
   for(const o of b.touch){if(!touchPrep(o,{x:Q.x})){o.a=0;continue}const d=Math.max(0,Math.abs(px-o.x)-o.hw);o.a=W.g*Math.max(0,1-d/Q.reach)*o.w}
  }
  function shaft(t,id,Q){
-  const o=shaftPrep(id,Q),lt=lit(),tt=RMQ.matches?0:t;
+  const o=shaftPrep(id,Q),lt=beamOn(),tt=RMQ.matches?0:t;
   const am=Q.a*(lt?Q.litK:1)*(.86+.14*Math.sin(tt*.23)*Math.sin(tt*.11+1.7));SW.a=am;SW.s=0;
   ctx.globalCompositeOperation='lighter';ctx.globalAlpha=am;ctx.drawImage(o.m,0,0,800,500);
   if(o.ap){ctx.globalAlpha=.14*am;ctx.fillStyle=PAL.moon;ctx.fill(o.ap)}
@@ -585,7 +585,7 @@ const RND=(()=>{
   L.beam=HL.LT?Math.max(b,L.beam*dec):0;
   // inside: the moon's shaft through the window, and the beam sweeping past it while lit
   let sh=0,sw=0;if(sc.shaft){const Q=sc.shaft;if(inPoly(cx,cy,Q.poly)||inPoly(hx,hy-6,Q.poly))sh=SW.a||Q.a;
-   if(lit()&&Q.sweep){const W=sweepAt(t),px=Q.sweep.px+Q.sweep.k*W.c*(Q.sweep.py-Q.top);sw=W.g*Math.max(0,1-Math.abs(px-hx)/Q.sweep.reach)}}
+   if(beamOn()&&Q.sweep){const W=sweepAt(t),px=Q.sweep.px+Q.sweep.k*W.c*(Q.sweep.py-Q.top);sw=W.g*Math.max(0,1-Math.abs(px-hx)/Q.sweep.reach)}}
   L.shaft=sh;L.sweep=Math.max(sw,L.sweep*dec);
   L.moon=sc.moon?MG:0;L.lamp=sc.lantern?1:0;
   L.strip=sc.strip?sc.strip.a*Math.max(.35,1-Math.abs(hx-sc.strip.x)/520):0;   // Ε4: the vault's cold strip light overhead
@@ -1106,7 +1106,7 @@ const RND=(()=>{
     rising over the horizon from Q.t0 and coming in until 03:40; none once it is too late. ~10 fills, no allocation per frame. */
  const LNS={core:0,glint:0,gx:0,ember:0,ship:0,sx:0};
  function lensLive(t,Q){
-  const lt=lit(),pw=lt||!!S.f.power,tt=RMQ.matches?0:t;LNS.core=LNS.glint=LNS.ember=0;
+  const lt=beamOn(),pw=lt||!!S.f.power,tt=RMQ.matches?0:t;LNS.core=LNS.glint=LNS.ember=0;
   ctx.globalCompositeOperation='lighter';
   if(lt){const th=t*.785,c=Math.cos(th),sn=Math.sin(th),x=Q.x+Q.r*c,w=Math.max(.08,Math.abs(sn));
    const br=.82+.18*Math.sin(tt*2.1);LNS.core=br;
@@ -1187,7 +1187,7 @@ const RND=(()=>{
   for(let i=0;i<n;i++){const y=y0+3+i*9,k=i/(n-1||1),dir=i%2?1:-1,off=(((tt*(6+k*16)*dir+i*37)%100)+100)%100-100;
    ctx.globalAlpha=.1+k*.22;ctx.drawImage(T.wave,off+Q.x0-40,y-4+Math.sin(tt*.9+i*1.3)*1,900,8)}
   ctx.globalCompositeOperation='lighter';column(tt,PAL.moon,Q.mx,y0,y1,3,.5,4,3.4);
-  if(lit()){const W=sweepAt(t);CVD.mouth=W.g;if(W.g>.01){ctx.globalAlpha=.3*W.g;ctx.save();ctx.translate(Q.mx-10+W.c*40,(y0+y1)/2);ctx.scale(70,(y1-y0)*.45);ctx.fillStyle=T.spot;ctx.fillRect(-1,-1,2,2);ctx.restore()}}else CVD.mouth=0;
+  if(beamOn()){const W=sweepAt(t);CVD.mouth=W.g;if(W.g>.01){ctx.globalAlpha=.3*W.g;ctx.save();ctx.translate(Q.mx-10+W.c*40,(y0+y1)/2);ctx.scale(70,(y1-y0)*.45);ctx.fillStyle=T.spot;ctx.fillRect(-1,-1,2,2);ctx.restore()}}else CVD.mouth=0;
   ctx.restore();ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
  }
  const near=(x,y)=>cur.sc.lantern&&CVD.lx?Math.max(0,1-Math.hypot(x-CVD.lx,(y-CVD.ly)*.8)/240):0;   // how close to the lantern (0..1)
@@ -1286,7 +1286,7 @@ const RND=(()=>{
  const AE={ctx,cv:null,dpr:1,t:0,tt:0,dt:0,sc:null,scene:'',LT:false,bm:null,lamp:null,ox:0,mg:1,PX,thw:0,sweep:0,lx:0,ly:0,glOn:false,fs:1};
  function atmoEnv(t,dt,sc,LT,bm,ox){
   const E=AE;E.cv=cv;E.dpr=dpr;E.t=t;E.dt=dt;E.sc=sc;E.scene=cur.scene;E.LT=!!LT;E.bm=bm;E.lamp=sc.lamp||null;E.ox=ox;E.mg=sc.moon?MG:.6;E.fs=FS;
-  E.thw=LT&&sc.lamp.tower?towerHW(sc.lamp):0;E.sweep=lit()&&sc.shaft&&sc.shaft.sweep?sweepAt(t).g:0;E.lx=0;E.ly=0;E.glOn=false;return E;
+  E.thw=LT&&sc.lamp.tower?towerHW(sc.lamp):0;E.sweep=beamOn()&&sc.shaft&&sc.shaft.sweep?sweepAt(t).g:0;E.lx=0;E.ly=0;E.glOn=false;return E;
  }
  let lastT=0,heroDrawn=false;
  const OVS=document.getElementsByClassName('ov show');  // live collection: no per-frame querySelector
@@ -1309,9 +1309,9 @@ const RND=(()=>{
   /* 2. mid / live: clouds cross the moon, then the parallax silhouettes, then the water with its reflections */
   if(sc.sea){clouds(t);if(sc.moon)moonVeil(sc,t)}
   if(cur.par.length)parallax(cur,dt);
-  const LT=lit()&&sc.lamp,ox=LT&&sc.lamp.par?PX[sc.lamp.par]||0:0;let bm=null;
+  const LT=beamOn()&&sc.lamp,ox=LT&&sc.lamp.par?PX[sc.lamp.par]||0:0;let bm=null;
   if(LT){bm=beamAt(t,sc.lamp);if(cur.touch.length){for(const o of cur.touch)touchPrep(o,sc.lamp);touchLevels(cur,sc.lamp,bm,ox)}}
-  else if(lit()&&sc.shaft&&sc.shaft.sweep&&cur.touch.length)sweepLevels(t,cur,{...sc.shaft.sweep,top:sc.shaft.top});   // Γ3α: the beam through the window
+  else if(beamOn()&&sc.shaft&&sc.shaft.sweep&&cur.touch.length)sweepLevels(t,cur,{...sc.shaft.sweep,top:sc.shaft.top});   // Γ3α: the beam through the window
   else for(const o of cur.touch)o.a=0;
   HL.LT=!!LT;HL.bm=bm;HL.ox=ox;   // Γ4α: the hero reads the beam's spill for his own light
   if(frame%30===1||!AE.cv){FS=cv.clientWidth&&cv.clientWidth<600?.55:1}   // Γ5 (Γ5α2 note 2): the lamp's flare is capped on small screens
@@ -1339,7 +1339,7 @@ const RND=(()=>{
   if(HASA){E.mg=MG;ATMO.front(E)}   // Γ5: the near rain in front of the figures, a faint low sea-mist at the very bottom
   if(sc.moon&&ML<1){ctx.globalAlpha=(1-ML)*.2;ctx.fillStyle=PAL.ink0;ctx.fillRect(0,0,800,500);ctx.globalAlpha=1}  // a cloud on the moon: the night closes in
   /* 4. light & fx */
-  if(lit()){if(sc.lamp){ctx.save();ctx.translate(ox,0);const b=beam(t,sc.lamp);ctx.restore();spill(sc.lamp,b,ox);if(sc.sea)seaSpot(b,sc.lamp,sc.sea[0],sc.sea[1],ox)}if(sc.win)windowLight(t,sc.win)}
+  if(beamOn()){if(sc.lamp){ctx.save();ctx.translate(ox,0);const b=beam(t,sc.lamp);ctx.restore();spill(sc.lamp,b,ox);if(sc.sea)seaSpot(b,sc.lamp,sc.sea[0],sc.sea[1],ox)}if(sc.win)windowLight(t,sc.win)}
   const dk=sc.dark&&sc.dark();if(dk){ctx.globalAlpha=dk;ctx.fillStyle='#000';ctx.fillRect(0,0,800,500)}
   if(sc.shaft){shaft(t,cur.scene,sc.shaft);legShade()}else SW.n=0;
   ctx.globalAlpha=.22;ctx.fillStyle='#050101';ctx.fillRect(0,0,800,500);ctx.globalAlpha=1;
@@ -1369,7 +1369,7 @@ const RND=(()=>{
    bb[0]=L.w*(1+.7*f)/500;bb[1]=a.s;bb[2]=a.s<0&&L.tower?towerHW(L)/800:0;bb[3]=Math.min(1,.03+.22*g*g+.75*f4)*(a.s<0&&L.tower?.15:1)*(FS<1?.6:1)}
   if(sc.lantern&&CVD.lx){ln[0]=CVD.lx/800;ln[1]=1-CVD.ly/500;ln[2]=CVD.fl||1;ln[3]=CVD.cov?0:1-(CVD.ncov||0)}
   if(sc.moon){mo[0]=sc.moon[0]/800;mo[1]=1-sc.moon[1]/500;mo[2]=MG}
-  else if(sc.shaft){const c=sc.shaft.src||[590,186];mo[0]=c[0]/800;mo[1]=1-c[1]/500;mo[2]=.5*(lit()?sc.shaft.litK||.45:1)}   // Ε1: the store's moon comes in through its door (src)
+  else if(sc.shaft){const c=sc.shaft.src||[590,186];mo[0]=c[0]/800;mo[1]=1-c[1]/500;mo[2]=.5*(beamOn()?sc.shaft.litK||.45:1)}   // Ε1: the store's moon comes in through its door (src)
   else if(sc.mouth){mo[0]=sc.mouth.mx/800;mo[1]=1-372/500;mo[2]=.32}
   else if(sc.strip){mo[0]=sc.strip.x/800;mo[1]=1-sc.strip.y/500;mo[2]=.36}   // Ε4: the vault's strip light is its cold key
   return GLL;

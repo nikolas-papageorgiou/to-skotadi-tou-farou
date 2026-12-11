@@ -2,7 +2,7 @@
    Everything here is drawn by RND into the Canvas 2D frame (#cv), so the fallback (?gl=0 / «Εφέ: όχι») has it too, and the
    WebGL stage (js/gl.js) simply post-processes it. RND calls, every drawn frame, with one environment object E
    ({ctx,cv,dpr,t,dt,sc,scene,LT,bm,lamp,ox,mg,PX,thw,sweep,lx,ly,glOn}):
-     update(E) — the levels: rain from the in-game clock (S.t: 02:10 → 03:40 = 130 → 220; drizzle .1 at the start, heavy
+     update(E) — the levels: Ζ3: rain from the cycle's phase (CYC.rain(), js/cycle.js; before Ζ3: from the clock — drizzle .1 at the start, heavy
                  near the boat's hour; eased, never snapping when a hotspot ticks the clock), fog thickening a little with
                  it; at the judgement (#stage.judge, dawn) the rain dies to a drizzle and the mist closes in;
      sea(E)    — rain rings on the water (before the front layer: the quay / rocks cover them);
@@ -60,7 +60,9 @@ const ATMO=(()=>{
  function targets(){
   if(typeof S==='undefined'||!S)return {rain:.1,fog:.85,p:0};
   const p=clamp((S.t-T0)/(T1-T0)),j=stage.classList.contains('judge');
-  return {p,rain:j?.1:S.f.late?1:.1+.9*Math.pow(p,1.35),fog:.85+.35*p+(j?.35:0),hz:clamp((S.t-180)/40)+(j?.5:0)};   // hz: the horizon thickens from 03:00
+  /* Ζ3: the rain follows the phase (js/cycle.js, §10.1: it thickens through a search, almost stops in a breath, comes back with a twist) */
+  const r=typeof CYC!=='undefined'?CYC.rain():.1+.9*Math.pow(p,1.35);
+  return {p,rain:j?.1:S.f.late&&!S.f.lit?1:r,fog:.85+.35*p+(j?.35:0),hz:clamp((S.t-180)/40)+(j?.5:0)};   // hz: the horizon thickens from 03:00
  }
  function qk(){if(typeof GLX==='undefined')return .85;const q=GLX.quality;return q==='high'?1:q==='low'?.75:GLX.auto?.5:.85}
  function update(E){

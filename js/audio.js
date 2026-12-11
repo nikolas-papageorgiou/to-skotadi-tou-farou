@@ -435,6 +435,7 @@ const SND=(()=>{
   if(id==='cave')return f.lit?'calm':f.metN?'mystery':'horror';
   if(id==='store')return f.late?'drama':f.argos==='kill'?'mystery':'horror';   // Ε1: ΑΡΓΟΣ's own room
   if(id==='vault')return f.mk?'drama':'horror';   // Ε4: the cell; drama once Aris has decided
+  if(typeof CYC!=='undefined'&&CYC.breath()&&id!=='vault'&&id!=='store')return 'calm';   // Ζ3: a breath is warm
   if(f.lit)return id==='inside'&&f.argos!=='kill'?'mystery':'calm';
   if(f.late||(t>=PRESS&&id!=='inside'))return 'drama';
   return {beach:'calm'}[id]||'mystery'}
@@ -893,14 +894,14 @@ const SND=(()=>{
   if(!s)return W;const f=s.f,t=s.t,who=st.who,sc=st.scene||s.scene;
   const nearA=(typeof cuKind==='function'&&typeof cuIsOpen==='function'&&cuIsOpen()&&cuKind()==='argos')||(sc==='store'&&f.argos!=='kill');
   W.human=who==='person';W.mech=who==='argos'||(nearA&&f.argos!=='kill');
-  if(f.rep||f.verdict)return Object.assign(W,{bpm:44,meter:'3/4',den:1,mech:false,why:'reckoning'});
-  if(sc==='vault')return f.mk?Object.assign(W,{bpm:56,meter:'6/8',den:1,human:true,why:'vault:after'}):Object.assign(W,{bpm:104,meter:'4/4',den:3,why:'vault'});
-  if(f.lit)return Object.assign(W,{bpm:60,meter:'4/4',den:1,color:'third',human:true,why:'lit'});
-  const x=Math.max(0,Math.min(1,(t-134)/(213-134)));
-  if(f.late)return Object.assign(W,{bpm:Math.min(176,2*(56+48*x)),meter:'7/8',den:2,why:'late'});   // ΔΙΠΛΑΣΙΑΣΜΟΣ: the same level, twice the tempo
-  if(t<134&&!f.maria)return Object.assign(W,{why:'prologue'});   // ΗΡΕΜΟ(52, 4/4)
-  W.bpm=Math.round(56+48*x);W.den=1+Math.min(3,Math.floor(x*3.6));   // ΣΦΙΞΙΜΟ with the clock: 56 → 104, density 1 → 4
-  W.meter=t>=DEAD_-7?'7/16':nearA?'7/8':f.argosLog?'5/4':'4/4';W.why='search';return W}
+  /* Ζ3: the phase's resting rhythm (js/cycle.js, the §10.1 table) — the search's clock curve is gone; the entry codes are called by
+     CYC.go() at each change of phase; who speaks still colours it (ΑΝΘΡΩΠΙΝΟ / ΜΗΧΑΝΙΚΟ) */
+  const C=typeof CYC!=='undefined'?CYC.want():null;
+  if(!C){if(f.rep||f.verdict)return Object.assign(W,{bpm:44,meter:'3/4',den:1,mech:false,why:'reckoning'});return W}
+  Object.assign(W,{bpm:C.bpm,meter:C.t733?'7/16':nearA&&C.nearA?C.nearA:C.meter,den:C.den,color:C.color,why:'cyc:'+CYC.id()});
+  W.human=W.human||C.human;W.mech=W.mech||C.mech;if(f.rep||f.verdict)W.mech=false;
+  if(f.late&&!f.lit)return Object.assign(W,{bpm:Math.min(176,2*C.bpm),meter:'7/8',den:2,why:'late'});   // ΔΙΠΛΑΣΙΑΣΜΟΣ: the same level, twice the tempo
+  return W}
  const DEAD_=typeof DEAD!=='undefined'?DEAD:220;
  /* the effective target: the want, overridden by the API's calls until their hold ends */
  function puTarget(){const W=puWant();const m=PU.man;if(m&&wall()>m.until)PU.man=null;const o=Object.assign({},W);
@@ -961,7 +962,7 @@ const SND=(()=>{
   /* ΗΡΕΜΟ(b, m): a steady pulse, density 1 */
   calm(b,m,o){o=o||{};PU.glide={a:PU.cur,b:clampB(b),t0:wall(),d:2,ease:1};man({bpm:clampB(b),meter:mOk(m||'4/4'),den:1,mul:1,color:o.color===undefined?null:o.color},o.hold);puLog('calm',{to:b,m});return true},
   /* ΣΦΙΞΙΜΟ(a→b, t): up from a to b over t minutes of real time, the density rising with it */
-  tighten(a,b,min,o){o=o||{};const d=Math.max(1,(+min||1)*60);PU.cur=clampB(a);PU.glide={a:clampB(a),b:clampB(b),t0:wall(),d};man({bpm:clampB(b),den:o.den||Math.min(4,1+Math.round((clampB(b)-clampB(a))/14)),mul:1},d+(o.hold||30));puLog('tighten',{from:a,to:b,min});return true},
+  tighten(a,b,min,o){o=o||{};const d=Math.max(1,(+min||1)*60);PU.cur=clampB(a);PU.glide={a:clampB(a),b:clampB(b),t0:wall(),d};man(Object.assign({bpm:clampB(b),mul:1},o.den===0?{}:{den:o.den||Math.min(4,1+Math.round((clampB(b)-clampB(a))/14))}),d+(o.hold||30));puLog('tighten',{from:a,to:b,min});return true},   // Ζ3: den 0 = the density is left to the phase (it rises with the search)
   /* ΛΥΣΙΜΟ(a→b, s): a ritardando over s seconds; the density falls to 1 */
   loosen(a,b,sec,o){o=o||{};const d=Math.max(.5,+sec||8);PU.glide={a:clampB(a==null?PU.eff:a),b:clampB(b),t0:wall(),d,ease:1};PU.cur=clampB(a==null?PU.eff:a);
    man(Object.assign({bpm:clampB(b),den:1,mul:1},o.meter?{meter:mOk(o.meter)}:{},o.color!==undefined?{color:o.color}:{}),d+(o.hold||40));puLog('loosen',{from:a,to:b,sec});return true},
@@ -978,6 +979,8 @@ const SND=(()=>{
   human(on,o){man({human:on==null?undefined:!!on},(o||{}).hold);if(on==null&&PU.man)delete PU.man.human;puLog('human',{on});return true},
   /* back to the moment's own rhythm (puWant) */
   auto(){PU.man=null;PU.glide=null;puLog('auto');return true},
+  /* Ζ3: a change of phase keeps the tempo that is sounding (a ΔΙΠΛΑΣΙΑΣΜΟΣ becomes the new base) — no jump, before the new code */
+  fold(){PU.cur=clampB(PU.eff||PU.cur);PU.glide=null;if(PU.man)PU.man.mul=1;PU.mul=1;return true},
   _cal(o){Object.assign(P_REF,o||{});return Object.assign({},P_REF)},   // tests / tuning: the layers' unit powers
   state(){const T=PU.want||puWant();return {bpm:Math.round(PU.eff),meter:PU.meter,density:PU.den,mech:PU.mech,human:PU.human,color:PU.color,running:!!(PU.on&&AC&&AC.state==='running'&&sndOn),
    mul:PU.mul,why:T.why||'',want:{bpm:Math.round(T.bpm),meter:T.meter,den:T.den},manual:!!(PU.man&&wall()<PU.man.until),gap:PU.gap,bar:PU.bar,hits:PU.hits,ticks:PU.ticks,
