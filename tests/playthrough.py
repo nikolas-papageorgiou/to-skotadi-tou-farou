@@ -49,14 +49,16 @@ the lighthouse above the card at 390 touch) and one illustrated frame per verdic
 following f.argos, f.late, the refused hand, stopped when closed, still under reduced motion); shots *-title.png,
 title-touch-390x844.png, *-end-<verdict>.png, frame-<verdict>-<w>.png. Run alone: --only title,endings
 check_audio (Δ1, js/audio.js; its own Chromium with --autoplay-policy=no-user-gesture-required): SND before any gesture, the
-graph after a click (amb / mus / sfx / voice → master → limiter), every sfx key and cue on its bus, −9 dB ducking of amb/mus
-during a line and its release at idle, no voice ducking on an ΑΡΓΟΣ line (one glitch cue per line), the mixer (#bVol → #mix) by
-mouse, keyboard (Esc, Tab trap, arrows) and touch, mute via #bSnd, settings persisted across a reload, the verdict sting and a
-title cue; shots mixer-1280/390. Run alone: --only audio
+graph after a click (amb / mus / sfx / voice → master → limiter), every sfx key and cue on its bus, Ζ2: NO ducking (every bus
+input at 0 dB and every slider gain unchanged during a line — an EQ dip on amb/mus and fewer music voices instead), an ΑΡΓΟΣ line
+turning the pulse ΜΗΧΑΝΙΚΟ (one glitch cue per line), 'beat' a stumble of the pulse, the mixer (#bVol → #mix) by
+mouse, keyboard (Esc, Tab trap, arrows) and touch, mute via #bSnd, settings persisted across a reload, the verdict motif (pulse
+ΗΡΕΜΟ 44 3/4 with its colour) and a title cue; shots mixer-1280/390. Run alone: --only audio
 check_ambience (Δ2, js/audio.js, same Chromium flags): one bed per place (title, harbor, tower, inside, beach, cave, end) crossfaded
 1.5–4.5 s on a scene change (both beds heard at once, the old one disposed), waves on StereoPanners, the cave's ConvolverNode and
-drips, the lamp's hum only while S.f.lit (fainter from the cape), the store's fans louder near it, the rain gain following
-ATMO.level() (02:10 → 03:39, down at the judgement; thinner on the glass, faint in the cave), the «Περιβάλλον» slider preview,
+drips, the lamp's hum only while S.f.lit (fainter from the cape), the store's fans louder near it, the rain following ATMO.level()
+as density/brightness at a compensated gain (Ζ2; the judgement a lowpass, not quieter; high on the glass, faint in the cave), the
+«Περιβάλλον» slider preview,
 no events while muted, nothing wired around the mixer. Run alone: --only ambience
 check_foley (Δ3, js/audio.js + the rig's heel strikes in js/render.js, same Chromium flags): Aris walked across each of the 5 places
 fires one footstep per heel strike with the place's surface (harbor/tower stone, beach sand, inside wood, cave water), panned to his
@@ -66,15 +68,21 @@ play them (the lighthouse door, a keypad press); 240 steps leave no voice alive 
 two ambience beds after rapid scene changes. Run alone: --only foley
 check_argos (Δ4, js/audio.js SND.argos + engine.js say()/ask(), same Chromium flags): an ΑΡΓΟΣ line raises his 50 Hz signature,
 starts with one computed glitch (80–200 ms) at the same moment as the WebGL glitch cue, then his synthetic voice reads the line
-(syllables, typewriter ticks, #dlg.speak cursor) on the voice bus, which is not ducked; a click to the next line cuts it at once;
-human lines make no voice and duck the voice bus; the mimicked «Μάρκος Αλεξίου» speaks warm and slides into metal (no glitch,
-not ducked), the screen's «ΣΥΝΘΕΤΙΚΗ» line unmasks it; narration cues (purge…) glitch without a voice; «dead» kills the signature;
+(syllables, typewriter ticks, #dlg.speak cursor) on the voice bus, the pulse ΜΗΧΑΝΙΚΟ, no bus level moving; a click to the next line
+cuts it at once; human lines make no voice; the mimicked «Μάρκος Αλεξίου» speaks warm and slides into metal (no glitch), the
+screen's «ΣΥΝΘΕΤΙΚΗ» line unmasks it; narration cues (purge…) glitch without a voice; «dead» holds the 50 Hz at its level, gone with the line;
 whispers travel across the stereo field (pan changes over time, some cross from one ear to the other) on the amb bus; 30 skipped
 lines leave no node alive; nothing while muted; the «Φωνή ΑΡΓΟΥ» slider preview; shots argos-speak-1280/390. Run alone: --only argos
-check_music (Δ5, js/audio.js SND.music()/moment(); autoplay Chromium): the mood per place, a revelation (near silence, then horror
-in a 2–4 s equal-power crossfade), the music ≤ −18 dB under ΑΡΓΟΣ, intensity/filter/level rising with the clock (+3…6 dB), late →
-drama, lit → happy, the end themes per verdict, voices bounded after 30 rapid switches, mute silences, RMS −45…−18 dBFS and no
-clipping on the mus bus (AnalyserNode). Run alone: --only music
+check_music (Δ5 → Ζ2, js/audio.js SND.music()/moment()/pulse; autoplay Chromium): the mood per place (a timbre), a revelation
+(horror at once in a 2–4 s equal-power crossfade — no silence — and ΣΠΑΣΙΜΟ into 5/4), ΑΡΓΟΣ speaking (no hush: fewer voices,
+ΜΗΧΑΝΙΚΟ, the loudness held), the clock tightening the pulse (tempo, density, the filter — no level), late ×2, lit → happy with
+ΛΥΣΙΜΟ and the third, the end themes per verdict with the pulse's colour, voices bounded after 30 rapid switches, mute silences,
+RMS −45…−18 dBFS and no clipping on the mus bus (AnalyserNode). Run alone: --only music
+check_loudness (Ζ2, PROGRESS.md §0 Β; autoplay Chromium): the clean and the dark path played with the sound on, SND.meter()
+sampled every 250 ms (short-term 3 s / momentary 0.4 s RMS per channel, before the sliders): amb / mus / pulse within ±2 dB of
+their medians, no sfx / voice event over SND.ref + 2 dB; the exclusions are documented at LOUD_SAMPLER_JS; and the rhythm moves
+at the events (the pulse tightens in the search, the revelation changes the metre, the lamp loosens it). FAROS_LOUD_DUMP=prefix
+writes the samples as JSON. Run alone: --only loudness
 check_store (Ε1): the store on the cape — the first touch (rattle, breathing), the padlock close-up (wheels by arrows, wheel halves,
 drag, keyboard digits/arrows/Enter; wrong codes shake and hint, 1887 refused, Esc keeps it shut; 0000 opens it), the store scene
 (painted, darkness rule, ≥60 red LEDs blinking on fixed rhythms, all on under reduced motion, dark when ΑΡΓΟΣ is shut down; the
@@ -5517,11 +5525,11 @@ SFX_KEYS = ["beat", "whisper", "bagopen", "bagclose", "paper", "whoosh", "whoosh
             "spark", "hum", "crt", "crtoff", "tick", "glitch", "shutter", "grit",
             "door", "rattle", "keypad", "fuse", "lantern", "book", "print", "vibrate", "photo",   # Δ3 foley
             "sig"]   # Δ4: ΑΡΓΟΣ's 50 Hz signature
-SFX_ROUTE = {"glitch": "voice", "crt": "voice", "crtoff": "voice", "tick": "voice", "sig": "voice", "hum": "sfx", "whisper": "amb"}
+SFX_ROUTE = {"glitch": "voice", "crt": "voice", "crtoff": "voice", "tick": "voice", "sig": "voice", "hum": "sfx", "whisper": "amb", "beat": "pulse"}
 # records which bus every new node is connected to (AudioNode.connect is wrapped once per page)
 AUDIO_SPY_JS = """() => { if (window.__spy) return true; const S = window.__spy = {n: 0, hits: []};
   const oc = AudioNode.prototype.connect;
-  AudioNode.prototype.connect = function (d, ...a) { try { if (typeof SND !== 'undefined') for (const b of ['amb', 'mus', 'sfx', 'voice']) if (d === SND.bus(b)) S.hits.push(b); } catch (e) {}
+  AudioNode.prototype.connect = function (d, ...a) { try { if (typeof SND !== 'undefined') for (const b of ['amb', 'mus', 'sfx', 'voice', 'pulse']) if (d === SND.bus(b)) S.hits.push(b); } catch (e) {}
     return oc.call(this, d, ...a); };
   for (const m of ['createOscillator', 'createBufferSource']) { const f = BaseAudioContext.prototype[m];
     BaseAudioContext.prototype[m] = function (...a) { S.n++; return f.apply(this, a); }; }
@@ -5547,8 +5555,8 @@ def _wait_db(pg, ch, lo, hi, what, timeout=4000):
 
 def check_audio(g):
     """Δ1: SND exists before any gesture; a click builds the context, the 4 buses + master + limiter; every sfx key plays on its
-    own bus; dialogue ducks ambience/music by −9 dB and releases at idle; an ΑΡΓΟΣ line does not duck the voice bus (and adds a
-    glitch cue); the mixer (#bVol → #mix) opens/closes with mouse, Esc, ✕ and the backdrop, keyboard and pointer move the sliders,
+    own bus; Ζ2: dialogue changes no level (no ducking: every bus input at 0 dB, every slider gain unchanged) — an EQ dip on
+    amb/mus and fewer music voices instead, released at idle; an ΑΡΓΟΣ line turns the pulse ΜΗΧΑΝΙΚΟ (and adds a glitch cue); the mixer (#bVol → #mix) opens/closes with mouse, Esc, ✕ and the backdrop, keyboard and pointer move the sliders,
     the settings and the mute (#bSnd) persist across a reload; the title / verdict cues land on their buses; shots mixer-1280/390."""
     pg = g.page
     s0 = _snd(pg)
@@ -5567,39 +5575,49 @@ def check_audio(g):
         raise TestFailure(f"audio: graph incomplete ({s})")
     if pg.evaluate("() => !(master instanceof GainNode) || master !== SND.bus('master') || AC !== SND.ctx() || typeof sndOn !== 'boolean'"):
         raise TestFailure("audio: legacy globals AC / master / sndOn broken")
-    # 1. ducking: the intro is narration → amb, mus (and voice) at −9 dB, sfx untouched
+    # 1. Ζ2: NO ducking — narration leaves every bus at 0 dB and every slider gain where it was; dialogue clarity is an EQ dip
+    #    (−5 dB at 1.6 kHz on amb / mus) and fewer music voices, released at idle
     if g.state() != "more":
         raise TestFailure(f"audio: expected the intro dialogue, got {g.state()}")
-    _wait_db(pg, "amb", -10, -8, "narration")
-    _wait_db(pg, "mus", -10, -8, "narration")
+    g0 = _snd(pg)["gains"]
+    try:
+        pg.wait_for_function("() => { const s = SND.state(); return s.talk && s.eqDb.amb < -4 && s.eqDb.mus < -4 && SND.music().thin; }", timeout=3000)
+    except Exception:
+        raise TestFailure(f"audio: narration: no EQ dip / thinning ({_snd(pg)['eqDb']}, talk={_snd(pg)['talk']})")
     s = _snd(pg)
-    if not s["duck"] or abs(s["duckDb"]["sfx"]) > .1 or s["duckDb"]["voice"] > -8:
-        raise TestFailure(f"audio: narration duck wrong ({s['duckDb']}, duck={s['duck']})")
-    print(f"    audio: narration duck {s['duckDb']}")
+    if s["duck"] or any(abs(v) > .05 for v in s["duckDb"].values()) or s["gains"] != g0:
+        raise TestFailure(f"audio: narration changed a level ({s['duckDb']}, gains {s['gains']} vs {g0})")
+    print(f"    audio: narration — no duck {s['duckDb']}, EQ {s['eqDb']}")
     g.expect("idle")
-    _wait_db(pg, "amb", -.5, .01, "idle release")
-    _wait_db(pg, "mus", -.5, .01, "idle release")
-    _wait_db(pg, "voice", -.5, .01, "idle release")
-    if _snd(pg)["duck"]:
-        raise TestFailure("audio: still ducked at idle")
-    # 2. an ΑΡΓΟΣ line: amb/mus ducked, voice not; the glitch cue at its start
+    try:
+        pg.wait_for_function("() => { const s = SND.state(); return !s.talk && s.eqDb.amb > -.3 && s.eqDb.mus > -.3; }", timeout=3000)
+    except Exception:
+        raise TestFailure(f"audio: the EQ does not release at idle ({_snd(pg)['eqDb']})")
+    # 2. an ΑΡΓΟΣ line: no level changes anywhere; the pulse turns ΜΗΧΑΝΙΚΟ; the glitch cue at its start
     c0 = _snd(pg)["cues"]
     pg.evaluate("() => say([['ΑΡΓΟΣ', 'ΕΛΕΓΧΟΣ ΚΑΝΑΛΙΟΥ ΦΩΝΗΣ.'], ['ΑΡΓΟΣ', 'ΣΥΜΒΑΝΤΑ: 0.']])")
-    _wait_db(pg, "amb", -10, -8, "ΑΡΓΟΣ line")
+    try:
+        pg.wait_for_function("() => SND.pulse.state().mech", timeout=2000)
+    except Exception:
+        raise TestFailure(f"audio: ΑΡΓΟΣ line: the pulse is not ΜΗΧΑΝΙΚΟ ({pg.evaluate('() => SND.pulse.state()')})")
     s = _snd(pg)
-    if not s["argos"] or s["duckDb"]["voice"] < -.5 or s["cue"] != "argos-line" or s["cues"] != c0 + 1:
-        raise TestFailure(f"audio: ΑΡΓΟΣ line: voice ducked or no glitch cue ({s})")
+    if not s["argos"] or any(abs(v) > .05 for v in s["duckDb"].values()) or s["gains"] != g0 or s["cue"] != "argos-line" or s["cues"] != c0 + 1:
+        raise TestFailure(f"audio: ΑΡΓΟΣ line: a level moved or no glitch cue ({s})")
     pg.click("#dlg")
     pg.wait_for_function(f"() => SND.state().cues === {c0 + 2}", timeout=3000)   # one glitch per line
     g.expect("idle")
-    _wait_db(pg, "amb", -.5, .01, "after ΑΡΓΟΣ")
     # 3. every sfx key plays (creates sources) on its own bus; the cues on theirs
     pg.evaluate(AUDIO_SPY_JS)
+    st0 = pg.evaluate("() => SND.pulse.state().stumbles")
     bad = pg.evaluate("""(keys) => { const out = []; for (const k of keys) { const n0 = __spy.n; __spy.hits = [];
         try { sfx(k); } catch (e) { out.push([k, 'threw ' + e]); continue; }
         out.push([k, __spy.n - n0, [...new Set(__spy.hits)].join(',')]); } return out; }""", SFX_KEYS)
     for k, n, hits in bad:
         want = SFX_ROUTE.get(k, "sfx")
+        if k == "beat":   # Ζ2: the pulse stumbles half a count (rhythm) — no sound of its own, certainly no sting on the sfx bus
+            if hits not in ("", "pulse") or pg.evaluate("() => SND.pulse.state().stumbles") != st0 + 1:
+                raise TestFailure(f"audio: sfx 'beat': buses {hits!r}, stumbles {pg.evaluate('() => SND.pulse.state().stumbles')} (was {st0})")
+            continue
         if not isinstance(n, int) or n < 1 or hits != want:
             raise TestFailure(f"audio: sfx {k!r}: sources {n}, buses {hits!r} (want {want})")
     cues = pg.evaluate("""() => { const o = {}; for (const c of SND.cues) { __spy.hits = []; const ok = SND.cue(c); o[c] = [ok, [...new Set(__spy.hits)].join(',')]; } return o; }""")
@@ -5668,13 +5686,14 @@ def check_audio(g):
     pg.wait_for_timeout(350)
     if pg.inner_text("#bSnd") != "Ήχος: ναι" or _snd(pg)["gains"]["mute"] < .98:
         raise TestFailure("audio: unmute via #bSnd")
-    # 7. the verdict sting: the end card shows → its cue on the music bus, mood set, no ducking under the card
+    # 7. the verdict motif (Ζ2: no sting): the end card shows → its cue on the music bus, mood set, the pulse at ΗΡΕΜΟ(44, 3/4)
     pg.evaluate("() => { busy = false; ending('lost', {fix: 0, jus: 0, den: 0, list: [], hand: 'no'}); }")
     pg.wait_for_selector("#end.show")
     pg.wait_for_timeout(200)
     s = _snd(pg)
-    if s["cue"] != "end-lost" or s["mood"] != "drama" or s["duck"]:
-        raise TestFailure(f"audio: ending sting ({s})")
+    p = pg.evaluate("() => SND.pulse.state()")
+    if s["cue"] != "end-lost" or s["mood"] != "drama" or s["duck"] or p["why"] != "end" or p["meter"] != "3/4" or p["color"] != "second":
+        raise TestFailure(f"audio: ending motif ({s['cue']}, {s['mood']}, pulse {p})")
     pg.click("#end [data-close=end]")
     # 8. the title's failing lamp is heard (a cue within one 12.5 s cycle)
     pg.click("#bMenu")
@@ -5803,7 +5822,7 @@ def check_ambience(g):
     """Δ2: one ambience bed per place on the amb bus — title, harbor, tower, inside, beach, cave, end — crossfaded (both beds
     sounding at once, the old one stopped after it) when the scene changes by normal travel, by goto(), by the title (#start) and
     the end card; waves panned across the field; the cave's convolver; the lamp's hum only while S.f.lit (and only in its places);
-    the rain gain following ATMO.level() (rising as S.t → 220, falling at the judgement, thinner on the glass inside); the store's
+    Ζ2: the rain following ATMO.level() as density/brightness at a compensated level, the judgement as a lowpass; the store's
     fans louder near the store; the «Περιβάλλον» slider's preview (a cue on the amb bus); nothing wired around the mixer."""
     pg = g.page
     pg.evaluate(AMB_SPY_JS)
@@ -5860,22 +5879,25 @@ def check_ambience(g):
     if not (near > far * 1.5 and far > 0):
         raise TestFailure(f"ambience: fans near the store {near} vs far {far}")
     pg.evaluate("() => { hx = 400; }")
-    # 3. the rain follows the clock (ATMO.level) and falls at the judgement; the island draws back while judged
+    # 3. Ζ2: the rain follows the clock (ATMO.level) as DENSITY and brightness — its lowpass opens — while its gain is compensated
+    #    (never rising); the judgement muffles the island (a lowpass on the bed), it does not make it quieter
     pg.evaluate("() => { S.t = 130; }")
-    a = _wait_amb(pg, "a.rain < .15 && a.rainGain < .012", "drizzle at 02:10")
-    r0 = a["rainGain"]
+    a = _wait_amb(pg, "a.rain < .15 && a.rainLp > 0 && a.rainLp < 2200", "drizzle at 02:10 (dark, sparse)")
+    r0, l0 = a["rainGain"], a["rainLp"]
     pg.evaluate("() => { S.t = 175; }")
-    a = _wait_amb(pg, f"a.rain > .3 && a.rain < .8 && a.rainGain > {r0 * 2.5}", "rain at 02:55")
-    r1 = a["rainGain"]
+    a = _wait_amb(pg, f"a.rain > .3 && a.rain < .8 && a.rainLp > {l0 + 600}", "rain at 02:55 (brighter, denser)")
+    r1, l1 = a["rainGain"], a["rainLp"]
     pg.evaluate("() => { S.t = 219; }")
-    a = _wait_amb(pg, f"a.rain > .95 && a.rainGain > {r1 * 1.3} && a.rainGain > .06", "heavy rain at 03:39")
-    r2 = a["rainGain"]
+    a = _wait_amb(pg, f"a.rain > .95 && a.rainLp > {l1 + 600}", "heavy rain at 03:39")
+    r2, l2 = a["rainGain"], a["rainLp"]
+    if not (r0 >= r1 >= r2 and r2 > .015):
+        raise TestFailure(f"ambience: the rain's gain must not rise with the rain (Ζ2) — {r0} → {r1} → {r2}")
     pg.evaluate("() => document.getElementById('stage').classList.add('judge')")
-    a = _wait_amb(pg, f"a.judge && a.rain < .15 && a.rainGain < {r2 * .25} && a.judgeGain < .6", "the rain does not fall at the judgement")
+    a = _wait_amb(pg, "a.judge && a.rain < .15 && a.judgeGain === 1 && a.judgeLp < 1500", "the judgement muffles the island")
     r3 = a["rainGain"]
     pg.evaluate("() => document.getElementById('stage').classList.remove('judge')")
-    _wait_amb(pg, "!a.judge && a.judgeGain > .95 && a.rainGain > .05", "after the judgement")
-    print(f"    ambience: rain gain 02:10 {r0} → 02:55 {r1} → 03:39 {r2} → judgement {r3}")
+    _wait_amb(pg, "!a.judge && a.judgeLp > 12000", "after the judgement")
+    print(f"    ambience: rain lowpass 02:10 {l0} → 02:55 {l1} → 03:39 {l2} Hz, gain {r0} → {r1} → {r2} (compensated) → judgement {r3}")
     # 4. inside: muffled sea, the window, the rain on the glass (thinner than outside), the hum only while lit
     pg.evaluate("() => { S.f.lit = 0; goto('inside', 108, 460); }")
     a = _wait_amb(pg, "a.scene === 'inside' && !a.xf && a.beds.length === 1", "inside bed")
@@ -5883,9 +5905,9 @@ def check_ambience(g):
     for k in ("swell", "sea", "wind", "hum", "rain"):
         if k not in L:
             raise TestFailure(f"ambience: inside layer {k} missing ({L})")
-    a = _wait_amb(pg, "a.rainGain > .01", "no rain on the glass")
-    if a["rainGain"] > r2 * .6:
-        raise TestFailure(f"ambience: rain on the glass {a['rainGain']} not thinner than outside {r2}")
+    a = _wait_amb(pg, "a.rainGain > .005", "no rain on the glass")
+    if a["rainLp"] < 6000:
+        raise TestFailure(f"ambience: rain on the glass should be high and thin ({a['rainLp']} Hz)")
     if a["hum"] or a["humGain"] > .002:
         raise TestFailure(f"ambience: hum inside while the lamp is dark ({a['humGain']})")
     pg.evaluate("() => { S.f.lit = 1; }")
@@ -6147,7 +6169,8 @@ def _wait_vo(pg, cond, what, timeout=4000):
 
 
 def check_argos(g):
-    """Δ4: ΑΡΓΟΣ's signature, glitch and synthetic voice on the voice bus, cut on skip, the mimicry, the whispers around the player."""
+    """Δ4 → Ζ2: ΑΡΓΟΣ's signature (one level), glitch and synthetic voice on the voice bus, cut on skip, the mimicry, the «dead» hum
+    held at the same level, no bus level moving for any line (the pulse turns ΜΗΧΑΝΙΚΟ instead), the whispers around the player."""
     pg = g.page
     if pg.evaluate("() => SND.argos.syllables('ΑΡΓΟΣ').length") != 2 or pg.evaluate("() => SND.argos.syllables('Ουρανός, ναι.').map(x => x.v).join('')") != "uaoe":
         raise TestFailure(f"argos: syllables {pg.evaluate('() => SND.argos.syllables(\'Ουρανός, ναι.\')')}")
@@ -6177,11 +6200,11 @@ def check_argos(g):
     hits = pg.evaluate("() => [...new Set(__spy.hits)].join(',')")
     if hits != "voice":
         raise TestFailure(f"argos: the line's nodes went to {hits!r} (want voice)")
-    v = _wait_vo(pg, "v.sig.on && v.sig.gain > .03", "the 50 Hz signature does not rise while ΑΡΓΟΣ speaks")
-    _wait_db(pg, "amb", -10, -8, "ΑΡΓΟΣ voice line")
+    v = _wait_vo(pg, "v.sig.on && v.sig.gain > .03", "the 50 Hz signature is not present while ΑΡΓΟΣ speaks")
+    _wait_pulse(pg, "p.mech", "ΑΡΓΟΣ speaking → the pulse's ΜΗΧΑΝΙΚΟ layer", 2000)
     s = _snd(pg)
-    if s["duckDb"]["voice"] < -.5 or not s["argos"]:
-        raise TestFailure(f"argos: the voice bus is ducked under ΑΡΓΟΣ ({s['duckDb']})")
+    if any(abs(x) > .05 for x in s["duckDb"].values()) or not s["argos"]:
+        raise TestFailure(f"argos: a bus level moved under ΑΡΓΟΣ ({s['duckDb']})")
     if not pg.evaluate("() => document.getElementById('dlg').classList.contains('speak')"):
         raise TestFailure("argos: no #dlg.speak cursor while the voice reads")
     pg.wait_for_timeout(500)
@@ -6193,8 +6216,9 @@ def check_argos(g):
     v = _wait_vo(pg, f"!v.speaking && v.cur === null && v.stops === {stops + 1} && v.mode === null", "the voice not cut by the click", 600)
     if pg.evaluate("() => document.getElementById('dlg').classList.contains('speak')"):
         raise TestFailure("argos: the cursor stays after the skip")
-    _wait_db(pg, "voice", -10, -8, "human line")
     _wait_vo(pg, "v.live === 0 && !v.sig.on", "voice / signature nodes alive under a human line", 3500)
+    if any(abs(x) > .05 for x in _snd(pg)["duckDb"].values()):
+        raise TestFailure(f"argos: a human line moved a bus level ({_snd(pg)['duckDb']})")
     if _vo(pg)["made"] != made:
         raise TestFailure(f"argos: a human line made ΑΡΓΟΣ sounds ({_vo(pg)})")
     g.expect("idle")
@@ -6204,8 +6228,8 @@ def check_argos(g):
     v = _vo(pg)
     if v["mode"] != "mimic" or not v["speaking"] or v["glitches"] != gc or not 0 < v["cur"]["kEnd"] < 1 or v["cur"]["ticks"] > 3:
         raise TestFailure(f"argos: the mimicked voice ({v})")
-    _wait_db(pg, "amb", -10, -8, "mimic line")
-    _wait_db(pg, "voice", -.5, .01, "the voice bus is ducked under the mimicked voice")
+    if any(abs(x) > .05 for x in _snd(pg)["duckDb"].values()):
+        raise TestFailure(f"argos: a bus level moved under the mimicked voice ({_snd(pg)['duckDb']})")
     if pg.evaluate("() => document.getElementById('dlg').classList.contains('ai')"):
         raise TestFailure("argos: the mimicked line shows as ΑΡΓΟΣ")
     pg.click("#dlg")
@@ -6226,8 +6250,13 @@ def check_argos(g):
     v = _vo(pg)
     if v["glitches"] < gc + 3 or v["mode"] is not None:
         raise TestFailure(f"argos: the «dead» cue does not glitch ({v})")
-    _wait_vo(pg, "!v.sig.on && v.live === 0", "the signature outlives ΑΡΓΟΣ's death", 3500)
+    # Ζ2 (§10.3): ΑΡΓΟΣ falling silent keeps his 50 Hz at the same level while the line is on screen, then it goes with the line
+    pg.wait_for_timeout(1800)
+    v = _vo(pg)
+    if not v["sig"]["on"] or abs(v["sig"]["gain"] - .035) > .006:
+        raise TestFailure(f"argos: «dead» — the 50 Hz hum should hold its level under the line ({v['sig']})")
     g.expect("idle")
+    _wait_vo(pg, "!v.sig.on && v.live === 0", "the signature outlives the «dead» line", 3500)
     # 5. the whispers: they travel across the stereo field (amb bus), and some cross from one ear to the other
     crosses, spans = 0, []
     for i in range(6):
@@ -6317,7 +6346,7 @@ def run_argos(browser, base_url, page_path, label):
 # samples SND.music() every 50 ms into window.__musLog; an AnalyserNode on the mus bus (pre-duck) measures RMS / peak
 MUS_LOG_JS = """() => { if (window.__musT) clearInterval(window.__musT); window.__musLog = [];
   window.__musT = setInterval(() => { const m = SND.music(); window.__musLog.push({t: SND.ctx().currentTime, cur: m.cur, target: m.target,
-    xf: m.xf, gains: m.gains, hush: m.hush, gap: m.gap, live: m.live}); if (window.__musLog.length > 2000) window.__musLog.shift(); }, 50); return true; }"""
+    xf: m.xf, gains: m.gains, live: m.live}); if (window.__musLog.length > 2000) window.__musLog.shift(); }, 50); return true; }"""
 MUS_METER_JS = """(secs) => new Promise(res => { const ac = SND.ctx(), an = ac.createAnalyser(); an.fftSize = 2048; SND.bus('mus').connect(an);
   const buf = new Float32Array(an.fftSize); let ss = 0, n = 0, pk = 0, blocks = [];
   const T = setInterval(() => { an.getFloatTimeDomainData(buf); let s = 0; for (const x of buf) { s += x * x; pk = Math.max(pk, Math.abs(x)); }
@@ -6338,6 +6367,13 @@ def _wait_mus(pg, cond, what, timeout=6000):
         raise TestFailure(f"music: {what} ({_mus(pg)})")
 
 
+def _wait_pulse(pg, cond, what, timeout=6000):
+    try:
+        pg.wait_for_function(f"() => {{ const p = SND.pulse.state(); return {cond}; }}", timeout=timeout)
+    except Exception:
+        raise TestFailure(f"pulse: {what} ({pg.evaluate('() => SND.pulse.state()')})")
+
+
 def _xf_time(pg, mood, since):
     """seconds (audio clock) from `since` until the group `mood` first reaches ≥ 0.97 in the log"""
     log = pg.evaluate("() => window.__musLog")
@@ -6348,9 +6384,10 @@ def _xf_time(pg, mood, since):
 
 
 def check_music(g):
-    """Δ5: the adaptive music on the mus bus — the mood per place, a story moment (silence, then a 2–4 s equal-power crossfade),
-    near-silence while ΑΡΓΟΣ speaks, the intensity rising with the clock, the end themes per verdict, voices bounded after rapid
-    mood changes, nothing scheduled while muted, the level on the bus (AnalyserNode) in a sane range, the slider preview."""
+    """Δ5 → Ζ2: the adaptive music on the mus bus — the mood per place (a timbre), a story moment (no silence: a 2–4 s equal-power
+    crossfade and a rhythm code on the pulse), ΑΡΓΟΣ speaking (no hush: fewer voices + ΜΗΧΑΝΙΚΟ, the loudness held), the pulse
+    tightening with the clock (tempo, density, the filter — no level), late ×2, lit ΛΥΣΙΜΟ with the third, the end themes per verdict
+    with the pulse's colour, voices bounded after rapid mood changes, nothing scheduled while muted, RMS / peaks sane, the preview."""
     pg = g.page
     m0 = _mus(pg)
     if m0["cur"] is not None or pg.evaluate("() => SND.moods.join()") != "calm,mystery,horror,drama,happy":
@@ -6363,7 +6400,7 @@ def check_music(g):
     # 1. the harbor at 02:10: mystery, faded in, quiet intensity
     _wait_mus(pg, "m.cur === 'mystery' && m.gains.mystery > .97 && m.why === 'scene:harbor'", "harbor → mystery")
     m = _mus(pg)
-    if m["intensity"] > .05 or any(v > .02 for k, v in m["gains"].items() if k != "mystery") or m["hush"] < .95:
+    if m["intensity"] > .2 or any(v > .02 for k, v in m["gains"].items() if k != "mystery") or "hush" in m or "lvl" in m:
         raise TestFailure(f"music: harbor state ({m})")
     # 2. the level on the bus (mystery, 02:10)
     lv = pg.evaluate(MUS_METER_JS, 9)
@@ -6397,73 +6434,85 @@ def check_music(g):
     print(f"    music: per place {got}; beach mystery → calm in {dt}s (equal power, {len(mid)} samples mid-fade); calm RMS {lv['rms']} peak {lv['peak']}")
     pg.evaluate("() => goto('harbor', 400, 450)")
     _wait_mus(pg, "m.cur === 'mystery' && m.xf >= 1", "back at the harbor", 6000)
-    # 4. a story moment: a revelation — near silence first, then horror crossfading in 2–4 s
+    # 4. Ζ2: a story moment is a timbre and a rhythm, never a silence: the revelation crossfades to horror at once (2–4 s, no gap),
+    #    the pulse breaks (ΣΠΑΣΙΜΟ: two counts without the heart, then 5/4) and the music's rider stays put (no hush)
+    b0 = pg.evaluate("() => SND.pulse.state().breaks")
     t0 = pg.evaluate("() => { SND.moment('reveal'); return SND.ctx().currentTime; }")
-    pg.wait_for_timeout(400)
+    pg.wait_for_timeout(300)
     m = _mus(pg)
-    if not m["gap"] or m["hush"] > .05 or m["cur"] != "mystery" or m["target"] != "horror" or (m["moment"] or {}).get("name") != "reveal":
-        raise TestFailure(f"music: the silence before the revelation ({m})")
-    _wait_mus(pg, "m.cur === 'horror' && m.xf >= 1 && m.hush > .9", "reveal → horror", 7000)
+    p = pg.evaluate("() => SND.pulse.state()")
+    if "gap" in m or "hush" in m or m["target"] != "horror" or (m["moment"] or {}).get("name") != "reveal" or p["breaks"] != b0 + 1:
+        raise TestFailure(f"music: the revelation ({m}, pulse {p})")
+    _wait_mus(pg, "m.cur === 'horror' && m.xf >= 1", "reveal → horror", 7000)
     log = pg.evaluate("() => window.__musLog")
     sw = next((e["t"] for e in log if e["t"] >= t0 and e["cur"] == "horror"), None)
     dt = _xf_time(pg, "horror", sw - .06) if sw else None
-    if sw is None or not 1.2 <= sw - t0 <= 2.1 or dt is None or not 1.8 <= dt <= 4.2:
-        raise TestFailure(f"music: revelation timing: silence {sw and round(sw - t0, 2)}s, crossfade {dt}s")
+    if sw is None or sw - t0 > .6 or dt is None or not 1.8 <= dt <= 4.2:
+        raise TestFailure(f"music: revelation timing: switch after {sw and round(sw - t0, 2)}s (no silence allowed), crossfade {dt}s")
+    _wait_pulse(pg, "p.meter === '5/4' && p.gap === 0", "ΣΠΑΣΙΜΟ(5/4) after the revelation", 6000)
     lv = pg.evaluate(MUS_METER_JS, 5)
     if not -45 <= lv["rms"] <= -18 or lv["peak"] > -3:
         raise TestFailure(f"music: horror level {lv}")
-    print(f"    music: reveal: {round(sw - t0, 2)}s of near silence, horror in {dt}s, RMS {lv['rms']} peak {lv['peak']}")
-    # 5. ΑΡΓΟΣ speaks: the music sinks (≤ −18 dB) and comes back at idle
+    print(f"    music: reveal: horror after {round(sw - t0, 2)}s (no silence), crossfade {dt}s, pulse → 5/4; RMS {lv['rms']} peak {lv['peak']}")
+    # 5. ΑΡΓΟΣ speaks: the music does NOT sink (Ζ2): its melodic streams rest (thin), the EQ makes room, the pulse turns ΜΗΧΑΝΙΚΟ;
+    #    the music channel's short-term loudness stays within ±2 dB of its reference
     pg.evaluate("() => say([['ΑΡΓΟΣ', 'Η παρουσία σας δεν είναι απαραίτητη. Όλα λειτουργούν κανονικά. Συμβάντα απόψε: μηδέν.']])")
-    _wait_mus(pg, "m.hush <= Math.pow(10, -18 / 20)", "music under ΑΡΓΟΣ", 2000)
-    hdb = round(20 * __import__("math").log10(max(1e-6, _mus(pg)["hush"])), 1)
-    pg.wait_for_timeout(600)
-    if _mus(pg)["hush"] > .07:
-        raise TestFailure(f"music: rose again while ΑΡΓΟΣ's line is on screen ({_mus(pg)})")
+    _wait_mus(pg, "m.thin", "melodic streams resting under ΑΡΓΟΣ", 2000)
+    _wait_pulse(pg, "p.mech", "ΜΗΧΑΝΙΚΟ under ΑΡΓΟΣ", 2000)
+    pg.wait_for_timeout(3200)
+    mt = pg.evaluate("() => SND.meter()")
+    if abs(mt["st"]["mus"] - mt["ref"]["mus"]) > 2.5:
+        raise TestFailure(f"music: the channel's loudness moved under ΑΡΓΟΣ ({mt['st']['mus']} vs ref {mt['ref']['mus']})")
     pg.click("#dlg")
     g.expect("idle")
-    _wait_mus(pg, "m.hush > .9", "music back after ΑΡΓΟΣ", 4000)
-    print(f"    music: under ΑΡΓΟΣ {hdb} dB, back at idle")
-    pg.evaluate("() => SND.mood(null)")
-    # 6. the clock: intensity, the filter and the level rise towards 03:40 (≤ +6 dB); late → drama at the darkest
-    pg.evaluate("() => { S.t = 130; clock(); }")
-    _wait_mus(pg, "m.intensity < .02", "intensity at 02:10")
-    pg.wait_for_timeout(1800)
+    _wait_mus(pg, "!m.thin", "melodic streams back after ΑΡΓΟΣ", 3000)
+    print(f"    music: under ΑΡΓΟΣ thin + ΜΗΧΑΝΙΚΟ, short-term {mt['st']['mus']} dBFS (ref {mt['ref']['mus']})")
+    pg.evaluate("() => { SND.mood(null); SND.pulse.auto(); }")
+    # 6. the clock: Ζ2 — the pulse tightens (ΣΦΙΞΙΜΟ: tempo and density) and the music's density / filter follow; the level does not
+    pg.evaluate("() => { S.t = 136; S.f.maria = 1; clock(); }")
+    _wait_pulse(pg, "p.why === 'search' && p.want.bpm <= 60", "the search's pulse at 02:16")
+    pg.wait_for_timeout(1500)
     a = _mus(pg)
+    pa = pg.evaluate("() => SND.pulse.state()")
     pg.evaluate("() => { S.t = 205; clock(); }")
-    _wait_mus(pg, "m.intensity > .8 && m.target === 'drama'", "03:25: intensity and drama in the open air")
-    pg.wait_for_timeout(5200)
+    _wait_pulse(pg, "p.want.bpm >= 95 && p.want.den >= 3", "03:25: the pulse wants to be tight", 3000)
+    pg.wait_for_timeout(6000)
     b = _mus(pg)
-    import math
-    up = round(20 * math.log10(b["lvl"] / a["lvl"]), 1)
-    if not 3 <= up <= 6.1 or b["tone"] <= a["tone"] + 1500:
-        raise TestFailure(f"music: intensity does not lift (02:10 {a['lvl']}/{a['tone']} Hz → 03:25 {b['lvl']}/{b['tone']} Hz, {up} dB)")
-    pg.evaluate("() => { S.t = 222; S.f.late = 1; clock(); }")
-    _wait_mus(pg, "m.intensity === 1 && m.target === 'drama'", "late: darkest")
+    pb = pg.evaluate("() => SND.pulse.state()")
+    if not (pb["bpm"] > pa["bpm"] + 2 and pb["density"] > pa["density"] and b["intensity"] > a["intensity"] and b["tone"] > a["tone"] + 300 and b["target"] == "drama"):
+        raise TestFailure(f"music: the clock does not tighten the pulse ({pa['bpm']}/{pa['density']} → {pb['bpm']}/{pb['density']}; I {a['intensity']} → {b['intensity']}, {a['tone']} → {b['tone']} Hz, {b['target']})")
+    pg.evaluate("() => { S.t = 222; S.f.late = 1; clock(); SND.moment('late'); }")
+    _wait_pulse(pg, "p.mul === 2 || p.why === 'late'", "late: ΔΙΠΛΑΣΙΑΣΜΟΣ", 3000)
+    _wait_mus(pg, "m.target === 'drama'", "late: drama")
     lv = pg.evaluate(MUS_METER_JS, 5)
     if not -45 <= lv["rms"] <= -18 or lv["peak"] > -3:
         raise TestFailure(f"music: drama level {lv}")
-    print(f"    music: clock lifts {up} dB, lowpass {a['tone']} → {b['tone']} Hz; late drama RMS {lv['rms']} peak {lv['peak']}")
-    # 7. the lamp relit: the happy theme (the major third)
+    print(f"    music: clock → pulse {pa['bpm']}/{pa['density']} → {pb['bpm']}/{pb['density']}, lowpass {a['tone']} → {b['tone']} Hz; late ×2; drama RMS {lv['rms']} peak {lv['peak']}")
+    # 7. the lamp relit: the happy theme (the major third), ΛΥΣΙΜΟ — the pulse slows and loosens, the third as its colour
     pg.evaluate("() => { S.f.late = 0; S.t = 180; S.f.lit = 1; SND.moment('lit'); clock(); }")
     _wait_mus(pg, "m.cur === 'happy' && m.xf >= 1", "lit → happy", 8000)
+    _wait_pulse(pg, "p.density === 1 && p.color === 'third' && p.meter === '4/4'", "lit: ΛΥΣΙΜΟ, 4/4, the third", 4000)
+    b1 = pg.evaluate("() => SND.pulse.state().bpm")
+    pg.wait_for_timeout(4000)
+    b2 = pg.evaluate("() => SND.pulse.state().bpm")
     lv = pg.evaluate(MUS_METER_JS, 6)
-    if not -45 <= lv["rms"] <= -18 or lv["peak"] > -3:
-        raise TestFailure(f"music: happy level {lv}")
-    print(f"    music: lit → happy, RMS {lv['rms']} peak {lv['peak']}")
-    pg.evaluate("() => SND.mood(null)")
+    if not -45 <= lv["rms"] <= -18 or lv["peak"] > -3 or not b2 < b1:
+        raise TestFailure(f"music: happy level {lv} / the pulse does not slow ({b1} → {b2})")
+    print(f"    music: lit → happy, pulse slowing {b1} → {b2}, RMS {lv['rms']} peak {lv['peak']}")
+    pg.evaluate("() => { SND.mood(null); SND.pulse.auto(); }")
     _wait_mus(pg, "m.target === 'calm'", "lit harbor → calm")
-    # 8. the end themes per verdict, under the stings
+    # 8. the end themes per verdict, with their motifs (Ζ2: no stings) and the pulse's colour
     for v, mood in (("clean", "happy"), ("forgiven", "calm"), ("lost", "drama")):
         pg.evaluate("() => $('#end').classList.remove('show')")
         pg.wait_for_timeout(150)
         _show_ending(pg, v, {})
         s = _snd(pg)
-        if s["cue"] != "end-" + v or s["mood"] != mood or s["music"]["why"] != "end":
-            raise TestFailure(f"music: ending {v}: cue {s['cue']}, mood {s['mood']} ({s['music']})")
+        col = {"clean": "third", "lost": "second"}.get(v)
+        if s["cue"] != "end-" + v or s["mood"] != mood or s["music"]["why"] != "end" or s["pulse"]["color"] != col or s["pulse"]["meter"] != "3/4":
+            raise TestFailure(f"music: ending {v}: cue {s['cue']}, mood {s['mood']} ({s['music']}, pulse {s['pulse']})")
         _wait_mus(pg, f"m.cur === '{mood}'", f"end theme {v}", 3000)
     pg.click("#end [data-close=end]")
-    print("    music: end themes clean → happy, forgiven → calm, lost → drama (with their stings)")
+    print("    music: end themes clean → happy (third), forgiven → calm, lost → drama (second) — motifs, no stings")
     pg.evaluate("() => { $('#start').classList.remove('show'); $('#end').classList.remove('show'); S = fresh(); SND.scene('harbor'); }")
     # 9. 30 rapid mood changes: the voices stay bounded
     mx = pg.evaluate("""() => new Promise(res => { const M = SND.moods; let i = 0, mx = 0;
@@ -7142,6 +7191,114 @@ def run_music(browser, base_url, page_path, label):
     b2 = browser.browser_type.launch(headless=True, args=AUDIO_FLAGS)
     try:
         return _run_simple(b2, base_url, page_path, label, "music", check_music)
+    finally:
+        b2.close()
+
+
+# --- Ζ2: constant loudness per channel (PROGRESS.md §0 Β, docs/SCENARIO.md §0 / §10.3) ---------------------------------------
+# A sampler in the page reads SND.meter() every 250 ms: short-term (3 s) and momentary (0.4 s) RMS in dBFS per channel, measured
+# BEFORE the player's sliders, plus what the moment is (scene, crossfade, title / end card, mute, the pulse). Exclusions, each
+# documented: the first 3 s after the context runs (the beds' and the first mood's fade-in) plus one 3 s meter window, and the last
+# 3 s; samples while the context
+# does not run or is muted (nothing to hear); for amb, samples during a bed crossfade (SND.amb().xf: ≤ 1.44 s after a place
+# change) and the next 1.5 s (the 3 s window still holds the faded half); for every sustained bed, samples whose 3 s window still
+# contains a muted / suspended stretch. Sustained beds (amb, mus, pulse) are measured strictly: every remaining sample within
+# ±LOUD_TOL dB of the channel's median. sfx / voice are intermittent: a sample is «active» when its momentary RMS is above
+# REF − 40 dB; no active momentary sample may exceed the channel's reference SND.ref[c] by more than LOUD_TOL dB (no stingers).
+LOUD_TOL = 2.0
+LOUD_SAMPLER_JS = """() => { if (window.__loudT) clearInterval(window.__loudT); window.__loud = []; let lastSc = null, scAt = 0, badAt = 0;
+  window.__loudT = setInterval(() => { try { const m = SND.meter(), a = SND.amb(), p = SND.pulse.state(), now = performance.now();
+    const sc = a.scene; if (sc !== lastSc) { lastSc = sc; scAt = now; } if (m.ctx !== 'running' || !m.on) badAt = now;
+    window.__loud.push({t: now, ctx: m.ctx, on: m.on, st: m.st, mo: m.mo, xf: a.xf, sinceSc: now - scAt, sinceBad: now - badAt,
+      scene: (typeof S !== 'undefined' && S) ? S.scene : '', lit: !!(S && S.f && S.f.lit), log: !!(S && S.f && S.f.argosLog),
+      bpm: p.bpm, meter: p.meter, den: p.density, mech: p.mech, breaks: p.breaks, cuts: p.cuts, why: p.why,
+      mood: SND.music().cur, thin: SND.music().thin, ride: m.ride, who: SND.state().who}); } catch (e) {} }, 250); return true; }"""
+
+
+def _loud_eval(samples, ref, label):
+    import statistics
+    t0 = next((s["t"] for s in samples if s["ctx"] == "running" and s["on"]), None)
+    if t0 is None:
+        raise TestFailure(f"loudness {label}: the context never ran")
+    t1 = samples[-1]["t"]
+    keep = [s for s in samples if s["ctx"] == "running" and s["on"] and t0 + 6000 <= s["t"] <= t1 - 3000 and s["sinceBad"] > 3200]
+    out, bad = {}, []
+    for c in ("amb", "mus", "pulse"):
+        v = [s["st"][c] for s in keep if not (c == "amb" and (s["xf"] or s["sinceSc"] < 1440 + 1500))]
+        if len(v) < 40:
+            raise TestFailure(f"loudness {label}: too few {c} samples ({len(v)})")
+        md = statistics.median(v)
+        lo, hi = min(v), max(v)
+        out[c] = (round(md, 1), round(lo - md, 1), round(hi - md, 1), len(v))
+        if hi - md > LOUD_TOL or md - lo > LOUD_TOL:
+            worst = max(keep, key=lambda s: abs(s["st"][c] - md) if not (c == "amb" and (s["xf"] or s["sinceSc"] < 2940)) else 0)
+            bad.append(f"{c}: median {md:.1f} dBFS, spread {lo - md:+.1f}/{hi - md:+.1f} dB (worst at {worst['scene']} {worst['why']} {worst['st'][c]})")
+    for c in ("sfx", "voice"):
+        act = [s["mo"][c] for s in keep if s["mo"][c] > ref[c] - 40]
+        top = max(act) if act else -120
+        out[c] = (ref[c], round(top - ref[c], 1), len(act))
+        if act and top > ref[c] + LOUD_TOL:
+            bad.append(f"{c}: an event at {top} dBFS momentary, over the reference {ref[c]} + {LOUD_TOL} dB")
+    return out, bad
+
+
+def check_loudness(g, path="clean"):
+    """Ζ2: a whole story path with the sound on, SND.meter() sampled every 250 ms: amb / mus / pulse within ±2 dB of their
+    medians (short-term, 3 s), no sfx / voice event over its reference + 2 dB (momentary, 0.4 s) — and the events change the
+    RHYTHM: the pulse tightens during the search, the revelation changes the metre (ΣΠΑΣΙΜΟ), the lamp loosens it (ΛΥΣΙΜΟ)."""
+    pg = g.page
+    pg.evaluate(LOUD_SAMPLER_JS)
+    ref = pg.evaluate("() => SND.ref")
+    PATHS[path](g, False)
+    g.ending()
+    pg.wait_for_timeout(4000)   # the end card's theme and motif, then the last 3 s are excluded
+    samples = pg.evaluate("() => { clearInterval(window.__loudT); return window.__loud; }")
+    if os.environ.get("FAROS_LOUD_DUMP"):   # debugging: every sample as JSON
+        import json
+        Path(os.environ["FAROS_LOUD_DUMP"] + f"-{path}.json").write_text(json.dumps(samples))
+    out, bad = _loud_eval(samples, ref, path)
+    for c, v in out.items():
+        if c in ("sfx", "voice"):
+            print(f"    loudness [{path}] {c:5}: ref {v[0]} dBFS, loudest event {v[1]:+} dB over it ({v[2]} active samples)")
+        else:
+            print(f"    loudness [{path}] {c:5}: median {v[0]} dBFS, spread {v[1]:+}/{v[2]:+} dB over {v[3]} samples")
+    # rhythm, not loudness: the pulse moves at the events
+    run = [s for s in samples if s["ctx"] == "running"]
+    first = next((s for s in run if s["why"] in ("prologue", "search")), None)
+    pre_lit = [s for s in run if not s["lit"]]
+    if not first or not pre_lit or max(s["bpm"] for s in pre_lit) < first["bpm"] + 10:
+        bad.append(f"rhythm: the pulse does not tighten during the search ({first and first['bpm']} → {max((s['bpm'] for s in pre_lit), default=None)})")
+    i = next((k for k, s in enumerate(run) if s["log"]), None)
+    if i is not None:
+        before = run[max(0, i - 1)]
+        after = run[i:i + 40]
+        if not any(s["meter"] != before["meter"] or s["breaks"] > before["breaks"] or s["cuts"] > before["cuts"] for s in after):
+            bad.append(f"rhythm: the revelation (ΑΡΓΟΣ's log) did not change the metre ({before['meter']})")
+    else:
+        bad.append("rhythm: the path never read ΑΡΓΟΣ's log")
+    j = next((k for k, s in enumerate(run) if s["lit"]), None)
+    if j is None:
+        bad.append("rhythm: the lamp was never lit")
+    else:
+        b0 = run[max(0, j - 1)]["bpm"]
+        later = [s["bpm"] for s in run[j:j + 100]]
+        if not later or min(later) >= b0:
+            bad.append(f"rhythm: the lamp did not loosen the pulse (bpm {b0} → {later[:10]})")
+        else:
+            print(f"    loudness [{path}] rhythm: search {first['bpm']} → {max(s['bpm'] for s in pre_lit)} bpm; lit {b0} → {min(later)} bpm; metres {sorted({s['meter'] for s in run})}")
+    if bad:
+        raise TestFailure(f"loudness [{path}]: " + "; ".join(bad))
+
+
+def run_loudness(browser, base_url, page_path, label):
+    b2 = browser.browser_type.launch(headless=True, args=AUDIO_FLAGS)
+    try:
+        r = _run_simple(b2, base_url, page_path, label, "loudness", lambda g: check_loudness(g, "clean"))
+        if not r["ok"]:
+            return r
+        r2 = _run_simple(b2, base_url, page_path, label, "loudness", lambda g: check_loudness(g, "dark"))
+        r2["secs"] = round(r["secs"] + r2["secs"], 1)
+        return r2
     finally:
         b2.close()
 
@@ -8116,7 +8273,7 @@ def main():
                       ("title", run_title), ("endings", run_endings), ("epilogue", run_epilogue), ("omens", run_omens), ("puzzles", run_puzzles), ("audio", run_audio),
                       ("ambience", run_ambience), ("foley", run_foley), ("argos", run_argos),
                       ("music", run_music), ("menu", run_menu), ("a11y", run_a11y), ("perf", run_perf), ("qa", run_qa), ("tension", run_tension),
-                      ("walkaway", run_walkaway)]
+                      ("walkaway", run_walkaway), ("loudness", run_loudness)]
             for cname, fn in checks:
                 if (only and cname not in only) or (cname == "nav" and args.no_nav):
                     continue

@@ -8,8 +8,9 @@
    overlay): each fires once (S.f.tb, saved), before the lamp is lit and before 03:40, only on its own condition of time *and*
    story (a beat about ΑΡΓΟΣ needs his log to have been seen), one per idle. They are ordinary dialogue: a click, a tap, Enter or
    Space moves them on, nothing in them is a choice and none costs a minute. Non-blocking ones (TNS.tick): a whisper at 03:33.
-   The whispers (engine setInterval → TNS.gap/near): rarer in the quiet first minutes, then closer — louder by ≤3,2 dB, brighter,
-   the words leaning in (#wh --wn) — and more often as 03:40 nears. The clock (engine clock()) gets .crit in the last 7′.
+   The whispers (engine setInterval → TNS.gap/near): rarer in the quiet first minutes, then closer — brighter and less far behind
+   (Ζ2: never louder), the words leaning in (#wh --wn) — and more often as 03:40 nears. Ζ2: no beat here changes a level — each
+   calls a rhythm code through SND.moment (js/audio.js RHY: 'argos' → ΜΗΧΑΝΙΚΟ 7/8, 'threat' → ΚΟΨΙΜΟ, 'beat' → one more heartbeat). The clock (engine clock()) gets .crit in the last 7′.
    Reduced motion (RMOT): the lantern's gutter becomes one slow dim instead of two dips; never more than 3 flashes a second.
    Difficulty (Syberia: no hint button): a second look at something already seen is free (TNS.costs — first activations and every
    use of an item still cost their minute; scene changes cost 3′ in js/engine.js goto()), and once the same goal has stood for
@@ -66,7 +67,7 @@ const TNS=(()=>{
    [A,'Από πού με μετράει;'],
    ['',has('photo')?'Το κινητό στην τσέπη σου είναι ζεστό. Από τότε που φωτογράφισες την οθόνη, η μπαταρία του πέφτει γρήγορα. Κάτι διαβάζει από μέσα του.':'Το κινητό στην τσέπη σου είναι ζεστό, σαν να δουλεύει κάτι μέσα του. Δεν το έχεις αγγίξει εδώ και ώρα.'],
    [A,'Τον Στάθη τον μετρούσε ώσπου να κοιμηθεί. Τώρα μετράει εμένα.']])}
- function bEngine(){   // peak: 03:25 — the lantern gutters, a breath of silence, then the engine at sea for the first time
+ function bEngine(){   // peak: 03:25 — the lantern gutters, the pulse is cut into 7/8 (ΚΟΨΙΜΟ, same level), the engine at sea for the first time
   gutter();snd(()=>SND.moment('threat'));setTimeout(()=>snd(()=>sfx('beat')),700);
   note('03:25. Ακούγεται η μηχανή του «Αγίου Νικολάου». Έρχεται τυφλός, όπως η «Γαλήνη».');
   say([['',has('lantern')?'Το φανάρι στο χέρι σου τρεμοπαίζει. Μία φορά. Δύο.':'Το λίγο φως γύρω σου τρεμοπαίζει. Μία φορά. Δύο.'],
