@@ -643,11 +643,11 @@ const CU=(()=>{
  /* ---------- open / close ---------- */
  /* Ζ5 (Κ2.Τ, away from the console): his phone in his hand, lit by itself — the same typing screen as the console's, small and cold */
  function phoneArt(){
+  /* Ζ6 (Κριτής Ζ5 note 1): the phone's body is the screen's own frame (css .cu-scr.m-phone) — on a narrow stage (a 390 px phone) a
+     container query draws it wider, so the vitals' lines keep «°C» and «▪» on their line; the hands stay in the picture */
   const body=`<rect width="800" height="500" fill="#050708"/><ellipse cx="400" cy="250" rx="300" ry="230" fill="#7a2a20" opacity=".07"/>
-   <path d="M250 520Q262 420 300 392L320 470Z" fill="#141a1c"/><path d="M548 520Q540 430 500 400L482 470Z" fill="#141a1c"/>
-   <rect x="292" y="34" width="216" height="436" rx="26" fill="#0b0e0f" stroke="#2a3134" stroke-width="3"/><rect x="298" y="40" width="204" height="424" rx="21" fill="#020303"/>
-   <rect x="372" y="48" width="56" height="7" rx="3.5" fill="#151a1c"/><path d="M300 470Q290 440 300 420" stroke="#c9dce6" stroke-width="1.5" fill="none" opacity=".12"/>`;
-  return svg('cu-bg',body,'')+`<div class="cu-scr dev m-phone" id="cuScr" style="${P(306,64,188,388)}"><div class="scr-hd">ΚΙΝΗΤΟ · ${hm(S.t)}</div><div class="scr-in" id="cuLines"></div><div class="scr-glass"></div></div>`}
+   <path d="M250 520Q262 420 300 392L320 470Z" fill="#141a1c"/><path d="M548 520Q540 430 500 400L482 470Z" fill="#141a1c"/>`;
+  return svg('cu-bg',body,'')+`<div class="cu-scr dev m-phone" id="cuScr" style="${P(272,52,256,340)}"><div class="scr-hd">ΚΙΝΗΤΟ · ${hm(S.t)}</div><div class="scr-in" id="cuLines"></div><div class="scr-glass"></div></div>`}
  const BUILD={phone:phoneArt,pad:padArt,sw:swArt,stone:stoneArt,argos:()=>argosArt(amode),lock:lockArt,wall:wallArt,lens:lensArt};
  /* Ε5: other scripts add their own close-ups (js/puzzle.js: plot, dash) — {build, hs:[scene,hotspot], ttl, act, sub(o), ready()} */
  const REG={};

@@ -1127,10 +1127,11 @@ const RND=(()=>{
   const p=Math.max(0,Math.min(1,(S.t-Q.t0)/(Q.t1-Q.t0))),tt=RMQ.matches?0:t,x=Q.x0+(Q.x1-Q.x0)*p+(PX.far||0),y=Q.y+p*4+Math.sin(tt*1.3)*.8;
   const a=Math.min(1,.35+p*.8)*(.85+.15*Math.sin(tt*5.1));LNS.ship=a;LNS.sx=x;
   ctx.globalCompositeOperation='lighter';
-  ctx.globalAlpha=a*.35;ctx.save();ctx.translate(x,y-3);ctx.scale(7,7);ctx.fillStyle=T.warm;ctx.fillRect(-1,-1,2,2);ctx.restore();
-  ctx.globalAlpha=a;ctx.fillStyle=PAL.lampHi;ctx.fillRect(x-.8,y-4,1.6,1.6);
-  ctx.globalAlpha=a*.8;ctx.fillStyle=PAL.argosAdv;ctx.fillRect(x+1.2,y-.6,1.4,1.2);
-  ctx.globalAlpha=a*.25;ctx.fillStyle=PAL.lampHi;for(let i=0;i<4;i++)ctx.fillRect(x-1+Math.sin(tt*2+i)*1.2,y+3+i*3,2,1);
+  const k=Q.k||1;   /* Ζ6: the cape sees it bigger (sc.ship.k) */
+  ctx.globalAlpha=a*.35;ctx.save();ctx.translate(x,y-3*k);ctx.scale(7*k,7*k);ctx.fillStyle=T.warm;ctx.fillRect(-1,-1,2,2);ctx.restore();
+  ctx.globalAlpha=a;ctx.fillStyle=PAL.lampHi;ctx.fillRect(x-.8*k,y-4*k,1.6*k,1.6*k);
+  ctx.globalAlpha=a*.8;ctx.fillStyle=PAL.argosAdv;ctx.fillRect(x+1.2*k,y-.6*k,1.4*k,1.2*k);
+  ctx.globalAlpha=a*.25;ctx.fillStyle=PAL.lampHi;for(let i=0;i<4;i++)ctx.fillRect(x-1*k+Math.sin(tt*2+i)*1.2*k,y+3*k+i*3*k,2*k,1);
   ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
  }
  /* ---------- Γ3γ the sea cave: the lantern is the one light ----------

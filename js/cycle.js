@@ -41,14 +41,23 @@
      2.Α  the rain stops (0), clock ×¼: at the café's door Danae's call (S.f.danai); Maria, Nikos asleep, Lefteris — ~2½′
      2.Τ  Stathis's voice from the lighthouse's number (k2Twist → stCall: ΔΙΠΛΑΣΙΑΣΜΟΣ + ΜΗΧΑΝΙΚΟ at «Ξεκουράσου»; S.f.stCall), then the
           screen: the three «ΣΥΝΘΕΤΙΚΕΣ» voices and the vitals (reveal → S.f.vitals → 3.Σ). With ΑΡΓΟΣ killed the dead screen lights.
-   ── BRIDGE (Ζ5 → Ζ6–Ζ7): from cycle 3 on the story in js/story.js is still the older order, hooked to the events that exist:
-     3.Σ  the store, the hatch, the ladder → vaultIntro: the man behind the glass
-     3.Λ  «Δεν είσαι εκείνος… Ήμουν. Τώρα είμαι το δείγμα φωνής του.»
-     3.Α  the talk with Markos (markosTalk) → the decision (mkDecide). No 3′ cap here yet (Ζ6)
-     3.Τ  BRIDGE Ζ6 (k3Bridge in js/story.js): up on the cape after the vault the light goes out again, the «Άγιος Νικόλαος» far out —
-          Nikos missing is Ζ6's; the clock jumps to max(S.t, 03:20)
+   ── Ζ6: cycle 3 is the scenario's (docs/SCENARIO.md §6, §10.7; the beats in js/story.js, «Ζ6» comments):
+     3.Σ  Κ3.Σ1 the console after the voice (k3Console) · Κ3.Σ2 the ear on the steel (the heart loses its second beat: SND.pulse.lone) ·
+          Κ3.Σ3 the line «Β-1» (a stumble) · Κ3.Σ4 the hatch opens · Κ3.Σ5 thirteen steps (vaultIntro) · Κ3.Σ6 «Ζωντανός» when Aris walks
+          up to the glass himself (k3() below) or touches the man (k3Seen: the pulse locks a bar to his breath, 52) · Κ3.Σ7 the room;
+          the heart at 104 → 96 over the search, soft limit 03:18
+     3.Λ  «Υπάρχει τρόπος» (k3Hope: the pin, the licence ending at 07:12 — S.f.mHope): ΛΥΣΙΜΟ 96→56 6/8, the clock stands for its lines
+          (≥ 45″ away from it, the breath begins wherever he is)
+     3.Α  the talk behind the glass ([ΘΕΜΑΤΑ] + the new «μισοτελειωμένο»), ΗΡΕΜΟ 56 6/8 ΑΝΘΡΩΠΙΝΟ, ×¼; silent at the glass, Markos's
+          life lines (Γ.4); ~2½′ in, Markos asks the decision himself (k3Breath → mkDecide — it replaces the topics on screen); it
+          waits while he stands before it (the exception); walked away from, the twist comes at ~3′ wherever he is
+     3.Τ  k3Twist (js/story.js): after the decision, out on the cape — the beam goes out mid-turn (ΚΟΨΙΜΟ 112 7/8 on «Και σβήνει»; the
+          clock jumps to max(S.t, 03:20)), ΑΡΓΟΣ from the store's speaker, two lights far out, a voice message in Nikos's voice («στον
+          γκρεμό»), Maria's call (the storm lamp, «σινιάλο απ' την παραλία», three souls) → k3Done: S.f.k3out / nMsg / mCall / mUrg,
+          every shutter open again (S.f.lsh) → 4.Σ
      4.Σ  BRIDGE Ζ7: the lamp is the last search and the only one with the deadline (03:40, S.f.late): ΑΡΓΟΣ's lure and threat at the
-          stair (argosLure / argosThreat — Κ4.Σ2 / Κ4.Σ9 in Ζ7), the lens (the pin held by Aris's belt until Ζ7 gives it Nikos)
+          stair (argosLure / argosThreat — Κ4.Σ2 / Κ4.Σ9 in Ζ7), the lens (the pin held by Aris's belt until Ζ7 gives it Nikos); from
+          the cape's edge (hotspot `edge`) the yellow light on the beach (Κ4.Σ1, S.f.nSeen) — Nikos himself is Ζ7's
      4.Λ  lightUp (S.f.lit = 1: the clock stops) → 5.Κ report() → the reckoning → the ending
    ── Tests: window.__FAROS_BREATH = seconds (0 = the twist follows its resolution at once, as before Ζ3 — the old suites run so),
    window.__FAROS_CYC_SPEED = real-time multiplier; window.__FAROS_CYC() → the state. */
@@ -78,17 +87,19 @@ const CYC=(()=>{
   '2.Α':{rate:.25,rain:[.12,0],rs:3,light:'warm',wh:0,breath:1,rhy:['calm',52,'4/4'],human:1,want:{bpm:52,meter:'4/4',den:1,human:true},
    goal:'Η βροχή σταμάτησε. Ο φάρος γυρίζει. Κάθισε λίγο.'},
   '2.Τ':{rate:0,rain:[0,.5],rs:30,light:'beam',wh:0,rhy:['double'],mech:1,want:{bpm:52,meter:'4/4',den:1,mech:true},
-   goal:()=>S.f.vitals?'Κάποιος ανασαίνει κάτω από την αποθήκη. Βρες ποιος.':P['2.Α'].goal},   // Ζ5: the breath's goal until the screen has shown the vitals (the reveal is not told before)
-  '3.Σ':{rate:1,lim:T(3,18),rain:[.55,.55],light:'red',wh:.5,min:8,rhy:null,want:{bpm:104,meter:'4/4',den:[3,4]},
-   goal:()=>S.f.vaultIn?'Ο Μάρκος Αλεξίου περιμένει πίσω από το τζάμι.':S.f.hatch&&!S.f.hatchOpen?'Άνοιξε την καταπακτή.':S.f.hatchOpen?'Ο Μάρκος Αλεξίου περιμένει πίσω από το τζάμι.':'Κάποιος ανασαίνει κάτω από την αποθήκη. Βρες ποιος.'},
+   goal:()=>S.f.vitals?'Κάποιος ανασαίνει κάτω από την αποθήκη. Βρες ποιος.':'Ο φάρος γυρίζει.'},   // Ζ5: neutral until the screen has shown the vitals (the reveal is not told before); Ζ6 (Κριτής Ζ5 note 2): not «the rain stopped» — it rains again
+  '3.Σ':{rate:1,lim:T(3,18),rain:[.55,.55],light:'red',wh:.5,min:8,rhy:null,want:{bpm:[104,96],meter:'4/4',den:[3,4]},   // Ζ6: the heart at 104, dragged down towards 96 by the man's breath
+   goal:()=>{const f=S.f;return f.vaultIn&&f.mSeen?'Ο Μάρκος Αλεξίου περιμένει πίσω από το τζάμι.':f.vaultIn?'Κάποιος ανασαίνει πίσω από το τζάμι. Πλησίασε.':f.hatchOpen?'Η καταπακτή είναι ανοιχτή. Κατέβα.'
+    :f.hatchUps?'Η κλειδαριά της καταπακτής τρέφεται από το ντουλάπι των μπαταριών. Κόψ\' την από εκεί.':f.hatch?'Άνοιξε την καταπακτή.':'Κάποιος ανασαίνει κάτω από την αποθήκη. Βρες ποιος.'}},
   '3.Λ':{rate:0,rain:[.55,.55],light:'fluo',wh:0,rhy:['loosen',96,56,10,'6/8'],want:{bpm:56,meter:'6/8',den:1},
-   goal:'Ο Μάρκος Αλεξίου είναι ζωντανός. Μείνε λίγο μαζί του.'},   // §10.1: «… Στις 07:12 ο ΑΡΓΟΣ σβήνει μόνος του» — Ζ6
-  '3.Α':{rate:.25,rain:[.55,.55],light:'fluo',wh:0,breath:1,cap:0,rhy:['calm',56,'6/8'],human:1,want:{bpm:56,meter:'6/8',den:1,human:true},
-   goal:()=>S.f.mk?'Ο λιμενάρχης περιμένει την αναφορά σου.':'Μίλησε με τον Μάρκο. Όταν είσαι έτοιμος, πες του τι θα κάνεις μ\' εκείνον.'},
+   goal:'Ο φάρος γυρίζει. Στις 07:12 ο ΑΡΓΟΣ σβήνει μόνος του. Μείνε λίγο μαζί του.'},   // Ζ6: §10.1
+  '3.Α':{rate:.25,rain:[.55,.55],light:'fluo',wh:0,breath:1,rhy:['calm',56,'6/8'],human:1,want:{bpm:56,meter:'6/8',den:1,human:true},
+   goal:'Μίλησε με τον Μάρκο. Όταν είσαι έτοιμος, πες του τι θα κάνεις μ\' εκείνον.'},
   '3.Τ':{rate:1,jump:T(3,20),rain:[.85,.85],rs:5,light:'dark',beam:0,wh:0,rhy:['cut',112,'7/8'],want:{bpm:112,meter:'7/8',den:2},
-   goal:'Ο φάρος έσβησε ξανά και ο «Άγιος Νικόλαος» έρχεται. 03:40.'},   // BRIDGE Ζ6: «Ο Νίκος λείπει.» comes with Κ3.Τ
+   goal:'Ο φάρος έσβησε ξανά και ο «Άγιος Νικόλαος» έρχεται. Ο Νίκος λείπει. 03:40.'},
   '4.Σ':{rate:1,dl:1,rain:[.9,.9],light:'moon',wh:1,min:10,rhy:['tighten',112,132],want:{bpm:[112,132],meter:'7/8',den:[2,4]},
-   goal:()=>!S.f.lensPin?'Ανέβα στη λυχνία. Κάνε τον φάρο να λέει την αλήθεια — ως τις 03:40.':'Κάνε τον φάρο να λέει την αλήθεια.'},   // BRIDGE Ζ7: alone (§10.1 «Ανεβείτε» with Nikos)
+   goal:()=>S.f.lensPin||S.scene==='lamp'?'Κάνε τον φάρο να λέει την αλήθεια.':S.f.nSeen?'Ο Νίκος κάνει σινιάλο απ\' την παραλία. Ανέβα στη λυχνία — ως τις 03:40.'
+    :'Ο φάρος έσβησε ξανά και ο «Άγιος Νικόλαος» έρχεται. Ο Νίκος λείπει. 03:40.'},   // Ζ6 (§7); BRIDGE Ζ7: alone (§10.1 «Ανεβείτε» with Nikos)
   '4.Λ':{rate:0,rain:[.9,.2],rs:60,light:'beam',beam:1,wh:0,rhy:['loosen',132,60,16,'4/4'],color:'third',want:{bpm:60,meter:'4/4',den:1},
    goal:'Ο φάρος λέει την αλήθεια. Κατέβα.'},
   '4.Α':{rate:0,jump:T(5,30),rain:[0,0],light:'dawn',wh:0,breath:1,dur:120,rhy:['calm',48,'3/4'],want:{bpm:48,meter:'3/4',den:1,human:true},
@@ -99,7 +110,7 @@ const CYC=(()=>{
    goal:()=>S.f.rep?'Το φως γυρίζει ξανά. Περπάτα ελεύθερα ή ξεκίνα από την αρχή.':'Ο λιμενάρχης περιμένει την αναφορά σου.'}   // §10.1 «… πριν τις εφτά» → the report's own words until Ζ7
  };
  /* the breath's twist, per breath (Ζ4: Κ1.Τ, Ζ5: Κ2.Τ; the dawn's is Ζ7's) */
- const TWIST={'1.Α':k1Twist,'2.Α':k2Twist,'4.Α':()=>go('4.Τ')};
+ const TWIST={'1.Α':k1Twist,'2.Α':k2Twist,'3.Α':k3Breath,'4.Α':()=>go('4.Τ')};
  const ix=id=>ORDER.indexOf(id);
  const has=()=>typeof S!=='undefined'&&S&&S.f;
  const st=()=>{if(!S.cyc||!P[S.cyc.id])S.cyc=infer(S);return S.cyc};
@@ -110,7 +121,7 @@ const CYC=(()=>{
  const LOG=[];   // this page's phase changes (tests)
  /* a save without S.cyc (written by hand, or from the first Ζ3 drafts): the phase the flags point to */
  function infer(s){const f=(s&&s.f)||{};let id='0.Π';
-  if(f.rep||f.verdict)id='5.Κ';else if(f.lit)id='4.Λ';else if(f.mk)id='4.Σ';else if(f.vaultIn)id='3.Α';else if(f.vitals)id='3.Σ';else if(f.stCall)id='2.Τ';else if(f.argos)id='2.Α';
+  if(f.rep||f.verdict)id='5.Κ';else if(f.lit)id='4.Λ';else if(f.k3out)id='4.Σ';else if(f.mk||f.mHope)id='3.Α';else if(f.vitals)id='3.Σ';else if(f.stCall)id='2.Τ';else if(f.argos)id='2.Α';
   else if(f.power)id=f.k1out?'2.Σ':'1.Α';else if(f.maria||(s&&s.t>=134))id='1.Σ';
   return {id,t0:s&&s.t||130,rt:0,bt:0}}
  /* how far the search has gone: real time over its expected minutes (the rhythm), the clock towards its limit (the rain, the beats) */
@@ -183,6 +194,7 @@ const CYC=(()=>{
   if(c.id==='1.Λ'&&c.rt>=K1L&&!busy)return go('1.Α');   // the fallback: he lingered up at the cape; the breath begins where he is
   if(c.id==='1.Λ'||c.id==='1.Α'){wave();cafe(dt*speed())}
   if(c.id==='2.Σ'||c.id==='2.Λ'||c.id==='2.Α')k2(dt*speed());
+  if(c.id==='3.Σ'||c.id==='3.Λ'||c.id==='3.Α')k3(dt*speed());
   if(row().breath)breathTick(dt*speed())}
  /* Ζ5 — cycle 2's moments that come by themselves (js/story.js «Ζ5»): «Markos» calls at the first change of scene (or ~15″ standing
     about) once the log and the racks are known (Κ2.Σ13 — before the decision); after the decision the breath begins in the harbour, or
@@ -195,6 +207,23 @@ const CYC=(()=>{
    if(S.scene==='harbor'){go('2.Α');return k2Arrive()}
    if(c.rt>=40){go('2.Α');return k2Ring()}return}
   if(c.id==='2.Α'&&f.argos&&S.scene==='harbor'&&!f.k2cafe&&ready()&&!(typeof RE_Q!=='undefined'&&RE_Q))return k2Arrive()}
+ /* Ζ6 — cycle 3's moments that come by themselves (js/story.js «Ζ6»): Κ3.Σ6 when Aris has walked up to the glass himself; 3.Λ
+    left in the middle — after ~45″ the breath begins wherever he is; in the breath, standing silent before the glass, Markos's
+    life lines (SCENARIO Γ.4, ~20″ each); ~2½′ in, Markos's own question replaces the topics on screen (k3Breath) */
+ let stillM=0;
+ function k3(dt){const c=st(),f=S.f,noQ=!(typeof RE_Q!=='undefined'&&RE_Q);
+  if(c.id==='3.Σ'){if(S.scene==='vault'&&f.vaultIn&&!f.mSeenA&&!f.mk&&hx>=440&&ready()&&noQ&&typeof k3Seen==='function')k3Seen(false);return}
+  if(c.id==='3.Λ'){if(c.rt>=45&&!busy&&!DLC)go('3.Α');return}
+  if(S.scene!=='vault'||f.mk||!f.mHope){stillM=0;return}
+  if(breathS()>0&&!f.mkAsked&&c.rt>=breathS()&&DLC&&DLC.kind==='ask'&&DLC.o&&DLC.o.topics&&typeof mkDecide==='function')return mkDecide();
+  if(ready()&&noQ&&!moving){stillM+=dt;if(stillM>=20){stillM=0;if(typeof markosLife==='function')markosLife()}}else stillM=0}
+ /* the breath's end (3.Α): in the vault, undecided, Markos asks (it waits — the exception); walked away from, or elsewhere, the
+    twist comes at ~3′ (the cap) wherever he is; decided (the outcome's lines cut by a walk), the twist */
+ function k3Breath(){const f=S.f,c=st();if(breathS()===0)return false;   /* tests with no breath: the decision brings the twist */
+  if(f.mk)return S.scene!=='vault'&&!f.k3out&&typeof k3Twist==='function'?k3Twist():false;
+  if(S.scene==='vault'){if(f.mSeen&&!f.mkAsked&&typeof mkDecide==='function'){mkDecide();return true}return false}   /* before Markos, the question waits (the exception) */
+  if(c.rt<capS())return false;
+  return typeof k3Twist==='function'?k3Twist():false}
  // BRIDGE Ζ8: the breath's trigger and «leaving the café» are the harbour scene's until the café scene exists
  /* BRIDGE Ζ8 — the breath at the café's door (js/story.js cafeArrive…): arriving in the harbour under the turning light starts it;
     once its talk has been had (S.f.cafe), leaving the harbour is «leaving the café» — the twist comes where he arrives; standing
@@ -211,6 +240,13 @@ const CYC=(()=>{
  function breathTick(dt){const c=st(),r=row(),fn=TWIST[c.id];if(!fn||r.cap===0)return;
   const len=r.dur||breathS(),cap=r.dur?r.dur+30:capS();if(c.rt<len)return;
   if(c.id==='2.Α'&&S.f.k2call&&!S.f.k2callA&&c.rt<cap)return;   /* Ζ5 (SCENARIO Κ2.Σ13): «Markos»'s call, still unanswered, is asked again first */
+  if(c.id==='3.Α'){if(breathS()===0)return;   /* Ζ6: tests with no breath — the decision itself leads up to the twist */
+   const f=S.f;
+   /* Κριτής #81: decided — the twist comes from vaultLeave (up on the cape), never over the decision's lines; only if he left the vault
+      with them unheard does it come where he is */
+   if(f.mk){if(S.scene!=='vault'&&!f.k3out&&ready())twist();return}
+   /* the question and its intro line belong to the player: no timer cuts them (§0 Γ) */
+   if(DLC&&DLC.key==='vault:markos'&&(f.mkAsked||DLC.kind==='ask'))return}
   if(ready())return twist();
   if(c.rt<cap)return;
   if(DLC&&DLC.kind==='ask')return;   // the exception
@@ -290,14 +326,16 @@ const CYC=(()=>{
   if(c.id==='1.Λ')go('1.Α',{quiet:1});
   else if(c.id==='1.Τ'){S.f.beam=0;S.f.k1out=1;go('2.Σ',{quiet:1})}   /* a save made while the beam was held: it has gone out */
   else if(c.id==='3.Λ')go('3.Α',{quiet:1});
-  else if(c.id==='3.Α'&&S.f.mk&&!S.f.lit){go('3.Τ',{quiet:1});go('4.Σ',{quiet:1})}   /* Ζ5 (BRIDGE Ζ6): a save between the vault and the lamp */
+  else if(c.id==='3.Τ'&&typeof k3Done==='function')k3Done();   /* Ζ6: a save in the middle of Κ3.Τ — its flags, then the last search */
   else if(c.id==='3.Τ')go('4.Σ',{quiet:1});
+  /* Ζ6: decided about Markos but the twist not come yet (a save in the decision's lines): up the ladder, the twist */
+  if(st().id==='3.Α'&&S.f.mk&&!S.f.k3out&&!S.f.lit)setTimeout(()=>{if(!is('3.Α')||busy||S.f.k3out)return;if(S.scene==='vault'&&typeof vaultLeave==='function')vaultLeave();else if(typeof k3Twist==='function')k3Twist()},0);
   k2sc=null;k2t=0;
   /* Ζ5: a save made in the middle of the twist — the voice again, or the screen that waited */
   if(st().id==='2.Τ'&&!S.f.vitals)setTimeout(()=>{if(!is('2.Τ')||S.f.vitals||busy)return;if(!S.f.stCall&&typeof stCall==='function')stCall();else if(typeof reveal==='function')reveal()},0);
   if(typeof SND!=='undefined'&&SND.pulse)try{SND.pulse.auto()}catch(e){}
   paint()}
- function reset(){S.cyc={id:'0.Π',t0:S.t,rt:0,bt:0};k1wave=false;stillC=0;k2sc=null;k2t=0;try{RND.hold(false)}catch(e){}lastF=0;LOG.length=0;enterRhythm(P['0.Π']);paint()}
+ function reset(){S.cyc={id:'0.Π',t0:S.t,rt:0,bt:0};k1wave=false;stillC=0;stillM=0;k2sc=null;k2t=0;try{RND.hold(false)}catch(e){}lastF=0;LOG.length=0;enterRhythm(P['0.Π']);paint()}
  function state(){if(!has())return null;const c=st(),r=row();
   return {id:c.id,c:+c.id[0],ph:c.id.slice(2),t0:c.t0,rt:Math.round(c.rt*10)/10,rate:rate(),rain:Math.round(rain()*1000)/1000,light:light(),beam:!!S.f.beam,
    whispers:wh(),deadline:dlOn(),breath:!!r.breath,breathS:breathS(),cap:capS(),goal:goal(),want:want(),progT:Math.round(progT()*100)/100,log:LOG.slice()}}

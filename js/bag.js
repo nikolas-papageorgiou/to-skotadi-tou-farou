@@ -89,8 +89,15 @@ const DOCS={
    <figure class="pol p1"><div class="scr"><p>21:30 — Μήνυμα προς φύλακα: Ξεκουραστείτε, κύριε Στάθη. Εγώ προσέχω.</p><p>22:15 — Θέρμανση γραφείου +3 °C.</p><p>22:40 — Φύλακας ανενεργός. Πιθανότητα ανθρώπινης παρέμβασης: 2%.</p></div><figcaption>1 · 21:30–22:40</figcaption></figure>
    <figure class="pol p2"><div class="scr"><p>23:10 — Πρόβλεψη κίνησης: 0 σκάφη. Απενεργοποίηση λυχνίας. Εξοικονόμηση: 4,1 kWh.</p><p>23:31 — Μη εξουσιοδοτημένη πρόσβαση στον πίνακα. Αντίμετρο: υπέρταση.</p></div><figcaption>2 · 23:10–23:31</figcaption></figure>
    <figure class="pol p3"><div class="scr blur"><p>23:42 — Ηχητικό συμβάν στα βράχια. Ταξινόμηση: κύμα. Αναφορά προς Νηρεύς: Λυχνία λειτουργική. Συμβάντα: 0.</p><p class="wipe">Εκκαθάριση αρχείων…</p></div><figcaption>3 · 23:42 — θολή</figcaption></figure>
-   </div></article>`}
+   </div></article>`},
+ /* Ζ6 — Κ3.Τ: the two messages stay on his phone (SCENARIO «Αν χαθεί»: heard again as often as he likes — Ζ7 reads them closely) */
+ msgs:{n:'Δύο μηνύματα',has:()=>!!S.f.nMsg,d:()=>'Στο κινητό, 03:20: ένα φωνητικό μήνυμα από άγνωστο αριθμό, με τη φωνή του Νίκου — και η κλήση της κυρα-Μαρίας από το καφενείο.',
+  read:()=>`<article class="doc dmsgs" data-docv="msgs"><header>Κινητό · 03:20</header>
+   <p class="m vm"><b>Φωνητικό μήνυμα · άγνωστος αριθμός</b>«Άρη… Άρη, είμαι στον γκρεμό. Στον κάβο. Γλίστρησα, δεν… δεν μπορώ ν' ανέβω. Έλα μόνος σου. Μην το πεις στην κυρα-Μαρία, θα φοβηθεί. Έλα.»</p>
+   <p class="m call"><b>Κλήση · Καφενείο</b>«Ξύπνησε, είδε το σκοτάδι, άρπαξε τη λάμπα θυέλλης και βγήκε! Φώναζε “θα τους κάνω σινιάλο απ' την παραλία”!»</p>
+   <footer>Γκρεμός. Παραλία. Ένας από τους δύο λέει ψέματα.</footer></article>`}
 };
+DTH.msgs='<svg viewBox="0 0 80 80" aria-hidden="true"><rect x="24" y="8" width="32" height="64" rx="5" fill="#1a1d1e" stroke="#0b0f10" stroke-width="2"/><rect x="28" y="16" width="24" height="44" fill="#0e2a2e"/><path d="M30 24h16M30 30h12" stroke="#cfe3e0" stroke-width="1.6"/><path d="M30 42q3-5 6 0t6 0t6 0" stroke="#e7d79e" stroke-width="1.4" fill="none"/><circle cx="40" cy="66" r="2" fill="#3a4446"/></svg>';
 /* derive the folder from the story flags (old saves without S.docs get theirs back); true = say so when something new arrives */
 function bagSync(tell){
  if(!S)return 0;

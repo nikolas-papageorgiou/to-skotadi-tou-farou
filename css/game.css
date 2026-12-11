@@ -106,7 +106,7 @@ html.rm .ai.speak .txt::after{animation:none}
 }
 .opts{display:grid;gap:8px;margin-top:10px}
 /* ΣΤ4: five or more choices (Markos's questions, ΑΡΓΟΣ's tree) in two columns on wide screens, so the box fits 1280×800 unscrolled */
-@media (min-width:760px){.opts.many{grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.opts.many .opt{padding:7px 12px;line-height:1.3}}
+@media (min-width:760px){.opts.many{grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.opts.many .opt{padding:5px 12px;line-height:1.25}}
 .opt{background:#fffaf0;border:1px solid #b9a578;border-radius:8px;padding:10px 12px;text-align:left;min-height:44px;color:#2a2219;line-height:1.4}
 .opt:hover{background:#fff;border-color:#8a2f1d}
 .inv{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}
@@ -703,6 +703,11 @@ html.rm .cu-plot .pl-swp,html.rm .cu-plot .pl-e .blip,html.rm .cu-plot .pl-st .w
 }
 html.rm .cu-dash .ds-scr,html.rm .cu-dash.ok .ds-tl p:first-child,html.rm .cu-dash .ds-ent.gone{animation:none!important}html.rm .cu-dash .ds-ent.gone{opacity:.15}
 /* the satchel's photo of the board */
+.dmsgs{background:var(--ink-1);color:var(--paper);padding:14px 16px;border-radius:10px;border:8px solid var(--ink-0);box-shadow:0 18px 40px #000c;font:500 15px/1.5 var(--f-body);max-width:34em}
+.dmsgs header{font:600 13px/1.2 var(--f-ui);letter-spacing:.12em;color:var(--moon);margin-bottom:10px}
+.dmsgs .m{margin:0 0 10px;padding:8px 10px;border-radius:8px;background:#ffffff0d}
+.dmsgs .m b{display:block;font:600 12px/1.3 var(--f-ui);letter-spacing:.06em;color:var(--lamp);margin-bottom:4px}
+.dmsgs footer{font-style:italic;opacity:.75}
 .dgreen{background:#04100b;color:#bfeed4;padding:14px 16px;border-radius:8px;box-shadow:inset 0 0 30px #000,0 18px 40px #000c;border:10px solid #16191a;font:500 15px/1.5 var(--f-ui)}
 .dgreen header{color:#8fe0b4;font-size:17px;letter-spacing:.08em}
 .dgreen .tl{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px;margin-bottom:8px}
@@ -890,6 +895,9 @@ kbd{display:inline-block;min-width:1.7em;padding:1px 5px;margin:0 1px;border:1px
  .cu[data-cu=plot] .cu-bar.t,.cu[data-cu=dash] .cu-bar.t{z-index:8}}
 /* ΑΡΓΟΣ's CRT on a phone: bigger letters, fewer lines (every line is also in the dialogue box) */
 .cu-scr{font-size:max(9.5px,1.4cqw)}.scr-hd{font-size:max(8.5px,1.25cqw)}
+/* Ζ6 (Κριτής Ζ5 note 1): the phone's body is its screen's frame; on a narrow stage it is drawn wider and its letters a little smaller */
+.cu-scr.m-phone{outline:1.5cqw solid #0b0e0f;box-shadow:inset 0 0 3cqw #000,inset 0 0 .6cqw #000,0 0 0 calc(1.5cqw + 2px) #2a3134}
+@container (max-width:620px){.cu-scr.m-phone{left:17%!important;width:66%!important;top:8%!important;height:62%!important;font-size:max(8.5px,1.3cqw)}}   /* the subtitle sits at its foot (js/engine.js subPlace): the newest line stays in view */
 /* the puzzles' captions on a phone */
 .cu-plot .pl-hd,.cu-plot .pl-lb,.cu-plot .pl-st,.cu-plot .pl-a span,.cu-plot.ok .pl-e[data-pe="7"]::after{font-size:max(12px,1.45cqw)}
 .cu-dash .ds-scr,.cu-dash .ds-hd,.cu-dash .ds-cat,.cu-dash .ds-ent,.cu-dash .ds-ent time{font-size:max(12px,1.35cqw)}

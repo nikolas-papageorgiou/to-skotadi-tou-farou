@@ -394,11 +394,11 @@ const heroTop=()=>[hx,hy-132*(typeof RND!=='undefined'&&RND.heroScale?RND.heroSc
 function subPlace(){if(!SUB.on)return;const R=stage.getBoundingClientRect();if(!R.width)return;
  if(SUB.dirty||SUB.rw!==R.width){SUB.dirty=false;SUB.rw=R.width;SUB.bw=subE.offsetWidth;SUB.bh=subE.offsetHeight}
  const bw=SUB.bw,bh=SUB.bh,top0=Math.min(34,R.height*.12),w=SUB.w;let x,y,ax=null;
- const cuK=cuIsOpen()?cuKind():null;subE.classList.toggle('cub',cuK==='argos');
+ const cuK=cuIsOpen()?cuKind():null;subE.classList.toggle('cub',cuK==='argos'||cuK==='phone');
  /* in a close-up (Κριτής Ζ1): never over its caption or the thing itself — under the top bar (the stone's inscription starts lower and
     the fresh «Λ. Μ.» is low on it; the notes, the devices), at the console below the screen, over the bottom bar whose caption fades */
  if(cuK){const bt=document.querySelector('#cu .cu-bar.t');x=(R.width-bw)/2;
-  y=cuK==='argos'?R.height-bh-4:(bt?bt.offsetHeight:R.height*.09)+4}
+  y=cuK==='argos'||cuK==='phone'?R.height-bh-4:(bt?bt.offsetHeight:R.height*.09)+4}   /* Ζ6 (Κριτής Ζ5 note 1): the phone's lines start at its top — the subtitle goes to the foot */
  else{let p=null;
   if(w&&(w===A||(typeof C==='string'&&w===C)||SUB.ph))p=heroTop();
   else if(w&&!farV(w)){const h=spkHs(w);if(h)p=[h.r[0]+h.r[2]/2,h.r[1]];else if(w!=='ΑΡΓΟΣ')p=heroTop()}
