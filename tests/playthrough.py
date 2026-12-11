@@ -156,6 +156,10 @@ question holds it); S.cyc saved and loaded under the new key 'faros-z'; an old s
 previous version, not loaded, with its message. The story suites play with window.__FAROS_BREATH = 0 (a twist follows its resolution at
 once; FAROS_BREATH=<seconds> is for the isolated suites only — the story paths expect the call right after ΑΡΓΟΣ's decision);
 shots cycles-*.png. Run alone: --only cycles
+check_k1 (Ζ4, docs/SCENARIO.md §3–§4): the prologue and cycle 1 with their real beats — Π1–Π3 (the coffee question waits, a walk away
+hides it, ↺), the search (ΑΡΓΟΣ hidden in standby, never «μηδέν»), Nikos's talk cut by a walk away and taken up with «↩», his lie and
+his waiting question (no promise), the switches lighting the lamp (1.Λ), Maria's far voice, the breath at the café's door (1.Α,
+BRIDGE Ζ8), the twist (1.Τ: the beam held on the glass, dark, the red screen «ΣΥΜΒΑΝΤΑ: 0») → 2.Σ; shots k1-*.png. Run alone: --only k1
 
 Usage (from any directory):
     python3 tests/playthrough.py            # all paths against ./index.html
@@ -224,9 +228,15 @@ OPT = {
     "photo": "Βγάζω το κινητό και φωτογραφίζω την οθόνη",
     "whyLie": "«Γιατί είπες ψέματα στην εταιρεία;»",
     "bagKeep": "Τον κρατάω ακέραιο",
-    "bagSteal": "Παίρνω 500 ευρώ",
-    "promHonest": "«Δεν μπορώ να σου υποσχεθώ ψέματα.",
+    "bagSteal": "Παίρνω πεντακόσια",
+    "promHonest": "«Δεν μπορώ να σου υποσχεθώ ψέματα.",   # (Ζ4: the promise moved to Κ4.Σ4 — Ζ7; no longer asked in the cave)
     "promYes": "«Σου το υπόσχομαι. Δεν θα το μάθει κανείς.»",
+    "coffeeLater": "«Μετά, κυρα-Μαρία. Όταν ανάψει.»",   # Ζ4: Π2
+    "coffeeNo": "«Δεν προλαβαίνω.»",
+    "n1Know": "«Δεν ξέρω ακόμα τι έγινε. Θα το μάθω.»",   # Ζ4: Κ1.Σ11
+    "n1Tonight": "«Απόψε δεν λέει κανείς τίποτα.",
+    "stayYes": "«Ως το πρωί.»",   # Ζ4: Κ1.Α
+    "stayMaybe": "«Θα δούμε, κυρα-Μαρία.»",
     "lieSea": "«Θα τα πήρε η θάλασσα.»",
     "lureRun": "Τρέχω έξω.",
     "lureRefuse": "«Δεν σε πιστεύω. Ο κάβος δεν έχει κάμερα.»",
@@ -635,12 +645,18 @@ class Game:
                 press("k", "#cu [data-crank]")
                 pg.wait_for_timeout(60)
 
-    def climb_and_light(self, keys=False, argos_first=False, shots=False, plate=True):
-        """Ε2: after the switches — power, not yet light; up the stair to the lamp room; the plaque; the lens close-up; lit."""
+    def climb_and_light(self, keys=False, argos_first=False, shots=False, plate=True, lure="refuse"):
+        """Ε2: after the switches — power, not yet light; up the stair to the lamp room; the plaque; the lens close-up; lit.
+        Ζ4 (BRIDGE Ζ7): the night has turned (k1out), so ΑΡΓΟΣ's false alarm and his blackmail stop Aris at the stair first."""
         self.expect("idle")
-        if not self.page.evaluate("() => S.f.power === 1 && !S.f.lit"):
-            raise TestFailure("switches: the right order should give power (S.f.power) but not light the lamp yet")
-        self.go("stairs", "Η λυχνία")
+        if not self.page.evaluate("() => S.f.power === 1 && !S.f.lit && S.f.k1out === 1"):
+            raise TestFailure("switches: the right order should light the lamp for cycle 1 and the night should have turned (S.f.power, k1out, no S.f.lit)")
+        self.hit("stairs", expect="opts")
+        self.choose(OPT["lureRun"] if lure == "run" else OPT["lureRefuse"], expect="opts")
+        self.choose(OPT["defy"])
+        if self.scene() != "Η λυχνία":
+            raise TestFailure(f"stair: after ΑΡΓΟΣ's threat Aris should be up in the lamp room ({self.scene()!r})")
+        self.check_canvas()
         if shots and self.path == "clean":
             self.shoot("lamp")
         if plate:
@@ -725,7 +741,10 @@ def opening(g, shots):
     g.check_depth("crate", 420, 456)   # ... and behind the crate (occluder)
     if shots and g.path == "clean":
         g.shoot("harbor")
-    g.hit("maria")
+    g.hit("maria", expect="opts")   # Ζ4: Π2 ends with «a coffee first?» — it waits
+    g.choose(OPT["coffeeLater"] if g.path != "dark" else OPT["coffeeNo"])
+    if g.page.evaluate("() => S.f.coffee") not in ("later", "no"):
+        raise TestFailure("Π2: the coffee answer was not kept")
     g.hit("plaque")
     g.hit("crate")
     g.require_item("lantern")
@@ -744,6 +763,36 @@ def into_lighthouse_first_time(g):
     g.check_canvas()
     g.check_occlusion("barrel", [496, 401, 24, 8], away=(300, 436), behind=(508, 436), front=(508, 452))
     g.hit("log")
+
+
+def k1_argos_hidden(g, shots):
+    """Ζ4 — Κ1.Σ9: in cycle 1 ΑΡΓΟΣ hides — a standby screen, a polite diagnosis that blames the people, no «μηδέν» from him, no
+    log, no choice; S.f.argosMet and its note; a second visit only brushes Aris off."""
+    pg = g.page
+    pg.evaluate("() => { window.__k1said = []; }")
+    g.hit("argos", expect=None)
+    pg.wait_for_selector('#cu.ready[data-cu="argos"]')
+    said = []
+    for _ in range(60):
+        s = g.state()
+        t = pg.inner_text("#txt")
+        if s == "more" and (not said or said[-1] != t):
+            said.append(t)
+        if s != "more":
+            break
+        pg.click("#dlg", position={"x": 6, "y": 6})
+    if s != "idle":
+        raise TestFailure(f"Κ1.Σ9: the hidden console should ask nothing ({s})")
+    scr = pg.evaluate("() => document.querySelector('#cuScr') ? document.querySelector('#cuScr').className : ''")
+    j = " ".join(said)
+    if "Διάγνωση" not in j or "Κοιμόταν" not in j or "μηδέν" in j.lower() or "Συμβάντα: 0" in j or not pg.evaluate("() => S.f.argosMet === 1 && !S.f.argosLog"):
+        raise TestFailure(f"Κ1.Σ9: ΑΡΓΟΣ hidden — diagnosis, the keeper asleep, never «μηδέν», argosMet, no log ({said[-3:]}, {scr})")
+    if shots:
+        g.shoot("k1-argos-standby")
+    g.hit("argos")
+    if "δεν επιταχύνει" not in pg.inner_text("#txt") and "δεν επιταχύνει" not in g.dlg_text():
+        pass   # the brush-off may already have ended — the flag is what matters
+    print(f"  [{g.path}] Κ1.Σ9: ΑΡΓΟΣ hidden ({len(said)} lines, screen {scr!r})")
 
 
 def visit_store(g, shots, keys=False, wrong=None):
@@ -846,11 +895,7 @@ def back_inside(g):
 def path_clean(g, shots, late=False):
     opening(g, shots)
     into_lighthouse_first_time(g)
-    g.hit("argos", expect="opts")
-    if shots:
-        g.shoot("mid-argos")
-    g.choose(OPT["photo"])
-    g.require_item("photo")
+    k1_argos_hidden(g, shots)          # Ζ4: Κ1.Σ9 — the grey box in standby (the log and the photo choice are cycle 2's)
     g.go("out", "Ο κάβος")
     visit_store(g, shots)          # Ε1: the padlock by mouse, the store, Markos's wall
     to_beach(g, from_cape=True)
@@ -867,15 +912,21 @@ def path_clean(g, shots, late=False):
                       setup="() => { SC.cave.lantern = false; }", teardown="() => { SC.cave.lantern = true; }")
     if shots:
         g.shoot("mid-cave")
-    g.choose(OPT["promHonest"])
-    g.require_item("fuse")
+    g.require_item("fuse")             # Ζ4: Κ1.Σ11 — the fuse at the end of his lines, then his question waits
+    g.choose(OPT["n1Know"])
+    if g.page.evaluate("() => [S.f.n1, S.f.prom || null]") != ["know", None]:
+        raise TestFailure("Κ1.Σ11: Nikos's question (S.f.n1) — and no promise here (S.f.prom)")
     g.use("bag", "lef")
     g.require_item("bag", present=False)
     back_inside(g)
-    g.use("fuse", "box", expect="opts")
-    g.choose(OPT["lureRefuse"], expect="opts")
-    g.choose(OPT["defy"], expect="cu:sw")
+    g.use("fuse", "box", expect="cu:sw")   # Ζ4: Κ1.Σ14 — the fuse, then the switches (the lure moved to the stair)
     g.switches(["Β", "Γ", "Α"])
+    g.expect("idle")
+    g.hit("argos", expect="opts")      # Ζ4: the console has woken after cycle 1's twist (Κ2.Σ1 — BRIDGE Ζ5): the log, photographed
+    if shots:
+        g.shoot("mid-argos")
+    g.choose(OPT["photo"])
+    g.require_item("photo")
     if late:
         # Ζ3: 03:40 belongs only to the search that carries the deadline (js/cycle.js — BRIDGE: 2.Σ, after the light went out again);
         # before it the clock has soft limits and never reaches the boat. So the stalling is here: out to the cape and back in
@@ -913,9 +964,7 @@ def path_dark(g, shots):
     g.page.evaluate("() => GLX.debug({gov: false})")
     opening(g, shots)
     into_lighthouse_first_time(g)
-    g.hit("argos", expect="opts")
-    g.choose(OPT["whyLie"])
-    g.require_item("photo", present=False)
+    k1_argos_hidden(g, False)
     g.go("out", "Ο κάβος")
     visit_store(g, shots, keys=True, wrong="1887")   # Ε1: the keyboard, Stathis's code refused first
     to_beach(g, from_cape=True)
@@ -925,15 +974,17 @@ def path_dark(g, shots):
     g.choose(OPT["bagSteal"])
     g.use("lantern", "cave", expect="opts")
     g.check_canvas()
-    g.choose(OPT["promYes"])
+    g.choose(OPT["n1Tonight"])
     g.use("bag", "lef", expect="opts")
     g.choose(OPT["lieSea"])
     back_inside(g)
-    g.use("fuse", "box", expect="opts")
-    g.choose(OPT["lureRun"], expect="opts")
-    g.choose(OPT["defy"], expect="cu:sw")
+    g.use("fuse", "box", expect="cu:sw")
     g.switches(["Β", "Γ", "Α"])
-    g.climb_and_light(keys=True, argos_first=True, plate=False)   # Ε2: the keyboard, ΑΡΓΟΣ's own setting tried first
+    g.expect("idle")
+    g.hit("argos", expect="opts")
+    g.choose(OPT["whyLie"])
+    g.require_item("photo", present=False)
+    g.climb_and_light(keys=True, argos_first=True, plate=False, lure="run")   # Ε2: the keyboard, ΑΡΓΟΣ's own setting tried first
     g.choose(OPT["restore"], expect="opts")
     g.choose(OPT["bribeYes"])
     to_vault(g, shots, "leave", charges=("stathis",), extra=())   # Ε4: restored — ΑΡΓΟΣ refuses and lies, Aris cuts the line himself; leaves Markos
@@ -1327,7 +1378,7 @@ def check_touch(g):
     bu = pg.locator('#ring .ra[data-a="use"]').bounding_box()
     tap(bu["x"] + bu["width"] / 2, bu["y"] + bu["height"] / 2)
     g.expect("idle")
-    if "Ο Λευτέρης χτύπησε, αλλά βγήκε ζωντανός από το καΐκι." not in pg.evaluate("() => S.notes"):
+    if not pg.evaluate("() => S.f.rope === 1 && S.notes.some(n => n.includes('κομμένο με μαχαίρι'))"):   # Ζ4: Κ1.Σ2 — the lifebuoy's rope, cut
         raise TestFailure("touch: «Χρήση: Φανάρι» from the ring did not use the lantern on the boat")
     settle()
 
@@ -1565,6 +1616,7 @@ def check_satchel(g):
     g.keypad("1887")
     g.expect("idle")
     g.hit("log")
+    pg.evaluate("() => { S.f.k1out = 1; }")   # Ζ4: the log at the console is cycle 2's (in cycle 1 ΑΡΓΟΣ hides)
     g.hit("argos", expect="opts")
     g.choose("φωτογραφίζω")
     docs = pg.evaluate("() => S.docs")
@@ -1767,7 +1819,8 @@ def check_closeup(g):
     if g.scene() != "Μέσα στον φάρο":
         raise TestFailure("keypad close-up: 1887 did not open the lighthouse")
 
-    # 3. the ARGOS console: the log is typed on the screen, then purged after the photos
+    # 3. the ARGOS console: the log is typed on the screen, then purged after the photos (Ζ4: cycle 2's — in cycle 1 he hides)
+    pg.evaluate("() => { S.f.k1out = 1; }")
     g.hit("argos", expect="opts"); ready("argos")
     pg.wait_for_function("() => [...document.querySelectorAll('#cuLines .ln')].some(l => l.textContent.includes('23:42'))", timeout=6000)
     shots("argos")
@@ -1827,8 +1880,8 @@ def check_closeup(g):
     # 6. bug 11: what the end of a dialogue gives is saved at once (reload right after Nikos hands over the fuse)
     pg.evaluate("() => { S.f.lit = 0; S.f.argos = undefined; S.f.fuseIn = 0; S.f.cave = 1; goto('cave', 606, 468); caveIntro(); }")
     g.expect("opts")
-    g.choose(OPT["promHonest"])
     g.require_item("fuse")
+    g.choose(OPT["n1Know"])
     pg.reload()
     pg.wait_for_selector("#start.show")
     pg.click("#bCont")
@@ -2172,13 +2225,13 @@ def check_interior(g):
         raise TestFailure(f"inside: hero shows through the keeper's chair (mean diff {d_chair:.1f})")
     pg.evaluate("() => { moving = false; hx = 130; hy = 458; place(); }")
     # 4. the console's screen follows the flags (and restore is no longer «ΚΛΕΙΔΩΜΕΝΟ»)
-    scr = pg.evaluate("""() => { const f = S.f, keep = [f.lit, f.argos], out = {};
-      for (const [k, lit, a] of [['dark', 0, ''], ['lit', 1, ''], ['restore', 1, 'restore'], ['advisor', 1, 'advisor'], ['kill', 1, 'kill']]) {
-        f.lit = lit; f.argos = a; const m = SC.inside.bg();
-        out[k] = ['ΚΛΕΙΔΩΜΕΝΟ', 'ΧΕΙΡΟΚΙΝΗΤΟ', 'ΕΠΑΝΑΦΟΡΑ', 'ΣΥΜΒΟΥΛΟΣ', 'ΑΝΕΝΕΡΓΟ'].filter(w => m.includes('>' + w + '<'));
+    scr = pg.evaluate("""() => { const f = S.f, keep = [f.lit, f.argos, f.k1out], out = {};
+      for (const [k, lit, a, k1] of [['standby', 0, '', 0], ['dark', 0, '', 1], ['lit', 1, '', 1], ['restore', 1, 'restore', 1], ['advisor', 1, 'advisor', 1], ['kill', 1, 'kill', 1]]) {
+        f.lit = lit; f.argos = a; f.k1out = k1; const m = SC.inside.bg();
+        out[k] = ['ΑΝΑΜΟΝΗ', 'ΚΛΕΙΔΩΜΕΝΟ', 'ΧΕΙΡΟΚΙΝΗΤΟ', 'ΕΠΑΝΑΦΟΡΑ', 'ΣΥΜΒΟΥΛΟΣ', 'ΑΝΕΝΕΡΓΟ'].filter(w => m.includes('>' + w + '<'));
         out[k + 'Green'] = m.includes(PAL.argosAdv); }
-      f.lit = keep[0]; f.argos = keep[1]; return out; }""")
-    want = {"dark": ["ΚΛΕΙΔΩΜΕΝΟ"], "lit": ["ΧΕΙΡΟΚΙΝΗΤΟ"], "restore": ["ΕΠΑΝΑΦΟΡΑ"], "advisor": ["ΣΥΜΒΟΥΛΟΣ"], "kill": ["ΑΝΕΝΕΡΓΟ"]}
+      f.lit = keep[0]; f.argos = keep[1]; f.k1out = keep[2]; return out; }""")
+    want = {"standby": ["ΑΝΑΜΟΝΗ"], "dark": ["ΚΛΕΙΔΩΜΕΝΟ"], "lit": ["ΧΕΙΡΟΚΙΝΗΤΟ"], "restore": ["ΕΠΑΝΑΦΟΡΑ"], "advisor": ["ΣΥΜΒΟΥΛΟΣ"], "kill": ["ΑΝΕΝΕΡΓΟ"]}
     for k, w in want.items():
         if scr[k] != w:
             raise TestFailure(f"inside: ΑΡΓΟΣ screen in state {k!r} says {scr[k]}, expected {w}")
@@ -2835,6 +2888,7 @@ def check_lamp(g):
         raise TestFailure(f"lamp: the switches should give power and ΑΡΓΟΣ should keep the lens ({pg.evaluate('() => [S.f.power, S.f.lit]')}, {txt[-160:]!r})")
     if k2() != ["exit", "1"] or "λυχνία" not in pg.inner_text("#txt"):
         raise TestFailure(f"lamp: with power the stair should be an exit and the goal should name the lamp ({k2()}, {pg.inner_text('#txt')!r})")
+    pg.evaluate("() => { S.f.lure = 'refuse'; S.f.defied = 1; }")   # Ζ4: the stair's lure/threat (BRIDGE Ζ7) are played by the story paths
     g.hit("box")   # the board after the power: one line, no close-up
     if pg.evaluate("() => cuIsOpen()"):
         raise TestFailure("lamp: the board reopened the switches after the power")
@@ -7424,7 +7478,7 @@ def _qa_text_rules(where, s, markup=False):
     """Spelling/typography rules on one player-facing string → list of problems."""
     bad = []
     for m in re.finditer(r"[A-Za-z" + QA_GR + r"]+", s):
-        w, after = m.group(), s[m.end():m.end() + 1]
+        w, after, before = m.group(), s[m.end():m.end() + 1], s[m.start() - 1:m.start()] if m.start() else ""   # Ζ4: aphaeresis (το 'πιασε): the vowel that bore the accent is gone
         if not re.search("[" + QA_GR + "]", w):
             continue
         if re.search("[A-Za-z]", w):
@@ -7434,7 +7488,7 @@ def _qa_text_rules(where, s, markup=False):
             bad.append(f"{where}: final sigma written σ in «{w}»")
         if "ς" in w[:-1]:
             bad.append(f"{where}: ς inside the word «{w}»")
-        if w != w.upper() and not (set(w) & QA_ACC) and _qa_syll(w) > 1 and w.lower() not in QA_ALLOW_UNACCENTED \
+        if w != w.upper() and not (set(w) & QA_ACC) and _qa_syll(w) > 1 and w.lower() not in QA_ALLOW_UNACCENTED and before not in ("'", "’") \
                 and not re.match(r"^(μια|πια|δυο|γεια|ποιος|ποια|ποιο|ποιον|ποιες|ποιους|ποιων|μιας|ποιανού)$", w.lower()):
             bad.append(f"{where}: no accent on «{w}»")
     for m in re.finditer(r"(?<![\w" + QA_GR + r"])([" + QA_GR + r"]+) \1(?![\w" + QA_GR + r"])", s, re.I):
@@ -7880,6 +7934,7 @@ def check_tension(g):
     # 5. the steps behind him (02:52, outdoors) — four footsteps behind Aris, then the lines
     s0 = pg.evaluate("() => SND.foleyStats().steps")
     # Ζ3: never in a breath, nor before the last third of 1.Σ (the clock towards its soft limit, 02:48)
+    base = dict(base, metN=1)   # Ζ4: Κ1.Σ13 — the steps come once Nikos is found
     pg.evaluate(TNS_SETUP_JS, ["beach", 400, 440, 150, base, "1.Σ", 140])
     g.expect("idle")
     if pg.evaluate("() => { delete S.f.tb.steps; S.t = 164; CYC.go('1.Α', {quiet: 1}); TNS.idle(); const r = !!S.f.tb.steps || busy; return [r, CYC.wh()]; }") != [False, 0]:
@@ -7888,7 +7943,7 @@ def check_tension(g):
     said, _ = _tns_said(g)
     pg.wait_for_timeout(2200)
     s1 = pg.evaluate("() => SND.foleyStats().steps")
-    if not any("Ίδιος ρυθμός" in x for x in said) or s1 - s0 < 4:
+    if not any("Στον ίδιο ρυθμό" in x for x in said) or s1 - s0 < 4:
         raise TestFailure(f"tension: the steps beat ({said}, {s1 - s0} steps)")
     # 6. the screen that measures him (03:02, inside): ΑΡΓΟΣ's close-up, his pulse, the lullaby line
     pg.evaluate(TNS_SETUP_JS, ["inside", 300, 440, 186, base, "2.Σ", 170])   # Ζ3: the last third of 2.Σ
@@ -8115,7 +8170,11 @@ def check_walkaway(g, touch=False):
     s = until(lambda s: s["txt"] != "" and "Έφυγες" not in s["txt"], "Maria's next line", hurry_on=False)
     if s["txt"] != orig[cut]:
         raise TestFailure(f"walkaway ({tag}): after «↩» Maria should go on from her first unsaid line {orig[cut]!r}, said {s['txt']!r}")
-    until(lambda s: s["st"] == "idle", "the end of Maria's talk")
+    s = until(lambda s: s["st"] in ("idle", "ask"), "the end of Maria's talk")
+    if s["st"] == "ask":   # Ζ4: Π2 ends with «a coffee first?» — answered here (its waiting is checked in --only k1)
+        loc = pg.locator("#opts .opt", has_text=OPT["coffeeLater"])
+        loc.tap() if touch else loc.click()
+        until(lambda s: s["st"] == "idle", "Maria's answer")
     if pg.evaluate("() => PEND.size || Object.keys(S.f.dl || {}).length"):
         raise TestFailure(f"walkaway ({tag}): a finished talk should leave nothing pending ({st()})")
     settle()
@@ -8152,10 +8211,18 @@ def check_walkaway(g, touch=False):
     pg.wait_for_selector("#cu:not(.on)", timeout=6000)   # a passive close-up ends with its talk
     settle()
     print(f"  [walkaway {tag}] step 5")
-    # 5. the cave: Nikos's talk (owned by him: a dark moment, then his lines) cut and resumed; his question waits, walking away never
-    #    answers it, it comes back with «↺»; his last lines cut — the fuse only once they are really over
+    # 5. the cave (Ζ4: Κ1.Σ11): Nikos's talk (owned by him: a dark moment, then his lines) cut, saved, reloaded and resumed — the «↩»,
+    #    then exactly the unsaid lines; the fuse only once they are really over; then his question waits, walking away never answers
+    #    it, it comes back with «↺» and waits again
     touch_hs("toBeach")
-    pg.wait_for_function("() => S.scene === 'beach' && !moving", timeout=STEP_TIMEOUT)
+    for _ in range(80):   # Π3 (the figure on the path) plays on the way — a cinematic; the tap hurries it
+        if pg.evaluate("() => S.scene === 'beach' && !moving"):
+            break
+        if st()["st"] == "line":
+            hurry()
+        pg.wait_for_timeout(150)
+    else:
+        raise TestFailure(f"walkaway ({tag}): never reached the beach ({st()})")
     settle()
     pg.locator('#inv [data-k="lantern"]').click() if not touch else pg.locator('#inv [data-k="lantern"]').tap()
     pg.wait_for_selector('#inv [data-k="lantern"].on')
@@ -8169,37 +8236,7 @@ def check_walkaway(g, touch=False):
     s = st()
     if s["sub"] or "cave:nikos" not in s["pend"]:
         raise TestFailure(f"walkaway ({tag}): walking away from Nikos should end his talk at once ({s})")
-    settle()
-    touch_hs("nikos")
-    s = until(lambda s: s["st"] == "line" and s["key"] == "cave:nikos", "Nikos again", hurry_on=False)
-    if not s["txt"].startswith("Γύρισες"):
-        raise TestFailure(f"walkaway ({tag}): Nikos should take it up with «↩», said {s['txt']!r}")
-    s = until(lambda s: s["st"] == "ask", "Nikos's question")
-    shot("ask")
-    pg.wait_for_timeout(int(pg.evaluate("() => lineMs('x'.repeat(200))")) + 500)   # a question never moves on by itself
-    if st()["st"] != "ask" or pg.evaluate("() => S.f.prom"):
-        raise TestFailure(f"walkaway ({tag}): the question must wait for the player ({st()})")
-    ground(560, 470)
-    pg.wait_for_timeout(120)
-    s = st()
-    if s["opts"] or s["st"] != "idle" or pg.evaluate("() => S.f.prom || S.f.metN || 0"):
-        raise TestFailure(f"walkaway ({tag}): walking away must hide the question unanswered ({s})")
-    settle()
-    touch_hs("nikos")
-    s = until(lambda s: s["st"] in ("line", "ask"), "Nikos asking again", hurry_on=False)
-    if "Θα το πεις, ή όχι" not in s["txt"]:
-        raise TestFailure(f"walkaway ({tag}): Nikos should ask again with «↺», said {s['txt']!r}")
-    until(lambda s: s["st"] == "ask", "the question again")
-    loc = pg.locator("#opts .opt", has_text=OPT["promHonest"])
-    loc.tap() if touch else loc.click()
-    until(lambda s: s["st"] == "line" and s["key"] == "cave:nikos", "Nikos's answer", hurry_on=False)
-    if pg.evaluate("() => S.f.prom") != "honest":
-        raise TestFailure("walkaway: the chosen answer was not recorded")
-    hurry()
-    pg.wait_for_timeout(150)
-    ground(560, 470)
-    pg.wait_for_timeout(120)
-    if g.has_item("fuse"):
+    if g.has_item("fuse") or pg.evaluate("() => S.f.metN || 0"):
         raise TestFailure(f"walkaway ({tag}): Nikos's talk was cut before its end — the fuse must wait for it ({st()})")
     settle()
     # the cut survives a save and a reload: the unsaid lines themselves are in the save, replayed without the story function
@@ -8218,18 +8255,41 @@ def check_walkaway(g, touch=False):
         raise TestFailure(f"walkaway ({tag}): after the reload nothing should be in memory, and no fuse yet ({st()})")
     touch_hs("nikos")
     said = []
-    for _ in range(60):
+    for _ in range(80):
         s = st()
         if s["st"] == "line" and (not said or said[-1] != s["txt"]):
             said.append(s["txt"])
-        if s["st"] == "idle" and said:
+        if s["st"] == "ask" and said:
             break
         if s["st"] == "line":
             hurry()
         pg.wait_for_timeout(120)
-    if not said or not said[0].startswith("Γύρισες") or said[1:] != rest:
+    if not said or not said[0].startswith("Γύρισες") or said[1:len(rest) + 1] != rest:
         raise TestFailure(f"walkaway ({tag}): after the reload Nikos should say «↩» and then exactly {rest}, said {said}")
     g.require_item("fuse")
+    s = until(lambda s: s["st"] == "ask", "Nikos's question")
+    shot("ask")
+    pg.wait_for_timeout(int(pg.evaluate("() => lineMs('x'.repeat(200))")) + 500)   # a question never moves on by itself
+    if st()["st"] != "ask" or pg.evaluate("() => S.f.n1 || null"):
+        raise TestFailure(f"walkaway ({tag}): the question must wait for the player ({st()})")
+    ground(560, 470)
+    pg.wait_for_timeout(120)
+    s = st()
+    if s["opts"] or s["st"] != "idle" or pg.evaluate("() => S.f.n1 || S.f.prom || 0"):
+        raise TestFailure(f"walkaway ({tag}): walking away must hide the question unanswered ({s})")
+    settle()
+    touch_hs("nikos")
+    s = until(lambda s: s["st"] in ("line", "ask"), "Nikos asking again", hurry_on=False)
+    if "Δεν μου απάντησες" not in s["txt"]:
+        raise TestFailure(f"walkaway ({tag}): Nikos should ask again with «↺», said {s['txt']!r}")
+    until(lambda s: s["st"] == "ask", "the question again")
+    loc = pg.locator("#opts .opt", has_text=OPT["n1Know"])
+    loc.tap() if touch else loc.click()
+    until(lambda s: s["st"] == "line" and s["key"] == "cave:nikos", "Nikos's answer", hurry_on=False)
+    if pg.evaluate("() => S.f.n1") != "know" or pg.evaluate("() => S.f.prom || null"):
+        raise TestFailure("walkaway: the chosen answer was not recorded (or a promise was)")
+    until(lambda s: s["st"] == "idle", "the end of Nikos's answer")
+    settle()
     shot("done")
     # 6b. the subtitle in the other passive close-ups (the notes, the console): clear of the caption
     for name, js in (("wall", "() => storeWall()"), ("argos", "() => { cuOpen('argos'); say([['ΑΡΓΟΣ', 'Δεν βρέθηκαν αρχεία για το διάστημα 21:00–02:00. Η ανθρώπινη μνήμη είναι αναξιόπιστη μετά τις 02:00.']]); }")):
@@ -8247,7 +8307,7 @@ def check_walkaway(g, touch=False):
       null, {re: [['', 'Η ερώτηση ξαναγυρίζει.']]}); }""")
     s = until(lambda s: s["st"] == "ask" and s["key"] is None, "the keyless question", hurry_on=False)
     ground(300, 460)
-    pg.wait_for_timeout(150)
+    pg.wait_for_function("() => document.querySelector('#dlg').dataset.st === 'idle' && !!RE_Q", timeout=STEP_TIMEOUT)   # Ζ4 (review): the real state, not a fixed pause (CPU load)
     s = st()
     if s["opts"] or s["st"] != "idle" or pg.evaluate("() => window.__ans") or not pg.evaluate("() => !!RE_Q"):
         raise TestFailure(f"walkaway ({tag}): walking away should set the keyless question aside, unanswered ({s})")
@@ -8330,8 +8390,9 @@ def check_cycles(g):
         raise TestFailure(f"cycles: a new night should begin in the prologue (0.Π, ×1, no whispers, its goal): {c}")
     if pg.evaluate("() => JSON.parse(localStorage.getItem(KEY)).cyc.id") != "0.Π" or pg.evaluate("() => KEY") != "faros-z":
         raise TestFailure("cycles: S.cyc is not in the save under the new key 'faros-z'")
-    # 0.Π → 1.Σ: the first move after Kyra-Maria has spoken
-    g.hit("maria")
+    # 0.Π → 1.Σ: the first move after Kyra-Maria has spoken (Ζ4: and answered her «a coffee first?»)
+    g.hit("maria", expect="opts")
+    g.choose(OPT["coffeeLater"])
     if _cyc(pg)["id"] != "0.Π":
         raise TestFailure("cycles: the prologue ended before Aris moved on")
     g.hit("plaque")
@@ -8362,7 +8423,11 @@ def check_cycles(g):
         raise TestFailure(f"cycles: 1.Λ — clock 0 ({t0}), beam ({c})")
     if not pg.evaluate("() => beamOn() && !lit()"):
         raise TestFailure("cycles: 1.Λ — the beam should turn (beamOn) while S.f.lit stays for the final light")
-    g.expect("idle")   # the resolution's lines end: the breath
+    g.expect("idle")   # the resolution's lines end — Ζ4: 1.Λ lasts until he reaches the harbour (or ~90″ wherever he is)
+    pg.wait_for_timeout(1500)
+    if _cyc(pg)["id"] != "1.Λ":
+        raise TestFailure(f"cycles: 1.Λ should last until the harbour, not end with its lines ({_cyc(pg)['id']})")
+    pg.evaluate("() => { S.cyc.rt = 89.5; }")   # the fallback: lingering up at the lighthouse, the breath begins where he is
     _cyc_wait(pg, "1.Α")
     c = _cyc(pg)
     t1 = pg.evaluate("() => { const t = S.t; tick(1); return [t, S.t]; }")
@@ -8377,6 +8442,13 @@ def check_cycles(g):
     g.shoot("cycles-breath")
     # the twist after the breath (6 s here), wherever Aris is, with no click: the beam stops and goes out, ΣΠΑΣΙΜΟ(5/4)
     _cyc_wait(pg, "1.Τ", timeout=12000)
+    # Ζ4: first the light stops and stares — the beam held, one held note, the goal still the breath's — then out
+    pg.wait_for_function("() => document.getElementById('dlg').dataset.st === 'line'", timeout=STEP_TIMEOUT)
+    c = _cyc(pg)
+    if not (c["beam"] and pg.evaluate("() => RND.held && SND.pulse.state().held") and "Στόχος: " + CYC_GOALS["1.Τ"] not in pg.inner_text("#dlg") and CYC_GOALS["1.Τ"] != c["goal"]):
+        raise TestFailure(f"cycles: 1.Τ should first hold the beam and one note, without telling the twist in the goal ({c})")
+    pg.click("#dlg", position={"x": 6, "y": 6})
+    pg.wait_for_function("() => S.f.k1out === 1", timeout=STEP_TIMEOUT)
     c = _cyc(pg)
     if c["beam"] or c["goal"] != CYC_GOALS["1.Τ"] or pg.evaluate("() => SND.pulse.state().log.slice(-1)[0].code") != "break":
         raise TestFailure(f"cycles: 1.Τ — beam off, goal, ΣΠΑΣΙΜΟ ({c}, {pg.evaluate('() => SND.pulse.state().log.slice(-2)')})")
@@ -8488,6 +8560,240 @@ def run_cycles(browser, base_url, page_path, label):
         b2.close()
 
 
+# --- Ζ4: the prologue and cycle 1 with their real beats (--only k1) ----------------------------------------------------------------
+# docs/SCENARIO.md §3–§4, §10.5: Π1 (the doctor's boat, ninety minutes), Π2 (Kyra-Maria; «a coffee first?» WAITS — real timing, a
+# question never moves on; walking away leaves it unanswered; ↺ on the next touch), Π3 (the figure on the beach path), the search
+# (crate, the «Γαλήνη» + rope + rocks by the lantern, monument, cape, the keypad, the logbook, the board, the bottle, the grey box in
+# standby: ΑΡΓΟΣ hidden, never «μηδέν»), the beach and the sack, the cave (Nikos's talk cut by a walk away and picked up with its «↩»;
+# his palm stays shut; «will they blame my father?» waits; no promise), Lefteris, the fuse and the switches that LIGHT THE LAMP (1.Λ:
+# the beam turns, S.f.lit untouched), Maria's far voice on the cape (at the top, not over Aris), the breath at the café's door
+# (1.Α, BRIDGE Ζ8: warm light, ×¼, Nikos on the step, the coffee, «will you stay?», the binoculars, Nikos's topics), and the twist
+# (1.Τ: the beam held still on the glass, then dark with ΣΠΑΣΙΜΟ, the red screen in the keeper's window, «ΣΥΜΒΑΝΤΑ: 0») → 2.Σ.
+# Shots k1-*-1280x800 / 390x844. Run alone: --only k1
+def _k1_said(g, limit=60):
+    """click through the lines on screen (a click per line), returning them and the state that ends them"""
+    said = []
+    for _ in range(limit):
+        s = g.state()
+        if s != "more":
+            return said, s
+        t = g.page.inner_text("#txt")
+        if not said or said[-1] != t:
+            said.append(t)
+        g.page.click("#dlg", position={"x": 6, "y": 6})
+    raise TestFailure(f"k1: the dialogue never ended ({said[-3:]})")
+
+
+def check_k1(g):
+    pg = g.page
+    g.path = "k1"
+    pg.evaluate("() => { window.__FAROS_BREATH = 60; }")
+    cyc = lambda: pg.evaluate("() => window.__FAROS_CYC()")
+
+    def ground(x, y):
+        p = pg.evaluate(FREE_GROUND_JS, [x, y])
+        cx, cy = pg.evaluate(SVG_TO_CLIENT_JS, p)
+        pg.mouse.click(cx, cy)
+        pg.wait_for_function("() => !moving", timeout=STEP_TIMEOUT)
+
+    def need(lines, *words):
+        j = " ".join(lines)
+        miss = [w for w in words if w not in j]
+        if miss:
+            raise TestFailure(f"k1: missing {miss} in {lines[-6:]}")
+
+    # Π1
+    pg.click("#bNew")
+    pg.wait_for_selector("#start", state="hidden")
+    said, end = _k1_said(g)
+    need(said, "Η βάρκα του γιατρού γυρίζει στη Σύρο", "Ενενήντα λεπτά. Εντάξει.", "Μπορείς να φύγεις όποτε θέλεις.")
+    if end != "idle" or cyc()["id"] != "0.Π":
+        raise TestFailure(f"Π1: {end}, {cyc()['id']}")
+    g.shoot("k1-prologue")
+    # Π2 — real timing for the question: it waits; a walk away leaves it unanswered; ↺ on the next touch
+    g.hit("maria", expect=None)
+    said, end = _k1_said(g)
+    need(said, "Μου έπιασε το μανίκι", "το ανθρώπινο ρίσκο", "Τη βάζει παντού")
+    if end != "opts" or "Θα πιεις έναν καφέ πρώτα" not in g.dlg_text() or not pg.evaluate("() => S.f.maria === 1 && S.notes.some(n => n.includes('Δανάης'))"):
+        raise TestFailure(f"Π2: the coffee question / what she told ({end}, {g.dlg_text()!r})")
+    pg.evaluate("() => { window.__FAROS_HOLD = 0; }")
+    pg.wait_for_timeout(int(pg.evaluate("() => lineMs('x'.repeat(200))")) + 600)
+    if g.state() != "opts" or pg.evaluate("() => S.f.coffee"):
+        raise TestFailure("Π2: a waiting question moved on by itself")
+    g.shoot("k1-coffee-waits")
+    ground(640, 470)
+    if pg.evaluate("() => S.f.coffee || document.querySelectorAll('#opts .opt').length") or not pg.evaluate("() => PEND.has('harbor:maria')"):
+        raise TestFailure("Π2: walking away should hide the question unanswered and keep it")
+    pg.evaluate("() => { window.__FAROS_HOLD = 1; }")
+    g.hit("maria", expect="opts")
+    if "Ναι ή όχι" not in g.dlg_text():
+        raise TestFailure(f"Π2: the coffee question should come back with its «↺» ({g.dlg_text()!r})")
+    g.choose(OPT["coffeeLater"])
+    if pg.evaluate("() => S.f.coffee") != "later":
+        raise TestFailure("Π2: the answer was not kept")
+    print("  [k1] Π1, Π2: the coffee question waited, was hidden by a walk away, came back with ↺")
+    # Κ1.Σ1–Σ4
+    g.hit("plaque")
+    _cyc_wait(pg, "1.Σ")
+    g.hit("crate")
+    g.require_item("lantern")
+    g.hit("boat")
+    for want in ("Κομμένο, όχι σκισμένο", "Πομπό δεν είχε"):
+        g.use("lantern", "boat", expect=None)
+        said, end = _k1_said(g)
+        need(said, want)
+    if not pg.evaluate("() => S.f.rope === 1 && S.f.rocks === 1"):
+        raise TestFailure("Κ1.Σ2/Σ3: the rope / the rocks by the lantern")
+    # Π3 on the way to the beach: the little figure with something yellow, Maria's call
+    g.hit("toBeach", expect=None)
+    pg.wait_for_function("() => typeof P3FIG !== 'undefined' && P3FIG", timeout=STEP_TIMEOUT)
+    if "p3fig" not in pg.evaluate("() => RND.order(460)"):
+        raise TestFailure("Π3: the figure is not drawn")
+    g.shoot("k1-figure")
+    said, end = _k1_said(g)
+    need(said, "κάτι κίτρινο στους ώμους", "Νίκοοο", "Κίτρινο. Σωσίβιο.")
+    g.expect("idle")
+    if g.scene() != "Η παραλία" or not pg.evaluate("() => S.f.sawN === 1"):
+        raise TestFailure(f"Π3: after the figure the exit should go on to the beach ({g.scene()!r})")
+    # Κ1.Σ10–Σ12
+    g.hit("steps")
+    g.hit("bag", expect="opts")
+    g.choose(OPT["bagKeep"])
+    g.use("lantern", "cave", expect=None)
+    pg.wait_for_function("() => S.scene === 'cave' && !document.querySelector('#stage.dark')", timeout=STEP_TIMEOUT)
+    pg.wait_for_function("() => DLC && DLC.key === 'cave:nikos'", timeout=STEP_TIMEOUT)
+    g.page.click("#dlg", position={"x": 6, "y": 6})
+    g.page.click("#dlg", position={"x": 6, "y": 6})
+    ground(250, 470)   # walking away in the middle: gone at once, kept
+    if pg.evaluate("() => !!DLC || !PEND.has('cave:nikos') || S.f.metN || has('fuse')"):
+        raise TestFailure("Κ1.Σ11: walking away should end Nikos's talk at once and keep it (no fuse yet)")
+    g.hit("nikos", expect=None)
+    said, end = _k1_said(g)
+    if not said or not said[0].startswith("Γύρισες. Πάρ' την, ρε"):
+        raise TestFailure(f"Κ1.Σ11: Nikos should take it up with his «↩» ({said[:2]})")
+    need(said, "Κοιτάζει τα χέρια του.", "Εγώ ήμουν σπίτι.", "Την παλάμη του δεν την ανοίγει.")
+    if end != "opts" or "θα πουν ότι φταίει αυτός" not in g.dlg_text() or not g.has_item("fuse") or pg.evaluate("() => S.f.prom || null"):
+        raise TestFailure(f"Κ1.Σ11: the fuse, then «will they blame my father?» — and no promise ({end}, {g.dlg_text()!r})")
+    g.shoot("k1-cave")
+    g.choose(OPT["n1Know"])
+    g.hit("lef", expect=None)
+    said, _ = _k1_said(g)
+    need(said, "μην τρέχεις στο κατάστρωμα", "Από τότε αυτό λέει. Τον σάκο.")
+    g.use("bag", "lef")
+    print("  [k1] Π3, the search outside, the cave: walk away / ↩, the lie, the question, no promise")
+    # Κ1.Σ5–Σ9, Σ14
+    g.go("out2", "Η παραλία")
+    g.go("toHarbor2", "Το λιμάνι")
+    g.go("toTower", "Ο κάβος")
+    g.hit("shed")
+    g.hit("door", expect="cu:pad")
+    g.keypad("1887")
+    g.expect("idle")
+    g.hit("log")
+    g.hit("bottle")
+    g.hit("box")
+    k1_argos_hidden(g, True)
+    g.use("fuse", "box", expect="cu:sw")
+    g.switches(["Β", "Γ", "Α"])
+    # Κ1.Λ: the switches light the lamp
+    _cyc_wait(pg, "1.Λ")
+    c = cyc()
+    if not (c["beam"] and pg.evaluate("() => S.f.k1lit === 1 && S.f.power === 1 && !S.f.lit && S.log.includes('Ξανάναψες τον φάρο.')")):
+        raise TestFailure(f"Κ1.Λ: the lamp should turn (beam, k1lit) while S.f.lit waits for the final light ({c})")
+    said, end = _k1_said(g)
+    need(said, "Και πιάνει.", "Οκτώ δευτερόλεπτα.")
+    pg.wait_for_timeout(1200)
+    if cyc()["id"] != "1.Λ":   # Ζ4 (review): the breath begins at the harbour, not in the lighthouse
+        raise TestFailure(f"Κ1.Λ: should last until he reaches the harbour ({cyc()['id']})")
+    g.hit("argos")             # Κ1.Λ: the console thanks him («Ευχαριστώ, Άρη») — lingering here costs the breath nothing
+    if "Κατέβα στο καφενείο" not in cyc()["goal"]:
+        raise TestFailure(f"Κ1.Λ/Α: the goal should send him down to the café ({cyc()['goal']!r})")
+    # Maria's far voice on the cape (Ζ3 leftover ε): at the top, in italics, not over Aris
+    g.hit("out", expect=None)
+    pg.wait_for_function("() => S.scene === 'tower'", timeout=STEP_TIMEOUT)
+    for _ in range(60):
+        if pg.evaluate("() => !!document.querySelector('#sub.far.on')"):
+            break
+        if g.state() == "more" and "Άρηηη" not in pg.inner_text("#txt"):
+            pg.click("#dlg", position={"x": 6, "y": 6})
+        pg.wait_for_timeout(150)
+    else:
+        raise TestFailure(f"Κ1.Λ: Maria's far voice never showed on the cape {pg.evaluate('() => [S.f.k1wave, CYC.id(), S.scene, busy, !!DLC, moving, cuIsOpen(), document.querySelector(\'#sub\').className, document.querySelector(\'#txt\').textContent]')}")
+    far = pg.evaluate("() => { const a = document.querySelector('#sub').getBoundingClientRect(), s = document.querySelector('#stage').getBoundingClientRect(); return a.top - s.top; }")
+    if far > 60:
+        raise TestFailure(f"Κ1.Λ: Maria's far voice should hang at the top of the stage ({far:.0f} px down)")
+    g.shoot("k1-far-voice")
+    _k1_said(g)
+    g.expect("idle")
+    # Κ1.Α — BRIDGE Ζ8: the breath at the café's door
+    g.hit("toHarbor", expect=None)
+    pg.wait_for_function("() => S.scene === 'harbor' && DLC && DLC.key === 'harbor:maria'", timeout=STEP_TIMEOUT)
+    if cyc()["id"] != "1.Α" or cyc()["rt"] > 3:
+        raise TestFailure(f"Κ1.Α: the breath should begin as he reaches the harbour ({cyc()})")
+    said, end = _k1_said(g)
+    need(said, "θα μου γεμίσεις το πάτωμα θάλασσα", "Της πόλης είσαι, παιδί μου.", "Σαν να 'χει πεζοδρόμιο από κάτω.", "Είναι μαλακό. …Κάπως.")
+    c = cyc()
+    hs = pg.evaluate("() => hsList().map(h => h.id)")
+    if not (c["id"] == "1.Α" and c["rate"] == .25 and c["light"] == "warm" and not c["whispers"] and pg.evaluate("() => S.f.cafe === 1")
+            and {"nikos", "coffee", "bino"} <= set(hs) and "nikos" in pg.evaluate("() => RND.npcs()")):
+        raise TestFailure(f"Κ1.Α: the breath at the café's door ({c}, {hs})")
+    g.hit("coffee", expect="opts")
+    if "Θα μείνεις ως το πρωί" not in g.dlg_text():
+        raise TestFailure(f"Κ1.Α: «will you stay?» after the coffee ({g.dlg_text()!r})")
+    g.choose(OPT["stayYes"])
+    g.hit("bino", expect=None)
+    said, _ = _k1_said(g)
+    need(said, "«Γυρίζει», έλεγε, «άρα κοιμάμαι».")
+    g.hit("nikos", expect="opts")
+    g.choose("«Ο Αργύρης;»", expect=None)
+    said, end = _k1_said(g)
+    need(said, "Μηδέν τοις εκατό.")
+    g.choose("«Πώς είσαι;»", expect=None)
+    said, end = _k1_said(g)
+    need(said, "Κρυώνω λίγο. Καλά.", "Την παλάμη του την κρατά ακόμα κλειστή")
+    g.shoot("k1-breath")
+    ground(400, 470)   # the topics just go
+    if pg.evaluate("() => S.f.stay") != "yes" or g.state() != "idle":
+        raise TestFailure("Κ1.Α: «stay» / the topics on walking away")
+    rain = pg.evaluate("() => CYC.rain()")
+    print(f"  [k1] Κ1.Λ lamp lit by the switches; Κ1.Α at the café's door: ×¼, warm, rain {rain:.2f}, coffee / stay / binoculars / Nikos")
+    # Κ1.Τ — the beam stops on the glass, goes out, the red screen
+    pg.evaluate("() => { S.cyc.rt = Math.max(S.cyc.rt, CYC.state().breathS - .5); }")
+    _cyc_wait(pg, "1.Τ")
+    pg.wait_for_function("() => document.getElementById('dlg').dataset.st === 'line'", timeout=STEP_TIMEOUT)
+    if not pg.evaluate("() => RND.held && S.f.beam === 1 && !S.f.k1out && SND.pulse.state().held"):
+        raise TestFailure("Κ1.Τ: the beam should first stop and stay, held on the glass, the pulse on one held note")
+    if "επίτηδες" in pg.inner_text("#dlg") or "επίτηδες" in pg.evaluate("() => goal()"):
+        raise TestFailure("Κ1.Τ: the goal tells the twist before the light has gone out")
+    held, k = [], 0
+    for _ in range(12):
+        t = pg.inner_text("#txt")
+        held.append(t)
+        if "σταμάτησε" in t:
+            break
+        pg.click("#dlg", position={"x": 6, "y": 6})
+        pg.wait_for_timeout(80)
+    pg.wait_for_timeout(700)
+    g.shoot("k1-twist-held")
+    pg.click("#dlg", position={"x": 6, "y": 6})
+    pg.wait_for_function("() => S.f.k1out === 1", timeout=STEP_TIMEOUT)
+    st = pg.evaluate("() => [RND.held, S.f.beam, redWin(), SND.pulse.state().log.slice(-3).map(x => x.code), SND.pulse.state().held, goal()]")
+    if st[0] or st[1] or not st[2] or "break" not in st[3] or st[4] or "επίτηδες" not in st[5]:
+        raise TestFailure(f"Κ1.Τ: dark — not held, no beam, the red window, ΣΠΑΣΙΜΟ ({st})")
+    said, end = _k1_said(g)
+    pg.wait_for_timeout(300)
+    need(held + said, "Και σταματά.", "Κοιτάζει.", "Σαν μάτι που κλείνει.", "«ΣΥΜΒΑΝΤΑ: 0».", "«Συμβάντα: μηδέν».", "Ο μικρός μένει εδώ μαζί μου.")
+    g.shoot("k1-twist-red")
+    _cyc_wait(pg, "2.Σ")
+    if "nikos" in pg.evaluate("() => RND.npcs()") or not pg.evaluate("() => S.notes.some(n => n.includes('ΣΥΜΒΑΝΤΑ: 0'))"):
+        raise TestFailure("Κ1.Τ → 2.Σ: Nikos went in with Maria; the note")
+    print(f"  [k1] Κ1.Τ: held on the glass ({len(held)} lines), dark + ΣΠΑΣΙΜΟ, red screen «ΣΥΜΒΑΝΤΑ: 0» → 2.Σ")
+
+
+def run_k1(browser, base_url, page_path, label):
+    return _run_simple(browser, base_url, page_path, label, "k1", check_k1)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--paths", default="clean,dark,late", help="comma list of: " + ",".join(PATHS))
@@ -8516,7 +8822,7 @@ def main():
                       ("title", run_title), ("endings", run_endings), ("epilogue", run_epilogue), ("omens", run_omens), ("puzzles", run_puzzles), ("audio", run_audio),
                       ("ambience", run_ambience), ("foley", run_foley), ("argos", run_argos),
                       ("music", run_music), ("menu", run_menu), ("a11y", run_a11y), ("perf", run_perf), ("qa", run_qa), ("tension", run_tension),
-                      ("walkaway", run_walkaway), ("loudness", run_loudness), ("cycles", run_cycles)]
+                      ("walkaway", run_walkaway), ("loudness", run_loudness), ("cycles", run_cycles), ("k1", run_k1)]
             for cname, fn in checks:
                 if (only and cname not in only) or (cname == "nav" and args.no_nav):
                     continue

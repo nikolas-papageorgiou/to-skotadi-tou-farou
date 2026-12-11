@@ -335,7 +335,10 @@ const RND=(()=>{
   o={m:tint(PAL.moon),w:tint(PAL.lampHi),ap:Q.ap?new Path2D(Q.ap):null,dust:Array.from({length:Q.motes||0},()=>({v:r(),u:r()-.5,sp:(r()-.5)*.012,ph:r()*6.283,f:.4+r()*.9,sz:.8+r()*1.1,b:.35+r()*.65}))};
   SH.set(key,o);return o;
  }
- function sweepAt(t){const th=t*.785,s=Math.sin(th);if(RMQ.matches)return {g:.18+.12*Math.sin(t*.2),c:0};   // ΣΤ2: under reduced motion no sweep across the window, a slow glow (≈31 s) instead
+ /* Ζ4 (Κ1.Τ): the beam held still, facing the viewer (θ = π/2: no swing, the full flare) — «Και σταματά. Κοιτάζει.» RND.hold(true|false) */
+ let BH=null;
+ const bT=(t,L)=>BH==null?t:(Math.PI/2-((L&&L.ph)||0))/.785;
+ function sweepAt(t){t=bT(t);const th=t*.785,s=Math.sin(th);if(RMQ.matches)return {g:.18+.12*Math.sin(t*.2),c:0};   // ΣΤ2: under reduced motion no sweep across the window, a slow glow (≈31 s) instead
   return {g:s>0?s*s*s:0,c:Math.cos(th)}}   // the same turn as beam(): 8 s
  function sweepLevels(t,b,Q){
   const W=sweepAt(t),px=Q.px+Q.k*W.c*(Q.py-Q.top);SW.x=px;
@@ -1049,7 +1052,7 @@ const RND=(()=>{
   for(let i=1;i<L.length;i++){const v=L[i];let j=i-1;while(j>=0&&L[j].base>v.base){L[j+1]=L[j];j--}L[j+1]=v}
   return L;
  }
- function beam(t,L){
+ function beam(t,L){t=bT(t,L);
   // the lamp turns once every 8 s; seen from the side its beam swings left/right and flares when it faces us
   const th=t*.785+(L.ph||0),c=Math.cos(th),s=Math.sin(th),len=L.r*c,k=L.k;
   ctx.globalCompositeOperation='lighter';
@@ -1061,12 +1064,12 @@ const RND=(()=>{
   const f=Math.max(0,s),f4=f*f*f*f,g=(1+s)/2;
   ctx.globalAlpha=k*(.03+.22*g*g+.75*f4)*(FS<1?.75:1);ctx.save();ctx.translate(L.x,L.y);const r=40+150*f4*FS;ctx.scale(r,r);ctx.fillStyle=T.flare;ctx.fillRect(-1,-1,2,2);ctx.restore();   // Γ5α2 note 2: smaller on phones (FS)
   if(away)ctx.restore();
-  if(f4>.3){ctx.globalAlpha=k*(f4-.3)*.16;ctx.fillStyle='#fff0c8';ctx.fillRect(-20,0,840,500)}
+  if(f4>.3){ctx.globalAlpha=k*(f4-.3)*(BH==null?.16:.3);ctx.fillStyle='#fff0c8';ctx.fillRect(-20,0,840,500)}   // Ζ4: held on the viewer, the place whitens
   ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
   BM.c=c;BM.s=s;BM.len=len;return BM;
  }
  const BM={c:0,s:0,len:0};
- function beamAt(t,L){const th=t*.785+(L.ph||0),c=Math.cos(th),s=Math.sin(th);return {c,s,len:L.r*c}}  // same angle as beam()
+ function beamAt(t,L){t=bT(t,L);const th=t*.785+(L.ph||0),c=Math.cos(th),s=Math.sin(th);return {c,s,len:L.r*c}}  // same angle as beam()
  /* Ε4: the vault's strip light — a cold glow under the tube and on the ceiling round it; now and then a fluorescent stutter
     (a pure function of t: two quick dips every ~11 s); steady under reduced motion. STP.k = its level this frame (tests) */
  const STP={k:0};
@@ -1324,6 +1327,7 @@ const RND=(()=>{
   if(sc.drips){const D=dripsLive(t,sc.drips);if(sc.pool)poolLive(t,sc.pool,D)}
   if(sc.shore)shore(t,sc,sc.shore,bm,sc.lamp,ox);
   if(sc.warm)warm(t,sc.warm);
+  if(BH!=null&&beamOn()&&sc.holdGlow)for(const g of sc.holdGlow){ctx.globalCompositeOperation='lighter';const gr=ctx.createRadialGradient(g.x,g.y,0,g.x,g.y,g.r);gr.addColorStop(0,'rgba(255,246,216,'+g.a+')');gr.addColorStop(1,'rgba(255,246,216,0)');ctx.fillStyle=gr;ctx.fillRect(g.x-g.r,g.y-g.r,g.r*2,g.r*2);ctx.globalCompositeOperation='source-over'}   // Ζ4: the stopped beam on the café's glass
   if(sc.strip)stripLive(t,sc.strip);
   if(sc.lens)lensLive(t,sc.lens);   // Ε2: the burner in the lens (an ember, or the lit core and its travelling bull's eye)
   for(const o of cur.touch)if(!o.occ)touchDraw(o);
@@ -1381,7 +1385,7 @@ const RND=(()=>{
     phone paints a quarter of the pixels and the GL stage uploads #cv as it is (no per-frame downscale copy); 2 otherwise */
  let inDraw=false;
  function dprCap(n){n=n===1||n===1.5?n:2;   /* ΣΤ5: «low» asks for 1.5× (1× was too soft on DPR 2–3 screens) */if(n===dcap)return dpr;dcap=n;if(resize()&&S){build();if(!inDraw&&cur){const f=frame;try{draw(performance.now())}catch(e){}frame=f}}return dpr}   // redrawn at once outside a frame: #cv is never left blank
- return {build,draw,heroScale,dprCap,get builtAt(){return builtAt},get dpr(){return dpr},get frames(){return frame},   // ΣΤ3 tests: frames really drawn (none under #start, none while hidden)
+ return {hold:v=>{BH=v?1:null;return BH!=null},get held(){return BH!=null},build,draw,heroScale,dprCap,get builtAt(){return builtAt},get dpr(){return dpr},get frames(){return frame},   // ΣΤ3 tests: frames really drawn (none under #start, none while hidden)
   ready:()=>!!(cur&&S&&cur.scene===S.scene&&cur.bg.ok),
   order:y=>order(y).map(i=>i.id),feetCovered,
   touch:id=>{const o=cur&&cur.touch.find(o=>o.id===id);return o?o.a:0},   // tests: how strongly the beam lights `id` now

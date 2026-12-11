@@ -932,7 +932,7 @@ const SND=(()=>{
  /* the shares → layer gains (equal-level: the sum of the shares is always 1) */
  function puLevels(T,bpmE,cd,hb){const now=AC.currentTime,b=T.mech?PSH_M:PSH,hk=[0,.55,.75,1,1][Math.max(1,Math.min(4,PU.den))];
   /* one heart a bar carries less of the channel than a dense pulse (a 3 s window with no beat in it must not sound quieter) */
-  const sh={heart:b.heart*hk,mech:b.mech};sh.drone=1-sh.heart-sh.mech;
+  const sh={heart:PU.held?0:b.heart*hk,mech:PU.held?0:b.mech};sh.drone=1-sh.heart-sh.mech;   // Ζ4: held — the drone alone carries the channel (same level)
   const tgtG=(p,v)=>{if(p._t!==undefined&&Math.abs(p._t-v)<1e-4)return;p._t=v;try{p.cancelScheduledValues(now);p.setValueAtTime(p.value,now);p.linearRampToValueAtTime(v,now+.6)}catch(e){p.value=v}};
   tgtG(PU.drone.gain,r3(P_LV*Math.sqrt(sh.drone/P_REF.drone)));
   tgtG(PU.mG.gain,T.mech?1:0);PU.share=sh;
@@ -950,7 +950,8 @@ const SND=(()=>{
   if(!sndOn||AC.state!=='running'){PU.next=0;return}
   if(!PU.next||PU.next<now-.25){PU.next=now+.06;PU.k=0}
   let guard=0;while(PU.next<now+.3&&guard++<16){const t=PU.next,c=cnt(PU.eff,PU.meter),M=METER[PU.meter];
-   if(PU.gap>0){PU.gap--;if(!PU.gap&&PU.pend){PU.meter=mOk(PU.pend);PU.pend=null;PU.k=0;PU.next=t+c;continue}}
+   if(PU.held){}   /* Ζ4: the held note — no heart, no tick; the drone holds the channel's level */
+   else if(PU.gap>0){PU.gap--;if(!PU.gap&&PU.pend){PU.meter=mOk(PU.pend);PU.pend=null;PU.k=0;PU.next=t+c;continue}}
    else{const hs=hitsOf(PU.meter,PU.den),sw=PU.human&&PU.k%2===1?c*(.08+.04*PU.r()):0,room=c*(hs.length>M.n?.5:1);
     hs.forEach(h=>{if(Math.floor(h)!==PU.k)return;const ht=t+(h-PU.k)*c+(h%1?c*.5*(PU.human?.1:0):sw),dub=room>=.4?Math.min(.26,room*.45):0;
      PU.q.push({t:ht,n:heart(ht,PU.hg*(dub?1:1.25),dub,PU.k===0&&h===0&&PU.color)})});
@@ -974,15 +975,18 @@ const SND=(()=>{
   cut(b,m,o){o=o||{};if(AC){const now=AC.currentTime;PU.q.forEach(x=>{if(x.t>now+.005)x.n.forEach(n=>{try{n.stop(now+.005)}catch(e){}})});PU.q=[];
     PU.next=now+cnt(clampB(b),mOk(m||'4/4'))*.5;PU.k=0;PU.gap=0;PU.pend=null}
    PU.cur=clampB(b);PU.glide=null;PU.meter=mOk(m||PU.meter);PU.cuts++;man({bpm:clampB(b),meter:PU.meter,mul:1},o.hold);puLog('cut',{to:b,m:PU.meter});return true},
+  /* Ζ4 (Κ1.Τ): ΚΡΑΤΗΜΑ — while the stopped light stares, the pulse holds one note: the heart and the ticks stop and the drone
+     takes their share (equal level, §0); off: the pulse goes on (a ΣΠΑΣΙΜΟ usually follows) */
+  hold(on){PU.held=!!on;if(on&&AC){const now=AC.currentTime;PU.q.forEach(x=>{if(x.t>now+.005)x.n.forEach(n=>{try{n.stop(now+.005)}catch(e){}})});PU.q=[]}puLog(on?'hold':'unhold');return true},
   /* ΜΗΧΑΝΙΚΟ / ΑΝΘΡΩΠΙΝΟ: on, off, or null (back to what the moment wants) */
   mech(on,o){man({mech:on==null?undefined:!!on},(o||{}).hold);if(on==null&&PU.man)delete PU.man.mech;puLog('mech',{on});return true},
   human(on,o){man({human:on==null?undefined:!!on},(o||{}).hold);if(on==null&&PU.man)delete PU.man.human;puLog('human',{on});return true},
   /* back to the moment's own rhythm (puWant) */
-  auto(){PU.man=null;PU.glide=null;puLog('auto');return true},
+  auto(){PU.man=null;PU.glide=null;PU.held=false;puLog('auto');return true},
   /* Ζ3: a change of phase keeps the tempo that is sounding (a ΔΙΠΛΑΣΙΑΣΜΟΣ becomes the new base) — no jump, before the new code */
   fold(){PU.cur=clampB(PU.eff||PU.cur);PU.glide=null;if(PU.man)PU.man.mul=1;PU.mul=1;return true},
   _cal(o){Object.assign(P_REF,o||{});return Object.assign({},P_REF)},   // tests / tuning: the layers' unit powers
-  state(){const T=PU.want||puWant();return {bpm:Math.round(PU.eff),meter:PU.meter,density:PU.den,mech:PU.mech,human:PU.human,color:PU.color,running:!!(PU.on&&AC&&AC.state==='running'&&sndOn),
+  state(){const T=PU.want||puWant();return {held:!!PU.held,bpm:Math.round(PU.eff),meter:PU.meter,density:PU.den,mech:PU.mech,human:PU.human,color:PU.color,running:!!(PU.on&&AC&&AC.state==='running'&&sndOn),
    mul:PU.mul,why:T.why||'',want:{bpm:Math.round(T.bpm),meter:T.meter,den:T.den},manual:!!(PU.man&&wall()<PU.man.until),gap:PU.gap,bar:PU.bar,hits:PU.hits,ticks:PU.ticks,
    breaks:PU.breaks,cuts:PU.cuts,doubles:PU.doubles,stumbles:PU.stumbles,lastMoment:PU.lastMoment,share:PU.share,log:PU.log.slice(-12)}}
  };

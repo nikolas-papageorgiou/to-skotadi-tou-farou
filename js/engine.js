@@ -80,7 +80,7 @@ function loop(t){
  requestAnimationFrame(loop);
 }
 function pt(e){const p=sv.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(sv.getScreenCTM().inverse())}
-let clk={sc:null,id:null},touchT=-1e9;
+let clk={sc:null,id:null},touchT=-1e9,JUMP=false;
 sv.addEventListener('click',e=>{
  if(!S||e.detail>1||e.pointerType==='touch'||performance.now()-touchT<800)return; /* (a click that names its pointer as touch is always the browser's echo of a tap) touch taps are handled by the touch model below; the 2nd click of a double-click never repeats the action: 'dblclick' upgrades the walk instead */
  const h=e.target.closest('[data-h]');
@@ -97,7 +97,7 @@ function dblAct(id){
  if(h&&h.k==='exit'&&h.sc&&!S.sel){
   moving=false;running=false;arrive=null;way=[];gHero.classList.remove('walking');
   if(h.at){const c=h.r[0]+h.r[2]/2;face=c<hx?-1:1;place()}
-  h.go();return}
+  JUMP=true;try{h.go()}finally{JUMP=false}return}   /* Ζ4: a jump never stops for a beat on the way (Π3 waits for another time) */
  if(moving)running=true;
 }
 sv.addEventListener('dblclick',e=>{
@@ -382,12 +382,14 @@ function twStart(t){twStop();TW.t=t;const cps=OPT.cps(),L=[...t];
 const SUB={on:false,w:'',ph:false,bw:0,bh:0,rw:0,dirty:true};
 function subShow(w,t,q){
  const long=q&&[...t].length>170;   /* a long question is read in the strip below, beside its choices */
- subE.className='sub'+(w?'':' nar')+(w==='ΑΡΓΟΣ'?' ai':'')+(typeof C==='string'&&w===C?' cs':'')+(q?' q':'');
+ subE.className='sub'+(w?'':' nar')+(w==='ΑΡΓΟΣ'?' ai':'')+(typeof C==='string'&&w===C?' cs':'')+(q?' q':'')+(farV(w)?' far':'');
  subW.textContent=w||'';
  if(long){subHide();return}
  if(q){twStop();subT.textContent=t}else twStart(t);
  Object.assign(SUB,{on:true,w,ph:!!(DLC&&DLC.o&&DLC.o.phone),dirty:true});subE.classList.add('on');subPlace()}
 function subHide(){SUB.on=false;subE.classList.remove('on','tail');twStop()}
+/* Ζ4 (Ζ3 leftover ε): a voice from far away («Κυρα-Μαρία (από μακριά)») is not a bubble over Aris: it hangs at the top, in italics */
+const farV=w=>!!w&&/\(από μακριά\)$/.test(w);
 const heroTop=()=>[hx,hy-132*(typeof RND!=='undefined'&&RND.heroScale?RND.heroScale():1)];
 function subPlace(){if(!SUB.on)return;const R=stage.getBoundingClientRect();if(!R.width)return;
  if(SUB.dirty||SUB.rw!==R.width){SUB.dirty=false;SUB.rw=R.width;SUB.bw=subE.offsetWidth;SUB.bh=subE.offsetHeight}
@@ -399,7 +401,7 @@ function subPlace(){if(!SUB.on)return;const R=stage.getBoundingClientRect();if(!
   y=cuK==='argos'?R.height-bh-4:(bt?bt.offsetHeight:R.height*.09)+4}
  else{let p=null;
   if(w&&(w===A||(typeof C==='string'&&w===C)||SUB.ph))p=heroTop();
-  else if(w){const h=spkHs(w);if(h)p=[h.r[0]+h.r[2]/2,h.r[1]];else if(w!=='ΑΡΓΟΣ')p=heroTop()}
+  else if(w&&!farV(w)){const h=spkHs(w);if(h)p=[h.r[0]+h.r[2]/2,h.r[1]];else if(w!=='ΑΡΓΟΣ')p=heroTop()}
   if(p){const m=sv.getScreenCTM();if(m){ax=m.a*p[0]+m.c*p[1]+m.e-R.left;const ay=m.b*p[0]+m.d*p[1]+m.f-R.top;x=ax-bw/2;y=ay-bh-12}}
   if(x==null){x=(R.width-bw)/2;y=top0}}
  x=Math.max(6,Math.min(x,R.width-bw-6));const yc=Math.max(top0,Math.min(y,R.height-bh-6));
@@ -459,9 +461,10 @@ function dlAway(){const c=DLC;if(!c)return;
  if(!c.key){if(c.kind!=='ask')return;   /* a cinematic line goes on while he walks */
   DLC=null;next=null;busy=false;RE_Q=Object.assign({},c,{sc:S.scene});stillT=0;if(c.o.redo)dlMark('_q',c.o.redo);idle();return}
  DLC=null;next=null;busy=false;
- if(c.kind==='say'){if(!c.o.drop){const i=c.cur+(c.ms-c.left>c.ms*.6?1:0);   /* a line mostly heard counts as said */
+ if(c.kind==='say'){if(!c.o.drop){let i=c.cur+(c.ms-c.left>c.ms*.6?1:0);   /* a line mostly heard counts as said */
+   const i0=i;if(i>0&&i<c.lines.length&&c.lines[i][0]===A&&c.lines[i-1][0]&&c.lines[i-1][0]!==A)i--;   /* Ζ4: never pick up on Aris's answer — from what he answers */
    if(i<c.lines.length||c.done){const rest=c.lines.slice(Math.max(i,c.extra));   /* never the «↩» itself: it is said again on return */
-    const said=i>0||c.extra>0||!!c.o.resumed;PEND.set(c.key,{kind:'say',lines:rest,done:c.done,o:c.o,cu:c.cu,said});
+    const said=i0>0||c.extra>0||!!c.o.resumed;PEND.set(c.key,{kind:'say',lines:rest,done:c.done,o:c.o,cu:c.cu,said});
     /* Ζ1 (Κριτής): the unsaid lines themselves go into the save, with what must happen at their end — a load replays them as they
        were, without running the story function again (which may already have moved on: flags set before the talk) */
     const f=dlFin(c.done);dlMark(c.key,f===undefined?null:{lines:rest.map(l=>l.slice(0,4)),fin:f,cu:c.cu||null,said})}}}

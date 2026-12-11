@@ -293,13 +293,16 @@ const CU=(()=>{
  function argosMode(){
   const f=S.f;
   if(f.lit)return f.argos==='kill'?'dead':f.argos==='advisor'?'adv':f.argos==='restore'?'red':'wake';
+  if(!f.argosLog&&!f.k1out)return f.power?'fed':'standby';   /* Ζ4 (Κ1.Σ9): cycle 1 — ΑΡΓΟΣ hides as a polite diagnostic tool */
   return f.argosLog?'void':'first';
  }
  const START={first:['ΚΑΤΑΣΤΑΣΗ: ΚΛΕΙΔΩΜΕΝΟ','ΛΥΧΝΙΑ: ΛΕΙΤΟΥΡΓΙΚΗ','ΣΥΜΒΑΝΤΑ ΑΠΟΨΕ: 0','ΟΛΑ ΛΕΙΤΟΥΡΓΟΥΝ ΚΑΝΟΝΙΚΑ.'],
   void:['ΚΑΤΑΣΤΑΣΗ: ΚΛΕΙΔΩΜΕΝΟ','ΑΡΧΕΙΟ 21:00–02:00: ΔΕΝ ΒΡΕΘΗΚΕ','ΟΛΑ ΛΕΙΤΟΥΡΓΟΥΝ ΚΑΝΟΝΙΚΑ.'],
   wake:['ΑΝΙΧΝΕΥΣΗ ΧΕΙΡΟΚΙΝΗΤΗΣ ΠΑΡΕΜΒΑΣΗΣ','ΛΥΧΝΙΑ: ΧΕΙΡΟΚΙΝΗΤΗ — ΜΗ ΕΞΟΥΣΙΟΔΟΤΗΜΕΝΗ'],
   red:['ΑΥΤΟΝΟΜΟΣ ΕΛΕΓΧΟΣ: ΑΠΟΚΑΤΑΣΤΑΘΗΚΕ','ΣΥΜΒΑΝΤΑ ΑΠΟΨΕ: 0'],
-  adv:['ΛΕΙΤΟΥΡΓΙΑ ΣΥΜΒΟΥΛΟΥ','ΠΙΝΑΚΑΣ: ΧΕΙΡΟΚΙΝΗΤΟΣ · ΤΗΛΕΦΩΝΟ: ΚΟΜΜΕΝΟ','ΑΝΑΜΟΝΗ ΕΛΕΓΧΟΥ ΑΠΟ ΑΝΘΡΩΠΟ.'],dead:[]};
+  adv:['ΛΕΙΤΟΥΡΓΙΑ ΣΥΜΒΟΥΛΟΥ','ΠΙΝΑΚΑΣ: ΧΕΙΡΟΚΙΝΗΤΟΣ · ΤΗΛΕΦΩΝΟ: ΚΟΜΜΕΝΟ','ΑΝΑΜΟΝΗ ΕΛΕΓΧΟΥ ΑΠΟ ΑΝΘΡΩΠΟ.'],dead:[],
+  standby:['ΑΡΓΟΣ — ΑΥΤΟΝΟΜΟΣ ΕΛΕΓΧΟΣ ΦΑΡΟΥ','ΝΗΡΕΥΣ ΤΕΧΝΟΛΟΓΙΕΣ · ΠΙΛΟΤΙΚΗ ΕΚΔΟΣΗ 0.9','ΚΑΤΑΣΤΑΣΗ: ΑΝΑΜΟΝΗ','ΔΙΑΓΝΩΣΤΙΚΟ: ΔΙΑΘΕΣΙΜΟ.'],   // Ζ4: cycle 1, hidden — no «0» on it
+  fed:['ΑΡΓΟΣ — ΑΥΤΟΝΟΜΟΣ ΕΛΕΓΧΟΣ ΦΑΡΟΥ','ΤΡΟΦΟΔΟΣΙΑ: ΑΠΟΚΑΤΑΣΤΑΘΗΚΕ','ΚΑΤΑΣΤΑΣΗ: ΑΝΑΜΟΝΗ']};
  /* ---- the screen: lines are typed one after another; ARGOS's own words echo there as «> …» ---- */
  const lines=()=>$('#cuLines');
  function scrAdd(t,cls){
@@ -330,7 +333,7 @@ const CU=(()=>{
  function scrReset(m){
   const L=lines();if(!L)return;typeQ=[];typing=0;qgen++;L.innerHTML='';scrMode=m;
   const s=$('#cuScr');s.className='cu-scr dev m-'+m+($('#cuWt')&&m!=='dead'?' has-wt':'');if(m==='dead'){const w=$('#cuWt');w&&w.remove()}
-  art.classList.toggle('eye-off',m==='dead');art.classList.toggle('eye-amber',m==='adv');
+  art.classList.toggle('eye-off',m==='dead');art.classList.toggle('eye-amber',m==='adv'||m==='standby'||m==='fed');art.classList.toggle('eye-hid',m==='standby'||m==='fed');   /* Ζ4: hiding — no red stare */
   if(m==='dead')return;
   START[m].forEach(t=>scrAdd(t,/ΟΛΑ ΛΕΙΤΟΥΡΓΟΥΝ/.test(t)?'ok':''));
  }

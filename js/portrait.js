@@ -164,7 +164,7 @@ const PT=(()=>{
   const k=WHO[who];if(!k||!el){hide();return}
   const x=expr(k,text||'',e),u='pt'+(++uid),L=light();
   el.innerHTML=k==='argos'?argos(x,L,u):k==='marcos'?marcos(L,u):k==='self'?self(x,L,u):human(k,x,L,u);
-  el.className=`pt on p-${k} x-${x}`;el.dataset.who=k;el.dataset.x=x;
+  el.className=`pt on p-${k} x-${x}`+(k==='argos'&&typeof argosHidden==='function'&&argosHidden()?' hid':'');   // Ζ4: cycle 1, ΑΡΓΟΣ hiding — amber, not redel.dataset.who=k;el.dataset.x=x;
   if(el.parentNode)el.parentNode.classList.add('has-pt');
  }
  function hide(){if(!el)return;el.className='pt';el.innerHTML='';el.dataset.who='';el.dataset.x='';if(el.parentNode)el.parentNode.classList.remove('has-pt')}

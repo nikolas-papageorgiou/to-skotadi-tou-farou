@@ -52,12 +52,12 @@ const TNS=(()=>{
  function bSteps(){   // dread: steps behind him, in his own rhythm, that stop when he stops
   let sf='stone';try{sf=SND.surfaceAt(S.scene)}catch(e){}const bx=Math.max(40,Math.min(760,hx-face*280));
   for(let i=0;i<4;i++)setTimeout(()=>snd(()=>SND.step(sf,{x:bx+face*i*22})),120+i*480);
-  const L2=[['','Πίσω σου, βήματα. Ίδιος ρυθμός με τα δικά σου. Μόνο που εσύ έχεις σταματήσει.'],
-   ['','Γυρίζεις. Ο δρόμος είναι άδειος. Η βροχή, ο αέρας, τίποτα άλλο.']];
+  const L2=[['','Πίσω σου, βήματα. Στον ίδιο ρυθμό με τα δικά σου. Μόνο που εσύ σταμάτησες.'],   // Ζ4: SCENARIO Κ1.Σ13
+   ['','Γυρίζεις. Ο δρόμος είναι άδειος. Βροχή, αέρας, τίποτε άλλο.']];
   if(S.scene==='harbor')L2.push(['','Η κυρα-Μαρία κοιτάζει κάπου πάνω από τον ώμο σου. Μετά κάνει τον σταυρό της, αργά, και γυρίζει στη θάλασσα.']);
   else if(S.scene==='beach')L2.push(['','Στην υγρή άμμο, τα ίχνη σου. Τα μετράς χωρίς να το θέλεις. Είναι περισσότερα απ\' όσα θυμάσαι να έκανες.']);
   else L2.push(['','Στο σκοτάδι του κάβου, πάνω από την πόρτα της αποθήκης, ένα κόκκινο λαμπάκι ανοιγοκλείνει. Σαν να μετράει κι αυτό.']);
-  L2.push([A,'Κουράστηκα. Αυτό είναι όλο. Κουράστηκα.']);
+  L2.push([A,'Ένα. Δύο. Εντάξει. Τα δικά μου ήταν.']);
   say(L2)}
  function bKnows(){   // dread: the screen shows what it should not know — him, measured
   const pulse=100+Math.round(near()*26),steps=thou(Math.round((S.t-130)*41.3)),pr=Math.max(4,Math.min(41,Math.round((DEAD-S.t)*1.1)));
@@ -79,7 +79,7 @@ const TNS=(()=>{
    [A,'Δεκαπέντε λεπτά. Δεν φτάνουν. Πρέπει να φτάσουν.']])}
  const BEATS=[
   {id:'voice',run:bVoice,when:f=>f.argosLog&&CYC.is('2.Σ')&&CYC.progB()<.5&&S.scene!=='cave'&&S.scene!=='vault'},
-  {id:'steps',run:bSteps,when:f=>f.maria&&CYC.is('1.Σ')&&CYC.progB()>=2/3&&out(S.scene)},
+  {id:'steps',run:bSteps,when:f=>f.maria&&f.metN&&CYC.is('1.Σ')&&CYC.progB()>=2/3&&out(S.scene)},
   {id:'knows',run:bKnows,when:f=>f.argosLog&&CYC.is('2.Σ')&&CYC.progB()>=2/3&&S.scene==='inside'},
   {id:'engine',run:bEngine,when:f=>f.argosLog&&CYC.deadline()&&S.t>=DEAD-15&&S.scene!=='cave'},
  ];
