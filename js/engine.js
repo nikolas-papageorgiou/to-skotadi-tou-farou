@@ -326,7 +326,7 @@ function hit(id){
  }finally{CTX=null}};
  if(h.at)walkTo(h.at[0],h.at[1],()=>{const c=h.r[0]+h.r[2]/2;face=c<hx?-1:1;place();act()});else act();
 }
-function goto(sc,x,y){const from=S&&S.scene,dr=k=>k==='inside'||k==='store';if((from==='tower'&&dr(sc))||(dr(from)&&sc==='tower'))sfx('door',{x:hx}); /* Δ3: the lighthouse door, where he stood (Ε1: and the store's) */
+function goto(sc,x,y){const from=S&&S.scene,dr=k=>k==='inside'||k==='store';if((from==='tower'&&dr(sc))||(dr(from)&&sc==='tower')||(from==='harbor'&&sc==='cafe')||(from==='cafe'&&sc==='harbor'))sfx('door',{x:hx}); /* Ζ8α: and the café's */ /* Δ3: the lighthouse door, where he stood (Ε1: and the store's) */
  else if((from==='inside'&&sc==='lamp')||(from==='lamp'&&sc==='inside'))sfx('stairs',{x:hx});   /* Ε2: the iron spiral stair */
  else if(from==='vault'||sc==='vault')sfx('ladder',{x:hx});   /* Ε4: the steel ladder under the store's hatch */
  tick(typeof CYC!=='undefined'&&CYC.is('4.Σ')?0:from==='lamp'||sc==='lamp'?1:3);   /* Ζ7: in the last search Aris runs — a way between places (and the stair) costs only its touch's minute (the cliff's bait costs four) */if(CHAIN)CHAIN=null;CTX=null;S.scene=sc;   /* Ζ1: a talk that changes place no longer belongs to the thing that started it */SND.scene(sc);   /* Ε2: the stair to the lamp room is a minute; ΣΤ5: a walk between places is three, not four (difficulty balance) */hx=x;hy=y;moving=false;arrive=null;way=[];gHero.classList.remove('walking');face=x>400?-1:1;render();save()}
@@ -356,8 +356,8 @@ const dlHeld=()=>!!window.__FAROS_HOLD;
 let DLC=null,CHAIN,CTX=null,RE_Q=null,DEFER=null,DLRE=false,stillT=0,dlT0=0;
 const PEND=new Map();
 /* who speaks → the hotspot he stands at (the subtitle's anchor, and the owner of a talk nothing else started) */
-const DLSPK={'Κυρα-Μαρία':'maria','Νίκος':'nikos','Λευτέρης':'lef','Μάρκος':'markos','ΑΡΓΟΣ':'argos'};
-function spkHs(w){const id=DLSPK[w];return id&&S&&SC[S.scene]?hsList().find(h=>h.id===id)||null:null}
+const DLSPK={'Κυρα-Μαρία':'maria','Νίκος':'nikos','Λευτέρης':'lef','Μάρκος':'markos','ΑΡΓΟΣ':'argos','Στάθης':'phone'};   /* Ζ8α: the «voice» in the café's receiver speaks from the telephone */
+function spkHs(w){const id=DLSPK[String(w).replace(/ \((?!από μακριά).*\)$/,'')];   /* Ζ8α: «Κυρα-Μαρία (από την πόρτα)» is still over her, where she stands */return id&&S&&SC[S.scene]?hsList().find(h=>h.id===id)||null:null}
 function dlKey(o,ws){if(o&&'key' in o)return o.key;if(CHAIN)return CHAIN;if(CTX)return CTX;
  for(const w of ws){const h=w&&spkHs(w);if(h)return S.scene+':'+h.id}return null}
 /* how long a line stays: ~19 letters a second to read, 2.3 s at least, 12 s at most (slower «Αργή», quicker «Γρήγορη»), plus the typing */
@@ -433,7 +433,7 @@ function dlRun(f){const d=()=>{const g=window[f.fn];if(typeof g!=='function')ret
 function sayStep(){const c=DLC;if(!c||c.kind!=='say')return;
  if(c.i>=c.lines.length)return sayEnd(c);
  c.cur=c.i;const[w,t,cue,e]=c.lines[c.i++];c.ms=c.left=c.fast?Math.min(1300,lineMs(t)):lineMs(t);
- show(w,t,e);cuLine(w,t,cue);glCue(w,cue);voCue(w,t,cue);next=sayStep}   // Γ4β: an optional 4th slot = the portrait's expression
+ show(w,t,e);cuLine(w,t,cue);glCue(w,cue);voCue(w,t,cue);if(cue==='ring')sfx('ring',{x:676});next=sayStep}   /* Ζ8α: 'ring' — the café's telephone rings as the line shows */   // Γ4β: an optional 4th slot = the portrait's expression
 function sayEnd(c){DLC=null;next=null;busy=false;if(c.key){PEND.delete(c.key);if(S.f.dl&&S.f.dl[c.key])dlMark(c.key,null)}
  idle();save();CHAIN=c.key||null;try{c.done&&c.done()}finally{CHAIN=undefined}}
 /* ask(who, question, choices, pre, o) — waits for the player; o: {key, topics ([ΘΕΜΑΤΑ]: just goes if he walks away), re (↺ lines

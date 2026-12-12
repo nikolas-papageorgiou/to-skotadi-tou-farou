@@ -53,6 +53,7 @@ const PT=(()=>{
  function light(){
   const sc=typeof S==='object'&&S?S.scene:'harbor';
   if(sc==='cave')return {c:P.lamp,k:.8,warm:1};
+  if(sc==='cafe')return {c:P.lamp,k:.74,warm:1};   // Ζ8α: the stove and the paraffin lamp
   if(sc==='inside'&&S.f&&S.f.lit)return {c:P.lampHi,k:.78,warm:1};
   return {c:P.moon,k:.78,warm:0};
  }

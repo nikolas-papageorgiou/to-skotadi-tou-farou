@@ -24,23 +24,27 @@
           board, bottle, logbook, the grey box in standby (Κ1.Σ9, ΑΡΓΟΣ hiding: no «μηδέν» from him in cycle 1), beach, sack, cave
           (Nikos lies — his palm stays shut; «will they blame my father?» waits), Lefteris, steps behind you, fuse → switches
      1.Λ  powerUp: the switches light the LAMP (not only power), the beam turns (S.f.beam = 1, S.f.k1lit; E once); Maria waves on the
-          cape / from the window; the goal sends him down to the café
-     1.Α  BRIDGE Ζ8: the breath at the café's DOOR in `harbor` (cafeArrive etc. in js/story.js, SCENARIO Κ1.Α's lines, staged at the
-          lit doorway): warm light, the rain almost stops, clock ×¼, Nikos's humour, the coffee, the binoculars, «will you stay?»
-          (waits). Ζ8 moves it inside the café scene. The twist comes after ~2½′, or as he leaves the harbour after the talk.
-     1.Τ  the beam stops — on the café's glass (RND.hold: held facing us, the place whitens) — then goes out (ΣΠΑΣΙΜΟ 5/4 at that line);
-          a red screen in the keeper's window: «ΣΥΜΒΑΝΤΑ: 0» (art: redWin). Elsewhere: the scenario's «Εναλλακτική» (on you), inside
-          ΑΡΓΟΣ «Το ρεύμα δεν είναι φως» (or at once when he takes the stair up)
+          cape / from the window; the goal sends him down to the café; in the harbour she calls him in from her open door (cafeCall)
+     1.Α  Ζ8α: the breath INSIDE the café (scene `cafe`; cafeArrive etc. in js/story.js, SCENARIO Κ1.Α): it begins as he goes in
+          (cafe() below) — warm light (the stove, the paraffin lamp), the rain almost stops, clock ×¼, Nikos's humour, the coffee, the
+          binoculars, «will you stay?» (waits). The twist comes after ~2½′, or as he walks out of the café after the talk.
+     1.Τ  the beam stops — in the café's window (RND.hold: held facing us, the room whitens) — then goes out (ΣΠΑΣΙΜΟ 5/4 at that line);
+          a red screen in the keeper's window: «ΣΥΜΒΑΝΤΑ: 0» (art: redWin — told in the café, never drawn there: no red inside, §10.9).
+          In the harbour: the scenario's «Εναλλακτική» (on him, Maria from her door); elsewhere on him; inside ΑΡΓΟΣ «Το ρεύμα δεν
+          είναι φως» (or at once when he takes the stair up)
    ── Ζ5: cycle 2 is the scenario's (docs/SCENARIO.md §5, §10.6; the beats in js/story.js, «Ζ5» comments):
      2.Σ  Κ2.Σ1–Σ14: the console awake (the log; «photograph / ask» waits — walked away from, ΑΡΓΟΣ purges it), the creator, the tree;
           the store (padlock 0000, the wall, the racks: S.f.racks, the batteries, the 08:00 board, the hatch); the lamp seen close (the
-          pin «wants two hands»: S.f.pinTwo — the lens is not solved here); Lefteris awake and Nikos at the café's door (BRIDGE Ζ8);
+          pin «wants two hands»: S.f.pinTwo — the lens is not solved here); Lefteris awake by the stove and Nikos on the café's couch (Ζ8α);
           the commander's voice and the pulse on the screen (js/tension.js); «Markos» calls (k2() below) → soft limit 03:10
      2.Λ  «Βρήκα πού ζεις» at the console (argosLog + racks + the call) → restore / kill / advisor: the light turns again (S.f.beam,
-          S.f.k2lit), ΛΥΣΙΜΟ 88→58; then the harbour, or ~40″ (Maria rings his phone)
-     2.Α  the rain stops (0), clock ×¼: at the café's door Danae's call (S.f.danai); Maria, Nikos asleep, Lefteris — ~2½′
-     2.Τ  Stathis's voice from the lighthouse's number (k2Twist → stCall: ΔΙΠΛΑΣΙΑΣΜΟΣ + ΜΗΧΑΝΙΚΟ at «Ξεκουράσου»; S.f.stCall), then the
-          screen: the three «ΣΥΝΘΕΤΙΚΕΣ» voices and the vitals (reveal → S.f.vitals → 3.Σ). With ΑΡΓΟΣ killed the dead screen lights.
+          S.f.k2lit), ΛΥΣΙΜΟ 88→58; then the café (or the harbour: Maria calls him in, k2Call), or ~40″ (Maria rings his phone)
+     2.Α  the rain stops (0), clock ×¼: Ζ8α — in the café, Danae's call on its black telephone (k2Arrive, S.f.danai); Maria, Nikos
+          asleep on the couch, Lefteris by the stove — ~2½′
+     2.Τ  Stathis's voice from the lighthouse's number (k2Twist → stCall: ΔΙΠΛΑΣΙΑΣΜΟΣ + ΜΗΧΑΝΙΚΟ at «Ξεκουράσου»; S.f.stCall) — in the
+          café its telephone rings and ΑΡΓΟΣ is only a voice in the receiver; then the screen: the three «ΣΥΝΘΕΤΙΚΕΣ» voices and the
+          vitals (reveal → S.f.vitals → 3.Σ) — from the café only once he has stepped out (k2 below). With ΑΡΓΟΣ killed the dead screen
+          lights.
    ── Ζ6: cycle 3 is the scenario's (docs/SCENARIO.md §6, §10.7; the beats in js/story.js, «Ζ6» comments):
      3.Σ  Κ3.Σ1 the console after the voice (k3Console) · Κ3.Σ2 the ear on the steel (the heart loses its second beat: SND.pulse.lone) ·
           Κ3.Σ3 the line «Β-1» (a stumble) · Κ3.Σ4 the hatch opens · Κ3.Σ5 thirteen steps (vaultIntro) · Κ3.Σ6 «Ζωντανός» when Aris walks
@@ -77,6 +81,10 @@
      5.Κ  Κ.1 the report at the café's door (or the harbour master's message after ~20″ standing still), Maria's word on the sheet;
           Κ.2 «Ανέβα στον κάβο. Κάθισε λίγο.» — the conscience on the lighthouse's steps (or where he stands still ~20″); Κ.3 Maria's
           hand; Κ.4 the ending (js/story.js ending()). Tests with no breath (__FAROS_BREATH = 0): each comes at once
+   ── Ζ8α: kyra-Maria's café is a scene of its own (`cafe`: js/art.js CF + SC.cafe; its door in the harbour is a way in from the light of
+     cycle 1 to the dawn): the breaths 1.Α and 2.Α, the main version of the twist 1.Τ (the beam stops in its window) and the call of 2.Τ
+     (its black telephone) are played inside; Nikos on the couch, Lefteris by the stove, Maria between the table and the counter. No
+     doorstep bridge is left; the rocks of the «Γαλήνη» and the dawn's real light are Ζ8β.
    ── Tests: window.__FAROS_BREATH = seconds (0 = the twist follows its resolution at once, as before Ζ3 — the old suites run so),
    window.__FAROS_CYC_SPEED = real-time multiplier; window.__FAROS_CYC() → the state. */
 const CYC=(()=>{
@@ -95,7 +103,7 @@ const CYC=(()=>{
   '1.Λ':{rate:0,rain:[.75,.3],rs:60,light:'beam',beam:1,wh:0,rhy:['loosen',76,58,8,'3/4'],want:{bpm:58,meter:'3/4',den:1},
    goal:'Ο φάρος γυρίζει. Κατέβα στο καφενείο — σου χρωστάνε έναν καφέ.'},
   '1.Α':{rate:.25,rain:[.3,.15],rs:30,light:'warm',wh:0,breath:1,rhy:['calm',54,'3/4'],human:1,want:{bpm:54,meter:'3/4',den:1,human:true},
-   goal:'Ο φάρος γυρίζει. Κατέβα στο καφενείο — σου χρωστάνε έναν καφέ.'},
+   goal:()=>S.scene==='cafe'?'Ο φάρος γυρίζει. Ο καφές σου είναι στο τραπέζι.':'Ο φάρος γυρίζει. Κατέβα στο καφενείο — σου χρωστάνε έναν καφέ.'},   // Ζ8α: inside, «go down to the café» no longer fits
   '1.Τ':{rate:0,rain:[.15,.6],rs:20,light:'dark',beam:0,wh:0,rhy:['break','5/4'],want:{bpm:66,meter:'5/4',den:1},
    goal:'Κάτι μέσα στον φάρο τον έσβησε επίτηδες. Βρες τι.'},
   '2.Σ':{rate:1,lim:T(3,10),rain:[.6,.85],light:'moon',wh:1,min:13,rhy:['tighten',66,88],want:{bpm:[66,88],meter:'5/4',nearA:'7/8',farH:1,den:[2,4]},
@@ -166,7 +174,7 @@ const CYC=(()=>{
   const b=document.documentElement;b.dataset.cyc=st().id}
 
  /* ---------- the rhythm ---------- */
- const FAR=['harbor','beach','cave'];   /* Ζ5 (SCENARIO §5): away from ΑΡΓΟΣ the search's pulse turns ΑΝΘΡΩΠΙΝΟ (5/4); near him 7/8 ΜΗΧΑΝΙΚΟ */
+ const FAR=['harbor','beach','cave','cafe'];   /* Ζ8α: and the café (SCENARIO §5: «μακριά του (καφενείο, παραλία)»)*/   /* Ζ5 (SCENARIO §5): away from ΑΡΓΟΣ the search's pulse turns ΑΝΘΡΩΠΙΝΟ (5/4); near him 7/8 ΜΗΧΑΝΙΚΟ */
  function want(){if(!has())return null;const r=row(),w=r.want,p=progRt();
   return {bpm:Math.round(lerp(w.bpm,p)),meter:w.meter,nearA:w.nearA||null,den:Math.max(1,Math.min(4,Math.round(lerp(w.den,p)))),human:!!w.human||(!!w.farH&&FAR.includes(S.scene)),mech:!!w.mech,color:r.color||null,
    t733:dlOn()&&S.t>=DL-7}}
@@ -212,21 +220,31 @@ const CYC=(()=>{
   if(c.id==='0.Π'&&((S.f.maria&&!busy&&(moving||S.scene!=='harbor'))||S.t>=T(2,14)))return reach('1.Σ');
   if(c.id==='1.Λ'&&c.rt>=K1L&&!busy)return go('1.Α');   // the fallback: he lingered up at the cape; the breath begins where he is
   if(c.id==='1.Λ'||c.id==='1.Α'){wave();cafe(dt*speed())}
-  if(c.id==='2.Σ'||c.id==='2.Λ'||c.id==='2.Α')k2(dt*speed());
+  if(c.id==='2.Σ'||c.id==='2.Λ'||c.id==='2.Α'||c.id==='2.Τ')k2(dt*speed());
   if(c.id==='3.Σ'||c.id==='3.Λ'||c.id==='3.Α')k3(dt*speed());
   if(c.id[0]==='4'||c.id==='5.Κ')k4(dt*speed());
   if(row().breath)breathTick(dt*speed())}
  /* Ζ5 — cycle 2's moments that come by themselves (js/story.js «Ζ5»): «Markos» calls at the first change of scene (or ~15″ standing
-    about) once the log and the racks are known (Κ2.Σ13 — before the decision); after the decision the breath begins in the harbour, or
-    ~40″ later wherever he is, with Maria's call (Κ2.Α); arriving at the café's door in the breath, the rain stopped and Danae's call */
+    about) once the log and the racks are known (Κ2.Σ13 — before the decision); after the decision the breath begins in the café or the
+    harbour (Ζ8α), or ~40″ later wherever he is, with Maria's call (Κ2.Α); going into the café in the breath, the rain stopped and
+    Danae's call; after the voice in the café's receiver (Κ2.Τ), the screen as he steps out */
  let k2sc=null,k2t=0;
  function k2(dt){const c=st(),f=S.f;
+  if(f.k1out&&!f.lefIn&&S.scene!=='cafe'){f.lefIn=1;if(S.scene==='harbor'&&typeof render==='function'&&!busy)render()}   /* Ζ8α: Pantelis and Sotiris carry Lefteris into the café while Aris is away */
   if(c.id==='2.Σ'&&f.argosLog&&f.racks&&!f.k2call&&typeof markosCall==='function'){if(k2sc===null){k2sc=S.scene;k2t=0}k2t+=dt;
    if((S.scene!==k2sc||k2t>=15)&&ready()&&!(typeof RE_Q!=='undefined'&&RE_Q)){k2sc=null;return markosCall()}return}
-  if(c.id==='2.Λ'&&f.argos&&ready()&&!(typeof RE_Q!=='undefined'&&RE_Q)){
-   if(S.scene==='harbor'){go('2.Α');return k2Arrive()}
+  const noQ=!(typeof RE_Q!=='undefined'&&RE_Q);
+  /* Ζ8α: the breath is the café's — going in starts it (Danae's call); in the harbour Maria calls him in from her door (and the breath
+     begins there); anywhere else ~40″, her call on his phone */
+  if(c.id==='2.Λ'&&f.argos&&ready()&&noQ){
+   if(S.scene==='cafe'){go('2.Α');return k2Arrive()}
+   if(S.scene==='harbor'){go('2.Α');return typeof k2Call==='function'?k2Call():undefined}
    if(c.rt>=40){go('2.Α');return k2Ring()}return}
-  if(c.id==='2.Α'&&f.argos&&S.scene==='harbor'&&!f.k2cafe&&ready()&&!(typeof RE_Q!=='undefined'&&RE_Q))return k2Arrive()}
+  if(c.id==='2.Α'&&f.argos&&S.scene==='cafe'&&!f.k2cafe&&ready()&&noQ)return k2Arrive();
+  if(c.id==='2.Α'&&f.argos&&S.scene==='harbor'&&!f.k2cafe&&!f.k2callC&&ready()&&noQ&&typeof k2Call==='function')return k2Call();
+  /* Ζ8α (SCENARIO §10.9: no red in the café, ever): the voice was only a voice in the receiver — the screen with the «ΣΥΝΘΕΤΙΚΕΣ»
+     voices and the vitals lights on his phone the moment he steps out of the café */
+  if(c.id==='2.Τ'&&f.stCall&&!f.vitals&&S.scene!=='cafe'&&ready()&&noQ&&typeof reveal==='function')return reveal()}
  /* Ζ6 — cycle 3's moments that come by themselves (js/story.js «Ζ6»): Κ3.Σ6 when Aris has walked up to the glass himself; 3.Λ
     left in the middle — after ~45″ the breath begins wherever he is; in the breath, standing silent before the glass, Markos's
     life lines (SCENARIO Γ.4, ~20″ each); ~2½′ in, Markos's own question replaces the topics on screen (k3Breath) */
@@ -240,6 +258,7 @@ const CYC=(()=>{
  /* the breath's end (3.Α): in the vault, undecided, Markos asks (it waits — the exception); walked away from, or elsewhere, the
     twist comes at ~3′ (the cap) wherever he is; decided (the outcome's lines cut by a walk), the twist */
  function k3Breath(){const f=S.f,c=st();if(breathS()===0)return false;   /* tests with no breath: the decision brings the twist */
+  if(S.scene==='cafe')return false;   /* Ζ8α: «ο Νίκος λείπει» cannot happen before his eyes — the twist waits for the café's door */
   if(f.mk)return S.scene!=='vault'&&!f.k3out&&typeof k3Twist==='function'?k3Twist():false;
   if(S.scene==='vault'){if(f.mSeen&&!f.mkAsked&&typeof mkDecide==='function'){mkDecide();return true}return false}   /* before Markos, the question waits (the exception) */
   if(c.rt<capS())return false;
@@ -272,16 +291,17 @@ const CYC=(()=>{
    if(f.rep&&!f.reckon&&(S.scene==='tower'||now)){still5=0;return reckoning()}}}
  /* the report's choice made: the conscience at once if he already sits on the cape's steps (or in tests with no breath) */
  function reckonNow(){if(!has())return true;return breathS()===0||S.scene==='tower'||!S.f.k4end}
- // BRIDGE Ζ8: the breath's trigger and «leaving the café» are the harbour scene's until the café scene exists
- /* BRIDGE Ζ8 — the breath at the café's door (js/story.js cafeArrive…): arriving in the harbour under the turning light starts it;
-    once its talk has been had (S.f.cafe), leaving the harbour is «leaving the café» — the twist comes where he arrives; standing
-    still at the door a while, once, Nikos counts the flashes (SCENARIO Κ1.Α «Αν ο Άρης απλώς στέκεται») */
+ /* Ζ8α — the breath of cycle 1 in the café (js/story.js cafeCall, cafeArrive…; scene `cafe`): arriving in the harbour under the turning
+    light, Maria calls him in from her open door (once); going in starts the breath (1.Λ → 1.Α) and its talk; once that talk has been
+    had (S.f.cafe), walking out of the café is «leaving the café» — the twist comes where he arrives; standing still inside a while,
+    once, Nikos counts the flashes (SCENARIO Κ1.Α «Αν ο Άρης απλώς στέκεται») */
  let stillC=0;
- function cafe(dt){if(!S.f.k1lit)return;const c=st();
-  if(S.scene==='harbor'&&!S.f.cafeIn&&!DLC&&!busy&&!cuIsOpen()&&typeof cafeArrive==='function'){if(c.id==='1.Λ')go('1.Α');return cafeArrive()}
-  if(c.id==='1.Α'&&S.f.cafe&&S.scene!=='harbor'&&ready()&&breathS()>0)return twist();
-  if(c.id==='1.Α'&&S.scene==='harbor'&&S.f.cafe&&!S.f.k1still&&ready()&&!(typeof RE_Q!=='undefined'&&RE_Q)){stillC+=dt;if(stillC>=14){stillC=0;S.f.k1still=1;
-   say([[N,'Οκτώ. Το \'χω μετρήσει από μωρό. Η μάνα μου έλεγε ότι αποκοιμιόμουν στο έξι.'],[M,'Στο πέντε. Εγώ σε κρατούσα.']],null,{key:'harbor:nikos'})}}
+ function cafe(dt){if(!S.f.k1lit)return;const c=st(),noQ=!(typeof RE_Q!=='undefined'&&RE_Q);
+  if(S.scene==='harbor'&&!S.f.cafeIn&&!S.f.cafeCall&&ready()&&noQ&&typeof cafeCall==='function')return cafeCall();
+  if(S.scene==='cafe'&&!S.f.cafeIn&&!DLC&&!busy&&!cuIsOpen()&&typeof cafeArrive==='function'){if(c.id==='1.Λ')go('1.Α');return cafeArrive()}
+  if(c.id==='1.Α'&&S.f.cafe&&S.scene!=='cafe'&&ready()&&breathS()>0)return twist();
+  if(c.id==='1.Α'&&S.scene==='cafe'&&S.f.cafe&&!S.f.k1still&&ready()&&noQ){stillC+=dt;if(stillC>=14){stillC=0;S.f.k1still=1;
+   say([[N,'Οκτώ. Το \'χω μετρήσει από μωρό. Η μάνα μου έλεγε ότι αποκοιμιόμουν στο έξι.'],[M,'Στο πέντε. Εγώ σε κρατούσα.']],null,{key:'cafe:nikos'})}}
   else stillC=0}
  /* the breath: ~2½′, then the twist wherever he is; at 3′ it does not wait for him to stand still any more (a line on screen ends
     first; a talk with someone is cut and kept, Ζ1), unless a question waits for his answer (§1: the one exception) */
@@ -314,13 +334,14 @@ const CYC=(()=>{
  function waveNow(){k1wave=true;S.f.k1wave=1;
   say([['','Κάτω, στο λιμάνι, ανοίγει η πόρτα του καφενείου. Μια μικρή μαύρη φιγούρα κουνάει κάτι άσπρο. Μια πετσέτα.'],[M+' (από μακριά)','Άρηηη! Το φως! Το φωωως!'],[A,'Σ\' ακούω, κυρα-Μαρία. Σ\' ακούω.']],null,{key:null})}   // a cinematic: it goes on while he walks
 
- /* ---------- BRIDGE beats ---------- */
- /* Κ1.Τ — the beam stops and goes out. At the café's door (BRIDGE Ζ8: the café's own version, staged on the doorstep): the beam is
-    held on the glass (RND.hold), the place whitens, Nikos asks why — then dark (1.Τ: ΣΠΑΣΙΜΟ 5/4 on that line), the binoculars,
-    the red screen in the keeper's window, «ΣΥΜΒΑΝΤΑ: 0». Anywhere else, the scenario's «Εναλλακτική»: it stops on him; inside,
-    ΑΡΓΟΣ says what the board's power is worth (the old second half of powerUp). */
+ /* ---------- the twists ---------- */
+ /* Κ1.Τ — the beam stops and goes out. In the café (Ζ8α, the scenario's main version): the beam comes in through the window and is
+    held there (RND.hold: the far lantern stares, the window's sweep stands full — the room whitens), Nikos asks why — then dark (1.Τ:
+    ΣΠΑΣΙΜΟ 5/4 on that line), the binoculars, the red screen in the keeper's window, «ΣΥΜΒΑΝΤΑ: 0» — told, never drawn in here. In
+    the harbour, the scenario's «Εναλλακτική»: it stops on him, Maria reads the red screen from her door; on the cape / the beach it
+    stops on him; inside, ΑΡΓΟΣ says what the board's power is worth (the old second half of powerUp). */
  function k1Twist(then){
-  const sc=S.scene,inT=sc==='inside'||sc==='lamp',out=sc==='harbor'||sc==='tower'||sc==='beach',fin=()=>{reach('2.Σ');if(S.scene==='harbor'&&typeof render==='function'&&!busy)render();if(then)then()};   /* the café's door empties (Nikos went in) */
+  const sc=S.scene,inT=sc==='inside'||sc==='lamp',out=sc==='harbor'||sc==='tower'||sc==='beach',fin=()=>{reach('2.Σ');if((S.scene==='harbor'||S.scene==='cafe')&&typeof render==='function'&&!busy)render();if(then)then()};   /* Ζ8α: Maria goes in from her door; the café's cycle-2 room */
   const hold=v=>{try{if(typeof RND!=='undefined'&&RND.hold)RND.hold(v)}catch(e){}};
   const dark=()=>{hold(false);go('1.Τ');S.f.k1out=1;if(typeof render==='function')render()};
   /* the light stops and stares (the clock stands, the beam held, ΚΡΑΤΗΜΑ: one held note at the same level, the goal still the
@@ -328,16 +349,22 @@ const CYC=(()=>{
   const stare=()=>{go('1.Τ',{quiet:1,noRender:1});S.f.beam=1;hold(true);try{SND.pulse.hold(true)}catch(e){}if(typeof render==='function')render()};
   const outNow=()=>{hold(false);S.f.beam=0;S.f.k1out=1;enterRhythm(P['1.Τ']);if(typeof render==='function')render();
    try{const g='Στόχος: '+goal();if(D.dataset.st==='idle')txt.textContent=g;else dlG.dataset.g=g}catch(e){}};
-  if(sc==='harbor'&&!then){   // BRIDGE Ζ8: the café version, at its door (Ζ8 plays it inside the café, the beam through its glass)
+  if(sc==='cafe'&&!then){   // Ζ8α: the café's version — the beam through its window
    stare();   /* the twist has begun (the clock stands); the beam still burns — held, looking */
-   return say([['','Η δέσμη έρχεται, όπως κάθε οκτώ δευτερόλεπτα. Περνά τη θάλασσα, το λιμάνι — και πέφτει στο τζάμι του καφενείου.'],['','Και σταματά.'],
-    ['','Το κατώφλι ασπρίζει. Τα φλιτζάνια, τα χέρια της κυρα-Μαρίας, το πρόσωπο του Νίκου. Το φως δεν προχωρά. Κοιτάζει.'],[N,'Γιατί… γιατί σταμάτησε;']],()=>{
+   return say([['','Η δέσμη έρχεται, όπως κάθε οκτώ δευτερόλεπτα. Περνά τη θάλασσα, το λιμάνι — και μπαίνει από το τζάμι.'],['','Και σταματά.'],
+    ['','Το καφενείο ασπρίζει. Τα φλιτζάνια, τα χέρια της κυρα-Μαρίας, το πρόσωπο του Νίκου. Το φως δεν προχωρά. Κοιτάζει.'],[N,'Γιατί… γιατί σταμάτησε;']],()=>{
     outNow();
     note('Ο φάρος έσβησε μόνος του. Στο παράθυρο του γραφείου: «ΣΥΜΒΑΝΤΑ: 0».');
     say([['','Ένα δευτερόλεπτο. Δύο. Μετά σκοτάδι, από μια φορά. Σαν μάτι που κλείνει.'],[M,'Παναγία μου.'],[A,'Τα κιάλια.'],
      ['','Ο πύργος είναι μαύρος. Μόνο χαμηλά, στο παράθυρο του γραφείου, ένα κόκκινο ορθογώνιο. Μια οθόνη, γυρισμένη προς τα έξω. Σαν να θέλει να τη διαβάσουν.'],
      ['','«ΣΥΜΒΑΝΤΑ: 0».'],[A,'«Συμβάντα: μηδέν».'],[N,'Ο Αργύρης… Δεν το \'πιασε κανείς. Δεν είναι κανείς εκεί πάνω.'],[A,'Κανείς.'],
      [M,'Πήγαινε. Ο μικρός μένει εδώ μαζί μου. Πήγαινε, παιδί μου.']],fin,{key:null})},{key:null})}   // cinematics: they go on while he walks
+  if(sc==='harbor'&&!then){   // Ζ8α: the scenario's «Εναλλακτική στο λιμάνι» — on him; Maria reads the window from her door
+   const MD=M+' (από την πόρτα)';stare();
+   return say([['','Η δέσμη περνά πάνω από το νερό και σταματά πάνω σου. Μόνο πάνω σου. Το λιμάνι γύρω σκοτεινό.']],()=>{
+    outNow();note('Ο φάρος έσβησε μόνος του. Στο παράθυρο του γραφείου: «ΣΥΜΒΑΝΤΑ: 0».');
+    say([['','Ένα δευτερόλεπτο. Δύο. Μετά σκοτάδι.'],[MD,'Άρη… Στο παράθυρο του Στάθη. Κάτι κόκκινο. Γράμματα.'],[A,'Τι γράφει;'],[MD,'«Συμβάντα»… Και ένα μηδέν.'],
+     [A,'Σβηστός. Πάλι. Και δεν είναι κανείς εκεί πάνω.']],fin,{key:null})},{key:null})}
   const L=out?[['','Η δέσμη περνά πάνω από το νερό — και σταματά. Πάνω σου. Μόνο πάνω σου. Γύρω σου όλα σκοτεινά.'],['','Ένα δευτερόλεπτο. Δύο. Μετά σκοτάδι, από μια φορά. Σαν μάτι που κλείνει.']]
    :inT?[['','Από το κλιμακοστάσιο, το φως της λυχνίας σταματά να γυρίζει. Μένει ακίνητο στον τοίχο. Πάνω σου.'],['','Ένα δευτερόλεπτο. Δύο. Μετά σκοτάδι, από μια φορά. Σαν μάτι που κλείνει.']]
    :[['','Η λάμψη που περνούσε κάθε οκτώ δευτερόλεπτα δεν ξανάρχεται.'],['','Μετράς. Δέκα. Είκοσι. Τίποτα.']];
@@ -347,7 +374,7 @@ const CYC=(()=>{
   note(inT?'Ο πίνακας δίνει ρεύμα — αλλά ο ΑΡΓΟΣ κρατά τον φακό, ψηλά. Πρέπει να ανέβω στη λυχνία.':'Ο φάρος άναψε — και έσβησε μόνος του. Κανείς δεν τον άγγιξε. Κάτι ψηλά κρατά το φως.');
   if(out||inT){stare();return say([L[0]],()=>{outNow();say(L.slice(1),fin,{key:null})},{key:null})}   // it stops on him, stares — then out
   dark();say(L,fin,{key:null})}   // a cinematic (never kept at the console: the night must move on)
- /* Ζ5 — Κ2.Τ: Stathis's voice from the lighthouse's number, wherever he is (js/story.js stCall: at the café's door Maria answers;
+ /* Ζ5 — Κ2.Τ: Stathis's voice from the lighthouse's number, wherever he is (js/story.js stCall: in the café (Ζ8α) Maria answers;
     elsewhere his phone). The pulse stays at 52 while the «voice» speaks — the ΔΙΠΛΑΣΙΑΣΜΟΣ + ΜΗΧΑΝΙΚΟ comes at «Ξεκουράσου» (stRest
     → CYC.rhythm('2.Τ')); then the screen (reveal) → 3.Σ */
  function k2Twist(){go('2.Τ',{quiet:1});stCall()}
@@ -385,14 +412,14 @@ const CYC=(()=>{
   if(st().id==='3.Α'&&S.f.mk&&!S.f.k3out&&!S.f.lit)setTimeout(()=>{if(!is('3.Α')||busy||S.f.k3out)return;if(S.scene==='vault'&&typeof vaultLeave==='function')vaultLeave();else if(typeof k3Twist==='function')k3Twist()},0);
   k2sc=null;k2t=0;
   /* Ζ5: a save made in the middle of the twist — the voice again, or the screen that waited */
-  if(st().id==='2.Τ'&&!S.f.vitals)setTimeout(()=>{if(!is('2.Τ')||S.f.vitals||busy)return;if(!S.f.stCall&&typeof stCall==='function')stCall();else if(typeof reveal==='function')reveal()},0);
+  if(st().id==='2.Τ'&&!S.f.vitals)setTimeout(()=>{if(!is('2.Τ')||S.f.vitals||busy)return;if(!S.f.stCall&&typeof stCall==='function')stCall();else if(S.scene!=='cafe'&&typeof reveal==='function')reveal()},0);   /* Ζ8α: in the café the screen waits for the door (k2) */
   if(typeof SND!=='undefined'&&SND.pulse)try{SND.pulse.auto()}catch(e){}
   paint()}
  function reset(){S.cyc={id:'0.Π',t0:S.t,rt:0,bt:0};k1wave=false;stillC=0;stillM=0;still5=0;dq=0;dr=0;k2sc=null;k2t=0;try{RND.hold(false)}catch(e){}lastF=0;LOG.length=0;enterRhythm(P['0.Π']);paint()}
  function state(){if(!has())return null;const c=st(),r=row();
   return {id:c.id,c:+c.id[0],ph:c.id.slice(2),t0:c.t0,rt:Math.round(c.rt*10)/10,rate:rate(),rain:Math.round(rain()*1000)/1000,light:light(),beam:!!S.f.beam,
    whispers:wh(),deadline:dlOn(),breath:!!r.breath,breathS:breathS(),cap:capS(),goal:goal(),want:want(),progT:Math.round(progT()*100)/100,log:LOG.slice()}}
- function goal(){if(!has())return '';if(st().id==='1.Τ'&&S.f.beam&&!S.f.k1out)return P['1.Α'].goal;   /* Ζ4: the held beam — the twist is not told before it is dark */
+ function goal(){if(!has())return '';if(st().id==='1.Τ'&&S.f.beam&&!S.f.k1out)return P['1.Α'].goal();   /* Ζ4: the held beam — the twist is not told before it is dark */
   const g=row().goal;return typeof g==='function'?g():g}
  const wh=()=>has()?row().wh:0;
  /* the whispers' cadence (s of stillness until the next one): it follows the pulse's density (§9.6) — none outside a search */

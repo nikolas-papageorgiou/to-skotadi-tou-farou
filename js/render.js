@@ -122,7 +122,7 @@ const RND=(()=>{
    if(tag==='sea')b.front=sprite(mk2,[0,0,800,500]);
    else{const P=(sc.par&&sc.par[tag])||{k:0,box:[0,0,800,500]};b.par.push({tag,k:P.k,box:P.box,s:sprite(mk2,P.box)})}}
   b.touch=(sc.touch?sc.touch():[]).map(o=>({id:o.id,occ:o.occ||null,flat:!!o.flat,w:o.w||1,box:o.box,base:o.base,x:o.box[0]+o.box[2]/2,hw:o.box[2]/2,s:sprite(o.m,o.box),a:0}));
-  b.npc=(sc.npc?sc.npc():[]).map(n=>{const o={id:n.id,x:n.x,base:n.y,box:n.box,br:n.br||.014,ph:n.x*.37,rig:n.rig||null};o.s=o.rig?rigSprite(o):sprite(n.m,n.box);return o});   // Γ4β: rigs (live) or SVG sprites
+  b.npc=(sc.npc?sc.npc():[]).map(n=>{const o={id:n.id,x:n.x,base:n.y,box:n.box,k:n.k||1,br:n.br||.014,ph:n.x*.37,rig:n.rig||null};   /* Ζ8α: k — a rig drawn bigger (the café is nearer the camera); its box is in world units */o.s=o.rig?rigSprite(o):sprite(n.m,n.box);return o});   // Γ4β: rigs (live) or SVG sprites
   b.occ=(sc.occ?sc.occ():[]).map(o=>({id:o.id,base:o.base,box:o.box,s:sprite(o.m,o.box)}));
   b.hero={id:'hero',base:0,h:1};
   b.list=[...b.npc.map(n=>({id:n.id,base:n.base,n})),...b.occ.map(o=>({id:o.id,base:o.base,o})),b.hero].sort(byBase);
@@ -590,7 +590,7 @@ const RND=(()=>{
   let sh=0,sw=0;if(sc.shaft){const Q=sc.shaft;if(inPoly(cx,cy,Q.poly)||inPoly(hx,hy-6,Q.poly))sh=SW.a||Q.a;
    if(beamOn()&&Q.sweep){const W=sweepAt(t),px=Q.sweep.px+Q.sweep.k*W.c*(Q.sweep.py-Q.top);sw=W.g*Math.max(0,1-Math.abs(px-hx)/Q.sweep.reach)}}
   L.shaft=sh;L.sweep=Math.max(sw,L.sweep*dec);
-  L.moon=sc.moon?MG:0;L.lamp=sc.lantern?1:0;
+  L.moon=sc.moon?MG:0;L.lamp=sc.lantern?1:0;L.fire=sc.fire?fireAt(sc,cx,cy,t).a:0;
   L.strip=sc.strip?sc.strip.a*Math.max(.35,1-Math.abs(hx-sc.strip.x)/520):0;   // Ε4: the vault's cold strip light overhead
  }
  function hero(t,dt){
@@ -646,6 +646,7 @@ const RND=(()=>{
    const g=HX.createLinearGradient(0,(OY-78)*K,0,(OY-6)*K);g.addColorStop(0,PAL.moon);g.addColorStop(.55,rgba(PAL.moon,.35));g.addColorStop(1,rgba(PAL.moon,0));
    glaze(g,.12*L.shaft,0,0);glaze(g,.42*L.shaft,dx/n*e,dy/n*e)}
   if(L.sweep>.004&&cur.sc.shaft){const Q=cur.sc.shaft,dx=Q.sweep.x-hx,n=Math.hypot(dx,140);glaze(PAL.lampHi,.3*L.sweep,0,0);glaze(PAL.lampCore,.7*L.sweep,dx/n*e,-140/n*e)}
+  if(L.fire>.004&&cur.sc.fire){const F=fireAt(cur.sc,hx,hy-62*s,t);glaze(PAL.lamp,.1*L.fire,0,0);glaze(PAL.lampHi,.55*L.fire,F.dx*e,F.dy*e)}   // Ζ8α: the stove and the lamp, on the side that faces them
   if(o.lan){const [fx,fy]=px(lx,ly),g=HX.createRadialGradient(fx,fy,0,fx,fy,46*K);g.addColorStop(0,rgba(PAL.lampHi,.9));g.addColorStop(.45,rgba(PAL.lamp,.35));g.addColorStop(1,rgba(PAL.lamp,0));
    glaze(g,.24,0,0);glaze(PAL.lampHi,.42,(Math.sign(lx-hx)||vs)*e*.8,.25*e);   // lit from below and from the lantern's side
    // the far side (away from the flame) falls into his own shadow
@@ -883,6 +884,103 @@ const RND=(()=>{
   c.beginPath();c.moveTo(-12.2,-13.2);c.quadraticCurveTo(-12,-16.4,-10.2,-16.9);c.lineTo(-8.6,-19.6);c.stroke();c.globalAlpha=1;
   c.restore();
  };
+ /* Ζ8α the café (SCENARIO Κ1.Α, Κ2.Σ12, Κ2.Α): Nikos on the couch by the stove, wrapped to the ears in a grey wool blanket (no red
+    in here: §10.9) — awake he shivers in bursts, looks at the window (the light), glances at the stove, turns to Aris when he is near
+    or speaks; his palm stays shut under the blanket. Asleep (2.Α and after): head back against the wall, slow breath, the palm OPEN
+    on his knee at last. Lefteris on the chair beside the stove, turned to it: a blanket on his shoulders, a cloth tied round his head,
+    the cup in both hands; he lifts his head to Aris when he speaks. Reduced motion: one still pose each. */
+ let NKC0=null;const nkC=()=>NKC0||(NKC0={wool:css(mixA(mixA(PAL.sand,PAL.bronzeDk,.3),PAL.ink2,.3)),woolDk:css(mixA(PAL.bronzeDeep,PAL.ink1,.35)),woolHi:css(mixA(PAL.gold,PAL.ink3,.55)),stripe:css(mixA(PAL.stone,PAL.sand,.5)),...NCOL.n});   // a sheep's-wool blanket: warm grey-brown
+ POSE.nikosSit=(n,t,dt,rm)=>{
+  const R=n.R,tt=rm?0:t,want=typeof cfNsleep==='function'&&cfNsleep()?1:0;
+  R.sl=rm||R.sl==null?want:R.sl+(want-R.sl)*(1-Math.exp(-dt/1.4));
+  const br=rm?0:Math.sin(tt*TAU/(3.1+1.8*R.sl));
+  const env=rm?0:(1-R.sl)*Math.max(0,.55*Math.sin(tt*.83)+.4*Math.sin(tt*.31+1.2)),sh=rm?0:(Math.sin(tt*71)+Math.sin(tt*53+1))*.25*env;
+  let yawT=.55,chinT=-.2;   // to the window: the light out there
+  if(rm){R.yaw=R.sl>.5?-.35:yawT;R.chin=R.sl>.5?.6:chinT}
+  else{if(R.sl>.5){yawT=-.35;chinT=.6}
+   else{const att=talking('Νίκος')||(inTalk()&&nearHero(n,260))||nearHero(n,120),g=glance(R,t,!att,[7,6],1.6);
+    if(att){yawT=.85*(hx>=n.x?1:-1);chinT=-.05}yawT=yawT*(1-g)-.75*g;chinT=chinT*(1-g)-.35*g}   // a glance at the stove's slits
+   turnTo(R,yawT,chinT,dt,R.sl>.5?1.2:.14)}
+  return {br,sh,yaw:R.yaw,chin:R.chin,sl:R.sl,hw:18,cx:0,h:58};
+ };
+ DRAW.nikosSit=(c,P)=>{   /* curled up on the couch's seat (feet at 0,0 = the seat): knees drawn up under the blanket, chin over them */
+  const C=nkC(),b=P.br*.55,sl=P.sl,sx=P.sh;
+  c.lineCap='round';c.lineJoin='round';
+  c.save();c.translate(sx,0);
+  // the shoes on the seat, peeping out under the blanket's fringe
+  c.fillStyle=C.shoe;c.beginPath();c.ellipse(-6.5,-1.6,4.2,1.9,0,0,TAU);c.fill();c.beginPath();c.ellipse(6.8,-1.6,4.2,1.9,0,0,TAU);c.fill();
+  c.fillStyle=C.trou;c.fillRect(-9,-6,5,4);c.fillRect(4.4,-6,5,4);
+  // the blanket: one warm mound from the shoulders over the drawn-up knees to the seat; its far side in its own shade
+  c.fillStyle=C.woolDk;c.beginPath();c.moveTo(-18,-3);c.quadraticCurveTo(-22,-22,-16,-36+b);c.quadraticCurveTo(-8,-44+b,0,-43+b);c.quadraticCurveTo(10,-44+b,16,-36+b);c.quadraticCurveTo(22,-22,18,-3);c.quadraticCurveTo(0,0,-18,-3);c.closePath();c.fill();
+  c.fillStyle=C.wool;c.beginPath();c.moveTo(-15,-4);c.quadraticCurveTo(-18,-22,-13,-34+b);c.quadraticCurveTo(-6,-41+b,1,-40+b);c.quadraticCurveTo(9,-41+b,13,-34+b);c.quadraticCurveTo(16,-20,14,-4);c.quadraticCurveTo(0,-1.5,-15,-4);c.closePath();c.fill();
+  // the knees under it: two soft rounds, lit on top
+  c.fillStyle=C.wool;c.beginPath();c.ellipse(-5.2,-30+b*.6,6.4,5,0,0,TAU);c.ellipse(5.4,-30+b*.6,6.4,5,0,0,TAU);c.fill();
+  c.strokeStyle=C.woolHi;c.lineWidth=.8;c.globalAlpha=.6;c.beginPath();c.ellipse(-5.2,-30+b*.6,6.4,5,0,3.5,5.6);c.ellipse(5.4,-30+b*.6,6.4,5,0,3.8,5.9);c.stroke();c.globalAlpha=1;
+  c.strokeStyle=C.woolDk;c.lineWidth=.9;c.beginPath();c.moveTo(0,-26);c.quadraticCurveTo(-1,-15,.5,-4);c.moveTo(-10,-24);c.quadraticCurveTo(-12,-14,-11,-4);c.moveTo(10,-24);c.quadraticCurveTo(11.5,-14,10.5,-4);c.stroke();   // its folds
+  c.strokeStyle=C.stripe;c.lineWidth=.6;c.globalAlpha=.55;c.beginPath();for(let i=0;i<11;i++){const x=-14+i*2.8;c.moveTo(x,-3.6);c.lineTo(x-.3,-1)}c.stroke();c.globalAlpha=1;   // the fringe
+  // the life vest's collar, bronze, at his throat (§5.5: the one warm thing on him)
+  c.fillStyle=C.vest;c.beginPath();c.ellipse(0,-41+b,6.4,2.4,0,0,TAU);c.fill();
+  if(sl>.5){   // asleep: one hand out of the blanket, open on his knee — the palm, at last
+   c.fillStyle=C.skin;c.beginPath();c.ellipse(5.6,-35.4+b*.6,3.8,2.1,-.2,0,TAU);c.fill();c.strokeStyle=C.line;c.lineWidth=.5;c.beginPath();
+   for(let i=0;i<4;i++){c.moveTo(8.2-i*1.4,-36.4+b*.6);c.lineTo(10.2-i*1.1,-37.8+b*.6+i*.2)}c.stroke();c.fillStyle=C.skinDk;c.beginPath();c.ellipse(5,-35+b*.6,1.6,.8,0,0,TAU);c.fill()}
+  else{c.fillStyle=C.skinDk;c.beginPath();c.ellipse(-1.6,-36.4+b*.6,2.6,2.1,0,0,TAU);c.fill();c.fillStyle=C.skin;c.beginPath();c.ellipse(-2,-36.9+b*.6,1.6,1.2,0,0,TAU);c.fill()}   // awake: a fist holding it shut at his chin
+  // the head (a child's: large), awake turned to the light; asleep tipped back and aside against the wall
+  c.save();c.translate(0,-42+b);c.rotate(sl*-.3);c.translate(0,42-b);
+  const Y=P.yaw,ay=Math.abs(Y),h0=.4+Y*.8,v0=-51+b*.6-P.chin*1.2;
+  c.fillStyle=C.skinDk;c.beginPath();c.ellipse(h0,v0,8.4,9.2,0,0,TAU);c.fill();
+  const fx=h0+Y*3.1,fy=v0+1.4-P.chin*.9,fw=5.2*(1-.3*ay);
+  c.fillStyle=C.skin;c.beginPath();c.ellipse(fx+Y*.7-.4,fy,fw*.78,6,Y*.1,0,TAU);c.fill();
+  c.beginPath();c.moveTo(fx+Y*fw*.45,fy-1.2);c.lineTo(fx+Y*(fw+1.1),fy+1.6);c.lineTo(fx+Y*fw*.55,fy+2.3);c.closePath();c.fill();
+  if(sl>.5){c.strokeStyle=C.line;c.lineWidth=.6;c.beginPath();c.moveTo(fx+Y*1.8-2.8,fy-.6);c.quadraticCurveTo(fx+Y*1.8-1.9,fy+.2,fx+Y*1.8-1,fy-.6);c.moveTo(fx+Y*1.8+1.1,fy-.6);c.quadraticCurveTo(fx+Y*1.8+2,fy+.2,fx+Y*1.8+2.9,fy-.6);c.stroke()}   // eyes shut
+  else{c.fillStyle=C.line;c.beginPath();c.ellipse(fx+Y*1.8-1.9,fy-.9,.95,.85,0,0,TAU);c.ellipse(fx+Y*1.8+2,fy-.9,.95*(1-.4*Math.max(0,-Y)),.85,0,0,TAU);c.fill()}
+  c.strokeStyle=C.line;c.lineWidth=.55;c.beginPath();c.moveTo(fx+Y*1.3-1.3,fy+3.6);c.lineTo(fx+Y*1.3+1.3,fy+3.5);c.stroke();
+  c.fillStyle=C.hair;c.beginPath();c.moveTo(h0-8.7,v0+2.5);c.quadraticCurveTo(h0-9.4,v0-9.8,h0+.2,v0-10);c.quadraticCurveTo(h0+8.8,v0-9.6,h0+8.8,v0-1);
+  for(let i=0;i<6;i++){const u=i/5,px=h0+8.6-u*14,dy=(i%2?1.2:3.4)+Y*u*.6;c.lineTo(px,v0-3.6+dy);c.lineTo(px-1.4,v0-4.8)}c.lineTo(h0-8.7,v0+2.5);c.closePath();c.fill();   // drying now: the strands lift
+  c.restore();
+  // the blanket's edge pulled up over his shoulders behind the head
+  c.fillStyle=C.wool;c.beginPath();c.moveTo(-13,-34+b);c.quadraticCurveTo(-16,-47+b,-9,-53+b);c.quadraticCurveTo(-11,-44+b,-6,-40+b);c.closePath();c.fill();
+  c.fillStyle=C.woolDk;c.beginPath();c.moveTo(13,-34+b);c.quadraticCurveTo(16,-46+b,10,-52+b);c.quadraticCurveTo(11.5,-43+b,6.5,-40+b);c.closePath();c.fill();
+  c.restore();
+ };
+ POSE.lefSit=(n,t,dt,rm)=>{
+  const R=n.R,tt=rm?0:t,p=tt*TAU/4.2,br=rm?.3:.5+.5*Math.sin(p);
+  let yawT=-.85,chinT=-.15;   // to the stove, in profile; the cup in both hands
+  if(rm){R.yaw=yawT;R.chin=chinT}
+  else{const att=talking('Λευτέρης')||(inTalk()&&nearHero(n,220)&&talking('Κυρα-Μαρία'))||nearHero(n,90);
+   if(att){yawT=hx>=n.x?.55:-.9;chinT=.1}
+   turnTo(R,yawT,chinT,dt,.45)}   // a tired man: slower than the boy
+  const sip=rm?0:Math.max(0,Math.sin(tt*.21+1))**18;   // now and then he lifts the cup
+  return {br,yaw:R.yaw,chin:R.chin,sip,hw:18,cx:-4,h:80};
+ };
+ DRAW.lefSit=(c,P)=>{
+  const C=NCOL.l,b=P.br*.6,cw=nkC(),Y=P.yaw;
+  c.lineCap='round';c.lineJoin='round';
+  // the legs: thighs forward to the stove (left), shins down, old sea boots
+  limb(c,[[6,-31],[-14,-30],[-16,-4]],9.4,6.6,C.jacketDk);limb(c,[[2,-29],[-20,-27],[-23,-4]],9.8,7,C.jacket);
+  c.fillStyle=PAL.ink0;c.beginPath();c.ellipse(-19,-2.2,6,2.4,0,0,TAU);c.fill();c.beginPath();c.ellipse(-26,-2.2,6.2,2.5,0,0,TAU);c.fill();
+  // the body, bent forward over the cup; the blanket on his shoulders falls behind him over the chair's back
+  c.fillStyle=cw.woolDk;c.beginPath();c.moveTo(12,-70+b);c.quadraticCurveTo(22,-50,18,-30);c.lineTo(6,-30);c.quadraticCurveTo(10,-52,2,-66+b);c.closePath();c.fill();
+  c.fillStyle=C.jacket;c.beginPath();c.moveTo(8,-30);c.quadraticCurveTo(-2,-46,-6,-64+b);c.quadraticCurveTo(2,-72+b,12,-68+b);c.quadraticCurveTo(16,-50,14,-30);c.closePath();c.fill();
+  c.fillStyle=cw.wool;c.beginPath();c.moveTo(-9,-62+b);c.quadraticCurveTo(0,-74+b,14,-69+b);c.quadraticCurveTo(20,-56,16,-38);c.quadraticCurveTo(12,-50,8,-56+b);c.quadraticCurveTo(0,-60+b,-6,-54+b);c.closePath();c.fill();
+  c.strokeStyle=cw.stripe;c.lineWidth=1;c.globalAlpha=.6;c.beginPath();c.moveTo(13,-64+b);c.quadraticCurveTo(18,-52,15,-40);c.stroke();c.globalAlpha=1;
+  // the arms to the cup, held low in both hands between his knees
+  const cy=-42-P.sip*10+b*.4;
+  limb(c,[[-3,-60+b],[-8,-48],[-14,cy+1]],5.4,4.4,C.jacketDk);limb(c,[[6,-60+b],[0,-46],[-11,cy+2]],5.8,4.6,C.jacket);
+  c.fillStyle=PAL.paper;c.globalAlpha=.85;c.beginPath();c.moveTo(-17,cy-4);c.lineTo(-10,cy-4);c.lineTo(-10.6,cy+2);c.lineTo(-16.4,cy+2);c.closePath();c.fill();c.globalAlpha=1;
+  c.fillStyle=C.skin;c.beginPath();c.ellipse(-12,cy,3,2.4,0,0,TAU);c.fill();c.fillStyle=C.skinDk;c.beginPath();c.ellipse(-16,cy+.6,2.4,2,0,0,TAU);c.fill();
+  // the head: profile to the stove, or turned to Aris; the cloth tied round it, its knot and two tails at the back
+  const ay=Math.abs(Y),h0=-6+Y*1.2,v0=-77+b*.6-P.chin*1.4;
+  c.fillStyle=C.skinDk;c.fillRect(h0-2.6,v0+6,5.4,6);
+  c.fillStyle=C.hair;c.beginPath();c.ellipse(h0,v0,8.2,9,0,0,TAU);c.fill();
+  const fx=h0+Y*3.4,fy=v0+1.6-P.chin*.8,fw=5.4*(1-.3*ay);
+  c.fillStyle=C.skin;c.beginPath();c.ellipse(fx+Y*.8,fy+.4,fw*.82,6.6,Y*.1,0,TAU);c.fill();
+  c.beginPath();c.moveTo(fx+Y*fw*.45,fy-1.4);c.lineTo(fx+Y*(fw+1.8),fy+2);c.lineTo(fx+Y*fw*.6,fy+2.8);c.closePath();c.fill();   // the nose
+  c.strokeStyle=C.skinDk;c.lineWidth=.6;c.beginPath();c.moveTo(fx+Y*1.8-1.5,fy-1.2);c.lineTo(fx+Y*1.8-.2,fy-1.1);c.moveTo(fx+Y*1.8+1.2,fy-1.1);c.lineTo(fx+Y*1.8+2.3,fy-1.3);c.stroke();   // tired eyes
+  c.strokeStyle=C.hair;c.globalAlpha=.6;c.lineWidth=.6;c.beginPath();for(let i=0;i<5;i++){const a=i/4*Math.PI;c.moveTo(fx+Y+Math.cos(a)*fw*.7,fy+3.4+Math.sin(a)*2.6);c.lineTo(fx+Y+Math.cos(a)*fw*.7+.4,fy+4+Math.sin(a)*2.6)}c.stroke();c.globalAlpha=1;   // grey stubble
+  c.fillStyle=PAL.paper;c.globalAlpha=.82;c.beginPath();c.moveTo(h0-8.4,v0-2.4);c.quadraticCurveTo(h0,v0-7.4,h0+8.4,v0-2.6);c.lineTo(h0+8.2,v0+1);c.quadraticCurveTo(h0,v0-3.6,h0-8.2,v0+1.2);c.closePath();c.fill();
+  const kx=h0-Y*7.6;c.beginPath();c.ellipse(kx,v0-1,2,1.6,0,0,TAU);c.fill();c.beginPath();c.moveTo(kx,v0);c.lineTo(kx-Y*2.6+1.2,v0+7);c.lineTo(kx-Y*2.6+3,v0+6.4);c.closePath();c.fill();c.globalAlpha=1;   // the cloth and its knot
+  c.strokeStyle=PAL.stoneDk;c.lineWidth=.5;c.beginPath();c.moveTo(h0-7.8,v0-.8);c.quadraticCurveTo(h0,v0-5.2,h0+7.8,v0-1);c.stroke();
+ };
  /* Ε4 Markos Alexiou, alive, behind the glass of the cell under the store. Standing: thin, square-shouldered, the cardigan hanging
     open; he breathes slowly, sways a little (four months of standing in one place), turns to Aris when he speaks or comes near, and
     then lifts his near hand flat against the glass; the smart watch on that wrist pulses with his heart (64 bpm) — the light ΑΡΓΟΣ
@@ -977,12 +1075,12 @@ const RND=(()=>{
  /* the rig's state and its static rest pose (an alpha mask for the cave's thrown shadow), once per NPC per resolution */
  function rigSprite(o){
   let R=NPR.get(o.id);
-  if(!R){R={rs:seeded(((o.x*13)|0)+7),yaw:0,chin:0,glAt:0,glT:-1,twAt:0,twT:-9,up:0,lit:{moon:0,beam:0,lamp:0},cost:0,nc:0,sig:0,k:0,pose:''};NPR.set(o.id,R)}
+  if(!R){R={rs:seeded(((o.x*13)|0)+7),yaw:0,chin:0,glAt:0,glT:-1,twAt:0,twT:-9,up:0,lit:{moon:0,beam:0,lamp:0,fire:0},cost:0,nc:0,sig:0,k:0,pose:''};NPR.set(o.id,R)}
   o.R=R;
-  if(R.k!==dpr||R.bw!==o.box.join()){const k=dpr,b=o.box;R.k=k;R.bw=b.join();
+  if(R.k!==dpr||R.bw!==o.box.join()+o.rig){const k=dpr,b=o.box,q=o.k||1;R.k=k;R.bw=b.join()+o.rig;
    R.c=mk(b[2]*k,b[3]*k);R.cx=R.c.getContext('2d',{willReadFrequently:true});   // Γ5α2 (Γ5α1 note 3): npcCover reads it back: keep it on the CPU, no GPU stall
   R.r=mk(b[2]*k,b[3]*k);R.rx=R.r.getContext('2d');
-   const st=mk(b[2]*k,b[3]*k),sx=st.getContext('2d');sx.setTransform(k,0,0,k,-b[0]*k,-b[1]*k);
+   const st=mk(b[2]*k,b[3]*k),sx=st.getContext('2d');sx.setTransform(k*q,0,0,k*q,-b[0]*k,-b[1]*k);
    DRAW[o.rig](sx,POSE[o.rig]({...o,R:{...R,lit:{...R.lit}}},0,0,true),o);
    R.s={c:st,box:b,ok:true,p:Promise.resolve(null)}}
   return R.s;
@@ -1016,6 +1114,10 @@ const RND=(()=>{
   L.strip=sc.strip?sc.strip.a:0;
   if(L.strip>0){const Q=sc.strip,dx=Q.x-wx,dy=Math.min(-80,Q.y-(n.base-P.h)),d=Math.hypot(dx,dy);paint(R,PAL.moon,.55*L.strip,'lighter',dx/d*e,dy/d*e);
    const g=R.cx.createLinearGradient(0,0,0,H);g.addColorStop(0,rgba(PAL.moon,.9));g.addColorStop(.7,rgba(PAL.moonDk,.1));g.addColorStop(1,rgba(PAL.moonDk,0));paint(R,g,.14*L.strip,'lighter',0,0)}
+  /* Ζ8α: the café's flames (sc.fire) warm the side that faces them; the beam's sweep through the window passes over them too */
+  L.fire=0;if(sc.fire){const F=fireAt(sc,wx,wy,performance.now()/1000);L.fire=F.a;if(F.a>.004){paint(R,PAL.lamp,.1*F.a,'lighter',0,0);paint(R,PAL.lampHi,.5*F.a,'lighter',F.dx*e,F.dy*e)}}
+  L.sweep=0;if(beamOn()&&sc.shaft&&sc.shaft.sweep){const W=sweepAt(performance.now()/1000),Q=sc.shaft.sweep,px=Q.px+Q.k*W.c*(Q.py-sc.shaft.top);L.sweep=W.g*Math.max(0,1-Math.abs(px-wx)/Q.reach);
+   if(L.sweep>.004){paint(R,PAL.lampHi,.32*L.sweep,'lighter',0,0);paint(R,PAL.lampCore,.75*L.sweep,'lighter',Math.sign(Q.x-wx)*e,-e)}}
   // the moon's rim on the edge that faces it (§5.2)
   L.moon=sc.moon?MG:0;
   if(L.moon>0){const m=sc.moon,dx=m[0]-wx,dy=Math.min(-60,m[1]-(n.base-90)),d=Math.hypot(dx,dy);paint(R,PAL.moon,.3*L.moon,'lighter',dx/d*e,dy/d*e)}
@@ -1025,16 +1127,16 @@ const RND=(()=>{
   if(L.beam>.004){const dir=Math.sign(sc.lamp.x+HL.ox-wx)||1,g=R.cx.createLinearGradient(0,0,0,H);g.addColorStop(0,PAL.lampHi);g.addColorStop(1,rgba(PAL.lampHi,.25));
    paint(R,g,.35*L.beam,'lighter',0,0);paint(R,PAL.lampCore,.85*L.beam,'lighter',dir*e,-.4*e)}
  }
- const NGS={maria:[0,19,4,.4],nikos:[0,15,4,.45],lefteris:[62,80,5.5,.5],markos:[0,17,3.4,.42],markosSit:[6,28,3.4,.36]};   // ground shadows: cx, rx, ry, alpha
+ const NGS={maria:[0,19,4,.4],nikos:[0,15,4,.45],lefteris:[62,80,5.5,.5],markos:[0,17,3.4,.42],markosSit:[6,28,3.4,.36],nikosSit:[0,20,3,.3],lefSit:[-6,26,3.6,.42]};   // ground shadows: cx, rx, ry, alpha
  function npcRig(t,dt,n){
   const t0=performance.now(),rm=RMQ.matches;rigSprite(n);const R=n.R,b=n.box,K=R.k;
   const P=POSE[n.rig](n,t,dt,rm),X=R.cx;
   X.setTransform(1,0,0,1,0,0);X.globalAlpha=1;X.globalCompositeOperation='source-over';X.clearRect(0,0,R.c.width,R.c.height);
-  X.setTransform(K,0,0,K,-b[0]*K,-b[1]*K);DRAW[n.rig](X,P,n);
+  const q=n.k||1;X.setTransform(K*q,0,0,K*q,-b[0]*K,-b[1]*K);DRAW[n.rig](X,P,n);
   if(NPCD.probe)R.sig=rigSig(R.c);
   R.pose=[P.yaw,P.chin,P.br,P.sh,P.rub,P.kb,P.tw,P.up,P.drop].map(v=>v==null?'':(+v).toFixed(4)).join(',');
   npcLight(n,dt,P);
-  if(NPCD.hide!==n.id){const g=NGS[n.rig];ctx.fillStyle=PAL.ink0;ctx.globalAlpha=g[3];ctx.beginPath();ctx.ellipse(n.x+g[0],n.base,g[1],g[2],0,0,TAU);ctx.fill();ctx.globalAlpha=1;
+  if(NPCD.hide!==n.id){const g=NGS[n.rig];ctx.fillStyle=PAL.ink0;ctx.globalAlpha=g[3];ctx.beginPath();ctx.ellipse(n.x+g[0]*q,n.base,g[1]*q,g[2]*q,0,0,TAU);ctx.fill();ctx.globalAlpha=1;
    ctx.drawImage(R.c,n.x+b[0],n.base+b[1],b[2],b[3])}
   R.cost+=performance.now()-t0;R.nc++;
  }
@@ -1080,6 +1182,37 @@ const RND=(()=>{
   ctx.globalAlpha=.1*k;ctx.save();ctx.translate(Q.x,Q.y+60);ctx.scale(260,120);ctx.fillStyle=T.halo;ctx.fillRect(-1,-1,2,2);ctx.restore();
   ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
  }
+ /* ---------- Ζ8α the café (sc.fire, sc.farLamp, sc.clock) ----------
+    fireAt: how much of the café's flames reaches a point, and from where (a flame breathes: never a bulb). farLamp: the lighthouse
+    far out on its cape, seen through the window — while the light turns, its lantern flares every 8 s as the beam faces us (the same
+    turn as the window's sweep, sweepAt) and, side-on, a faint ray swings across the glass; held (RND.hold, Κ1.Τ) it stares at full
+    flare. clockLive: the wall clock shows the game's clock (S.t), the pendulum swings once a second (still under reduced motion). */
+ const FIRE={a:0,dx:0,dy:0};
+ function fireAt(sc,x,y,t){let a=0,dx=0,dy=0;
+  for(const F of sc.fire){const d=Math.hypot(F.x-x,(F.y-y)*.6),k=Math.max(0,1-d/F.r)*F.a*(RMQ.matches?.9:.82+.18*Math.sin(t*9.3+F.x)*Math.sin(t*3.7+F.y));
+   if(k>0){a+=k;dx+=(F.x-x)*k;dy+=(F.y-y)*k}}
+  const n=Math.hypot(dx,dy)||1;FIRE.a=Math.min(1,a);FIRE.dx=dx/n;FIRE.dy=dy/n;return FIRE}
+ const FL={g:0,ray:0};let FLP=null,FLs='';
+ function farLamp(t,Q){FL.g=0;FL.ray=0;if(!beamOn())return;
+  if(FLs!==Q.ap){FLs=Q.ap;FLP=new Path2D(Q.ap)}
+  const W=sweepAt(t),g=BH!=null?1:W.g,c=BH!=null?0:W.c;FL.g=g;
+  ctx.save();ctx.clip(FLP);ctx.globalCompositeOperation='lighter';
+  // the ray, seen from the side: it swings out across the glass and shortens as it turns to us
+  const ra=(1-g)*.22*Math.min(1,Math.abs(c)*1.6);FL.ray=ra;
+  if(ra>.01){const L=Q.box[2]*1.2*c,gr=ctx.createLinearGradient(Q.x,Q.y,Q.x+L,Q.y);gr.addColorStop(0,rgba(PAL.lampHi,ra*2.2));gr.addColorStop(1,rgba(PAL.lampHi,0));
+   ctx.fillStyle=gr;ctx.beginPath();ctx.moveTo(Q.x,Q.y-1.2);ctx.lineTo(Q.x+L,Q.y-9);ctx.lineTo(Q.x+L,Q.y+7);ctx.lineTo(Q.x,Q.y+1.2);ctx.closePath();ctx.fill()}
+  // the lantern: a point that blooms when the beam faces the café
+  const r=5+70*g*g,gr=ctx.createRadialGradient(Q.x,Q.y,0,Q.x,Q.y,r);gr.addColorStop(0,rgba(PAL.lampCore,.55+.45*g));gr.addColorStop(.25,rgba(PAL.lampHi,.35*g+.1));gr.addColorStop(1,rgba(PAL.lamp,0));
+  ctx.fillStyle=gr;ctx.fillRect(Q.x-r,Q.y-r,r*2,r*2);
+  if(g>.05){ctx.globalAlpha=g*.5;ctx.fillStyle=PAL.lampHi;ctx.fill(FLP)}   // the whole glass goes pale as it faces us
+  ctx.restore();ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}
+ const CLK={h:0,m:0,p:0};
+ function clockLive(t,Q){const tm=S&&isFinite(S.t)?S.t:130,m=tm%60,h=(tm/60)%12,x=Q.x,y=Q.y;CLK.h=Math.floor(tm/60);CLK.m=Math.floor(m);
+  const hand=(a,l,w,col)=>{ctx.strokeStyle=col;ctx.lineWidth=w;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x-Math.sin(a)*l*.18,y+Math.cos(a)*l*.18);ctx.lineTo(x+Math.sin(a)*l,y-Math.cos(a)*l);ctx.stroke()};
+  hand(h/12*TAU,Q.r*.52,1.8,PAL.paperInk);hand(m/60*TAU,Q.r*.8,1.1,PAL.paperInk);ctx.fillStyle=PAL.bronzeDk;ctx.beginPath();ctx.arc(x,y,1.4,0,TAU);ctx.fill();
+  const [px,py,pl]=Q.pend,sw=RMQ.matches?0:.2*Math.sin(t*Math.PI);CLK.p=sw;   // one swing a second: the café's tick
+  ctx.save();ctx.beginPath();ctx.rect(px-9,py-34,18,40);ctx.clip();ctx.translate(px,py-32);ctx.rotate(sw);ctx.strokeStyle=PAL.bronzeDeep;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,pl-6);ctx.stroke();
+  ctx.fillStyle=PAL.bronzeDk;ctx.beginPath();ctx.arc(0,pl-4,4.2,0,TAU);ctx.fill();ctx.fillStyle=PAL.lampHi;ctx.globalAlpha=.55;ctx.beginPath();ctx.arc(-1.2,pl-5.4,1.4,0,TAU);ctx.fill();ctx.restore();ctx.globalAlpha=1}
  function warm(t,list){
   // human light breathes: a flame behind glass, never a bulb
   ctx.globalCompositeOperation='lighter';
@@ -1345,6 +1478,8 @@ const RND=(()=>{
   if(sc.drips){const D=dripsLive(t,sc.drips);if(sc.pool)poolLive(t,sc.pool,D)}
   if(sc.shore)shore(t,sc,sc.shore,bm,sc.lamp,ox);
   if(sc.warm)warm(t,sc.warm);
+  if(sc.farLamp)farLamp(t,sc.farLamp);   // Ζ8α: the lighthouse's flash in the café's window (held: it stares)
+  if(sc.clock)clockLive(t,sc.clock);     // Ζ8α: the café's wall clock — the night's own time, and its pendulum
   {const g=sc.signal;if(g&&g.front)signalLive(t,g)}   // Ζ7: the storm lamp in Nikos's hand on the beach (near: over the front layer)
   if(BH!=null&&beamOn()&&sc.holdGlow)for(const g of sc.holdGlow){ctx.globalCompositeOperation='lighter';const gr=ctx.createRadialGradient(g.x,g.y,0,g.x,g.y,g.r);gr.addColorStop(0,'rgba(255,246,216,'+g.a+')');gr.addColorStop(1,'rgba(255,246,216,0)');ctx.fillStyle=gr;ctx.fillRect(g.x-g.r,g.y-g.r,g.r*2,g.r*2);ctx.globalCompositeOperation='source-over'}   // Ζ4: the stopped beam on the café's glass
   if(sc.strip)stripLive(t,sc.strip);
@@ -1410,6 +1545,7 @@ const RND=(()=>{
   order:y=>order(y).map(i=>i.id),feetCovered,
   touch:id=>{const o=cur&&cur.touch.find(o=>o.id===id);return o?o.a:0},   // tests: how strongly the beam lights `id` now
   par:()=>({...PX}),moonLight:()=>ML,moonGlow:()=>MG,
+  cafe:()=>({far:{...FL},clock:{...CLK},fire:{...FIRE},hero:RIG.lit.fire||0}),   // Ζ8α tests: the far lamp's flare / ray, the clock's hands and pendulum, the flames' reach
   spill:()=>({...SP}),
   motes:()=>({...SW}),
   leds:()=>({...LED}),

@@ -170,6 +170,16 @@ const SND=(()=>{
      d.buffer=A_.white;bp.type='bandpass';bp.frequency.value=between(r,3500,6500);bp.Q.value=5;dg.gain.setValueAtTime(.035,t);dg.gain.exponentialRampToValueAtTime(.0005,t+.03);
      d.connect(bp);bp.connect(dg);dg.connect(p);p.connect(g);d.start(t,r()*3,.035);d.onended=()=>{try{p.disconnect()}catch(e){}};A_.events++}
     return t+(.08+r()*.5)/Math.max(.2,lv)}})}}
+ /* Ζ8α the stove: a low roar of the fire behind iron (looped noise, fixed), crackles and the odd pop of resin at a steady density, panned
+    to the stove's side of the room (left) */
+ function stove(B,dest){const p=pan(-.45);p.connect(dest);B.nodes.push(p);const s=loopSrc(A_.brown,null),lp=AC.createBiquadFilter(),g=AC.createGain();lp.type='lowpass';lp.frequency.value=240;g.gain.value=.11;
+  s.connect(lp);lp.connect(g);g.connect(p);B.nodes.push(s,lp,g);const r=B.r;
+  B.ev.push({next:AC.currentTime+.2,fn(t){if(sndOn){if(r()<.16)burst(t,between(r,.04,.09),{type:'bandpass',f:between(r,500,900),q:1.2,g:between(r,.05,.08),shape:'hit'},p);
+    else burst(t,between(r,.012,.03),{type:'highpass',f:between(r,2200,4200),q:.8,g:between(r,.03,.06),shape:'hit'},p);A_.events++}
+   return t+(r()<.3?between(r,.03,.09):between(r,.12,.5))}})}
+ /* Ζ8α the wall clock: tick-tock, one a second, the tock a little lower — the café's own unhurried beat */
+ function tickTock(B,dest){const p=pan(.55);p.connect(dest);B.nodes.push(p);let k=0;
+  B.ev.push({next:Math.ceil(AC.currentTime)+.05,fn(t){if(sndOn){burst(t,.016,{type:'bandpass',f:k%2?2100:2600,q:3,g:.07,shape:'hit'},p);burst(t,.03,{type:'lowpass',f:420,q:1,g:.05,shape:'hit'},p);k++;A_.events++}return t+1}})}
  /* a drip in the cave: a falling plink, dry and into the reverb */
  function drips(B,dest){const r=B.r;B.ev.push({next:AC.currentTime+.4,fn(t){if(sndOn){const o=AC.createOscillator(),g=AC.createGain(),p=pan(between(r,-.8,.8)),f=between(r,850,2300);
    o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.52,t+.05);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.07*(.35+r()*.65),t+.003);g.gain.exponentialRampToValueAtTime(.0004,t+.16);
@@ -284,6 +294,13 @@ const SND=(()=>{
    swell(B,both('swell-bus',.7),.045,90);
    waves(B,both('sea',1),r=>({dur:between(r,6,9),att:between(r,1.5,2.5),g:between(r,.05,.08),f0:120,f1:between(r,380,520),pan0:between(r,.35,.7),pan1:between(r,.5,.85),s:[3,5],l:[7,12]}));   // the sea, far, at the mouth (right)
    drips(B,both('drips',.45));wind(B,both('draught',1),{g:.007,broad:240});rain(B,both('rain-bus',1),'mouth',.016)},
+  /* Ζ8α the café: the harbour through its wall and glass (low), the stove's fire (a soft roar, its crackle at a steady density), the
+     wall clock's tick-tock (one a second: the café's own rhythm), rain on the window — every layer at a constant level (§0 Β) */
+  cafe(B){const wall=AC.createBiquadFilter();wall.type='lowpass';wall.frequency.value=300;wall.connect(B.out);B.nodes.push(wall);
+   swell(B,wall,.06,85);const sea=layer(B,'sea',1,wall);
+   waves(B,sea,r=>{const[a,b]=side(r);return {dur:between(r,6,9),att:between(r,1.5,2.5),g:between(r,.06,.09),f0:100,f1:between(r,260,360),pan0:a*.4,pan1:b*.4,s:[3,5],l:[7,12]}});
+   wind(B,B.out,{g:.008,broad:640,whistle:[1480],q:22,wh:.35});   // at the door's gap
+   stove(B,layer(B,'stove',1));tickTock(B,layer(B,'clock',1));rain(B,B.out,'glass',.034)},
   title(B){swell(B,B.out,.06,100);const sea=layer(B,'sea',1);
    waves(B,sea,r=>{const[a,b]=side(r);return {dur:between(r,6,10),att:between(r,1.2,2.4),g:between(r,.06,.1),f0:170,f1:between(r,800,1300),hiss:1900,hissG:.015,pan0:a,pan1:b,s:[2.5,4.5],l:[6,11]}});
    wash(B,B.out,.06,480);wind(B,B.out,{g:.032,broad:400,whistle:[910],q:12,wh:.6});rain(B,B.out,'out',.05)},
@@ -291,7 +308,7 @@ const SND=(()=>{
    waves(B,sea,r=>{const[a,b]=side(r);return {dur:between(r,8,12),att:between(r,1.5,2.5),g:between(r,.05,.08),f0:200,f1:between(r,700,1100),hiss:2600,hissG:.025,pan0:a,pan1:b,s:[4,6],l:[8,13]}});
    wash(B,B.out,.06,520);wind(B,B.out,{g:.014,broad:340});rain(B,B.out,'out',v==='lost'?.07:.02)}   // dawn after the storm; for «lost», still night and rain
  };
- const TRIM={harbor:2.4,inside:2.4,cave:5,title:1.2,end:1.3,store:1.2,lamp:1.3,vault:1.25,tower:1,beach:1};   // Ζ2: each bed at the amb reference (≈ −30 dBFS short-term) so the rider has little to do   // bed loudness, matched by ear-ish (RMS on the amb bus ≈ −27…−30 dBFS, peaks under the limiter)
+ const TRIM={harbor:2.4,inside:2.4,cafe:2.25,cave:5,title:1.2,end:1.3,store:1.2,lamp:1.3,vault:1.25,tower:1,beach:1};   // Ζ2: each bed at the amb reference (≈ −30 dBFS short-term) so the rider has little to do   // bed loudness, matched by ear-ish (RMS on the amb bus ≈ −27…−30 dBFS, peaks under the limiter)
  const PLACES=Object.keys(BEDS);
  function wantAmb(){if(document.querySelector('#start.show'))return 'title';if(document.querySelector('#end.show'))return 'end';
   const id=st.scene||(typeof S!=='undefined'&&S&&S.scene);return BEDS[id]?id:'harbor'}
@@ -438,7 +455,7 @@ const SND=(()=>{
   if(typeof CYC!=='undefined'&&CYC.breath()&&id!=='vault'&&id!=='store')return 'calm';   // Ζ3: a breath is warm
   if(f.lit)return id==='inside'&&f.argos!=='kill'?'mystery':'calm';
   if(f.late||(t>=PRESS&&id!=='inside'))return 'drama';
-  return {beach:'calm'}[id]||'mystery'}
+  return {beach:'calm',cafe:'calm'}[id]||'mystery'}   // Ζ8α: the café is the human room of the night
  function musWant(){if(document.querySelector('#start.show')){MM.ov=null;return ['mystery','title']}
   const s=SS();if(document.querySelector('#end.show')){const v=s&&s.f&&s.f.verdict;return [{clean:'happy',forgiven:'calm',lost:'drama'}[v]||'calm','end']}
   const sg=$id('stage');if(sg&&sg.classList.contains('judge'))return ['drama','judge'];
@@ -527,7 +544,7 @@ const SND=(()=>{
    every node is disconnected (F.live counts the voices alive). Footsteps: one per heel strike of the rig (js/render.js), the
    surface from the place (harbor/tower stone, beach sand, inside wood, cave water), a seeded variation per step (pitch, filter,
    level, timing) and a run variant (harder, shorter, brighter); in the cave ~35% of each step also goes into the cave's convolver. */
- const PAN_MAX=.6,SURF={harbor:'stone',tower:'stone',beach:'sand',inside:'wood',cave:'water',store:'wood',lamp:'iron',vault:'iron'};
+ const PAN_MAX=.6,SURF={harbor:'stone',tower:'stone',beach:'sand',inside:'wood',cafe:'wood',cave:'water',store:'wood',lamp:'iron',vault:'iron'};
  const F={count:{},steps:0,bySurf:{},last:null,live:0,made:0,rev:0,crackle:null,r:null};
  const panOf=x=>typeof x==='number'&&isFinite(x)?Math.round(Math.max(-PAN_MAX,Math.min(PAN_MAX,(x-400)/400*PAN_MAX))*1000)/1000:0;
  function fBufs(){if(F.crackle)return;noiseBufs();F.r=rng(hash('foley')+((Date.now()/1000)|0));
@@ -624,6 +641,8 @@ const SND=(()=>{
   vibrate(V,t,o){const n=Math.max(1,Math.min(5,+(o&&o.n)||2));
    for(let i=0;i<n;i++){const t0=t+i*.75;ping(V,t0,{f:162+i,g:.07,len:.42,type:'square',lp:780,a:.02,hold:1});ping(V,t0,{f:326,g:.03,len:.42,type:'sawtooth',lp:1300,a:.02,hold:1});
     grain(V,t0,{f:1100,q:3,g:.05,a:.03,len:.42,shape:'swell'})}},
+  /* Ζ8α the café's black telephone: the hammer between its two bells (~16 strikes a second), two rings */
+  ring(V,t){for(let k=0;k<2;k++)for(let i=0;i<18;i++){const d=t+k*1.7+i/16,b=i%2;ping(V,d,{f:b?1320:1180,g:.018,len:.14,type:'triangle'});ping(V,d,{f:b?3310:2960,g:.006,len:.08})}},
   /* Ε2 the lamp room. pin: ΑΡΓΟΣ's maintenance pin drawn out of his brake — steel on steel, a click, the brake's coil letting go */
   pin(V,t){grain(V,t,{buf:'c',f:3200,f2:2400,q:1.4,g:.22,a:.06,len:.28,shape:'swell'});grain(V,t+.3,{type:'highpass',f:2600,q:.8,g:.32,a:.001,len:.02});ping(V,t+.3,{f:2900,g:.035,len:.1,type:'triangle'});
    grain(V,t+.42,{type:'lowpass',f:180,q:1,g:.55,a:.002,len:.09});ping(V,t+.42,{f:50,g:.05,len:.25,type:'sawtooth',lp:300})},

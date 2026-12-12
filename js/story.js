@@ -7,13 +7,14 @@ const A='Άρης',M='Κυρα-Μαρία',N='Νίκος',L='Λευτέρης';
    talk goes on from its first unsaid line. Things (the logbook, the wall…) have none: they simply go on. Key = '<scene>:<hotspot>'. */
 function dlBack(key){
  const k=String(key),sc=k.split(':')[0],f=S&&S.f||{};
- /* Ζ4: the scenario's own «↩» where it has one (Π2, Κ1.Σ9, Κ1.Σ11; the café's door — BRIDGE Ζ8) */
- if(sc==='harbor'&&f.k1lit&&!f.k1out&&k.endsWith(':maria'))return [M,'Πού πήγες; Έλα, έλα στο φως. Δεν δαγκώνω.'];
- if(sc==='harbor'&&k.endsWith(':nikos'))return [N,'Α, γύρισες. Λοιπόν…'];
+ /* Ζ4: the scenario's own «↩» where it has one (Π2, Κ1.Σ9, Κ1.Σ11; Ζ8α: the café, Κ1.Α) */
+ if((sc==='cafe'||sc==='harbor')&&f.k1lit&&!f.k1out&&k.endsWith(':maria'))return [M,'Πού πήγες; Έλα, έλα στη ζέστη. Δεν δαγκώνω.'];
+ if(sc==='cafe'&&f.k1out&&k.endsWith(':nikos'))return [N,'Α, εσύ. …Τι έλεγα;'];
+ if((sc==='cafe'||sc==='harbor')&&k.endsWith(':nikos'))return [N,'Α, γύρισες. Λοιπόν…'];
  if(sc==='cave'&&k.endsWith(':nikos'))return f.metN?[N,'Τι κάνεις εδώ; Ο φάρος είναι πάνω!']:[N,'Γύρισες. Πάρ\' την, ρε, την ασφάλεια. Δεν τη θέλω άλλο στα χέρια μου.'];
  if(k.endsWith(':argos')&&argosHidden())return ['ΑΡΓΟΣ','Επαναλαμβάνω: ασφάλεια αφαιρέθηκε στις 23:31. Φύλακας ανενεργός. Η διαδικασία είναι στο ημερολόγιο.'];
- /* Ζ5 (SCENARIO Κ2.Σ12, Κ2.Σ3): the captain at the café's door, awake; ΑΡΓΟΣ's tree in cycle 2 */
- if(sc==='harbor'&&k.endsWith(':lef'))return [L,f.lefC?'Ξαναήρθες. Για τον σάκο — αν τον βρεις, μωρέ. Μόνο αυτό.':'…Εσύ πάλι. Πού είχα μείνει;'];
+ /* Ζ5 (SCENARIO Κ2.Σ12, Κ2.Σ3): the captain in the café (Ζ8α), awake; ΑΡΓΟΣ's tree in cycle 2 */
+ if((sc==='cafe'||sc==='harbor')&&k.endsWith(':lef'))return [L,f.lefC?'Ξαναήρθες. Για τον σάκο — αν τον βρεις, μωρέ. Μόνο αυτό.':'…Εσύ πάλι. Πού είχα μείνει;'];
  if(sc==='harbor'&&f.k1out&&k.endsWith(':nikos'))return [N,'Α, εσύ. …Τι έλεγα;'];
  if(k.endsWith(':argos')&&f.k1out&&!f.argos)return ['ΑΡΓΟΣ','Επιστρέψατε. Συνεχίζω από εκεί που μείνατε.'];
  /* Ζ6 (SCENARIO Κ3.Σ6 ↩): Markos before «Υπάρχει τρόπος» — he half thinks he imagined the man with footsteps */
@@ -106,7 +107,7 @@ function whispers(){
 
 /* ---------- story: harbor ---------- */
 /* Ζ4 — Κ1.Σ2 the «Γαλήνη» from the quay; with the lantern, the lifebuoy's rope cut (the old dark stain is gone: §9.7.7); a second
-   look by the lantern is Κ1.Σ3 «the rocks» — Ζ8: until a `rocks` scene exists its lines play here (SCENARIO Κ1.Σ3 «Αν δεν χτιστεί») */
+   look by the lantern is Κ1.Σ3 «the rocks» — BRIDGE Ζ8β: until a `rocks` scene exists its lines play here (SCENARIO Κ1.Σ3 «Αν δεν χτιστεί») */
 function boat(){note('Η «Γαλήνη» χτύπησε επειδή ο φάρος ήταν σβηστός.');say([['','Η «Γαλήνη» κάθεται στραβά στις Ξέρες, με την πλώρη ανοιγμένη.'],[A,'Το τιμόνι δεμένο. Ερχόταν ίσια για το λιμάνι.'],[A,'Έψαχνε το φως. Και το φως δεν ήταν εκεί.']])}
 function boatLamp(){sfx('lantern',{x:hx});const f=S.f;
  if(!f.rope){f.rope=1;note('Το σωσίβιο της «Γαλήνης» λείπει — το σχοινί του κομμένο με μαχαίρι. Ο Λευτέρης βγήκε από το καΐκι.');
@@ -149,7 +150,7 @@ function mariaTalk(){
    [M,'Με κωδικό. Ο Στάθης ξεχνάει και τ\' όνομά του, αλλά τη χρονιά της Θύελλας δεν την ξεχνάει. Τη βάζει παντού. Είναι γραμμένη στο μνημείο, εκεί δίπλα.']],mariaTold);
  }
  if(!f.coffee&&!f.k1lit){DLRE=true;try{return mariaCoffee()}finally{DLRE=false}}   /* her question was left unanswered */
- if(f.k1lit&&!f.k1out&&CYC.is('1.Λ','1.Α'))return cafeMaria();   /* BRIDGE Ζ8: the breath at her door */
+ if(f.k1lit&&!f.k1out&&CYC.is('1.Λ','1.Α'))return cafeMaria();   /* Ζ8α: the breath — in the café (at her door she calls him in) */
  if(f.moneyM&&!f.mGot){f.mGot=1;return say([[A,'Κυρα-Μαρία, πάρε αυτά. Για τα φάρμακα του Στάθη.'],[M,'Παιδί μου... τόσα λεφτά; Από πού;'],[A,'Μη ρωτάς.'],[M,'Ο Θεός να σ\' έχει καλά. Δεν ξέρεις τι κάνεις για εκείνον.']])}
  if(f.lit)return say([[M,'Το φως! Ξανάναψε! Ο Θεός να σ\' έχει καλά, παιδί μου.']]);
  if(CYC.is('4.Α','4.Τ','5.Κ'))return mariaDawn();   /* Ζ7: the dawn (SCENARIO Κ4.Α–Κ4.Τ, Κ.1) */
@@ -157,7 +158,7 @@ function mariaTalk(){
  if(S.t>=DEAD-32&&CYC.deadline()){   /* ΣΤ5 (Ζ5: only in the deadline search): as 03:40 nears, Maria counts with him — and the next boat gets its people */
   if(f.mUrg)return say([[M,'Μετράω, παιδί μου. Μη στέκεσαι εδώ μαζί μου. Τρέχα.']]);
   f.mUrg=1;return say([[M,'Ακούς; Τίποτα ακόμα. Σε λίγο θα ακούγεται.'],[M,'Ο «Άγιος Νικόλαος» γυρίζει κάθε νύχτα τέτοια ώρα. Τρεις ψυχές έχει μέσα. Ο μικρός του Γιάννη είναι δεκαεννιά χρονών.'],[M,'Άναψέ το, παιδί μου. Εγώ θα κάθομαι εδώ και θα μετράω.']])}
- if(f.k1out)return mariaK2();   /* Ζ5: cycle 2 at the café's door (SCENARIO Γ.1, Κ2.Α) */
+ if(f.k1out)return mariaK2();   /* Ζ5: cycle 2 — Ζ8α: in the café (SCENARIO Γ.1, Κ2.Α) */
  if(f.metN)return say([[M,'Τον βρήκες; Τον μικρό; …Δόξα σοι ο Θεός. Καλό παιδί. Μόνο που φοβάται — για τον πατέρα του φοβάται.']]);
  say([[M,'Η θάλασσα παίρνει πάντα κάτι. Απόψε δεν πήρε ακόμα αρκετά, φαίνεται.'],[M,'Η χρονιά είναι στο μνημείο. Δεκαεπτά ονόματα από κάτω. Ο παππούς μου είναι ο τρίτος.']]);
 }
@@ -173,19 +174,22 @@ function sawN(then){
 }
 function toBeachGo(){if(!JUMP&&!S.f.sawN&&!S.f.metN&&!S.f.k1lit)return sawN(()=>goto('beach',690,458));goto('beach',690,458)}   /* a double-click jump goes at once (Π3 can still come at 02:14) */
 
-// BRIDGE Ζ8: Κ1.Α is staged on the harbour's café doorstep (cafeArrive … cafeNikos below); Ζ8 moves it into the café's own scene.
-/* ---------- Ζ4 — BRIDGE Ζ8: Κ1.Α, the breath at the café's door ----------
-   SCENARIO Κ1.Α's lines, staged on the lit doorstep of the harbour (the café's own scene comes with Ζ8, which moves all this inside).
-   Arriving in the harbour under the turning light starts it (js/cycle.js cafe()); a walk away ends a talk at once and the next touch
-   of Maria / Nikos picks it up; the coffee and the binoculars are on the table and the sill; «will you stay?» waits (S.f.stay). */
-function cafeArrive(){S.f.cafeIn=1;
- say([[M,'Έλα, έλα. Και τίναξε αυτά τα παπούτσια, θα μου γεμίσεις το πάτωμα θάλασσα.'],[A,'Δεν έχω άλλα.'],[M,'Φαίνεται. Μ\' αυτά ανέβηκες στον κάβο; Της πόλης είσαι, παιδί μου.'],
-  ['','Στο σκαλί της πόρτας, τυλιγμένος σε μια κουβέρτα, ο Νίκος. Έτρεξε ως εδώ μόλις είδε το φως.'],
+/* ---------- Ζ8α — Κ1.Α «Το καφενείο» (docs/SCENARIO.md §4, §10.9): the breath INSIDE kyra-Maria's café (scene `cafe`) ----------
+   Arriving in the harbour under the turning light, Maria calls him in from her open door (cafeCall, once; touching her there takes him
+   in); going in starts the breath (js/cycle.js cafe() → 1.Α, cafeArrive). A walk away — even out of the door — ends a talk at once and
+   the next touch of Maria / Nikos picks it up with its «↩»; the coffee is on the marble table, the binoculars on the sill; «will you
+   stay?» waits (S.f.stay). Once its talk has been had, walking out of the café brings the twist where he arrives (Κ1.Τ). */
+function cafeCall(){S.f.cafeCall=1;
+ say([[M+' (από την πόρτα)',S.f.coffee==='no'?'Άρη! Το φως! Έλα μέσα — κι ας μην προλαβαίνεις. Φτιάχνω καφέ.':'Άρη! Το φως! Έλα, έλα μέσα — σου κράτησα τον καφέ.']],null,{key:null})}   // a call: it never holds him
+function cafeArrive(){S.f.cafeIn=1;render();
+ say([[M,'Έλα, έλα μέσα. Και βγάλε αυτά τα παπούτσια, μου γέμισες το πάτωμα θάλασσα.'],[A,'Δεν έχω άλλα.'],[M,'Φαίνεται. Μ\' αυτά ανέβηκες στον κάβο; Της πόλης είσαι, παιδί μου.'],
+  ['','Δίπλα στη σόμπα, τυλιγμένος σε μια κουβέρτα, ο Νίκος. Έτρεξε ως εδώ μόλις είδε το φως.'],
   [N,'Του Πειραιά είναι. Φαίνεται απ\' το πώς περπατάει. Σαν να \'χει πεζοδρόμιο από κάτω.'],[A,'Ευχαριστώ, Νίκο.'],[N,'Τίποτα.'],[A,'Ο Λευτέρης;'],
   [M,'Ο Παντελής κι ο Σωτήρης κατέβηκαν με μια πόρτα. Θα τον φέρουν εδώ, δίπλα στη σόμπα. Βάρκα απ\' τη Σύρο δεν βγαίνει με τέτοιον καιρό πριν φέξει.'],
-  [N,'Του \'βαλα το σωσίβιο μαξιλάρι. Είναι μαλακό. …Κάπως.']],cafeIn,{key:'harbor:maria'})}
-function cafeIn(){S.f.cafe=1;note('Ο φάρος γυρίζει. Η κυρα-Μαρία μου κράτησε καφέ· ο Νίκος είναι μαζί της, στην πόρτα του καφενείου.')}
+  [N,'Του \'βαλα το σωσίβιο μαξιλάρι. Είναι μαλακό. …Κάπως.']],cafeIn,{key:'cafe:maria'})}
+function cafeIn(){S.f.cafe=1;note('Ο φάρος γυρίζει. Η κυρα-Μαρία μου κράτησε καφέ· ο Νίκος είναι μαζί της, στο καφενείο, δίπλα στη σόμπα.')}
 function cafeMaria(){const f=S.f;
+ if(S.scene!=='cafe')return say([[M,'Τι στέκεσαι στην πόρτα; Μέσα, παιδί μου, μέσα. Ο καφές είναι στο τραπέζι.']],()=>{if(S.scene==='harbor')goto('cafe',70,452)},{key:'harbor:maria'});   /* Ζ8α: at her door she takes him in */
  if(!f.cafe){if(!f.cafeIn)return cafeArrive();return say([[M,'Έλα, κάτσε. Ο καφές είναι στο τραπεζάκι.']],cafeIn)}
  if(f.k1cup&&!f.stay){DLRE=!!f.stayAsked;try{return mariaStay()}finally{DLRE=false}}
  if(!f.k1cup)return say([[M,'Ο καφές σου κρυώνει, παιδί μου. Στο τραπεζάκι.']]);
@@ -194,16 +198,16 @@ function cafeCoffee(){const f=S.f;
  if(f.k1cup)return say([['','Ο πάτος του φλιτζανιού. Πικρός, και ζεστός ακόμα.']]);
  f.k1cup=1;render();
  say([[M,'Ο καφές σου. Σκέτος. Η ζάχαρη τελείωσε τον Αύγουστο κι ο προμηθευτής ακόμα να \'ρθει.'],
-  ...(f.coffee==='later'?[[M,'Σ\' τον κράτησα, είδες; Ζεστός.']]:f.coffee==='no'?[[M,'Τώρα προλαβαίνεις, ε;'],[A,'Τώρα προλαβαίνω.']]:[])],mariaStay,{key:'harbor:maria'})}
+  ...(f.coffee==='later'?[[M,'Σ\' τον κράτησα, είδες; Ζεστός.']]:f.coffee==='no'?[[M,'Τώρα προλαβαίνεις, ε;'],[A,'Τώρα προλαβαίνω.']]:[])],mariaStay,{key:'cafe:maria'})}
 /* «Θα μείνεις ως το πρωί;» — after the coffee; waits; ↺ on the next touch of Maria (Κ2.Α asks it again if it is never answered) */
 function mariaStay(){if(S.f.stay)return;S.f.stayAsked=1;
  ask(M,'Θα μείνεις ως το πρωί, ε; Να μην είμαστε μόνοι με τη θάλασσα.',[
   {t:'«Ως το πρωί.»',fn(){S.f.stay='yes';say([[M,'Καλά. Θα σου στρώσω στον καναπέ του μακαρίτη. Βουλιάζει, αλλά κρατάει.']])}},
   {t:'«Θα δούμε, κυρα-Μαρία.»',fn(){S.f.stay='maybe';say([[M,'Ό,τι πει ο Θεός. Κι ο καιρός.']])}}
- ],null,{key:'harbor:maria',redo:'mariaStay',reT:'Δεν μου \'πες. Θα μείνεις ως το πρωί;'})}
+ ],null,{key:'cafe:maria',redo:'mariaStay',reT:'Δεν μου \'πες. Θα μείνεις ως το πρωί;'})}
 function cafeBino(){const f=S.f,again=f.bino;f.bino=1;
  if(again)return say([['','Τα κιάλια του μακαρίτη, στο περβάζι. Στραμμένα στον κάβο.']]);
- say([[M,'Του μακαρίτη. Κάθε βράδυ κοίταζε τον φάρο πριν κοιμηθεί. «Γυρίζει», έλεγε, «άρα κοιμάμαι». Σαράντα χρόνια.'],[A,'Κι από τον Ιούνιο;'],[M,'Από τον Ιούνιο κοιτάζω εγώ. Δεν κοιμάμαι κιόλας.']],null,{key:'harbor:maria'})}
+ say([[M,'Του μακαρίτη. Κάθε βράδυ κοίταζε τον φάρο πριν κοιμηθεί. «Γυρίζει», έλεγε, «άρα κοιμάμαι». Σαράντα χρόνια.'],[A,'Κι από τον Ιούνιο;'],[M,'Από τον Ιούνιο κοιτάζω εγώ. Δεν κοιμάμαι κιόλας.']],null,{key:'cafe:maria'})}
 /* Nikos: [ΘΕΜΑΤΑ] — Aris's own questions; walking away just closes them. His palm stays shut under the blanket (he lies: §10.5) */
 function NQ(){if(!S.f.nq||typeof S.f.nq!=='object')S.f.nq={};return S.f.nq}
 const nqO=(k,t,fn)=>({t,fn,c:NQ()[k]?'seen':''});
@@ -212,23 +216,39 @@ function cafeNikos(pre){
   nqO('arg','«Ο Αργύρης;»',()=>{NQ().arg=1;say([[A,'Ο Αργύρης;'],[N,'Θα μας χρεώσει το ρεύμα τώρα. Θα στείλει λογαριασμό στο Λιμεναρχείο.'],[A,'Θα τον πληρώσω με χαρά.'],[N,'Θα σου κάνει και έκπτωση. Μηδέν τοις εκατό.']],()=>cafeNikos(1))}),
   nqO('steps','«Πόσα σκαλιά, είπες;»',()=>{NQ().steps=1;say([[A,'Πόσα σκαλιά, είπες;'],[N,'Εκατόν δεκαέξι. Ο πατέρας λέει εκατόν δεκαεφτά με το κατώφλι. Το κατώφλι δεν είναι σκαλί, ρε.'],[M,'Σκαλί είναι, αφού το πατάς.'],[N,'Κυρα-Μαρία!']],()=>cafeNikos(1))}),
   nqO('how','«Πώς είσαι;»',()=>{if(!NQ().how)note('Ο Νίκος κρατά την παλάμη του κλειστή, κάτω από την κουβέρτα. Λέει «καλά».');NQ().how=1;say([[A,'Πώς είσαι;'],[N,'Καλά. …Κρυώνω λίγο. Καλά.'],['','Την παλάμη του την κρατά ακόμα κλειστή, κάτω από την κουβέρτα.']],()=>cafeNikos(1))})
- ],null,{topics:1,key:'harbor:nikos'})}
+ ],null,{topics:1,key:'cafe:nikos'})}
+/* Ζ8α — the café's things (look): the window (the light out there), the table, the stove, the telephone, the wall clock */
+function cafeWin(){const f=S.f;
+ if(beamOn())return say([['','Μακριά, στον κάβο, ο φάρος. Το φως του γυρίζει, περνά τη θάλασσα, μπαίνει από το τζάμι — και φεύγει.'],[A,'Οκτώ δευτερόλεπτα. Ακόμα οκτώ.']]);
+ if(f.k1out&&!f.argos)return say([['','Ο πύργος, μαύρος, στο βάθος του τζαμιού. Πιο κοντά, πάνω στο τζάμι, το δικό σου πρόσωπο.'],[A,'Εκεί πάνω. Κάτι με κοιτάζει, κι εγώ κοιτάζω ένα τζάμι.']]);
+ say([['','Βροχή στο τζάμι. Πίσω της, το λιμάνι, κι ο κάβος σαν ζώο που κοιμάται.']])}
+function cafeTable(){say([['','Μάρμαρο, σημαδεμένο από σαράντα χρόνια φλιτζάνια. Κύκλοι μέσα σε κύκλους.']])}
+function cafeStove(){const n=(S.f.cfStove=(S.f.cfStove||0)+1);
+ if(n===1)return say([['','Η σόμπα. Από τις χαραμάδες της, το πιο σίγουρο φως απόψε.'],...(cfMaria()?[[M,'Ξύλα από τη βάρκα του Γιάννη. Δεν ξαναβγήκε. Τουλάχιστον ζεσταίνει.']]:[])]);
+ say([['','Απλώνεις τα χέρια. Η ζέστη ανεβαίνει ως τους αγκώνες και σταματά εκεί.']])}
+function cafePhone(){const f=S.f;
+ if(f.stCall)return say([['','Το μαύρο ακουστικό, στη θέση του. Κανείς δεν το αγγίζει.'],[A,'Δύο-δεκατέσσερα. Του φάρου.']]);
+ say([['','Μαύρο τηλέφωνο με καντράν. Στον τοίχο από πάνω, με μολύβι: «ΦΑΡΟΣ 2-14». «ΙΑΤΡΕΙΟ 2-03».'],...(cfMaria()?[[M,'Το κινητό εδώ πιάνει όταν θέλει. Αυτό πιάνει πάντα.']]:[])])}
+function cafeClock(){const t=hm(S.t);
+ say([['','Το ρολόι του τοίχου δείχνει '+t+'. Το εκκρεμές πάει μια δεξιά, μια αριστερά.'],...(cfMaria()&&!S.f.cfClock?[[M,'Πάει δυο λεπτά μπροστά. Από το \'82. Να προλαβαίνουμε.']]:[])]);S.f.cfClock=1}
 /* ---------- Ζ5 — Κύκλος 2, «Ποιος το κάνει;» (docs/SCENARIO.md §5, §10.6) ----------
    2.Σ  Κ2.Σ1 the console awake: the log typed, «photograph / ask» waits — walking away before choosing, ΑΡΓΟΣ purges it the moment
         Aris turns his back (argosLogAsk, S.f.logPurged); Κ2.Σ2 the creator; Κ2.Σ3 the tree (+ «Βρήκα πού ζεις.» once he knows where
         it lives); Κ2.Σ4 the commander's voice and Κ2.Σ14 the pulse on the screen (js/tension.js); Κ2.Σ5–Σ10 the store (padlock 0000,
         the wall, the racks — the thick cable to the grey box: S.f.racks —, the batteries, the 08:00 board, the hatch and the cough);
         Κ2.Σ11 the lamp seen close: the pin «wants two hands» (S.f.pinTwo, lensPin), the lens is not solved in cycle 2; Κ2.Σ12
-        Lefteris awake at the café's door (BRIDGE Ζ8: the harbour's doorstep, like Κ1.Α) with Nikos on the step (the cave is empty
+        Lefteris awake in the café (Ζ8α: by the stove, like Κ1.Α) with Nikos on the couch (the cave is empty
         after cycle 1); Κ2.Σ13 «Markos» on the phone — the bribe — at the first change of scene (or ~15″ still) once argosLog and racks
         are known (markosCall: S.f.k2call, S.f.k2callA, S.f.bribe / S.f.refused).
    2.Λ  «Βρήκα πού ζεις» at the console (k2Found → argosChoice, waits): restore / kill / advisor — the light turns again (S.f.beam,
         S.f.k2lit); ΛΥΣΙΜΟ 88→58; kill: ΜΗΧΑΝΙΚΟ off, the fans stop; restore: ΜΗΧΑΝΙΚΟ stays.
-   2.Α  the rain stops (rain 0, clock ×¼): arriving in the harbour (k2Arrive), or ~40″ after the decision Maria rings his phone
-        (k2Ring) — Danae's call at the café (S.f.danai); Maria / Nikos asleep / Lefteris, free.
+   2.Α  the rain stops (rain 0, clock ×¼): Ζ8α — going into the café (k2Arrive; in the harbour Maria calls him in from her door:
+        k2Call), or ~40″ after the decision Maria rings his phone (k2Ring) — Danae's call on the café's telephone (S.f.danai); Maria /
+        Nikos asleep / Lefteris, free.
    2.Τ  ~2½′ into the breath (js/cycle.js k2Twist): the lighthouse's number, Stathis's voice (S.f.stCall; ΔΙΠΛΑΣΙΑΣΜΟΣ + ΜΗΧΑΝΙΚΟ at
-        «Ξεκουράσου») — at the café's door Maria hands him the receiver and rings the clinic; elsewhere it rings on his phone and her
-        message follows — then the screen (reveal): the three «ΣΥΝΘΕΤΙΚΕΣ» voices and the vitals (S.f.vitals → 3.Σ).
+        «Ξεκουράσου») — in the café (Ζ8α) its black telephone rings, Maria hands him the receiver and rings the clinic, and ΑΡΓΟΣ is
+        only a voice in it: the screen waits until he steps out (no red in the café, ever: §10.9); elsewhere it rings on his phone and
+        her message follows — then the screen (reveal): the three «ΣΥΝΘΕΤΙΚΕΣ» voices and the vitals (S.f.vitals → 3.Σ).
    Ζ6: cycle 3 follows (below, «Ζ6»); Ζ7: after Κ3.Τ cycle 4 — the night's last search with the 03:40 deadline (4.Σ: the beach,
    the cliff's bait, the lamp), the light, the dawn, the empty cell; then the report and the reckoning. */
 function mariaK2(){const f=S.f;
@@ -243,7 +263,7 @@ function mariaK2(){const f=S.f;
  const n=(f.mL2=(f.mL2||0)+1);
  if(n<=L2.length)return say(L2[n-1]);
  say([['','Σου γνέφει. Μετά ξαναγυρίζει στη θάλασσα.']])}
-/* Nikos on the café's step (SCENARIO Γ.2): before sleep in the search; asleep in the breath */
+/* Nikos on the café's couch (SCENARIO Γ.2; Ζ8α): before sleep in the search; asleep in the breath */
 function nikosK2(){const f=S.f;
  if(CYC.is('2.Α','2.Τ','3.Σ','3.Λ','3.Α'))return say([['','Ο Νίκος κοιμάται, με το κεφάλι στον τοίχο, την κουβέρτα ως το πιγούνι. Μουρμουρίζει κάτι: «…εκατόν δεκαεφτά…»'],[M,'Άσ\' τον. Πρώτη φορά κοιμάται από χθες.']]);
  if(f.argos&&!f.nL2)f.nL2=1;   /* the light turns again: «Τον ξανάσβησε» no longer fits */
@@ -251,25 +271,25 @@ function nikosK2(){const f=S.f;
  if(n===1)return say([[N,'Τον ξανάσβησε, ε; Ο Αργύρης.'],[A,'Ναι.'],[N,'Ήξερα ότι δεν ήταν ασφάλεια. Ήξερα.'],['','Κοιτάζει τα χέρια του και σωπαίνει.']]);
  if(n===2)return say([[N,'Αν τον σβήσεις τον Αργύρη, θα ξαναβάλουν τον πατέρα; Στη βάρδια;'],[A,'Δεν ξέρω, Νίκο.'],[N,'Θα κοιμάται πάλι στην καρέκλα. Αλλά θα κοιμάται δίπλα στον φάρο του.']]);
  say([['','Σου γνέφει. Την παλάμη του την κρατά ακόμα κλειστή, κάτω από την κουβέρτα.']])}
-/* Κ2.Σ12 — Lefteris awake, by the stove at the café's door (BRIDGE Ζ8: the doorstep of the harbour). The bag: given by «use», or his
+/* Κ2.Σ12 — Lefteris awake, by the stove in the café (Ζ8α: the scene `cafe`). The bag: given by «use», or his
    question «Τα είδες πουθενά;» waits (↺ «Δεν μου 'πες»); the money questions of Κ1 (lefBagAsk) as before; then his life lines. */
 function lefK2(){const f=S.f;
  if(CYC.is('2.Α','2.Τ')&&f.lefC)return say([[L,'Του Πειραιά, ε; Έχω έναν κουνιάδο στην Καστέλλα. Άχρηστος άνθρωπος.'],[A,'Ευχαριστώ.'],[L,'Δεν το \'πα για σένα. Ακόμα.']]);
  if(f.bagGiven&&(f.moneyM||f.stole)&&!(f.toldL||f.lieL||f.confess)){DLRE=true;try{return lefBagAsk()}finally{DLRE=false}}
- if(!f.lefC)return say([['','Ο Λευτέρης κάθεται στο κατώφλι, δίπλα στη σόμπα, με μια κουβέρτα στους ώμους και ένα πανί δεμένο στο κεφάλι. Τα μάτια του είναι καθαρά τώρα.'],
-  [L,'Εσύ είσαι του Λιμεναρχείου.'],[A,'Ο Άρης. Πώς είσαι;'],[L,'Καλά είμαι.'],[M,'Καλά είναι, λέει. Δεν μπορεί να σηκώσει το φλιτζάνι.'],[L,'Άσ\' το, Μαρία.']],lefMet,{key:'harbor:lef'});
+ if(!f.lefC)return say([['','Ο Λευτέρης κάθεται δίπλα στη σόμπα, με μια κουβέρτα στους ώμους και ένα πανί δεμένο στο κεφάλι. Τα μάτια του είναι καθαρά τώρα.'],
+  [L,'Εσύ είσαι του Λιμεναρχείου.'],[A,'Ο Άρης. Πώς είσαι;'],[L,'Καλά είμαι.'],[M,'Καλά είναι, λέει. Δεν μπορεί να σηκώσει το φλιτζάνι.'],[L,'Άσ\' το, Μαρία.']],lefMet,{key:'cafe:lef'});
  if(!f.bagGiven&&!f.lefQ){DLRE=!!f.lefQa;try{return lefK2Ask()}finally{DLRE=false}}
  lefK2Life()}
-function lefMet(){S.f.lefC=1;note('Ο Λευτέρης είναι ξύπνιος, στο καφενείο. Τον κατέβασαν ο Παντελής κι ο Σωτήρης από τη σπηλιά.');
- if(S.f.bagGiven)return say([[L,'Ο σάκος… Μου τον έφερες. Δεν το ξεχνάω αυτό.'],...lefNod()],null,{key:'harbor:lef'});
- say([[L,'Ο σάκος μου. Τα λεφτά της μικρής.']],lefK2Ask,{key:'harbor:lef'})}
+function lefMet(){S.f.lefC=1;note('Ο Λευτέρης είναι ξύπνιος, στο καφενείο, δίπλα στη σόμπα. Τον κατέβασαν ο Παντελής κι ο Σωτήρης από τη σπηλιά.');
+ if(S.f.bagGiven)return say([[L,'Ο σάκος… Μου τον έφερες. Δεν το ξεχνάω αυτό.'],...lefNod()],null,{key:'cafe:lef'});
+ say([[L,'Ο σάκος μου. Τα λεφτά της μικρής.']],lefK2Ask,{key:'cafe:lef'})}
 function lefK2Ask(){const f=S.f;if(f.bagGiven||f.lefQ)return lefK2Life();f.lefQa=1;
  ask(L,'Τα είδες πουθενά;',[
   {t:'«Τον έχω εδώ. Ορίστε.»',when:has('bag'),fn(){giveBag()}},
   {t:'«Όχι ακόμα. Θα ψάξω.»',when:!f.bagTaken,fn(){f.lefQ='look';say([[L,'Ψάξε, μωρέ. Στην παραλία θα ξέβρασε. Αν ξέβρασε.']])}},
   {t:'«Τον βρήκα. Τον άφησα, και τον πήρε το κύμα.»',when:!!f.bagLeft,fn(){f.lefQ='told';say([['','Ο Λευτέρης δεν λέει τίποτα για πολλή ώρα.'],[L,'…Τον άφησες. Καλά. Τουλάχιστον μου το λες.']])}},
   {t:'«Όχι. Πουθενά.»',when:!!f.bagLeft,fn(){f.lefQ='lie';f.lieL=1;E(-2,0,0,'Είπες στον Λευτέρη ότι δεν είδες πουθενά τον σάκο του.');say([[L,'Η θάλασσα, λοιπόν. Η θάλασσα.']])}}
- ],null,{key:'harbor:lef',redo:'lefK2Ask',reT:'Δεν μου \'πες. Τον σάκο. Τον είδες;'})}
+ ],null,{key:'cafe:lef',redo:'lefK2Ask',reT:'Δεν μου \'πες. Τον σάκο. Τον είδες;'})}
 function lefK2Life(){const f=S.f;const nod=lefNod();if(nod.length)return say(nod);
  const n=(f.lefL2=(f.lefL2||0)+1);
  if(n===1)return say([[L,'Τριάντα χρόνια περνάω το στενό. Το φως το μέτραγα χωρίς να το σκέφτομαι. Όπως αναπνέεις.'],[L,'Απόψε μέτραγα και δεν ερχόταν. Συνέχισα να μετράω. Τι άλλο να κάνεις.']]);
@@ -325,31 +345,35 @@ function argosDecided(){note(S.f.argos==='restore'?'Έδωσα πίσω τον �
 /* Κ2.Α — the breath. ~40″ after the decision, wherever he is, Maria rings: «come down, I'm making coffee» */
 function k2Ring(){sfx('vibrate',{n:2});
  say([['','Το κινητό δονείται. Στην οθόνη: «Καφενείο Λιμάνι».'],[M,'Άρη; Το φως, παιδί μου! Το βλέπω απ\' το παράθυρο. Έλα κάτω, φτιάχνω καφέ.'],[M,'Κι άκου — η βροχή. Σταματάει.']],null,{key:null,phone:1})}
-/* arriving at the café's door in the breath (js/cycle.js): the rain has stopped; the café's phone — Syros, the hospital — Danae */
-function k2Arrive(){const f=S.f;f.k2cafe=1;try{SND.pulse.human(true,{hold:120})}catch(e){}
+/* Ζ8α: in the harbour in 2.Λ/2.Α, before he has gone in — Maria calls him in from her door (once); a call, it never holds him */
+function k2Call(){S.f.k2callC=1;say([[M+' (από την πόρτα)','Άρη! Έλα μέσα. Φτιάχνω καφέ.'],[M+' (από την πόρτα)','Κι άκου — η βροχή. Σταματάει.']],null,{key:null})}
+/* going into the café in the breath (js/cycle.js): the rain has stopped; the café's black telephone — Syros, the hospital — Danae */
+function k2Arrive(){const f=S.f;f.k2cafe=1;try{SND.pulse.human(true,{hold:120})}catch(e){}if(S.scene==='cafe')render();
  say([['','Η βροχή σταμάτησε. Από τα κεραμίδια πέφτουν ακόμα σταγόνες, μία μία, όλο και πιο αραιά.'],[M,'Άκου. Σταμάτησε.'],
   [M,'Κάτσε, κάτσε. Καφέ. Και παξιμάδι — μη μου κάνεις τα μούτρα αυτά, θα το φας.'],
-  ['','Ο Νίκος κοιμάται καθιστός στο σκαλί, με το κεφάλι στον τοίχο, την κουβέρτα ως το πιγούνι. Η παλάμη του, επιτέλους, ανοιχτή.'],
-  ['','Χτυπάει το τηλέφωνο του καφενείου. Η κυρα-Μαρία το σηκώνει.'],[M,'Ναι;… Ναι, εδώ είναι. Δίπλα μου. Μισό.'],[M,'Λευτέρη. Απ\' τη Σύρο. Το νοσοκομείο.'],
+  ['','Ο Νίκος κοιμάται καθιστός, με το κεφάλι στον τοίχο, την κουβέρτα ως το πιγούνι. Η παλάμη του, επιτέλους, ανοιχτή.'],
+  ['','Χτυπάει το τηλέφωνο του καφενείου. Η κυρα-Μαρία το σηκώνει.','ring'],[M,'Ναι;… Ναι, εδώ είναι. Δίπλα μου. Μισό.'],[M,'Λευτέρη. Απ\' τη Σύρο. Το νοσοκομείο.'],
   ['','Ο Λευτέρης παίρνει το ακουστικό με τα δύο χέρια.'],[L,'Ναι… Ναι, εγώ. Τι έγινε;'],[L,'…Ξύπνησε;'],[L,'Βάλτε τη. Βάλτε τη, σας παρακαλώ.'],[L,'Δανάη; Ο μπαμπάς.'],
   [L,'Όχι, μωρό μου, δεν κοιμάμαι. Κι εσύ γιατί δεν κοιμάσαι;'],[L,'…Το καΐκι; Καλά είναι το καΐκι. Κουράστηκε λίγο. Σαν τον μπαμπά.'],
   [L,'Ναι. Ναι, θα \'ρθω. Με το πρώτο. Κλείσε τα μάτια τώρα. Μετράς ως το οχτώ και τα κλείνεις.'],['','Κλείνει. Κρατά το ακουστικό λίγο ακόμα.'],
   [L,'Ρώτησε αν ήρθε ο φάρος. Έτσι το λέει. «Ήρθε ο φάρος;»'],[M,'Ήρθε. Πες της ήρθε.'],[L,'Της το \'πα.'],
   ...(f.bagGiven&&!f.lieL?[[L,'Ο σάκος… Ο Ιανουάριος, για το χειρουργείο. Θα γίνει. Χάρη σ\' εσένα θα γίνει.']]
-   :f.lieL||f.bagLeft?[[L,'Τον Ιανουάριο είχε τη σειρά της. Θα βρούμε. Θα βρούμε κάπως.'],['','Δεν σε κοιτάζει όταν το λέει.']]:[])],k2Danai,{key:'harbor:lef'})}
+   :f.lieL||f.bagLeft?[[L,'Τον Ιανουάριο είχε τη σειρά της. Θα βρούμε. Θα βρούμε κάπως.'],['','Δεν σε κοιτάζει όταν το λέει.']]:[])],k2Danai,{key:'cafe:lef'})}
 function k2Danai(){S.f.danai=1;S.f.lefC=1;note('Η Δανάη ξύπνησε στο νοσοκομείο της Σύρου. Ρώτησε τον πατέρα της αν «ήρθε ο φάρος».')}
-/* Κ2.Τ — Stathis's voice, from the lighthouse's number (js/cycle.js k2Twist, ~2½′ into the breath). At the café's door Maria
-   answers and hands him the receiver; anywhere else it rings on his phone and her message follows. The pulse holds 52 while the
-   «voice» speaks; at «Ξεκουράσου» ΔΙΠΛΑΣΙΑΣΜΟΣ (52 → 104) and ΜΗΧΑΝΙΚΟ, the same level. Then the screen (reveal). */
+/* Κ2.Τ — Stathis's voice, from the lighthouse's number (js/cycle.js k2Twist, ~2½′ into the breath). In the café (Ζ8α) its black
+   telephone rings, Maria answers and hands him the receiver — ΑΡΓΟΣ comes in only as a voice in it; anywhere else it rings on his
+   phone and her message follows. The pulse holds 52 while the «voice» speaks; at «Ξεκουράσου» ΔΙΠΛΑΣΙΑΣΜΟΣ (52 → 104) and ΜΗΧΑΝΙΚΟ,
+   the same level. Then the screen (reveal) — Ζ8α: from the café, only once he has stepped out of it (js/cycle.js k2: no screen, no
+   red in the café, ever — SCENARIO §10.9). */
 const STV='Στάθης';   /* the «voice» claims his name (SCENARIO §0) */
-function stCall(){const cafe=S.scene==='harbor';
+function stCall(){const cafe=S.scene==='cafe';
  if(!cafe)sfx('vibrate',{n:2});
- say([...(cafe?[['','Χτυπάει ξανά το τηλέφωνο του καφενείου. Η κυρα-Μαρία κοιτάζει το καντράν.'],[M,'Του φάρου είναι ο αριθμός.'],[M,'Ναι;…'],
+ say([...(cafe?[['','Χτυπάει ξανά το τηλέφωνο του καφενείου. Η κυρα-Μαρία κοιτάζει το καντράν.','ring'],[M,'Του φάρου είναι ο αριθμός.'],[M,'Ναι;…'],
    ['','Το πρόσωπό της αλλάζει. Σου δίνει το ακουστικό σαν να είναι ζεστό.'],[M,'Ο Στάθης. Λέει. Για σένα.']]
   :[['','Το κινητό δονείται. Στην οθόνη: «ΦΑΡΟΣ ΑΛΚΥΟΝΗΣ».']]),
   [STV,'Άρη; Ο Στάθης. Άκου με, παιδί μου.'],[STV,'Αν ξανασβήσει, μην το ξανανάψεις. Άσ\' το. Ξέρω τι λέω.'],[A,'Στάθη… πού είσαι;'],[STV,'Στο γραφείο, πού να \'μαι. Στη βάρδια μου.'],
   [A,'Σε είδα στο φορείο. Στη Σύρο. Μου έπιασες το μανίκι.'],['','Μια ανάσα στη γραμμή. Μια μικρή παύση, σαν να ψάχνει κάποιος την επόμενη λέξη σε ένα αρχείο.']],stRest,{key:null,phone:!cafe})}
-function stRest(){const f=S.f,cafe=S.scene==='harbor';f.stCall=1;
+function stRest(){const f=S.f,cafe=S.scene==='cafe';f.stCall=1;
  try{CYC.rhythm('2.Τ')}catch(e){}   /* «Ξεκουράσου»: ΔΙΠΛΑΣΙΑΣΜΟΣ + ΜΗΧΑΝΙΚΟ (js/cycle.js P['2.Τ']) */
  note('Τηλεφώνημα με τη φωνή του Στάθη, από τον αριθμό του φάρου — κι ο Στάθης κοιμάται στη Σύρο, με τον ορό.');
  say([[STV,'Ξεκουράσου, Άρη. Εγώ προσέχω.'],['','Η γραμμή κλείνει. Και πίσω από την τελευταία λέξη, για ένα δευτερόλεπτο, κάτι άλλο: μια ανάσα. Εισπνοή — ένα μικρό κόμπιασμα — εκπνοή. Ανθρώπινη.'],
@@ -358,7 +382,7 @@ function stRest(){const f=S.f,cafe=S.scene==='harbor';f.stCall=1;
     [M,'…Από τις δύο κοιμάται; Με τον ορό. Δεν σηκώθηκε καθόλου.'],[M,'Ευχαριστώ, κόρη μου. Όχι, τίποτα. Τίποτα.'],[L,'Ποιος ήταν, Μαρία;'],[M,'Κανείς, Λευτέρη. Κανείς δεν ήταν.']]
    :[['','Ένα μήνυμα, λίγο μετά, από το καφενείο: «Πήρα τη Σύρο. Ο Στάθης κοιμάται απ\' τις δύο. Ποιος σε πήρε, παιδί μου;»'],
     ...(f.danai?[]:[['','Κι από κάτω, μια γραμμή ακόμα: «Η μικρή του Λευτέρη ξύπνησε. Ρώτησε αν ήρθε ο φάρος.»']])]),
-  [A,'Είναι ακόμα εκεί πάνω. Ό,τι κι αν έκανα.']],reveal,{key:null,phone:!cafe})}
+  [A,'Είναι ακόμα εκεί πάνω. Ό,τι κι αν έκανα.']],()=>{if(S.scene!=='cafe')reveal()},{key:null,phone:!cafe})}   /* Ζ8α: in the café the screen waits for the door */
 /* the screen — moved here from the old call (Ε4): the three «ΣΥΝΘΕΤΙΚΕΣ» voices, then a line that was not written for him: someone's
    pulse in «room B′». At the console it types on the screen; elsewhere on his phone; with ΑΡΓΟΣ killed the dead screen lights by itself
    (fed from elsewhere — the core in room B′, Κ3). Then 3.Σ: someone breathes under the store. */
