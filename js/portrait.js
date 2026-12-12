@@ -55,6 +55,7 @@ const PT=(()=>{
   if(sc==='cave')return {c:P.lamp,k:.8,warm:1};
   if(sc==='cafe')return {c:P.lamp,k:.74,warm:1};   // Ζ8α: the stove and the paraffin lamp
   if(sc==='inside'&&S.f&&S.f.lit)return {c:P.lampHi,k:.78,warm:1};
+  if(typeof dawnLit==='function'&&dawnLit()&&['harbor','tower','beach','lamp','rocks'].includes(sc))return {c:P.lampHi,k:.7,warm:1};   // Ζ8β: the low sun of the dawn
   return {c:P.moon,k:.78,warm:0};
  }
  /* one human face, 3/4 to the right, lit from the right; ch: per-character options */

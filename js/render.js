@@ -77,6 +77,7 @@ const RND=(()=>{
   T.eye=rg([[0,'rgba(255,70,50,.9)'],[1,'rgba(255,40,30,0)']]);
   T.adv=rg([[0,rgba(PAL.argosAdv,.7)],[1,rgba(PAL.argosAdv,0)]]);   // Reviewer Γ3α note 3: the console's glow in advisor mode
   T.spot=rg([[0,'rgba(255,240,200,.8)'],[1,'rgba(255,240,200,0)']]);
+  T.foam=rg([[0,rgba(PAL.salt,.9)],[.55,rgba(PAL.salt,.28)],[1,rgba(PAL.salt,0)]]);   // Ζ8β: the reef's white water
   // cave darkness: rendered ONCE, at half resolution, as a 2000x1200 (logical) sheet of .94 darkness with a soft hole in
   // its centre (Γ3γ: a wider, smoother falloff, r≈270); each frame it is simply drawn centred on the lantern (no per-frame clear/fill)
   const DK=mk(1000,600),dx=DK.getContext('2d');dx.fillStyle='rgba(3,2,5,.94)';dx.fillRect(0,0,1000,600);
@@ -122,7 +123,7 @@ const RND=(()=>{
    if(tag==='sea')b.front=sprite(mk2,[0,0,800,500]);
    else{const P=(sc.par&&sc.par[tag])||{k:0,box:[0,0,800,500]};b.par.push({tag,k:P.k,box:P.box,s:sprite(mk2,P.box)})}}
   b.touch=(sc.touch?sc.touch():[]).map(o=>({id:o.id,occ:o.occ||null,flat:!!o.flat,w:o.w||1,box:o.box,base:o.base,x:o.box[0]+o.box[2]/2,hw:o.box[2]/2,s:sprite(o.m,o.box),a:0}));
-  b.npc=(sc.npc?sc.npc():[]).map(n=>{const o={id:n.id,x:n.x,base:n.y,box:n.box,k:n.k||1,br:n.br||.014,ph:n.x*.37,rig:n.rig||null};   /* Ζ8α: k — a rig drawn bigger (the café is nearer the camera); its box is in world units */o.s=o.rig?rigSprite(o):sprite(n.m,n.box);return o});   // Γ4β: rigs (live) or SVG sprites
+  b.npc=(sc.npc?sc.npc():[]).map(n=>{const o={id:n.id,x:n.x,base:n.y,box:n.box,k:n.k||1,br:n.br||.014,ph:n.x*.37,rig:n.rig||null,down:!!n.down};   /* Ζ8β: down — the head bowed (Nikos at dawn after «harsh») */   /* Ζ8α: k — a rig drawn bigger (the café is nearer the camera); its box is in world units */o.s=o.rig?rigSprite(o):sprite(n.m,n.box);return o});   // Γ4β: rigs (live) or SVG sprites
   b.occ=(sc.occ?sc.occ():[]).map(o=>({id:o.id,base:o.base,box:o.box,s:sprite(o.m,o.box)}));
   b.hero={id:'hero',base:0,h:1};
   b.list=[...b.npc.map(n=>({id:n.id,base:n.base,n})),...b.occ.map(o=>({id:o.id,base:o.base,o})),b.hero].sort(byBase);
@@ -133,7 +134,7 @@ const RND=(()=>{
 
  /* ---------- per-frame drawing ---------- */
  function clouds(t){
-  ctx.globalAlpha=.75;for(const [x,y,h,w] of bands(t))ctx.drawImage(T.cloud,x,y,w,h);
+  ctx.globalAlpha=DW?.28:.75;for(const [x,y,h,w] of bands(t))ctx.drawImage(T.cloud,x,y,w,h);   // Ζ8β: at dawn the night's clouds are thin
   ctx.globalAlpha=1;
  }
  function sea(t,y0,y1){
@@ -142,7 +143,7 @@ const RND=(()=>{
    const off=(((t*sp*dir+i*37)%100)+100)%100-100;
    ctx.globalAlpha=.12+k*.3;ctx.drawImage(T.wave,off,y-4+Math.sin(t*.9+i*1.3)*1.1,900,8)}
   // moon glints (under the moon: x=110 in the old skies, sc.moon where a scene sets its own)
-  const mx=(cur.sc.moon||MOON0)[0];ctx.fillStyle=PAL.moon;
+  const mx=(cur.sc.moon||MOON0)[0];ctx.fillStyle=DW?PAL.lampHi:PAL.moon;   // Ζ8β: at dawn the glints are the low sun's
   for(const [dx,fy,ph,w] of T.gl){const a=Math.sin(t*2.6+ph);if(a<=.3)continue;
    const y=y0+4+fy*(y1-y0-8),x=mx+dx*(40+fy*70);ctx.globalAlpha=(a-.3)*.6*MG;ctx.fillRect(x-w/2,y,w,1.3)}
   ctx.globalAlpha=1;
@@ -158,7 +159,7 @@ const RND=(()=>{
  }
  function reflections(t,sc,y0,y1){
   ctx.globalCompositeOperation='lighter';
-  if(sc.moon)column(t,PAL.moon,sc.moon[0],y0,y1,5,.62*MG,0,4);
+  if(sc.moon)column(t,DW?PAL.lampHi:PAL.moon,sc.moon[0],y0,y1,DW?9:5,(DW?.5:.62)*MG,0,4);   // Ζ8β: at dawn, the sun's path on the water
   if(sc.refl)for(const R of sc.refl)column(t*1.2,PAL.lamp,R.x+(R.layer?PX[R.layer]||0:0),R.y0,R.y1,R.w,R.a*(.9+.1*Math.sin(t*7.1+R.x)),(R.x|0)%17,3);
   ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
  }
@@ -891,12 +892,14 @@ const RND=(()=>{
     the cup in both hands; he lifts his head to Aris when he speaks. Reduced motion: one still pose each. */
  let NKC0=null;const nkC=()=>NKC0||(NKC0={wool:css(mixA(mixA(PAL.sand,PAL.bronzeDk,.3),PAL.ink2,.3)),woolDk:css(mixA(PAL.bronzeDeep,PAL.ink1,.35)),woolHi:css(mixA(PAL.gold,PAL.ink3,.55)),stripe:css(mixA(PAL.stone,PAL.sand,.5)),...NCOL.n});   // a sheep's-wool blanket: warm grey-brown
  POSE.nikosSit=(n,t,dt,rm)=>{
-  const R=n.R,tt=rm?0:t,want=typeof cfNsleep==='function'&&cfNsleep()?1:0;
+  const R=n.R,tt=rm?0:t,want=!n.down&&typeof cfNsleep==='function'&&cfNsleep()&&S.scene==='cafe'?1:0;
   R.sl=rm||R.sl==null?want:R.sl+(want-R.sl)*(1-Math.exp(-dt/1.4));
   const br=rm?0:Math.sin(tt*TAU/(3.1+1.8*R.sl));
   const env=rm?0:(1-R.sl)*Math.max(0,.55*Math.sin(tt*.83)+.4*Math.sin(tt*.31+1.2)),sh=rm?0:(Math.sin(tt*71)+Math.sin(tt*53+1))*.25*env;
   let yawT=.55,chinT=-.2;   // to the window: the light out there
+  if(n.down){yawT=-.2;chinT=-1.6}   // Ζ8β: harsh — he does not lift his head (no glance, no turn to Aris)
   if(rm){R.yaw=R.sl>.5?-.35:yawT;R.chin=R.sl>.5?.6:chinT}
+  else if(n.down)turnTo(R,yawT,chinT,dt,.6);
   else{if(R.sl>.5){yawT=-.35;chinT=.6}
    else{const att=talking('Νίκος')||(inTalk()&&nearHero(n,260))||nearHero(n,120),g=glance(R,t,!att,[7,6],1.6);
     if(att){yawT=.85*(hx>=n.x?1:-1);chinT=-.05}yawT=yawT*(1-g)-.75*g;chinT=chinT*(1-g)-.35*g}   // a glance at the stove's slits
@@ -925,7 +928,7 @@ const RND=(()=>{
    for(let i=0;i<4;i++){c.moveTo(8.2-i*1.4,-36.4+b*.6);c.lineTo(10.2-i*1.1,-37.8+b*.6+i*.2)}c.stroke();c.fillStyle=C.skinDk;c.beginPath();c.ellipse(5,-35+b*.6,1.6,.8,0,0,TAU);c.fill()}
   else{c.fillStyle=C.skinDk;c.beginPath();c.ellipse(-1.6,-36.4+b*.6,2.6,2.1,0,0,TAU);c.fill();c.fillStyle=C.skin;c.beginPath();c.ellipse(-2,-36.9+b*.6,1.6,1.2,0,0,TAU);c.fill()}   // awake: a fist holding it shut at his chin
   // the head (a child's: large), awake turned to the light; asleep tipped back and aside against the wall
-  c.save();c.translate(0,-42+b);c.rotate(sl*-.3);c.translate(0,42-b);
+  c.save();c.translate(0,-42+b);c.rotate(sl*-.5);c.translate(0,42-b);   /* Ζ8β (Reviewer Ζ8α note 3): asleep, the head tips further back */
   const Y=P.yaw,ay=Math.abs(Y),h0=.4+Y*.8,v0=-51+b*.6-P.chin*1.2;
   c.fillStyle=C.skinDk;c.beginPath();c.ellipse(h0,v0,8.4,9.2,0,0,TAU);c.fill();
   const fx=h0+Y*3.1,fy=v0+1.4-P.chin*.9,fw=5.2*(1-.3*ay);
@@ -936,6 +939,8 @@ const RND=(()=>{
   c.strokeStyle=C.line;c.lineWidth=.55;c.beginPath();c.moveTo(fx+Y*1.3-1.3,fy+3.6);c.lineTo(fx+Y*1.3+1.3,fy+3.5);c.stroke();
   c.fillStyle=C.hair;c.beginPath();c.moveTo(h0-8.7,v0+2.5);c.quadraticCurveTo(h0-9.4,v0-9.8,h0+.2,v0-10);c.quadraticCurveTo(h0+8.8,v0-9.6,h0+8.8,v0-1);
   for(let i=0;i<6;i++){const u=i/5,px=h0+8.6-u*14,dy=(i%2?1.2:3.4)+Y*u*.6;c.lineTo(px,v0-3.6+dy);c.lineTo(px-1.4,v0-4.8)}c.lineTo(h0-8.7,v0+2.5);c.closePath();c.fill();   // drying now: the strands lift
+  if(sl>.5){c.fillStyle=C.wool;c.beginPath();c.ellipse(h0+.6,v0+7.6,10.2,4,0,0,TAU);c.fill();   /* Ζ8β: asleep — the blanket up to the chin */
+   c.strokeStyle=C.woolHi;c.lineWidth=.7;c.globalAlpha=.6;c.beginPath();c.ellipse(h0+.6,v0+7.6,10.2,4,0,3.3,6.1);c.stroke();c.globalAlpha=1}
   c.restore();
   // the blanket's edge pulled up over his shoulders behind the head
   c.fillStyle=C.wool;c.beginPath();c.moveTo(-13,-34+b);c.quadraticCurveTo(-16,-47+b,-9,-53+b);c.quadraticCurveTo(-11,-44+b,-6,-40+b);c.closePath();c.fill();
@@ -1156,7 +1161,7 @@ const RND=(()=>{
  }
  function beam(t,L){t=bT(t,L);
   // the lamp turns once every 8 s; seen from the side its beam swings left/right and flares when it faces us
-  const th=t*.785+(L.ph||0),c=Math.cos(th),s=Math.sin(th),len=L.r*c,k=L.k;
+  const th=t*.785+(L.ph||0),c=Math.cos(th),s=Math.sin(th),len=L.r*c,k=L.k*(DW?.24:1);   // Ζ8β: in the daylight the beam is pale and weak
   ctx.globalCompositeOperation='lighter';
   // pointing away (s<0): the lamp is behind its own tower, so nothing of the beam may be drawn over the tower's silhouette
   const away=s<0&&L.tower;
@@ -1171,6 +1176,17 @@ const RND=(()=>{
   BM.c=c;BM.s=s;BM.len=len;return BM;
  }
  const BM={c:0,s:0,len:0};
+ /* Ζ8β (SCENARIO Κ1.Σ3): the foam on the reef (sc.foam: [x, y, half-width, phase]) — a wave breaks every two beats of SND.pulse (read
+    once a second): in a search, as the pulse tightens, the sea breaks more often; never brighter, never bigger (§0 Β: rhythm, not
+    level). Under reduced motion it lies still, half-spent. FOAM: tests (n drawn, per = seconds between breaks). */
+ const FOAM={n:0,bpm:60,per:2,ph:0,q:-9};let DW=false;
+ function foamLive(t,dt,F){
+  if(t-FOAM.q>1){FOAM.q=t;try{const p=SND.pulse.state();FOAM.bpm=p&&p.bpm>0?p.bpm:60}catch(e){FOAM.bpm=60}}
+  const per=Math.max(1.1,Math.min(4,120/FOAM.bpm));FOAM.per=per;FOAM.ph=(FOAM.ph+dt/per)%1;FOAM.n=0;
+  ctx.globalCompositeOperation='lighter';
+  for(const [x,y,w,ph] of F){const u=RMQ.matches?.35:(FOAM.ph+ph)%1,a=u<.1?u/.1:Math.pow(1-(u-.1)/.9,2);if(a<.02)continue;FOAM.n++;
+   ctx.globalAlpha=.34*a;ctx.save();ctx.translate(x,y-3*a);ctx.scale(w*(1+.6*u),w*.24*(1+.8*u));ctx.fillStyle=T.foam;ctx.fillRect(-1,-1,2,2);ctx.restore()}
+  ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1}
  function beamAt(t,L){t=bT(t,L);const th=t*.785+(L.ph||0),c=Math.cos(th),s=Math.sin(th);return {c,s,len:L.r*c}}  // same angle as beam()
  /* Ε4: the vault's strip light — a cold glow under the tube and on the ceiling round it; now and then a fluorescent stutter
     (a pure function of t: two quick dips every ~11 s); steady under reduced motion. STP.k = its level this frame (tests) */
@@ -1454,13 +1470,13 @@ const RND=(()=>{
   frame++;
   if((OVS.length||CUA.length)&&frame%4)return; // an overlay or a close-up hides most of the scene: draw at ~15 fps
   const t=now/1000,dt=Math.max(0,Math.min(.1,lastT?t-lastT:0));lastT=t;
-  const sc=cur.sc;
+  const sc=cur.sc;DW=typeof dawnLit==='function'&&dawnLit();   // Ζ8β: the dawn's real light (js/art.js dawnLit)
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
   /* 1. background */
   if(cur.bg.ok)ctx.drawImage(cur.bg.c,0,0,800,500);else{ctx.fillStyle='#000';ctx.fillRect(0,0,800,500)}
-  if(sc.moon)moonHalo(sc,t);else{ML=1;MG=1;LK=1}
+  if(sc.moon&&!DW)moonHalo(sc,t);else{ML=1;MG=1;LK=1}   // Ζ8β: no moon at dawn
   /* 2. mid / live: clouds cross the moon, then the parallax silhouettes, then the water with its reflections */
-  if(sc.sea){clouds(t);if(sc.moon)moonVeil(sc,t)}
+  if(sc.sea){clouds(t);if(sc.moon&&!DW)moonVeil(sc,t)}
   if(cur.par.length)parallax(cur,dt);
   const LT=beamOn()&&sc.lamp,ox=LT&&sc.lamp.par?PX[sc.lamp.par]||0:0;let bm=null;
   if(LT){bm=beamAt(t,sc.lamp);if(cur.touch.length){for(const o of cur.touch)touchPrep(o,sc.lamp);touchLevels(cur,sc.lamp,bm,ox)}}
@@ -1477,6 +1493,7 @@ const RND=(()=>{
   if(cur.front&&cur.front.ok)ctx.drawImage(cur.front.c,0,0,800,500);
   if(sc.drips){const D=dripsLive(t,sc.drips);if(sc.pool)poolLive(t,sc.pool,D)}
   if(sc.shore)shore(t,sc,sc.shore,bm,sc.lamp,ox);
+  if(sc.foam)foamLive(t,dt,sc.foam);   // Ζ8β: the white water round the Ξέρες, on the pulse
   if(sc.warm)warm(t,sc.warm);
   if(sc.farLamp)farLamp(t,sc.farLamp);   // Ζ8α: the lighthouse's flash in the café's window (held: it stares)
   if(sc.clock)clockLive(t,sc.clock);     // Ζ8α: the café's wall clock — the night's own time, and its pendulum
@@ -1500,7 +1517,7 @@ const RND=(()=>{
   if(beamOn()){if(sc.lamp){ctx.save();ctx.translate(ox,0);const b=beam(t,sc.lamp);ctx.restore();spill(sc.lamp,b,ox);if(sc.sea)seaSpot(b,sc.lamp,sc.sea[0],sc.sea[1],ox)}if(sc.win)windowLight(t,sc.win)}
   const dk=sc.dark&&sc.dark();if(dk){ctx.globalAlpha=dk;ctx.fillStyle='#000';ctx.fillRect(0,0,800,500)}
   if(sc.shaft){shaft(t,cur.scene,sc.shaft);legShade()}else SW.n=0;
-  ctx.globalAlpha=.22;ctx.fillStyle='#050101';ctx.fillRect(0,0,800,500);ctx.globalAlpha=1;
+  ctx.globalAlpha=DW?.07:.22;ctx.fillStyle='#050101';ctx.fillRect(0,0,800,500);ctx.globalAlpha=1;   // Ζ8β: the night's wash lifts at dawn
   if(sc.lantern){cave(t,sc);if(HASA){E.lx=CVD.lx;E.ly=CVD.ly;ATMO.cave(E)}}
   if(NAV.debug)NAV.draw(ctx,cur.scene);  // walk mesh overlay (?nav)
   if(typeof GLX!=='undefined'){GLX.step(now);E.glOn=GLX.on;if(HASA)ATMO.post(E);GLX.light(lights(t,sc,LT,ox));GLX.frame(now)}   // Γ5: glitch/judgement levels every frame; their 2D fallback when GL is off   // Γ5α1: the WebGL post stage (js/gl.js) takes this finished 2D frame; Γ5α2: with its lights
@@ -1523,7 +1540,7 @@ const RND=(()=>{
  function lights(t,sc,LT,ox){
   const b=GLL.beam,bb=GLL.beamB,ln=GLL.lantern,mo=GLL.moon;b.fill(0);bb.fill(0);ln.fill(0);mo.fill(0);
   if(LT){const L=sc.lamp,a=beamAt(t,L),f=Math.max(0,a.s),f4=f*f*f*f,g=(1+a.s)/2;
-   b[0]=(L.x+ox)/800;b[1]=1-L.y/500;b[2]=a.len/800;b[3]=L.k;
+   b[0]=(L.x+ox)/800;b[1]=1-L.y/500;b[2]=a.len/800;b[3]=L.k*(DW?.3:1);   // Ζ8β: pale in the daylight
    bb[0]=L.w*(1+.7*f)/500;bb[1]=a.s;bb[2]=a.s<0&&L.tower?towerHW(L)/800:0;bb[3]=Math.min(1,.03+.22*g*g+.75*f4)*(a.s<0&&L.tower?.15:1)*(FS<1?.6:1)}
   if(sc.lantern&&CVD.lx){ln[0]=CVD.lx/800;ln[1]=1-CVD.ly/500;ln[2]=CVD.fl||1;ln[3]=CVD.cov?0:1-(CVD.ncov||0)}
   if(sc.moon){mo[0]=sc.moon[0]/800;mo[1]=1-sc.moon[1]/500;mo[2]=MG}
@@ -1547,6 +1564,7 @@ const RND=(()=>{
   par:()=>({...PX}),moonLight:()=>ML,moonGlow:()=>MG,
   cafe:()=>({far:{...FL},clock:{...CLK},fire:{...FIRE},hero:RIG.lit.fire||0}),   // Ζ8α tests: the far lamp's flare / ray, the clock's hands and pendulum, the flames' reach
   spill:()=>({...SP}),
+  foam:()=>({n:FOAM.n,per:FOAM.per,bpm:FOAM.bpm}),dawn:()=>DW,   // Ζ8β tests
   motes:()=>({...SW}),
   leds:()=>({...LED}),
   lens:()=>({...LNS}),   // Ε2 tests: the burner (core, ember), the travelling bull's eye (glint, gx), the next boat's lights (ship, sx)   // Ε1 tests: LEDs lit in the last frame (n of total) and a signature of which (it changes as they blink)

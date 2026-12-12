@@ -84,7 +84,9 @@
    ── Ζ8α: kyra-Maria's café is a scene of its own (`cafe`: js/art.js CF + SC.cafe; its door in the harbour is a way in from the light of
      cycle 1 to the dawn): the breaths 1.Α and 2.Α, the main version of the twist 1.Τ (the beam stops in its window) and the call of 2.Τ
      (its black telephone) are played inside; Nikos on the couch, Lefteris by the stove, Maria between the table and the counter. No
-     doorstep bridge is left; the rocks of the «Γαλήνη» and the dawn's real light are Ζ8β.
+     doorstep bridge is left.
+   ── Ζ8β: the rocks of the «Γαλήνη» are a scene (`rocks`, Κ1.Σ3 — an outdoor place: OUTSIDE, FAR, the twist's «out» version); the
+     dawn's real light (4.Α, 4.Τ, 5.Κ) is painted by js/art.js dawnLit()/skyAt() and js/render.js (DW), over the #stage[data-cyl] wash.
    ── Tests: window.__FAROS_BREATH = seconds (0 = the twist follows its resolution at once, as before Ζ3 — the old suites run so),
    window.__FAROS_CYC_SPEED = real-time multiplier; window.__FAROS_CYC() → the state. */
 const CYC=(()=>{
@@ -169,12 +171,12 @@ const CYC=(()=>{
  /* ---------- the rain, the light ---------- */
  function rain(){if(!has())return .1;const r=row();const p=r.lim||dlOn()?progT():Math.min(1,st().rt/Math.max(1,r.rs||20));return lerp(r.rain,p)}
  function light(){return has()?row().light:'moon'}
- const OUTSIDE=['harbor','tower','beach','lamp'];   /* Ζ7: the dawn's light reaches only where the sky is (not the vault, the store, inside) */
+ const OUTSIDE=['harbor','tower','beach','lamp','rocks'];   /* Ζ8β: and the breakwater */   /* Ζ7: the dawn's light reaches only where the sky is (not the vault, the store, inside) */
  function paint(){const sg=document.getElementById('stage');if(!sg||!has())return;let l=light();if((l==='dawn'||l==='morning')&&!OUTSIDE.includes(S.scene))l='indoor';if(sg.dataset.cyl!==l)sg.dataset.cyl=l;
   const b=document.documentElement;b.dataset.cyc=st().id}
 
  /* ---------- the rhythm ---------- */
- const FAR=['harbor','beach','cave','cafe'];   /* Ζ8α: and the café (SCENARIO §5: «μακριά του (καφενείο, παραλία)»)*/   /* Ζ5 (SCENARIO §5): away from ΑΡΓΟΣ the search's pulse turns ΑΝΘΡΩΠΙΝΟ (5/4); near him 7/8 ΜΗΧΑΝΙΚΟ */
+ const FAR=['harbor','beach','cave','cafe','rocks'];   /* Ζ8β: the breakwater, too */   /* Ζ8α: and the café (SCENARIO §5: «μακριά του (καφενείο, παραλία)»)*/   /* Ζ5 (SCENARIO §5): away from ΑΡΓΟΣ the search's pulse turns ΑΝΘΡΩΠΙΝΟ (5/4); near him 7/8 ΜΗΧΑΝΙΚΟ */
  function want(){if(!has())return null;const r=row(),w=r.want,p=progRt();
   return {bpm:Math.round(lerp(w.bpm,p)),meter:w.meter,nearA:w.nearA||null,den:Math.max(1,Math.min(4,Math.round(lerp(w.den,p)))),human:!!w.human||(!!w.farH&&FAR.includes(S.scene)),mech:!!w.mech,color:r.color||null,
    t733:dlOn()&&S.t>=DL-7}}
@@ -341,7 +343,7 @@ const CYC=(()=>{
     the harbour, the scenario's «Εναλλακτική»: it stops on him, Maria reads the red screen from her door; on the cape / the beach it
     stops on him; inside, ΑΡΓΟΣ says what the board's power is worth (the old second half of powerUp). */
  function k1Twist(then){
-  const sc=S.scene,inT=sc==='inside'||sc==='lamp',out=sc==='harbor'||sc==='tower'||sc==='beach',fin=()=>{reach('2.Σ');if((S.scene==='harbor'||S.scene==='cafe')&&typeof render==='function'&&!busy)render();if(then)then()};   /* Ζ8α: Maria goes in from her door; the café's cycle-2 room */
+  const sc=S.scene,inT=sc==='inside'||sc==='lamp',out=sc==='harbor'||sc==='tower'||sc==='beach'||sc==='rocks',fin=()=>{reach('2.Σ');if((S.scene==='harbor'||S.scene==='cafe')&&typeof render==='function'&&!busy)render();if(then)then()};   /* Ζ8α: Maria goes in from her door; the café's cycle-2 room */
   const hold=v=>{try{if(typeof RND!=='undefined'&&RND.hold)RND.hold(v)}catch(e){}};
   const dark=()=>{hold(false);go('1.Τ');S.f.k1out=1;if(typeof render==='function')render()};
   /* the light stops and stares (the clock stands, the beam held, ΚΡΑΤΗΜΑ: one held note at the same level, the goal still the

@@ -49,12 +49,15 @@ const NAV=(()=>{
 
  /* ---------- per-scene navigation data ---------- */
  function prep(id){
-  if(cache[id])return cache[id];
-  const sc=SC[id],w=sc.w;
+  /* Ζ8β: sc.holes may be a getter that changes with the story (Nikos on the beach's rock, at the lamp's pin, on the quay at dawn):
+     the mesh is cached per scene AND per set of holes */
+  const sc=SC[id],HL=sc.holes||[],key=id+'|'+HL.map((h,i)=>h.id||'hole'+i).join(',');
+  if(cache[key])return cache[key];
+  const w=sc.w;
   const outer=sc.walk||[[w[0],w[2]],[w[1],w[2]],[w[1],w[3]],[w[0],w[3]]];
-  const raw=(sc.holes||[]).map(h=>h.p||h);
+  const raw=HL.map(h=>h.p||h);
   const test=raw.map(P=>offset(P,M));
-  const N={id,outer,raw,ids:(sc.holes||[]).map((h,i)=>h.id||'hole'+i),test,nodes:[],adj:null};
+  const N={id,outer,raw,ids:HL.map((h,i)=>h.id||'hole'+i),test,nodes:[],adj:null};
   N.free=(x,y)=>inside(outer,x,y)&&!test.some(P=>inside(P,x,y));
   // strictly free: also clear of every boundary by half a unit, so segments from here never just touch an edge
   const clear=(P,x,y)=>{const q=nearestOn(P,x,y);return Math.hypot(q[0]-x,q[1]-y)>.5};
@@ -64,7 +67,7 @@ const NAV=(()=>{
   for(const p of offset(outer,-MO))if(N.free(p[0],p[1]))N.nodes.push(p);
   const n=N.nodes.length;N.adj=Array.from({length:n},()=>[]);
   for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)if(N.vis(N.nodes[i],N.nodes[j])){const d=Math.hypot(N.nodes[i][0]-N.nodes[j][0],N.nodes[i][1]-N.nodes[j][1]);N.adj[i].push([j,d]);N.adj[j].push([i,d])}
-  return cache[id]=N;
+  return cache[key]=N;
  }
 
  // nearest free point to (x,y): itself if free, else the nearest projection on the outer boundary / an obstacle band

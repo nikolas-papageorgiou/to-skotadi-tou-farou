@@ -997,6 +997,14 @@ html.rm body:has(#dlg.ai.speak) .sub.ai .stx::after{animation:none}
 .dlg.line .dlp{display:block}
 .dlp i{position:absolute;inset:0;background:var(--oxblood-dk,#5a1a12);transform-origin:0 50%;transform:scaleX(0)}
 .dlg.nar .who{color:#3f5c5a}
+/* Ζ8β (Reviewer Ζ8α note 6; §5: red = ΑΡΓΟΣ only): the strip's edge, the speaker's name and the line's time are warm for people
+   (bronze ink); only ΑΡΓΟΣ's lines keep the red edge */
+.dlg{box-shadow:inset 6px 0 0 #7c602c,0 8px 22px #0007}
+.who{color:#6b4a1c}
+.dlp i{background:#7c602c}
+.dlg.ai{box-shadow:inset 6px 0 0 #7a1c14,0 8px 22px #0007}
+.dlg.ai .dlp i{background:#7a1c14}
+.dlg.nar,.dlg.idle{box-shadow:inset 6px 0 0 #3f5c5a,0 8px 22px #0007}
 /* Ζ1 (Κριτής): at ΑΡΓΟΣ's console the subtitle sits over the bottom bar — its caption steps aside while a line is on */
 .sub.cub{max-width:min(94%,40em)}
 #stage:has(#sub.on.cub) .cu-sub{opacity:0!important;transition:opacity .15s}

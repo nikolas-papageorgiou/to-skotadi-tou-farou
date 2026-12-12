@@ -294,6 +294,12 @@ const SND=(()=>{
    swell(B,both('swell-bus',.7),.045,90);
    waves(B,both('sea',1),r=>({dur:between(r,6,9),att:between(r,1.5,2.5),g:between(r,.05,.08),f0:120,f1:between(r,380,520),pan0:between(r,.35,.7),pan1:between(r,.5,.85),s:[3,5],l:[7,12]}));   // the sea, far, at the mouth (right)
    drips(B,both('drips',.45));wind(B,both('draught',1),{g:.007,broad:240});rain(B,both('rain-bus',1),'mouth',.016)},
+  /* Ζ8β the end of the breakwater (SCENARIO Κ1.Σ3): the sea all round and close — the waves break on the reef more often than
+     anywhere (shorter gaps: the rhythm of the place, not its level; each wave a little softer so the bed sits at the reference),
+     the long hiss of the foam draining off the rock, the wind with nothing to stop it, the rain on open water */
+  rocks(B){swell(B,B.out,.08,105);const sea=layer(B,'sea',1);
+   waves(B,sea,r=>{const[a,b]=side(r);return {dur:between(r,4,6.5),att:between(r,.5,1.1),g:between(r,.06,.09),q:.7,f0:200,f1:between(r,900,1400),hiss:2600,hissG:between(r,.02,.035),pan0:a,pan1:b,s:[1.2,2.2],l:[2,3.4]}});   // the reef: one after the other
+   wash(B,B.out,.07,560);wind(B,B.out,{g:.034,broad:380,whistle:[960],q:10,wh:.4});rain(B,B.out,'out',.08)},
   /* Ζ8α the café: the harbour through its wall and glass (low), the stove's fire (a soft roar, its crackle at a steady density), the
      wall clock's tick-tock (one a second: the café's own rhythm), rain on the window — every layer at a constant level (§0 Β) */
   cafe(B){const wall=AC.createBiquadFilter();wall.type='lowpass';wall.frequency.value=300;wall.connect(B.out);B.nodes.push(wall);
@@ -308,7 +314,7 @@ const SND=(()=>{
    waves(B,sea,r=>{const[a,b]=side(r);return {dur:between(r,8,12),att:between(r,1.5,2.5),g:between(r,.05,.08),f0:200,f1:between(r,700,1100),hiss:2600,hissG:.025,pan0:a,pan1:b,s:[4,6],l:[8,13]}});
    wash(B,B.out,.06,520);wind(B,B.out,{g:.014,broad:340});rain(B,B.out,'out',v==='lost'?.07:.02)}   // dawn after the storm; for «lost», still night and rain
  };
- const TRIM={harbor:2.4,inside:2.4,cafe:2.25,cave:5,title:1.2,end:1.3,store:1.2,lamp:1.3,vault:1.25,tower:1,beach:1};   // Ζ2: each bed at the amb reference (≈ −30 dBFS short-term) so the rider has little to do   // bed loudness, matched by ear-ish (RMS on the amb bus ≈ −27…−30 dBFS, peaks under the limiter)
+ const TRIM={rocks:1.1,harbor:2.4,inside:2.4,cafe:2.25,cave:5,title:1.2,end:1.3,store:1.2,lamp:1.3,vault:1.25,tower:1,beach:1};   // Ζ2: each bed at the amb reference (≈ −30 dBFS short-term) so the rider has little to do   // bed loudness, matched by ear-ish (RMS on the amb bus ≈ −27…−30 dBFS, peaks under the limiter)
  const PLACES=Object.keys(BEDS);
  function wantAmb(){if(document.querySelector('#start.show'))return 'title';if(document.querySelector('#end.show'))return 'end';
   const id=st.scene||(typeof S!=='undefined'&&S&&S.scene);return BEDS[id]?id:'harbor'}
@@ -544,7 +550,7 @@ const SND=(()=>{
    every node is disconnected (F.live counts the voices alive). Footsteps: one per heel strike of the rig (js/render.js), the
    surface from the place (harbor/tower stone, beach sand, inside wood, cave water), a seeded variation per step (pitch, filter,
    level, timing) and a run variant (harder, shorter, brighter); in the cave ~35% of each step also goes into the cave's convolver. */
- const PAN_MAX=.6,SURF={harbor:'stone',tower:'stone',beach:'sand',inside:'wood',cafe:'wood',cave:'water',store:'wood',lamp:'iron',vault:'iron'};
+ const PAN_MAX=.6,SURF={rocks:'stone',harbor:'stone',tower:'stone',beach:'sand',inside:'wood',cafe:'wood',cave:'water',store:'wood',lamp:'iron',vault:'iron'};
  const F={count:{},steps:0,bySurf:{},last:null,live:0,made:0,rev:0,crackle:null,r:null};
  const panOf=x=>typeof x==='number'&&isFinite(x)?Math.round(Math.max(-PAN_MAX,Math.min(PAN_MAX,(x-400)/400*PAN_MAX))*1000)/1000:0;
  function fBufs(){if(F.crackle)return;noiseBufs();F.r=rng(hash('foley')+((Date.now()/1000)|0));
@@ -679,6 +685,22 @@ const SND=(()=>{
  const FGAIN={vibrate:.36,maglock:.9,hatch:.9,ladder:.7,rec:.8,fuse:1.6,rattle:.35,photo:.5,print:.75,dial:.8,chain:.7,pin:.9,louvre:1,crank:.9,lensgo:.55,clunk:.8,stairs:.7};   // matched to the old foley (key, paper, lever: peaks ≈ −22…−15 dB on the sfx bus)
  function foley(k,o){if(!FOLEY[k])return false;F.count[k]=(F.count[k]||0)+1;if(!ready())return false;fBufs();
   const V=voice({x:o&&o.x,g:FGAIN[k]||1});try{FOLEY[k](V,AC.currentTime+.01,o||{})}catch(e){}if(!V.src)vEnd(Object.assign(V,{src:1}));return true}
+ /* Ζ8β (SCENARIO Κ4.Λ «αν late», §0 Β): the horn from the open sea and the wood that breaks — far events of the island, so they go
+    into the ambience (N.ambIn, before its rider) at the ambience's level: two horn calls at ONE gain (the second «closer» only by its
+    timbre: a wider lowpass, nearer the centre), then cracks of wood at the same order of level — nothing swells, nothing stings. */
+ const FARS={horn:0,wood:0,peak:0};
+ function far(kind){if(!ready()||!N.ambIn||!A_.white)return false;const t0=AC.currentTime+.05,out=AC.createGain();out.gain.value=1;out.connect(N.ambIn);
+  const HG=.016,WG=.05;FARS.peak=Math.max(HG,WG);
+  const horn=(t,len,lp,pn)=>{FARS.horn++;const o1=AC.createOscillator(),o2=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain(),p=AC.createStereoPanner();
+   o1.type='sawtooth';o2.type='sawtooth';o1.frequency.value=98;o2.frequency.value=146.8;o2.detune.value=6;f.type='lowpass';f.frequency.value=lp;f.Q.value=.7;
+   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(HG,t+.35);g.gain.setValueAtTime(HG,t+len-.5);g.gain.linearRampToValueAtTime(0,t+len);p.pan.value=pn;
+   o1.connect(f);o2.connect(f);f.connect(g);g.connect(p);p.connect(out);o1.start(t);o2.start(t);o1.stop(t+len+.05);o2.stop(t+len+.05)};
+  const crack=(t,len,fq,pn)=>{FARS.wood++;const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain(),p=AC.createStereoPanner();s.buffer=A_.white;
+   f.type='bandpass';f.frequency.value=fq;f.Q.value=2.2;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(WG,t+.008);g.gain.exponentialRampToValueAtTime(.0005,t+len);p.pan.value=pn;
+   s.connect(f);f.connect(g);g.connect(p);p.connect(out);s.start(t,Math.random()*2);s.stop(t+len+.05)};
+  if(kind==='late'){horn(t0,2.4,260,-.55);horn(t0+3.4,2.4,620,-.25);
+   [0,.18,.31,.62,.9,1.35].forEach((d,i)=>crack(t0+6.6+d,.12+(i%3)*.08,380+(i*173)%520,-.2+(i%2)*.15))}
+  setTimeout(()=>{try{out.disconnect()}catch(e){}},12000);return true}
  function foleyStats(){return {count:Object.assign({},F.count),steps:F.steps,bySurf:Object.assign({},F.bySurf),last:F.last?Object.assign({},F.last):null,
    live:F.live,made:F.made,rev:F.rev,keys:Object.keys(FOLEY),surfaces:Object.keys(STEP),map:Object.assign({},SURF)}}
 
@@ -1118,6 +1140,7 @@ const SND=(()=>{
  return {ctx:()=>AC,bus:n=>n==='master'?N.master:N.bus[n]||null,channels:CH.slice(),names:Object.assign({},NAME),route:k=>ROUTE[k]||'sfx',
   init,set,get,mute,muted:()=>!sndOn,duck,ducked:()=>false,pulse,meter,ref:Object.assign({},REF),rider:on=>{if(on!==undefined){MT.ride=!!on;if(!MT.ride&&AC)['amb','mus'].forEach(c=>ramp(N.ride[c].gain,1,.2))}return MT.ride},meters:CHM.slice(),mood,moods:MOODS.slice(),music:musState,moment,moments:[...new Set(Object.keys(MOM).concat(Object.keys(RHY)))],scene,amb,cue,cues:Object.keys(CUES),ready,state,open,close,isOpen,
   step,surfaceAt,foley,foleyKeys:Object.keys(FOLEY),foleyStats,panOf,
+  far,farStats:()=>Object.assign({},FARS),   /* Ζ8β */
   /* Ε1 */ under:()=>{if(!ready()||!A_.white)return false;const B=A_.cur,d=B&&B.under?B.under:N.ambIn;if(!d)return false;breathAt(AC.currentTime+.6,d,.045);return true},
   /* Ε4 */ breath:k=>{if(!ready()||!A_.white)return false;const B=A_.cur,d=B&&B.under?B.under:N.ambIn;if(!d)return false;humanBreath(AC.currentTime+.4,d,.08*(k||1));return true},
   /* Ε4γ: the cough (sfx bus — it must not sink under the line that names it); store: muffled, towards the hatch; vault: close */

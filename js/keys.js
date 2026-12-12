@@ -103,9 +103,12 @@ document.addEventListener('keydown',e=>{
   const B=[...opts.querySelectorAll('.opt')],i=B.indexOf(ae);e.preventDefault();B[(i+(k==='ArrowDown'?1:-1)+B.length)%B.length].focus({preventScroll:true});return}
  if(ae===D&&(k==='ArrowDown'||k==='ArrowUp')){const B=[...opts.querySelectorAll('.opt')];if(B.length){e.preventDefault();B[k==='ArrowDown'?0:B.length-1].focus({preventScroll:true})}return}
  /* nothing in particular has the focus (the page): Enter/Space go on with the dialogue, ←/→ enter the scene */
- const free=kbGone(ae)||ae===sv;if(!free)return;
+ /* Ζ8β (Reviewer Ζ8α note 4, §0 Γ): ←/→ step into the scene even while a line runs or a question waits (from the page or from the
+    dialogue strip) — the player is never held: the next Enter on a hotspot walks away from the talk (Ζ1). Not in a black cut. */
+ const free=kbGone(ae)||ae===sv;
+ if((k==='ArrowLeft'||k==='ArrowRight')&&(free||ae===D)&&!$('#stage').classList.contains('dark')){const L=kbList();if(L.length){e.preventDefault();kbFocus(kbNear(L).r)}return}
+ if(!free)return;
  if((k==='Enter'||k===' ')&&(next||TW.on)){e.preventDefault();dlgNext();return}
- if((k==='ArrowLeft'||k==='ArrowRight')&&!busy){const L=kbList();if(L.length){e.preventDefault();kbFocus(kbNear(L).r)}}
 });
 /* ΑΡΓΟΣ's console: «Πίσω» is faded while he holds the talk — say why (Κριτής Ε3, note 3) */
 new MutationObserver(()=>{const c=$('#cu'),b=$('#cuBack');if(!c||!b)return;const l=c.classList.contains('lock');

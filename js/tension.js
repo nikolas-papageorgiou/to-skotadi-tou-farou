@@ -23,7 +23,7 @@
    clock()). Nothing here is random in time any more except the whispers' small spread. TNS.phase() is the cycle's phase id. */
 const TNS=(()=>{
  const tb=()=>{if(!S.f.tb||typeof S.f.tb!=='object')S.f.tb={};return S.f.tb};
- const out=k=>k==='harbor'||k==='tower'||k==='beach';
+ const out=k=>k==='harbor'||k==='tower'||k==='beach'||k==='rocks';   // Ζ8β
  const clamp=x=>Math.max(0,Math.min(1,x));
  const thou=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
  const ST=()=>document.getElementById('stage');

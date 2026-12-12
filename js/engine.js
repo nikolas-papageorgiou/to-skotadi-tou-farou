@@ -546,7 +546,7 @@ function clock(){const c=$('#clk');if(!c||!S)return;const left=DEAD-S.t;
 function tick(n){if(!S||S.f.lit)return;const was=S.t,C=typeof CYC!=='undefined'?CYC:null;S.t=C?C.clampT(S.t+n*C.rate()):S.t+n;S.t=Math.round(S.t*100)/100;
  const dl=!C||C.deadline();
  if(dl&&was<DEAD-25&&S.t>=DEAD-25)whisper('Ακούγεται μια μηχανή. Κάπου στα ανοιχτά.');if(typeof TNS!=='undefined')TNS.tick(was,S.t);if(dl&&S.t>=DEAD&&!S.f.late)S.f.late=1;clock()}
-function lateCheck(){if(S.f.late!==1)return false;S.f.late=2;try{const p=SND.pulse.state();SND.pulse.cut(p.bpm,p.meter)}catch(e){}   /* Ζ7 (SCENARIO Κ4.Λ «αν late»): ΚΟΨΙΜΟ at the same tempo — no stinger, no doubling */S.log.push('Άργησες: στις 03:40 ο «Άγιος Νικόλαος» χτύπησε στα βράχια, όσο εσύ έψαχνες ακόμα.');
+function lateCheck(){if(S.f.late!==1)return false;S.f.late=2;try{const p=SND.pulse.state();SND.pulse.cut(p.bpm,p.meter)}catch(e){}try{SND.far('late')}catch(e){}   /* Ζ8β: the horn and the breaking wood, far, at the ambience's level (no stinger) */   /* Ζ7 (SCENARIO Κ4.Λ «αν late»): ΚΟΨΙΜΟ at the same tempo — no stinger, no doubling */S.log.push('Άργησες: στις 03:40 ο «Άγιος Νικόλαος» χτύπησε στα βράχια, όσο εσύ έψαχνες ακόμα.');
  say([['','03:40. Από τα ανοιχτά, μια κόρνα. Μακριά. Μετά άλλη μία, πιο κοντά.'],['','Και μετά, ο ήχος από ξύλο που σπάει.'],[A,'Όχι. Όχι, όχι…']],null,{key:null});return true}
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 let whT=0,idleS=0,nextW=14;

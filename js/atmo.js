@@ -22,7 +22,7 @@
 const ATMO=(()=>{
  const RMQ=RMOT;   // ΣΤ2: the shared reduced-motion switch (js/a11y.js)
  const stage=document.getElementById('stage');
- const OUT={harbor:1,tower:1,beach:1};
+ const OUT={harbor:1,tower:1,beach:1,rocks:1};   // Ζ8β: the end of the breakwater is out in the weather
  const T0=130,T1=220,FROZEN=3.7;   // 02:10, 03:40 (engine: DEAD); the moment reduced motion freezes on
  const lcg=s=>()=>(s=(s*9301+49297)%233280)/233280;
  const RGBA=new Map();   // cached colour strings, alpha quantised to 1/100

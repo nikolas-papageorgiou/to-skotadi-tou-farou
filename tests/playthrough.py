@@ -334,7 +334,7 @@ CANVAS_JS = """() => {
   }
   return cols.size >= 6 && lit >= 5 ? {scene: S.scene, colours: cols.size, lit: lit} : null;
 }"""
-ALL_SCENES = {"harbor", "tower", "inside", "beach", "cave", "store", "lamp", "vault", "cafe"}
+ALL_SCENES = {"harbor", "tower", "inside", "beach", "cave", "store", "lamp", "vault", "cafe", "rocks"}   # Ζ8β: + rocks
 
 # Pixel occlusion test: puts the (idle) hero at (x, y), waits two frames and
 # returns the mean RGB of a logical rectangle [rx, ry, rw, rh] of #cv.
@@ -1003,6 +1003,14 @@ def back_inside(g):
 
 def path_clean(g, shots, late=False):
     opening(g, shots)
+    # Ζ8β: Κ1.Σ3 — out along the breakwater to the «Γαλήνη», the two screw holes on her wheelhouse roof
+    g.go("toRocks", "Τα βράχια")
+    if shots:
+        g.shoot("rocks")
+    g.hit("roof")
+    if not g.page.evaluate("() => S.f.rocks === 1"):
+        raise TestFailure("Κ1.Σ3: the roof of the «Γαλήνη» did not give its clue (S.f.rocks)")
+    g.go("toHarbor", "Το λιμάνι")
     into_lighthouse_first_time(g)
     k1_argos_hidden(g, shots)          # Ζ4: Κ1.Σ9 — the grey box in standby (the log and the photo choice are cycle 2's)
     g.go("out", "Ο κάβος")
@@ -1153,7 +1161,7 @@ def check_nav(g):
     if missing:
         raise TestFailure(f"nav: no spawn point found for scenes {sorted(missing)}")
     problems = []
-    for sc in ["harbor", "tower", "inside", "beach", "cave", "store", "lamp", "vault", "cafe"]:
+    for sc in ["harbor", "tower", "inside", "beach", "cave", "store", "lamp", "vault", "cafe", "rocks"]:
         first = spawns[sc][0]
         g.page.evaluate("([sc, x, y]) => { busy = false; goto(sc, x, y); }", [sc, first[0], first[1]])
         g.check_canvas()
@@ -8941,12 +8949,18 @@ def check_k1(g):
     g.hit("crate")
     g.require_item("lantern")
     g.hit("boat")
-    for want in ("Κομμένο, όχι σκισμένο", "Πομπό δεν είχε"):
+    for want in ("Κομμένο, όχι σκισμένο", "κυματοθραύστη"):   # Ζ8β: the second look by the lantern points out along the breakwater
         g.use("lantern", "boat", expect=None)
         said, end = _k1_said(g)
         need(said, want)
+    g.go("toRocks", "Τα βράχια")   # Ζ8β: Κ1.Σ3 in its own scene
+    _k1_said(g)
+    g.hit("galini", expect=None)
+    said, end = _k1_said(g)
+    need(said, "Πομπό δεν είχε")
     if not pg.evaluate("() => S.f.rope === 1 && S.f.rocks === 1"):
-        raise TestFailure("Κ1.Σ2/Σ3: the rope / the rocks by the lantern")
+        raise TestFailure("Κ1.Σ2/Σ3: the rope by the lantern / the rocks of the «Γαλήνη»")
+    g.go("toHarbor", "Το λιμάνι")
     # Π3 on the way to the beach: the little figure with something yellow, Maria's call
     g.hit("toBeach", expect=None)
     pg.wait_for_function("() => typeof P3FIG !== 'undefined' && P3FIG", timeout=STEP_TIMEOUT)
@@ -10298,6 +10312,269 @@ def run_cafe(browser, base_url, page_path, label):
     return _run_simple(browser, base_url, page_path, label, "cafe", check_cafe)
 
 
+
+# --- Ζ8β: «Τα βράχια της Γαλήνης» (`rocks`), the dawn's real light, the dawn harbour, the empty cell, the small things -------------
+DAWN_JS = """(o) => { window.__FAROS_BREATH = 1e6; Object.assign(S.f, {maria: 1, coffee: 'later', lantern: 1, k1lit: 1, k1out: 1, lit: 1, beam: 1,
+  power: 1, dawn: 1, dawnT: 1, argos: 'advisor', prom: 'honest', nFound: 1, rocks: 1, rocksIn: 1}, o.f || {}); S.t = o.t || 330;
+  CYC.go(o.ph || '4.Α', {quiet: 1}); busy = false; goto(o.sc, o.x || 300, o.y || 452); render(); idle(); }"""
+
+
+def _rk_wait_idle(pg, ms=8000):
+    pg.wait_for_function("() => document.querySelector('#dlg').dataset.st === 'idle' && !busy", timeout=ms)
+
+
+def check_rocks(g):
+    pg = g.page
+    g.path = "rocks"
+
+    def need(lines, *words):
+        j = " ".join(lines)
+        miss = [w for w in words if w not in j]
+        if miss:
+            raise TestFailure(f"rocks: missing {miss} in {lines[-6:]}")
+
+    pg.click("#bNew")
+    pg.wait_for_selector("#start", state="hidden")
+    _k1_said(g)
+    pg.evaluate("() => { window.__FAROS_BREATH = 1e6; Object.assign(S.f, {maria: 1, coffee: 'later', lantern: 1}); give('lantern'); CYC.go('1.Σ'); busy = false; render(); idle(); }")
+    g.expect("idle")
+    # 1. the lantern on the boat: the rope, then a pointer out along the breakwater (no clue from the quay any more)
+    for want in ("Κομμένο, όχι σκισμένο", "κυματοθραύστη"):
+        g.use("lantern", "boat", expect=None)
+        said, _ = _k1_said(g)
+        need(said, want)
+    if pg.evaluate("() => S.f.rocks"):
+        raise TestFailure("rocks: the clue must now live in the rocks scene, not on the quay")
+    # 2. the scene: painted, outdoors, the foam breaking on the pulse, the arrival told once
+    pg.locator('#hs [data-h="toRocks"]').click()
+    pg.wait_for_function("() => S.scene === 'rocks' && !!DLC", timeout=STEP_TIMEOUT)
+    said, _ = _k1_said(g)
+    need(said, "γλιστερή πέτρα")
+    g.check_canvas()
+    pg.wait_for_function("() => RND.ready()")
+    pg.wait_for_function("() => RND.foam().n > 0", timeout=STEP_TIMEOUT)
+    f0 = pg.evaluate("() => RND.foam()")
+    if not (1.0 <= f0["per"] <= 4.1):
+        raise TestFailure(f"rocks: the foam's beat should follow the pulse ({f0})")
+    if pg.evaluate("() => document.getElementById('stage').dataset.cyl") in ("dawn", "morning"):
+        raise TestFailure("rocks: a night scene lit as dawn")
+    g.shoot("rocks-night")
+    # 3. the talk with the «Γαλήνη», cut half-way by walking off the breakwater: gone at once, no flag, kept
+    pg.locator('#hs [data-h="galini"]').click()
+    pg.wait_for_function("() => DLC && DLC.key === 'rocks:galini'", timeout=STEP_TIMEOUT)
+    pg.click("#dlg", position={"x": 6, "y": 6})
+    pg.locator('#hs [data-h="toHarbor"]').click()
+    pg.wait_for_function("() => S.scene === 'harbor'", timeout=STEP_TIMEOUT)
+    _rk_wait_idle(pg)
+    if pg.evaluate("() => S.f.rocks || !!DLC"):
+        raise TestFailure("rocks: walking off mid-talk should end it at once without its clue")
+    if not pg.evaluate("() => PEND.has('rocks:galini') || !!(S.f.dl && S.f.dl['rocks:galini'])"):
+        raise TestFailure("rocks: the cut talk should be kept for the next visit")
+    # 4. back: no second arrival; the boat goes on (↩) and the clue is found, with its note
+    g.go("toRocks", "Τα βράχια")
+    if pg.evaluate("() => document.querySelector('#dlg').dataset.st") != "idle":
+        raise TestFailure("rocks: the arrival should be told only once")
+    g.hit("galini", expect=None)
+    said, _ = _k1_said(g)
+    need(said, "Πομπό δεν είχε", "Μόνο ο φάρος τη βλέπει")
+    if not pg.evaluate("() => S.f.rocks === 1 && S.notes.some(n => n.includes('πομπό AIS'))"):
+        raise TestFailure("rocks: the clue (S.f.rocks) and its note after the talk")
+    g.hit("roof", expect=None)
+    said, _ = _k1_said(g)
+    need(said, "Τόσο απλό")
+    for hid in ("reef", "far", "town", "stone"):
+        g.hit(hid, expect=None)
+        _k1_said(g)
+    print("  [rocks] Κ1.Σ3: walked off mid-talk (gone, no flag, kept); back: the talk went on, S.f.rocks + note; every hotspot answers")
+    # 5. walking away inside the scene, and by keyboard: ←/→ go into the scene while a line runs (Reviewer Ζ8α note 4)
+    pg.locator('#hs [data-h="reef"]').click()
+    pg.wait_for_function("() => !!DLC", timeout=STEP_TIMEOUT)
+    pg.evaluate("() => document.activeElement && document.activeElement.blur()")
+    pg.keyboard.press("ArrowRight")
+    if not pg.evaluate("() => { const a = document.activeElement; return !!(a && a.classList && a.classList.contains('hot')); }"):
+        raise TestFailure("rocks: ←/→ should step into the scene's hotspots even while a line runs")
+    hid = pg.evaluate("() => document.activeElement.dataset.h")
+    pg.keyboard.press("Enter")
+    pg.wait_for_timeout(300)
+    if pg.evaluate("() => DLC && DLC.key === 'rocks:reef'"):
+        raise TestFailure(f"rocks: Enter on another hotspot ({hid}) should walk away from the reef's talk")
+    _k1_said(g)
+    if g.scene() != "Τα βράχια":
+        g.go("toRocks", "Τα βράχια")
+    print(f"  [rocks] keyboard: → during a line focused «{hid}», Enter walked away from the talk")
+    # 6. the cycle-1 twist out here: it stops on him (an outdoor scene), then dark
+    if pg.evaluate("() => ['harbor','tower','beach','lamp','rocks'].every(k => SC[k].bg().length > 0)") is not True:
+        raise TestFailure("rocks: a scene failed to paint")
+    # 7. the dawn: real light in the harbour, the cape, the rocks — no moon, no stars, the sun low and warm, the beam pale
+    for sc, name, extra in (("harbor", "Το λιμάνι", "ΑΓ. ΝΙΚΟΛΑΟΣ"), ("tower", "Ο κάβος", None), ("rocks", "Τα βράχια", None)):
+        pg.evaluate(DAWN_JS, {"sc": sc})
+        pg.wait_for_function("() => RND.ready() && RND.dawn()", timeout=STEP_TIMEOUT)
+        bg = pg.evaluate(f"() => SC['{sc}'].bg()")
+        if "aDawnSky" not in bg or "url(#gMoon)" in bg or "#e8f2ee" in bg:
+            raise TestFailure(f"dawn: {sc} should have the dawn sky, no moon, no stars")
+        if extra and extra not in bg:
+            raise TestFailure(f"dawn: {sc} should show {extra}")
+        if pg.evaluate("() => document.getElementById('stage').dataset.cyl") != "dawn":
+            raise TestFailure(f"dawn: #stage[data-cyl] should be dawn in {sc}")
+        _k1_said(g)
+        g.shoot(f"dawn-{sc}")
+    pg.evaluate(DAWN_JS, {"sc": "harbor", "t": 341})
+    if "ΛΙΜΕΝΙΚΟ" not in pg.evaluate("() => SC.harbor.bg()"):
+        raise TestFailure("dawn: from 05:40 the coastguard's boat is tied up in the harbour")
+    _k1_said(g)
+    g.shoot("dawn-harbor-0540")
+    pg.evaluate(DAWN_JS, {"sc": "rocks", "f": {"late": 2}})
+    bg = pg.evaluate("() => SC.rocks.bg() + SC.harbor.bg()")
+    if "ΑΓ. ΝΙΚΟΛΑΟΣ" in bg or "M690 384Q694 350" not in bg:
+        raise TestFailure("dawn (late): two wrecks on the Ξέρες, no «Άγιος Νικόλαος» at the quay")
+    _k1_said(g)
+    g.shoot("dawn-rocks-late")
+    # the café's glass at dawn (the harbour's window, and the room's window if a save stands inside): pale sky, never red
+    pg.evaluate(DAWN_JS, {"sc": "cafe", "x": 300, "y": 470})
+    pg.wait_for_function("() => RND.ready()")
+    if "aDawnSky" not in pg.evaluate("() => SC.cafe.bg()"):
+        raise TestFailure("dawn: the café's window should hold the dawn")
+    pg.wait_for_timeout(400)
+    if pg.evaluate(CAFE_RED_JS):
+        raise TestFailure("dawn: red in the café")
+    _k1_said(g)
+    print("  [rocks] dawn: harbour / cape / rocks with the dawn sky (no moon, no stars), «Άγιος Νικόλαος», the coastguard at 05:40, two wrecks if late")
+    # 8. harsh: Nikos at the far end of the quay, head down, his feet a hole in the mesh; otherwise by the café's door
+    pg.evaluate(DAWN_JS, {"sc": "harbor", "f": {"prom": "harsh", "nHelp": 0}})
+    pg.wait_for_function("() => RND.ready() && RND.npcs().nikos")
+    n = pg.evaluate("() => ({x: RND.npcs().nikos.x, ids: NAV.prep('harbor').ids, hs: hsList().find(h => h.id === 'nikos')})")
+    if n["x"] < 600 or "nikos" not in n["ids"] or not n["hs"]:
+        raise TestFailure(f"harsh: Nikos should sit at the far end of the quay, a hole in the mesh, a hotspot ({n})")
+    _k1_said(g)
+    g.shoot("dawn-harsh")
+    pg.evaluate(DAWN_JS, {"sc": "harbor"})
+    pg.wait_for_function("() => RND.ready() && RND.npcs().nikos")
+    if pg.evaluate("() => RND.npcs().nikos.x") > 300:
+        raise TestFailure("dawn: not harsh — Nikos by the café's door")
+    _k1_said(g)
+    # holes for Nikos on the beach's rock and at the lamp's pin
+    pg.evaluate("() => { S.f = {k1lit: 1, k1out: 1, k3out: 1, power: 1, argos: 'advisor'}; S.t = 200; CYC.go('4.Σ'); busy = false; goto('beach', 420, 446); render(); }")
+    if "nikos" not in pg.evaluate("() => NAV.prep('beach').ids"):
+        raise TestFailure("holes: Nikos on the beach's rock should block his feet")
+    pg.evaluate("() => { Object.assign(S.f, {nFound: 1, prom: 'yes', nHelp: 1}); busy = false; goto('lamp', 640, 470); render(); }")
+    if "nikos" not in pg.evaluate("() => NAV.prep('lamp').ids") or "nikos" in pg.evaluate("() => NAV.prep('beach').ids"):
+        raise TestFailure("holes: Nikos at the pin (and no longer on the rock)")
+    # the lantern hung from the pin (hook)
+    pg.evaluate("() => { Object.assign(S.f, {nHelp: 0, prom: 'harsh', lensPin: 1, hook: 1}); busy = false; render(); }")
+    pg.wait_for_function("() => RND.ready()")
+    if LR_HOOK not in pg.evaluate("() => SC.lamp.bg()"):
+        raise TestFailure("hook: the lantern should hang from the pin")
+    g.shoot("lamp-hook")
+    print("  [rocks] harsh: Nikos at the far end of the quay (hole + hotspot); holes on the beach / at the pin; the lantern on the pin")
+    # 9. kill: the racks dark and no baked red on the floor; at dawn the cell open, the palm, the transfer line, one green LED
+    pg.evaluate("() => { S.f = {k1lit: 1, k1out: 1, power: 1, argos: 'kill', unlocked: 1, store: 1, hatchOpen: 1, vaultIn: 1, mSeen: 1}; S.t = 200; CYC.go('4.Σ'); busy = false; goto('store', 300, 460); render(); }")
+    pg.wait_for_function("() => RND.ready()")
+    pg.wait_for_timeout(500)
+    if pg.evaluate("() => RND.leds().n") != 0 or "stRedF" in pg.evaluate("() => SC.store.bg()"):
+        raise TestFailure("kill: the store's LEDs dark, no red glow baked on its floor")
+    pg.evaluate(DAWN_JS, {"sc": "vault", "ph": "4.Τ", "t": 350, "f": {"argos": "kill", "mk": "free", "cellGo": 1, "cellSeen": 1, "dawnDone": 1, "k4end": 0, "hatchOpen": 1, "vaultIn": 1, "mSeen": 1}})
+    pg.wait_for_function("() => RND.ready()")
+    pg.wait_for_timeout(500)
+    v = pg.evaluate("() => ({leds: RND.leds().n, bg: SC.vault.bg(), glass: SC.vault.occ().find(o => o.id === 'glass').m, npc: SC.vault.npc().length, cell: !!hsList().find(h => h.id === 'cell')})")
+    if v["leds"] or "vtRed" in v["bg"] or "ΑΝΤΙΓΡΑΦΟ: ΕΚΤΟΣ ΣΤΑΘΜΟΥ" not in v["bg"] or "ΜΕΤΑΦΟΡΑ" not in v["bg"]:
+        raise TestFailure("empty cell (kill): the core dark but one green LED, the transfer line on the panel")
+    if "M622 250L668 238" not in v["glass"] or v["npc"] or not v["cell"]:
+        raise TestFailure("empty cell: the door open, the palm on the glass, nobody inside, the cell to look at")
+    _k1_said(g)
+    g.shoot("cell-kill")
+    pg.evaluate(DAWN_JS, {"sc": "vault", "ph": "4.Τ", "t": 350, "f": {"argos": "advisor", "mk": "leave", "cellGo": 1, "cellSeen": 1, "dawnDone": 1, "hatchOpen": 1, "vaultIn": 1, "mSeen": 1}})
+    pg.wait_for_function("() => RND.ready()")
+    pg.wait_for_timeout(400)
+    if pg.evaluate("() => RND.leds().n") == 0 or "ΑΝΤΙΓΡΑΦΟ" in pg.evaluate("() => SC.vault.bg()"):
+        raise TestFailure("empty cell (not kill): the core's red eyes still blink, no green copy LED")
+    _k1_said(g)
+    g.shoot("cell")
+    print("  [rocks] kill: racks dark, no baked red; the empty cell: door open, palm, «ΜΕΤΑΦΟΡΑ», one green LED (kill)")
+    # 10. late: the horn and the breaking wood go into the ambience, at its level (principle Β)
+    pg.evaluate(DAWN_JS, {"sc": "harbor"})
+    _k1_said(g)
+    if pg.evaluate("() => !!(SND.ctx() && SND.ctx().state === 'running')"):
+        st0 = pg.evaluate("() => SND.farStats()")
+        amb0 = pg.evaluate("() => SND.meter().st.amb")
+        pg.evaluate("() => { S.f.late = 1; lateCheck(); }")
+        peak = amb0
+        for _ in range(16):
+            pg.wait_for_timeout(500)
+            peak = max(peak, pg.evaluate("() => SND.meter().st.amb"))
+        st1 = pg.evaluate("() => SND.farStats()")
+        if st1["horn"] - st0["horn"] != 2 or st1["wood"] - st0["wood"] < 4:
+            raise TestFailure(f"late: two horn calls and the wood ({st0} → {st1})")
+        if peak - amb0 > 2.5:
+            raise TestFailure(f"late: the horn/wood raised the ambience by {peak - amb0:.1f} dB (≤ 2 dB: rhythm, not level)")
+        print(f"  [rocks] late: horn ×2 + wood into the ambience; amb short-term {amb0:.1f} → peak {peak:.1f} dBFS")
+        _k1_said(g)
+    else:
+        print("  [rocks] late: audio not running in this browser — horn/wood level not measured")
+    # 11. the café: Aris comes in clear of the «Έξοδος» sign (Reviewer Ζ8α note 1); people's names are warm on the strip, not red
+    pg.evaluate("() => { S.f = {maria: 1, coffee: 'later', k1lit: 1, cafeIn: 1, cafe: 1, k1out: 1, k1wave: 1, argosMet: 1, lefIn: 1}; S.t = 170; CYC.go('2.Σ'); busy = false; goto('harbor', 140, 418); render(); idle(); }")
+    pg.locator('#hs [data-h="cafeDoor"]').click()
+    pg.wait_for_function("() => S.scene === 'cafe'", timeout=STEP_TIMEOUT)
+    if pg.evaluate("() => hx") < 100:
+        raise TestFailure("café: Aris should come in clear of the «Έξοδος» sign")
+    _k1_said(g)
+    g.hit("maria", expect=None)
+    col = pg.evaluate("() => { const d = document.getElementById('dlg'); return {who: getComputedStyle(document.getElementById('who')).color, sh: getComputedStyle(d).boxShadow, ai: d.classList.contains('ai')}; }")
+    _k1_said(g)
+    r, gg, b = [int(x) for x in re.findall(r"\d+", col["who"])[:3]]
+    if not col["ai"] and (r > 2 * gg or "122, 28, 20" in col["sh"] or "168, 40, 29" in col["sh"]):
+        raise TestFailure(f"dialogue: a person's name and strip should be warm, not red ({col})")
+    print(f"  [rocks] café: in at x={pg.evaluate('() => Math.round(hx)')}; a person's strip {col['who']}")
+    # 12. touch: a phone taps its way out to the rocks and back
+    print("  [rocks] OK")
+
+
+LR_HOOK = "M-8 12H2L1 14H-7Z"
+
+
+def check_rocks_touch(g):
+    cdp = g.ctx.new_cdp_session(g.page)
+    pg = g.page
+    g.path = "rocks-touch"
+
+    def tap(hid):
+        b = pg.locator(f'#hs [data-h="{hid}"]').bounding_box()
+        if not b:
+            raise TestFailure(f"rocks (touch): {hid} not on screen")
+        x, y = b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y, "id": 1}]})
+        pg.wait_for_timeout(60)
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+        pg.wait_for_timeout(60)
+
+    pg.click("#bNew")
+    pg.wait_for_selector("#start", state="hidden")
+    _k1_said(g)
+    pg.evaluate("() => { window.__FAROS_BREATH = 1e6; Object.assign(S.f, {maria: 1, coffee: 'later'}); CYC.go('1.Σ'); busy = false; render(); idle(); }")
+    tap("toRocks")
+    pg.wait_for_function("() => S.scene === 'rocks'", timeout=STEP_TIMEOUT)
+    _k1_said(g)
+    tap("roof")
+    pg.wait_for_function("() => !!DLC", timeout=STEP_TIMEOUT)
+    _k1_said(g)
+    if not pg.evaluate("() => S.f.rocks === 1"):
+        raise TestFailure("rocks (touch): a tap on the roof should give the clue")
+    g.check_canvas()
+    g.shoot("rocks-touch")
+    tap("toHarbor")
+    pg.wait_for_function("() => S.scene === 'harbor'", timeout=STEP_TIMEOUT)
+    print("  [rocks-touch] tapped out to the rocks, the roof's clue, back")
+
+
+def run_rocks(browser, base_url, page_path, label):
+    r = _run_simple(browser, base_url, page_path, label, "rocks", check_rocks)
+    if not r["ok"]:
+        return r
+    t = _run_simple(browser, base_url, page_path, label, "rocks-touch", check_rocks_touch, ctx_opts=TOUCH_CTX)
+    t["errors"] = r["errors"] + t["errors"]
+    t["path"] = "rocks"
+    t["secs"] = round(r["secs"] + t["secs"], 1)
+    return t
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--paths", default="clean,dark,late", help="comma list of: " + ",".join(PATHS))
@@ -10333,7 +10610,7 @@ def main():
                       ("title", run_title), ("endings", run_endings), ("epilogue", run_epilogue), ("omens", run_omens), ("puzzles", run_puzzles), ("audio", run_audio),
                       ("ambience", run_ambience), ("foley", run_foley), ("argos", run_argos),
                       ("music", run_music), ("menu", run_menu), ("a11y", run_a11y), ("perf", run_perf), ("qa", run_qa), ("tension", run_tension),
-                      ("walkaway", run_walkaway), ("loudness", run_loudness), ("cycles", run_cycles), ("k1", run_k1), ("k2", run_k2), ("k3", run_k3), ("k4", run_k4), ("cafe", run_cafe)]
+                      ("walkaway", run_walkaway), ("loudness", run_loudness), ("cycles", run_cycles), ("k1", run_k1), ("k2", run_k2), ("k3", run_k3), ("k4", run_k4), ("cafe", run_cafe), ("rocks", run_rocks)]
             for cname, fn in checks:
                 if (only and cname not in only) or (cname == "nav" and args.no_nav):
                     continue
