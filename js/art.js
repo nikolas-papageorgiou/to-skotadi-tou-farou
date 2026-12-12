@@ -77,6 +77,13 @@ const k1Breath=()=>typeof CYC!=='undefined'&&S&&S.f&&S.f.k1lit&&CYC.is('1.Λ','1
 const mkUp=()=>!!(S&&S.f&&(S.f.mSeenA||S.f.mSeen||S.f.mk||(S.f.mq&&typeof S.f.mq==='object'&&Object.keys(S.f.mq).length)));
 const k2Door=()=>typeof CYC!=='undefined'&&S&&S.f&&S.f.k1out&&CYC.is('2.Σ','2.Λ','2.Α','2.Τ','3.Σ','3.Λ','3.Α');
 const k1Cave=()=>!(S&&S.f&&S.f.k1out);
+/* Ζ7: Nikos on the beach's rock in the last search — until found and gone with Aris (or followed him), and again after «harsh»;
+   with Aris in the lamp room (nHelp); at the café's door in the dawn and the morning */
+const k4Rock=()=>!!(typeof CYC!=='undefined'&&S&&S.f&&CYC.is('4.Σ')&&!S.f.lit&&(!S.f.nFound||(!S.f.prom&&!S.f.nFollow)||S.f.prom==='harsh'));
+const k4Pin=()=>!!(typeof CYC!=='undefined'&&S&&S.f&&S.f.nHelp&&S.f.prom&&S.f.prom!=='harsh'&&CYC.is('4.Σ','4.Λ'));
+const k4Stair=()=>!!(typeof CYC!=='undefined'&&S&&S.f&&CYC.is('4.Σ')&&S.f.nFound&&!S.f.prom&&S.f.nFollow);
+const k5Hand=()=>!!(S&&S.f&&S.f.mHand&&!S.f.verdict&&S.scene==='tower');
+const dawnDoor=()=>!!(typeof CYC!=='undefined'&&S&&S.f&&S.f.dawn&&CYC.is('4.Α','4.Τ','5.Κ'));
 const HB={
  moon:[505,72],
  hill:x=>x<140?188+(x+10)*.007:x<300?189+(x-140)*.27:232+(x-300)*.45,
@@ -1533,14 +1540,14 @@ harbor:{name:'Το λιμάνι',w:[30,770,405,488],s:[.78,1.05],
   {id:'crate',occ:'crate',m:HB.crateBody,box:[574,384,72,58],base:438}
  ],
  npc:()=>[{id:'maria',x:215,y:422,box:[-30,-108,60,112],rig:'maria'},
-  ...(k1Breath()||k2Door()?[{id:'nikos',x:176,y:403,box:[-24,-69,48,72],rig:'nikos'}]:[])],   // Γ4β: a live rig (render.js); Ζ4 — BRIDGE Ζ8: Nikos on the café's step in the breath
+  ...(k1Breath()||k2Door()||dawnDoor()?[{id:'nikos',x:176,y:403,box:[-24,-69,48,72],rig:'nikos'}]:[])],   // Ζ7: and in the dawn   // Γ4β: a live rig (render.js); Ζ4 — BRIDGE Ζ8: Nikos on the café's step in the breath
  occ:()=>[
   {id:'crate',base:438,box:[574,344,76,98],m:`${HB.crateBody}${S.f.lantern?'':`<g transform="translate(612,394)"><circle cy="-14" r="30" fill="url(#gGlow)"/><path d="M-6 -24Q0 -34 6 -24" stroke="${PAL.ink2}" stroke-width="2" fill="none"/><rect x="-7" y="-24" width="14" height="19" rx="2" fill="url(#aWin)" stroke="${PAL.ink2}" stroke-width="2"/><path d="M0 -10q-2.5 -3 0 -7q2.5 4 0 7z" fill="${PAL.lampCore}"/><rect x="-9" y="-6" width="18" height="5" fill="${PAL.ink2}"/></g>`}`},
   ...(k1Door()?[{id:'ctable',base:402,box:[30,354,60,50],m:`<ellipse cx="60" cy="372" rx="20" ry="4" fill="${PAL.ink2}"/><path d="M41 372Q60 377 79 372" stroke="${PAL.lampHi}" stroke-width=".8" fill="none" opacity=".45"/><path d="M58.5 375V400M52 401H68" stroke="${PAL.ink2}" stroke-width="3"/>`
     +`<path d="M55 368H63L62 372H56Z" fill="${PAL.paper}"/><path d="M63 369Q66 369.5 63 371" stroke="${PAL.paper}" stroke-width="1" fill="none"/><ellipse cx="59" cy="372.3" rx="6" ry="1.2" fill="${PAL.stone}"/>`
     +(S.f.k1cup?'':`<path d="M57.5 366q-1.5 -3 0 -6M60.5 366q1.5 -3 0 -6" stroke="${PAL.moon}" stroke-width=".7" fill="none" opacity=".45"/>`)}]:[]),
   /* Ζ5: Lefteris in the doorway (BRIDGE Ζ8) — a seated silhouette against the warm room, the bandage catching the light */
-  ...(k2Door()?[{id:'lefSeat',base:388,box:[110,300,48,90],m:`<g transform="translate(133,386)"><path d="M-15 0V-32Q-16 -49 -8 -55Q0 -59 8 -55Q16 -49 15 -32V0Z" fill="${PAL.ink0}"/>`
+  ...(k2Door()||dawnDoor()?[{id:'lefSeat',base:388,box:[110,300,48,90],m:`<g transform="translate(133,386)"><path d="M-15 0V-32Q-16 -49 -8 -55Q0 -59 8 -55Q16 -49 15 -32V0Z" fill="${PAL.ink0}"/>`
     +`<path d="M-14 -40Q0 -47 14 -40" stroke="${PAL.lampHi}" stroke-width=".8" fill="none" opacity=".35"/><circle cy="-63" r="7" fill="${PAL.ink0}"/>`
     +`<path d="M-7 -66Q0 -71 7 -66" stroke="${PAL.paper}" stroke-width="2.2" fill="none" opacity=".7"/><path d="M-5 -31H5V-27H-5Z" fill="${PAL.paper}" opacity=".55"/></g>`}]:[]),
   /* Ζ4 (Π3): far down the beach path, a small figure with something yellow on its shoulders — for a moment */
@@ -1569,6 +1576,10 @@ harbor:{name:'Το λιμάνι',w:[30,770,405,488],s:[.78,1.05],
   ...(k2Door()?[
    {id:'lef',k:'talk',ex:'Ο Λευτέρης, στο κατώφλι, δίπλα στη σόμπα. Μια κουβέρτα στους ώμους, ένα πανί στο κεφάλι. Τα μάτια του είναι καθαρά τώρα.',r:[110,300,42,86],n:'Λευτέρης',at:[126,440],go:lefK2,use:{bag:giveBag}},
    {id:'nikos',k:'talk',ex:CYC.is('2.Α','2.Τ','3.Σ','3.Λ','3.Α')?'Κοιμάται καθιστός, με το κεφάλι στον τοίχο.':'Τυλιγμένος στην κουβέρτα, στο σκαλί. Κοιτάζει τον πύργο.',r:[154,330,44,76],n:'Νίκος',at:[176,446],go:nikosK2}]:[]),
+  /* Ζ7 (SCENARIO Κ4.Α): the dawn at the café's door — Lefteris for the stretcher, Nikos on the bollard's side */
+  ...(dawnDoor()?[
+   {id:'lef',k:'talk',ex:'Ο Λευτέρης στο κατώφλι, με την κουβέρτα στους ώμους. Περιμένει το φορείο σαν να περιμένει λεωφορείο.',r:[110,300,42,86],n:'Λευτέρης',at:[126,440],go:lefDawn,use:{bag:giveBag}},
+   {id:'nikos',k:'talk',ex:S.f.prom==='harsh'?'Ο Νίκος, με τη λάμπα σβηστή στα πόδια του. Δεν σηκώνει το κεφάλι.':'Ο Νίκος, με μια κουβέρτα στους ώμους. Κοιτάζει τον φάρο και μετράει.',r:[154,330,44,76],n:'Νίκος',at:[176,446],go:nikosDawn}]:[]),
   {id:'toTower',k:'exit',sc:1,ex:'Το μονοπάτι ανεβαίνει στον κάβο. Ο αέρας εκεί πάνω σφυρίζει σαν να φωνάζει κάποιον με το όνομά του.',r:[712,392,88,74],n:'Προς τον φάρο',at:[772,452],go:()=>goto('tower',124,462)},
   {id:'toBeach',k:'exit',sc:1,ex:'Ο δρόμος για την παραλία. Από εκεί έρχεται μυρωδιά από φύκια — και κάτι πιο βαρύ.',r:[0,420,76,64],n:'Προς την παραλία',at:[32,460],go:toBeachGo}
  ]},
@@ -1593,6 +1604,9 @@ tower:{name:'Ο κάβος',w:[30,770,432,488],s:[.8,1.05],
  refl:[{x:34.8,y0:301,y1:322,w:1.6,a:.4,layer:'far'},{x:58.8,y0:301,y1:318,w:1.4,a:.32,layer:'far'},{x:118.8,y0:301,y1:324,w:1.6,a:.38,layer:'far'}],
  warm:[{x:46,y:291,r:16,a:.05,layer:'far'},{x:119,y:290,r:12,a:.05,layer:'far'}],
  get ship(){return S&&S.f&&S.f.k3out&&!S.f.lit?{x0:600,x1:540,y:318,t0:190,t1:220,k:2}:null},   // Ζ6 (Κ3.Τ): the «Άγιος Νικόλαος» on the horizon — white high, green low
+ /* Ζ7 (SCENARIO Κ4.Σ1): from the cape, far down at the foot of the dark headland, where the beach ends — the storm lamp in Nikos's hand,
+    up and down (js/render.js signalLive); until Aris has found him (and again, after «harsh», while he stays there with it) */
+ get signal(){const f=S&&S.f;return f&&typeof CYC!=='undefined'&&CYC.is('4.Σ')&&!f.lit&&(!f.nFound||f.prom==='harsh')?{x:752,y:303,amp:5,k:2.4,sea:312,layer:'mid'}:null},
  eye:[628,383.5,.42],get red(){return redWin()?[{x:495.5,y:379,r:40,a:.45,k:.9}]:null},   // Ζ4 (Κ1.Τ): ΑΡΓΟΣ's screen in the office window
  touch:()=>[
   {id:'rock',occ:'rock',m:CP.rockM,box:[228,410,116,62],base:464},
@@ -1600,6 +1614,7 @@ tower:{name:'Ο κάβος',w:[30,770,432,488],s:[.8,1.05],
   {id:'shed',m:`<path d="${CP.shedD}" fill="${PAL.ink0}"/>`,box:[594,312,132,112],base:420},
   {id:'door',m:`<path d="${CP.doorD}" fill="${PAL.ink0}"/>`,box:[430,326,60,100],base:424,flat:1}
  ],
+ npc:()=>k5Hand()?[{id:'maria',x:118,y:438,box:[-30,-108,60,112],rig:'maria'}]:[],   // Ζ7 (SCENARIO Κ.3): Kyra-Maria at the path's bend, the cup in her hand
  occ:()=>[
   /* a boulder beside the path: Aris walks behind it when his feet are above y=464 */
   {id:'rock',base:464,box:[228,410,116,62],m:CP.rockM},
@@ -1610,8 +1625,10 @@ tower:{name:'Ο κάβος',w:[30,770,432,488],s:[.8,1.05],
   {id:'door',k:S.f.unlocked?'exit':'use',sc:!!S.f.unlocked,ex:S.f.unlocked?'Η πόρτα είναι μισάνοιχτη. Μέσα, το σκοτάδι μυρίζει πετρέλαιο και παλιό χαρτί.':'Σιδερένια πόρτα, ηλεκτρονική κλειδαριά. Τέσσερα πλήκτρα είναι πιο γυαλισμένα από τα άλλα.',r:[432,334,76,90],n:S.f.unlocked?'Είσοδος':'Πόρτα με κωδικό',at:[462,440],go:door},
   {id:'lamp',k:'look',ex:beamOn()?'Η λυχνία γυρίζει. Το φως της με προσπερνά κάθε οχτώ δευτερόλεπτα, σαν να με μετράει.':'Το γυαλί της λυχνίας είναι σκοτεινό. Σαν μάτι που έκλεισε — ή που κάνει πως κοιμάται.',r:[420,40,82,72],n:'Η λυχνία',at:null,go:()=>say([[A,beamOn()?'Η λυχνία γυρίζει. Το φως φτάνει ως τα ανοιχτά.':'Η λυχνία είναι σκοτεινή. Από εδώ κάτω δεν φαίνεται γιατί.']])},
   {id:'shed',k:S.f.storeOpen?'exit':'use',sc:!!S.f.storeOpen,ex:S.f.storeOpen?'Η πόρτα της αποθήκης, μισάνοιχτη. Από μέσα, κόκκινα λαμπάκια αναβοσβήνουν. Ο ρυθμός τους δεν αλλάζει ποτέ.':S.f.shed?'Ένα καινούργιο λουκέτο με τέσσερις ροδέλες. Δεν είναι του Στάθη· ο Στάθης δεν θα αγόραζε κάτι τόσο ακριβό.':'Χαμηλή αποθήκη με λουκέτο. Από τις χαραμάδες βγαίνει ζεστός αέρας — ζεστός, μέσα στη νύχτα.',r:[598,322,124,100],n:S.f.storeOpen?'Αποθήκη (είσοδος)':'Αποθήκη',at:[660,448],go:shed},
-  /* Ζ6 — BRIDGE Ζ7 (SCENARIO Κ4.Σ1): after Κ3.Τ, from the cape's edge, the small yellow light on the beach */
-  ...(typeof CYC!=='undefined'&&CYC.is('4.Σ')&&!S.f.lit?[{id:'edge',k:'look',ex:S.f.nSeen?'Στην άκρη της παραλίας, το μικρό κίτρινο φως. Πάνω, κάτω.':'Η άκρη του κάβου. Κάτω, η θάλασσα σπάει άσπρη. Πιο πέρα, η παραλία.',r:[600,452,196,44],n:'Η άκρη του κάβου',at:null,go:capeEdge}]:[]),
+  /* Ζ7 (SCENARIO Κ4.Σ1–Σ2): in the last search, the rail (the view down to the beach: the yellow light) and the cliff's edge (the bait) */
+  ...(typeof CYC!=='undefined'&&CYC.is('4.Σ')&&!S.f.lit?[{id:'edge',k:'look',ex:S.f.nSeen?'Στην άκρη της παραλίας, το μικρό κίτρινο φως. Πάνω, κάτω.':'Το κάγκελο. Κάτω, η θάλασσα σπάει άσπρη. Πιο πέρα, η παραλία.',r:[600,452,196,44],n:'Το κάγκελο',at:null,go:capeEdge},
+   {id:'cliff',k:'look',ex:S.f.cliff?'Η άκρη του γκρεμού. Κανείς.':'Η άκρη του γκρεμού, πέρα από το κάγκελο. Εκεί είπε η φωνή.',r:[726,394,74,48],n:'Ο γκρεμός',at:[742,448],go:capeCliff}]:[]),
+  ...(k5Hand()?[{id:'maria',k:'talk',ex:'Η κυρα-Μαρία, στη στροφή του μονοπατιού, με ένα φλιτζάνι καφέ.',r:[90,332,56,108],n:'Κυρα-Μαρία',at:null,go:()=>{}}]:[]),   // Ζ7: only for her subtitle (Κ.3)
   {id:'toHarbor',k:'exit',sc:1,ex:'Κάτω, τα φώτα του λιμανιού. Τόσο λίγα, που μπορώ να τα μετρήσω ένα ένα.',r:[0,420,80,70],n:'Προς το λιμάνι',at:[36,462],go:()=>goto('harbor',680,454)}
  ]},
 inside:{name:'Μέσα στον φάρο',w:[40,640,412,488],s:[.92,1.1],
@@ -1634,6 +1651,7 @@ inside:{name:'Μέσα στον φάρο',w:[40,640,412,488],s:[.92,1.1],
   {id:'desk',m:`<path d="M48 336L58 326H266L274 336V410H48Z" fill="${PAL.ink0}"/>`,box:[44,314,234,100],base:410,flat:1,w:.7},
   {id:'stairs',m:IN.stairSil(),box:[640,290,160,150],base:432,flat:1,w:.6}
  ],
+ npc:()=>k4Stair()?[{id:'nikos',x:150,y:446,box:[-24,-69,48,72],rig:'nikos'}]:[],   // Ζ7 (Κ4.Σ4 «Αν χαθεί»): Nikos followed in silence, by the door
  occ:()=>[
   /* the oil drum for the lamp, standing in the moonlight: Aris walks behind it when his feet are above y=446 */
   {id:'barrel',base:446,box:[478,396,58,58],m:IN.barrelM},
@@ -1648,6 +1666,7 @@ inside:{name:'Μέσα στον φάρο',w:[40,640,412,488],s:[.92,1.1],
   /* Ε2: once the board gives power (S.f.power — or an old save already lit) the stair is the way up to the lamp room */
   {id:'stairs',k:powered()?'exit':'look',sc:powered()?1:0,ex:powered()?(lit()?'Από πάνω ακούγεται ο μηχανισμός να χτυπάει σαν ρολόι. Εκατόν δεκαέξι σκαλιά ως το φως.':'Η σκάλα ανεβαίνει στο σκοτάδι. Από πάνω, ένα κόκκινο λαμπάκι — εκεί όπου έπρεπε να είναι το φως.'):'Σιδερένια σκάλα που χάνεται στο σκοτάδι. Κάθε σκαλί τρίζει μια στιγμή πριν το πατήσει κανείς.',r:[650,110,140,300],n:powered()?'Σκάλα (προς τη λυχνία)':'Σκάλα προς τη λυχνία',at:[630,440],go:stairsUp},
   {id:'win',k:'look',ex:beamOn()?'Έξω η δέσμη σαρώνει τα νερά. Μέσα, το τζάμι κρατάει το είδωλό μου λίγο περισσότερο απ\' όσο πρέπει.':'Το τζάμι είναι μαύρο σαν νερό. Αν κοιτάξω πολύ, κάτι θα κοιτάξει πίσω.',r:[548,124,86,120],n:'Παράθυρο',at:null,go:()=>typeof CYC!=='undefined'&&CYC.is('1.Λ','1.Α')&&!S.f.k1wave?CYC.waveNow():say(beamOn()?[[A,'Η δέσμη σαρώνει τη θάλασσα.']]:[['','Στο τζάμι, το είδωλό σου. Γυρίζεις το κεφάλι.'],['','Το είδωλο γυρίζει μισό δευτερόλεπτο αργότερα.'],[A,'Κούραση. Μόνο κούραση.']])},
+  ...(k4Stair()?[{id:'nikos',k:'talk',ex:'Ο Νίκος, δίπλα στην πόρτα, με τη λάμπα θυέλλης. Σε ακολούθησε χωρίς να πει τίποτα.',r:[126,370,48,80],n:'Νίκος',at:[200,456],go:nikosStair}]:[]),   // Ζ7
   {id:'out',k:'exit',sc:1,ex:'Η έξοδος. Ο αέρας απ\' έξω σπρώχνει την πόρτα, σαν να θέλει να μπει.',r:[0,420,80,70],n:'Έξοδος',at:[46,462],go:()=>goto('tower',462,446)}
  ]},
 store:{name:'Η αποθήκη',w:[24,750,418,490],s:[.8,1.12],
@@ -1700,7 +1719,7 @@ vault:{name:'Η αίθουσα Β′',w:[20,780,414,492],s:[1,1.2],
  strip:{x:400,y:58,a:.42},
  leds:VT.leds(),eye:[590,244.5,.5,1],dark:()=>.03,
  red:[{x:297,y:300,r:130,a:.16,k:1.3},{x:590,y:246,r:24,a:.12}],
- npc:()=>[mkUp()?{id:'markos',x:498,y:392,box:[-36,-128,72,132],rig:'markos'}:{id:'markos',x:466,y:384,box:[-48,-100,100,104],rig:'markosSit'}],   // he sits on the cot, then stands at the glass (Ζ6: once Aris has come up to it — Κ3.Σ6)
+ npc:()=>S.f.dawn?[]:[mkUp()?{id:'markos',x:498,y:392,box:[-36,-128,72,132],rig:'markos'}:{id:'markos',x:466,y:384,box:[-48,-100,100,104],rig:'markosSit'}],   // he sits on the cot, then stands at the glass (Ζ6: once Aris has come up to it — Κ3.Σ6); Ζ7: at dawn the cell is empty (Κ4.Τ)
  occ:()=>[
   /* the cell's steel frame and glass: always behind Aris (base 400 < the floor's 414), always in front of Markos */
   {id:'glass',base:400,box:[400,128,260,278],m:VT.glass()+VT.frame()},
@@ -1716,7 +1735,8 @@ vault:{name:'Η αίθουσα Β′',w:[20,780,414,492],s:[1,1.2],
   {id:'speaker',k:'look',ex:'Ένα ηχείο στο ταβάνι του κελιού. Από εκεί του λένε καληνύχτα.',r:[434,262,34,22],n:'Ηχείο',at:[452,428],go:vaultSpeaker},
   {id:'cam',k:'look',ex:'Μια κάμερα πάνω από την πόρτα του κελιού. Δεν κοιτάζει εμένα. Κοιτάζει εκείνον.',r:[566,236,40,18],n:'Κάμερα',at:[584,432],go:vaultCam},
   {id:'slot',k:'look',ex:'Μια θυρίδα στο τζάμι, φαρδιά όσο ένα χέρι. Από εδώ περνάει το φαγητό του. Τίποτα άλλο.',r:[548,310,68,28],n:'Θυρίδα',at:[584,432],go:vaultSlot},
-  {id:'markos',k:'talk',ex:mkUp()?'Αδύνατος, αξύριστος, με μια ζακέτα που κάποτε ήταν ακριβή. Το ρολόι στον καρπό του αναβοσβήνει με την καρδιά του· στη γωνία του, ένα μικρό «Ο₂ 94% ▾».':'Ένας άντρας στην άκρη ενός ράντζου, με την πλάτη ίσια. Σαν να περιμένει να τον φωνάξουν.',r:mkUp()?[464,264,68,128]:[420,296,110,84],n:S.f.mSeen||S.f.mk?'Μάρκος Αλεξίου':'Ο άντρας στο κελί',at:[610,432],go:markosTalk},
+  ...(S.f.dawn?[{id:'cell',k:'look',ex:'Το κελί, ανοιχτό. Το ράντζο στρωμένο, η κουβέρτα διπλωμένη στα τέσσερα. Στο τζάμι, μια παλάμη.',r:[420,264,112,128],n:'Το κελί',at:[610,432],go:vaultCell}]:[
+ {id:'markos',k:'talk',ex:mkUp()?'Αδύνατος, αξύριστος, με μια ζακέτα που κάποτε ήταν ακριβή. Το ρολόι στον καρπό του αναβοσβήνει με την καρδιά του· στη γωνία του, ένα μικρό «Ο₂ 94% ▾».':'Ένας άντρας στην άκρη ενός ράντζου, με την πλάτη ίσια. Σαν να περιμένει να τον φωνάξουν.',r:mkUp()?[464,264,68,128]:[420,296,110,84],n:S.f.mSeen||S.f.mk?'Μάρκος Αλεξίου':'Ο άντρας στο κελί',at:[610,432],go:markosTalk}]),   // Ζ7 (Κ4.Τ): at dawn the empty cell
   {id:'panel',k:'look',ex:'Θερμοκρασία, υγρασία, οξυγόνο. Εδώ μέσα κάποιος αναπνέει για λογαριασμό του.',r:[662,202,42,110],n:'Ο αέρας του κελιού',at:[606,424],go:vaultPanel},
   {id:'crate',k:'look',ex:'Μια κάσα από σούπερ μάρκετ. Παραγγελία στο όνομα «Μ. Αλεξίου», πληρωμένη με την κάρτα του.',r:[640,406,62,42],n:'Κάσα με ψώνια',at:[606,464],go:vaultCrate},
   {id:'meds',k:'look',ex:S.f.meds?'Το κουτί με το όνομα του Στάθη. Λείπουν τα μισά δισκία.':'Ένα κουτί φαρμακείου πάνω στην κάσα, και μια ταινία με δισκία. Τα μισά κουτάκια είναι άδεια.',r:[628,376,64,30],n:'Κουτί φαρμακείου',at:[600,462],go:vaultMeds},
@@ -1745,6 +1765,7 @@ lamp:{name:'Η λυχνία',w:[36,770,404,494],s:[.98,1.14],
  ship:{x0:22,x1:262,y:199,t0:175,t1:220},
  glass:{ap:LR.glassD(),box:[0,68,800,264]},
  eye:[488,338,.5,1],red:[{x:488,y:340,r:34,a:.14,k:.9}],dark:()=>beamOn()?0:.03,
+ npc:()=>k4Pin()?[{id:'nikos',x:522,y:440,box:[-24,-69,48,72],rig:'nikos'}]:[],   // Ζ7 (SCENARIO Κ4.Σ8, §9.1): Nikos at the pin, beside the grey box
  touch:()=>[
   {id:'spare',occ:'spare',m:LR.spareM,box:[600,408,84,52],base:452}
  ],
@@ -1761,6 +1782,7 @@ lamp:{name:'Η λυχνία',w:[36,770,404,494],s:[.98,1.14],
   {id:'plate',k:'look',ex:'Μια ορειχάλκινη πλάκα στο στηθαίο. Το αλάτι έφαγε τις άκρες της· τα γράμματα άντεξαν.',r:[184,320,84,52],n:'Ορειχάλκινη πλάκα',at:[220,432],go:lampPlate},
   {id:'seaView',k:'look',ex:S.f.late?'Στα ανοιχτά δεν υπάρχει πια κανένα φως.':S.t>=180?'Δύο μικρά φώτα στα ανοιχτά, το ένα πάνω από το άλλο. Έρχονται.':'Μαύρη θάλασσα ως τον ορίζοντα. Η βροχή γράφει πλάγιες γραμμές στο τζάμι.',r:[20,104,270,190],n:'Τα ανοιχτά',at:null,go:lampSea},
   {id:'harborView',k:'look',ex:'Το λιμάνι χωράει σε μια παλάμη από εδώ πάνω. Και η «Γαλήνη», σκυμμένη πάνω στα βράχια.',r:[540,104,252,196],n:'Το λιμάνι, από ψηλά',at:null,go:lampHarbor},
+  ...(k4Pin()?[{id:'nikos',k:'talk',ex:S.f.lensPin?'Ο Νίκος κρατά τον πείρο με τα δύο χέρια. Οι κόμποι των δαχτύλων του άσπρισαν.':'Ο Νίκος, δίπλα στο γκρι κουτί. Ανασαίνει σαν να ανέβηκε τρέχοντας. Ανέβηκε τρέχοντας.',r:[498,362,50,82],n:'Νίκος',at:[580,452],go:nikosLamp}]:[]),   // Ζ7
   {id:'down',k:'exit',sc:1,ex:'Η σπειροειδής σκάλα κατεβαίνει στο σκοτάδι. Εκατόν δεκαέξι σκαλιά — τα μέτρησα ανεβαίνοντας.',r:[0,430,150,70],n:'Σκάλα (κάτω)',at:[162,466],go:()=>goto('inside',610,452)}
  ]},
 beach:{name:'Η παραλία',w:[150,780,398,488],s:[.8,1.05],
@@ -1779,6 +1801,9 @@ beach:{name:'Η παραλία',w:[150,780,398,488],s:[.8,1.05],
  sea:[245,338],moon:BC.moon,
  lamp:{x:690,y:153,r:640,w:48,k:.8,par:'far',q:1,gy:440,tower:'M682 149L690 140L698 149V160H695L696 206H684L685 160H682Z'},
  ghosts:[[640,352,.8]],fog:[[262,.14,8],[318,.1,-12]],
+ /* Ζ7 (SCENARIO Κ4.Σ3): Nikos on a rock near the cave's mouth, the storm lamp over his head — up, down */
+ get signal(){return k4Rock()?{x:268,y:302,amp:7,k:3,front:1}:null},
+ npc:()=>k4Rock()?[{id:'nikos',x:262,y:394,box:[-24,-69,48,72],rig:'nikos'}]:[],
  par:{far:{k:6,box:[-12,40,824,212]},mid:{k:3,box:[-14,206,360,46]}},
  warm:[{x:804,y:302,r:46,a:.07}],
  shore:{pts:BC.wlPts(),x0:262,run:9,T:7.5,wet:[342,370],seed:17},
@@ -1792,13 +1817,16 @@ beach:{name:'Η παραλία',w:[150,780,398,488],s:[.8,1.05],
   /* an old rowboat lying keel-up, half sunk in the sand: Aris passes behind it when his feet are above y=438 */
   {id:'hull',base:438,box:[586,372,140,76],m:BC.hull()},
   /* a wet rock right at the camera: always in front of Aris */
-  {id:'brock',base:520,box:[456,462,116,42],m:BC.brock()}
+  {id:'brock',base:520,box:[456,462,116,42],m:BC.brock()},
+  /* Ζ7 (Κ4.Σ3): the rock Nikos stands on, the waves at its foot (behind him: its base is above his feet) */
+  ...(k4Rock()?[{id:'nrock',base:392,box:[226,384,76,34],m:`<path d="M228 416Q232 398 246 392Q262 386 280 391Q296 397 300 416Z" fill="${PAL.ink1}"/><path d="M234 404Q246 393 262 390Q276 389 288 394" stroke="${PAL.moon}" stroke-width="1" fill="none" opacity=".35"/><path d="M226 414Q240 410 252 415Q266 411 280 415Q292 411 302 414" stroke="${PAL.salt}" stroke-width="1.4" fill="none" opacity=".45"/>`}]:[])
  ],
  hs:()=>[
   {id:'cave',k:'exit',sc:!!S.f.cave,ex:S.f.cave?'Το στόμα της σπηλιάς. Ξέρω πια τι κρύβει — κι όμως το σκοτάδι του δεν μίκρυνε καθόλου.':'Μια σπηλιά στη βάση του βράχου. Το σκοτάδι εκεί μέσα είναι πυκνό, σχεδόν υγρό.',r:[54,262,150,164],n:'Σπηλιά',at:[214,432],go:caveGo,use:{lantern:caveEnter}},
   {id:'steps',k:'look',ex:'Πατημασιές στη βρεγμένη άμμο. Η θάλασσα δεν τις έχει σβήσει ακόμα. Θα τις σβήσει.',r:[334,426,124,30],n:'Πατημασιές',at:[420,446],go:steps},
   ...(S.f.bagTaken?[]:[{id:'bag',k:'take',ex:'Ένας πορτοκαλί σάκος, πεταμένος στην άμμο. Μοιάζει να τον ξέβρασε το κύμα — ή κάποιος που βιαζόταν.',r:[532,338,66,52],n:'Σάκος',at:[566,420],go:bag}]),
   {id:'plank',k:'look',ex:'Ένα σανίδι, ξεβρασμένο. Τα καρφιά του είναι ακόμα γυαλιστερά· δεν πρόλαβαν να σκουριάσουν.',r:[378,346,100,44],n:'Σανίδι',at:[426,420],go:()=>say([['','Ένα σανίδι με γαλάζια μπογιά. Από την κουπαστή της «Γαλήνης».']])},
+  ...(k4Rock()?[{id:'nikos',k:'talk',ex:'Ο Νίκος, πάνω σε έναν βράχο, με τα κύματα στα πόδια του. Η λάμπα θυέλλης ψηλά, πάνω, κάτω.',r:[236,318,56,86],n:'Νίκος',at:[300,430],go:nikosK4}]:[]),   // Ζ7
   {id:'toHarbor2',k:'exit',sc:1,ex:'Πίσω προς το λιμάνι. Το φως του καφενείου τρεμοπαίζει πάνω από τα βράχια.',r:[728,400,72,58],n:'Προς το λιμάνι',at:[770,452],go:()=>goto('harbor',124,456)}
  ]},
 cave:{name:'Η σπηλιά',w:[120,770,420,488],s:[.82,1.02],

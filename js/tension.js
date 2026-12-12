@@ -17,7 +17,7 @@
    14 game minutes or 12 actions the «Σημειώσεις» show a plainer second thought (TNS.hint), announced once on the status line. */
 /* Ζ3 — rebound to the cycles (docs/SCENARIO.md §9.6; js/cycle.js): the beats no longer fall by the clock but in their phase —
    `steps` in the last third of 1.Σ (Κ1.Σ13), `voice` in the first half of 2.Σ (Κ2.Σ4), `knows` in the last third of 2.Σ (Κ2.Σ14),
-   `engine` at 03:25 and the 03:33 whisper in the search that carries the real deadline (Κ4.Σ5; BRIDGE: 2.Σ until Ζ7), «the last
+   `engine` at 03:25 and the 03:33 whisper in the search that carries the real deadline (Κ4.Σ5, 4.Σ), «the last
    third» measured on the clock towards the phase's soft limit (CYC.progB). The whispers only in a search, never in a breath, at one
    level always; their cadence follows the pulse's density (CYC.gap). `.hot` / `.crit` only in the deadline search (js/engine.js
    clock()). Nothing here is random in time any more except the whispers' small spread. TNS.phase() is the cycle's phase id. */
@@ -33,7 +33,7 @@ const TNS=(()=>{
  function phase(){return S&&S.f?CYC.id():'0.Π'}
  /* the whispers' cadence (seconds of idle until the next one) */
  function gap(){if(!S||!S.f)return 26+Math.floor(Math.random()*12);return CYC.gap()}   // Ζ3: the pulse's density sets the cadence
- function ready(){return !!(S&&S.f&&started&&!busy&&!moving&&!S.f.lit&&!S.f.late&&!S.f.argos&&!cuIsOpen()&&!document.querySelector('.ov.show')
+ function ready(){return !!(S&&S.f&&started&&!busy&&!moving&&!S.f.lit&&!S.f.late&&(!S.f.argos||CYC.deadline())&&!cuIsOpen()&&!document.querySelector('.ov.show')   /* Ζ7: the decision about ΑΡΓΟΣ is cycle 2's; the engine beat is cycle 4's */
   &&!document.getElementById('start').classList.contains('show')&&!ST().classList.contains('dark')&&!ST().classList.contains('judge'))}
  /* the lantern gutters (or, under reduced motion, the scene dims once): CSS #stage.tflick / html.rm, ≤ 2 dips in 1.2 s */
  function gutter(){const s=ST();s.classList.remove('tflick');void s.offsetWidth;s.classList.add('tflick');setTimeout(()=>s.classList.remove('tflick'),1700)}
@@ -70,13 +70,18 @@ const TNS=(()=>{
    [A,'Από πού με μετράει;'],
    ['',has('photo')?'Το κινητό στην τσέπη σου είναι ζεστό. Από τότε που φωτογράφισες την οθόνη, η μπαταρία του πέφτει γρήγορα. Κάτι διαβάζει από μέσα του.':'Το κινητό στην τσέπη σου είναι ζεστό, σαν να δουλεύει κάτι μέσα του. Δεν το έχεις αγγίξει εδώ και ώρα.'],
    [A,'Τον Στάθη τον μετρούσε ώσπου να κοιμηθεί. Τώρα εμένα.']])}
- function bEngine(){   // peak: 03:25 — the lantern gutters, the pulse is cut into 7/8 (ΚΟΨΙΜΟ, same level), the engine at sea for the first time
-  gutter();snd(()=>SND.moment('threat'));setTimeout(()=>snd(()=>sfx('beat')),700);
-  note('03:25. Ακούγεται η μηχανή του «Αγίου Νικολάου». Έρχεται τυφλός, όπως η «Γαλήνη».');
-  say([['',has('lantern')?'Το φανάρι στο χέρι σου τρεμοπαίζει. Μία φορά. Δύο.':'Το λίγο φως γύρω σου τρεμοπαίζει. Μία φορά. Δύο.'],
-   ['','Και μέσα στη σιωπή που αφήνει, από τα ανοιχτά, για πρώτη φορά καθαρά: μια μηχανή. Αργή, σίγουρη.'],
-   ['','Ο «Άγιος Νικόλαος» γυρίζει από το ψάρεμα, με τρεις ανθρώπους μέσα. Έρχεται τυφλός, όπως ήρθε η «Γαλήνη».'],
-   [A,'Δεκαπέντε λεπτά. Δεν φτάνουν. Πρέπει να φτάσουν.']])}
+ /* Ζ7 (Κριτής): the minutes that really remain until 03:40, in words */
+ const MINW=['Κανένα λεπτό','Ένα λεπτό','Δύο λεπτά','Τρία λεπτά','Τέσσερα λεπτά','Πέντε λεπτά','Έξι λεπτά','Επτά λεπτά','Οκτώ λεπτά','Εννιά λεπτά','Δέκα λεπτά','Έντεκα λεπτά','Δώδεκα λεπτά',
+  'Δεκατρία λεπτά','Δεκατέσσερα λεπτά','Δεκαπέντε λεπτά','Δεκαέξι λεπτά','Δεκαεπτά λεπτά','Δεκαοκτώ λεπτά','Δεκαεννιά λεπτά','Είκοσι λεπτά'];
+ function minsLeft(){return MINW[Math.max(0,Math.min(20,Math.floor(DEAD-S.t)))]}
+ function bEngine(){   // Κ4.Σ5 (SCENARIO §7): 03:25 — time gets a sound. The engine comes in ON the pulse's tempo (no cut, no level);
+  // the lantern's flame leans, shrinks, catches again (light, not sound). Ζ7: with Nikos along, he knows the engine by its cough.
+  gutter();
+  note(hm(S.t)+'. Ακούγεται η μηχανή του «Αγίου Νικολάου». Έρχεται τυφλός, όπως η «Γαλήνη».');
+  say([['','Από τα ανοιχτά, για πρώτη φορά καθαρά: μια μηχανή. Αργή. Σίγουρη.'],
+   ['',has('lantern')?'Η φλόγα του φαναριού γέρνει, μικραίνει, ξαναπιάνει.':'Το λίγο φως γύρω σου γέρνει, μικραίνει, ξαναπιάνει.'],
+   [A,minsLeft()+'. Δεν φτάνουν.'],[A,'Πρέπει να φτάσουν.'],
+   ...(typeof nWith==='function'&&nWith()?[[N,'Ο «Άγιος Νικόλαος». Τον ξέρω απ\' τη μηχανή. Κάνει «τουκ-τουκ-τουκ», σαν να βήχει.']]:[])])}
  const BEATS=[
   {id:'voice',run:bVoice,when:f=>f.argosLog&&CYC.is('2.Σ')&&CYC.progB()<.5&&S.scene!=='cave'&&S.scene!=='vault'},
   {id:'steps',run:bSteps,when:f=>f.maria&&f.metN&&CYC.is('1.Σ')&&CYC.progB()>=2/3&&out(S.scene)},
@@ -88,8 +93,16 @@ const TNS=(()=>{
  function track(){if(!S||typeof stepGoal!=='function')return;const g=stepGoal();   /* Ζ3: the step, not the phase's goal */if(g!==GS.g){GS.g=g;GS.t=S.t;GS.n=0}}
  function stuck(){track();return S.t-GS.t>=14||GS.n>=12}
  function hint2(){const f=S.f;
-  if(f.rep||(f.mk&&f.lit))return '';
-  if(f.mk)return 'Η σκάλα της λυχνίας είναι δεξιά, μέσα στον φάρο. Πάνω, η πινακίδα δίπλα στον φακό γράφει πώς πρέπει να «μιλάει» το σωστό φως.';   // Ζ5 (BRIDGE Ζ7)
+  if(f.rep||CYC.is('4.Α','5.Κ'))return '';   /* Ζ7: the dawn and the judgement need no hint */
+  /* Ζ7 — cycle 4 (SCENARIO §7) */
+  if(CYC.is('4.Σ')){
+   if(S.scene==='lamp'||f.k4up)return f.lensPin?'Στον μηχανισμό: κάθε δεύτερο παραπέτασμα ανοιχτό — η πλάκα στο στηθαίο λέει μία αναλαμπή κάθε 8″. Μετά, η μανιβέλα, τρεις φορές.':'Ο πείρος δίπλα στο γκρι κουτί θέλει κάποιον να τον κρατάει — ή κάτι να τον σφηνώσει.';
+   if(!f.nFound)return f.nSeen||f.nDoubt?'Το κίτρινο φως ήταν στην παραλία, όχι στον γκρεμό. Από το λιμάνι, ο δρόμος αριστερά.':'Από τον κάβο, πήγαινε στο κάγκελο δεξιά και κοίτα προς την παραλία. Ή άκου ξανά το μήνυμα στις Αποσκευές.';
+   if(!f.prom)return 'Ο Νίκος περιμένει μια απάντηση.';
+   return 'Η σκάλα της λυχνίας είναι δεξιά, μέσα στον φάρο.'}
+  if(CYC.is('4.Λ'))return 'Η σκάλα (κάτω) είναι αριστερά, στη λυχνία.';
+  if(CYC.is('4.Τ'))return f.mk==='free'||f.mk==='confess'?'Η αίθουσα Β′: από τον κάβο, η αποθήκη, η καταπακτή.':'Η αποθήκη είναι στον κάβο, δίπλα στον φάρο.';
+  if(f.mk&&!f.lit)return 'Η σκάλα της λυχνίας είναι δεξιά, μέσα στον φάρο. Πάνω, η πινακίδα δίπλα στον φακό γράφει πώς πρέπει να «μιλάει» το σωστό φως.';
   if(vaultReady()){
    if(f.vaultIn)return 'Μίλησε στον Μάρκο, πίσω από το τζάμι. Ρώτα ό,τι θέλεις να ξέρεις· όταν είσαι έτοιμος, πες του «Αποφάσισα».';
    if(f.hatchOpen)return 'Η καταπακτή είναι στο πάτωμα της αποθήκης, δεξιά, κάτω από τα ράφια. Πάτα τη για να κατέβεις.';

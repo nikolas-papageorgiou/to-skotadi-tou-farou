@@ -1134,6 +1134,22 @@ const RND=(()=>{
   ctx.globalAlpha=a*.25;ctx.fillStyle=PAL.lampHi;for(let i=0;i<4;i++)ctx.fillRect(x-1*k+Math.sin(tt*2+i)*1.2*k,y+3*k+i*3*k,2*k,1);
   ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
  }
+ /* ---------- Ζ7 (SCENARIO Κ4.Σ1, Κ4.Σ3): the storm lamp in Nikos's raised hand, going up and down ----------
+    signalLive: from the cape a small, far, warm point at the foot of the dark headland — up, down (~1.7 s a swing), a soft halo and a
+    broken trace on the water below it (human light: gold, never red); on the beach the same lamp, near, over his head. k scales it
+    (and on a narrow screen it grows ×1.7, so the point still reads at 390 px). Reduced motion: it stays still, at the top, visible.
+    ~6 fills a frame, no allocation. */
+ const SIG={y:0,a:0};
+ function signalLive(t,Q){
+  const tt=RMQ.matches?0:t,k=(Q.k||1)*(FS<1?1.7:1),ph=Math.sin(tt*3.7),y=Q.y-(Q.amp||6)*(RMQ.matches?1:ph),x=Q.x+(Q.layer?PX[Q.layer]||0:0);
+  const fl=.85+.15*Math.sin(tt*11.3)*Math.sin(tt*4.1);SIG.y=y;SIG.a=fl;
+  ctx.globalCompositeOperation='lighter';
+  ctx.globalAlpha=.6*fl;ctx.save();ctx.translate(x,y);ctx.scale(8*k,8*k);ctx.fillStyle=T.warm;ctx.fillRect(-1,-1,2,2);ctx.restore();
+  ctx.globalAlpha=.9*fl;ctx.fillStyle=PAL.lamp;ctx.fillRect(x-1.1*k,y-1.1*k,2.2*k,2.2*k);
+  ctx.globalAlpha=fl;ctx.fillStyle=PAL.lampCore;ctx.fillRect(x-.55*k,y-.55*k,1.1*k,1.1*k);
+  if(Q.sea){ctx.globalAlpha=.22*fl;ctx.fillStyle=PAL.lamp;for(let i=0;i<3;i++)ctx.fillRect(x-1.4*k+Math.sin(tt*2.3+i*1.7)*1.3*k,Q.sea+i*2.6*k,2.8*k,Math.max(1,.8*k))}
+  ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
+ }
  /* ---------- Γ3γ the sea cave: the lantern is the one light ----------
     Per frame, into one small composite (DKC, 400x250 logical/2 — the darkness is soft, it needs no more): the baked darkness
     sheet centred on the lantern (one drawImage, 'copy'), then the shadows (SHC): each caster's alpha, baked once as a blurred
@@ -1323,11 +1339,13 @@ const RND=(()=>{
   if(sc.sea){reflections(t,sc,sc.sea[0],sc.sea[1]);if(LT)beamGlint(bm,sc.lamp,ox,sc.sea[0],sc.sea[1],t);sea(t,sc.sea[0],sc.sea[1]);if(sc.moon||sc.refl)troughs(t,sc.sea[0],sc.sea[1]);if(HASA)ATMO.sea(E)}
   if(sc.ghosts)ghosts(t,sc.ghosts,true);
   if(sc.ship)shipLive(t,sc.ship);   // Ε2: the next boat, out beyond the lamp room's glass
+  {const g=sc.signal;if(g&&!g.front)signalLive(t,g)}   // Ζ7: the storm lamp seen from the cape (far, behind the front layer)
   if(sc.mouth){mouthLive(t,sc.mouth);if(HASA)ATMO.mouth(E)}   // Γ3γ: the sea seen through the cave's mouth (behind the rock of the front layer)
   if(cur.front&&cur.front.ok)ctx.drawImage(cur.front.c,0,0,800,500);
   if(sc.drips){const D=dripsLive(t,sc.drips);if(sc.pool)poolLive(t,sc.pool,D)}
   if(sc.shore)shore(t,sc,sc.shore,bm,sc.lamp,ox);
   if(sc.warm)warm(t,sc.warm);
+  {const g=sc.signal;if(g&&g.front)signalLive(t,g)}   // Ζ7: the storm lamp in Nikos's hand on the beach (near: over the front layer)
   if(BH!=null&&beamOn()&&sc.holdGlow)for(const g of sc.holdGlow){ctx.globalCompositeOperation='lighter';const gr=ctx.createRadialGradient(g.x,g.y,0,g.x,g.y,g.r);gr.addColorStop(0,'rgba(255,246,216,'+g.a+')');gr.addColorStop(1,'rgba(255,246,216,0)');ctx.fillStyle=gr;ctx.fillRect(g.x-g.r,g.y-g.r,g.r*2,g.r*2);ctx.globalCompositeOperation='source-over'}   // Ζ4: the stopped beam on the café's glass
   if(sc.strip)stripLive(t,sc.strip);
   if(sc.lens)lensLive(t,sc.lens);   // Ε2: the burner in the lens (an ember, or the lit core and its travelling bull's eye)
@@ -1388,6 +1406,7 @@ const RND=(()=>{
  function dprCap(n){n=n===1||n===1.5?n:2;   /* ΣΤ5: «low» asks for 1.5× (1× was too soft on DPR 2–3 screens) */if(n===dcap)return dpr;dcap=n;if(resize()&&S){build();if(!inDraw&&cur){const f=frame;try{draw(performance.now())}catch(e){}frame=f}}return dpr}   // redrawn at once outside a frame: #cv is never left blank
  return {hold:v=>{BH=v?1:null;return BH!=null},get held(){return BH!=null},build,draw,heroScale,dprCap,get builtAt(){return builtAt},get dpr(){return dpr},get frames(){return frame},   // ΣΤ3 tests: frames really drawn (none under #start, none while hidden)
   ready:()=>!!(cur&&S&&cur.scene===S.scene&&cur.bg.ok),
+  signal:()=>({y:SIG.y,a:SIG.a}),   // Ζ7 tests: the storm lamp's height and flicker now
   order:y=>order(y).map(i=>i.id),feetCovered,
   touch:id=>{const o=cur&&cur.touch.find(o=>o.id===id);return o?o.a:0},   // tests: how strongly the beam lights `id` now
   par:()=>({...PX}),moonLight:()=>ML,moonGlow:()=>MG,

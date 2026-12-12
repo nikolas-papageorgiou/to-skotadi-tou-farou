@@ -319,7 +319,7 @@ function hit(id){
   if(!DLC.key&&DLC.kind==='say'){DEFER={id,sc:S.scene};DLC.fast=1;DLC.left=Math.min(DLC.left,1300);flash(h.n);   /* the cinematic hurries (≤ 1.3 s a line) so the touch is not kept waiting */if(h.at)walkTo(h.at[0],h.at[1],()=>{const c=h.r[0]+h.r[2]/2;face=c<hx?-1:1;place()});return}
   dlAway()}
  DEFER=null;
- flash(h.n);if(typeof TNS==='undefined'||TNS.costs(h))tick(1);if(lateCheck())return;   /* ΣΤ5: a second look at the same thing is free (TNS.costs, js/tension.js) */
+ flash(h.n);if(typeof TNS==='undefined'||TNS.costs(h))tick(h.k==='exit'&&typeof CYC!=='undefined'&&CYC.is('4.Σ')?.5:1);   /* Ζ7 (Κριτής): in the last search a way out is half a minute (he runs) */if(lateCheck())return;   /* ΣΤ5: a second look at the same thing is free (TNS.costs, js/tension.js) */
  const act=()=>{CTX=key;try{   /* Ζ1: whatever this touch says belongs to this thing (its key) */
   if(S.sel){const it=S.sel;S.sel=null;drawInv();const fn=h.use&&h.use[it];fn?fn():say([[A,'Δεν βλέπω πώς θα βοηθούσε αυτό εδώ.']],null,{drop:1})}
   else if(!dlResume(key))h.go();   /* Ζ1: a talk left in the middle is picked up where it stopped */
@@ -329,7 +329,7 @@ function hit(id){
 function goto(sc,x,y){const from=S&&S.scene,dr=k=>k==='inside'||k==='store';if((from==='tower'&&dr(sc))||(dr(from)&&sc==='tower'))sfx('door',{x:hx}); /* Δ3: the lighthouse door, where he stood (Ε1: and the store's) */
  else if((from==='inside'&&sc==='lamp')||(from==='lamp'&&sc==='inside'))sfx('stairs',{x:hx});   /* Ε2: the iron spiral stair */
  else if(from==='vault'||sc==='vault')sfx('ladder',{x:hx});   /* Ε4: the steel ladder under the store's hatch */
- tick(from==='lamp'||sc==='lamp'?1:3);if(CHAIN)CHAIN=null;CTX=null;S.scene=sc;   /* Ζ1: a talk that changes place no longer belongs to the thing that started it */SND.scene(sc);   /* Ε2: the stair to the lamp room is a minute; ΣΤ5: a walk between places is three, not four (difficulty balance) */hx=x;hy=y;moving=false;arrive=null;way=[];gHero.classList.remove('walking');face=x>400?-1:1;render();save()}
+ tick(typeof CYC!=='undefined'&&CYC.is('4.Σ')?0:from==='lamp'||sc==='lamp'?1:3);   /* Ζ7: in the last search Aris runs — a way between places (and the stair) costs only its touch's minute (the cliff's bait costs four) */if(CHAIN)CHAIN=null;CTX=null;S.scene=sc;   /* Ζ1: a talk that changes place no longer belongs to the thing that started it */SND.scene(sc);   /* Ε2: the stair to the lamp room is a minute; ΣΤ5: a walk between places is three, not four (difficulty balance) */hx=x;hy=y;moving=false;arrive=null;way=[];gHero.classList.remove('walking');face=x>400?-1:1;render();save()}
 
 /* dialogue */
 /* Γ5 (Γ5α2 note 5): #dlg[data-who] names who speaks as a key — argos | conscience | nar | person | idle — for the glitch
@@ -546,8 +546,8 @@ function clock(){const c=$('#clk');if(!c||!S)return;const left=DEAD-S.t;
 function tick(n){if(!S||S.f.lit)return;const was=S.t,C=typeof CYC!=='undefined'?CYC:null;S.t=C?C.clampT(S.t+n*C.rate()):S.t+n;S.t=Math.round(S.t*100)/100;
  const dl=!C||C.deadline();
  if(dl&&was<DEAD-25&&S.t>=DEAD-25)whisper('Ακούγεται μια μηχανή. Κάπου στα ανοιχτά.');if(typeof TNS!=='undefined')TNS.tick(was,S.t);if(dl&&S.t>=DEAD&&!S.f.late)S.f.late=1;clock()}
-function lateCheck(){if(S.f.late!==1)return false;S.f.late=2;sfx('beat');SND.moment('late');S.log.push('Άργησες: στις 03:40 ο «Άγιος Νικόλαος» χτύπησε στα βράχια, όσο εσύ έψαχνες ακόμα.');
- say([['','03:40. Από τα ανοιχτά, μια κόρνα. Μακριά. Μετά άλλη μία, πιο κοντά.'],['','Και μετά, ο ήχος από ξύλο που σπάει.'],[A,'Όχι. Όχι, όχι, όχι...'],['','Σιωπή. Μόνο το κύμα.']]);return true}
+function lateCheck(){if(S.f.late!==1)return false;S.f.late=2;try{const p=SND.pulse.state();SND.pulse.cut(p.bpm,p.meter)}catch(e){}   /* Ζ7 (SCENARIO Κ4.Λ «αν late»): ΚΟΨΙΜΟ at the same tempo — no stinger, no doubling */S.log.push('Άργησες: στις 03:40 ο «Άγιος Νικόλαος» χτύπησε στα βράχια, όσο εσύ έψαχνες ακόμα.');
+ say([['','03:40. Από τα ανοιχτά, μια κόρνα. Μακριά. Μετά άλλη μία, πιο κοντά.'],['','Και μετά, ο ήχος από ξύλο που σπάει.'],[A,'Όχι. Όχι, όχι…']],null,{key:null});return true}
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 let whT=0,idleS=0,nextW=14;
 function whisper(t){const w=$('#wh');w.textContent=t;w.style.setProperty('--wn',typeof TNS!=='undefined'?TNS.near().toFixed(2):'0');   /* ΣΤ5: the words lean in as 03:40 nears */w.classList.add('show');sfx('whisper',{near:typeof TNS!=='undefined'?TNS.near():0});clearTimeout(whT);whT=setTimeout(()=>w.classList.remove('show'),3800)}

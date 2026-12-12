@@ -55,10 +55,28 @@
           clock jumps to max(S.t, 03:20)), ΑΡΓΟΣ from the store's speaker, two lights far out, a voice message in Nikos's voice («στον
           γκρεμό»), Maria's call (the storm lamp, «σινιάλο απ' την παραλία», three souls) → k3Done: S.f.k3out / nMsg / mCall / mUrg,
           every shutter open again (S.f.lsh) → 4.Σ
-     4.Σ  BRIDGE Ζ7: the lamp is the last search and the only one with the deadline (03:40, S.f.late): ΑΡΓΟΣ's lure and threat at the
-          stair (argosLure / argosThreat — Κ4.Σ2 / Κ4.Σ9 in Ζ7), the lens (the pin held by Aris's belt until Ζ7 gives it Nikos); from
-          the cape's edge (hotspot `edge`) the yellow light on the beach (Κ4.Σ1, S.f.nSeen) — Nikos himself is Ζ7's
-     4.Λ  lightUp (S.f.lit = 1: the clock stops) → 5.Κ report() → the reckoning → the ending
+   ── Ζ7: cycle 4, the dawn and the judgement are the scenario's (docs/SCENARIO.md §7–§8, §10.8; the beats in js/story.js, «Ζ7»):
+     4.Σ  the only real deadline (03:40, S.f.late). Κ4.Σ1 the message heard again (S.f.nDoubt) / the yellow light from the cape's rail
+          (`edge`, S.f.nSeen — js/art.js tower.signal) · Κ4.Σ2 the cliff's bait (`cliff`: S.f.cliff, S.f.lure 'run', −6′, ΣΠΑΣΙΜΟ 7/8)
+          · Κ4.Σ3 arriving at the beach, Nikos on the rock (k4() below → nikosRock: two bars at density 1, SND.pulse.thin; S.f.lure
+          'refuse' if the cliff was not taken) · Κ4.Σ4 his truth and the promise (waits, the pulse KEEPS its tempo; S.f.prom,
+          S.f.nHelp; walked away from, he follows: S.f.nFollow — asked again at the stair) · Κ4.Σ5 the engine at 03:25 (js/tension.js)
+          · Κ4.Σ6 the climb (Nikos counts) · Κ4.Σ7 «Πετρονήσα» (one bar of 4/4, SND.pulse.shift) · Κ4.Σ8 the lens — the pin held by
+          Nikos, or the lantern's ring (S.f.hook) · Κ4.Σ9 ΑΡΓΟΣ's last offer at the third turn (ΜΗΧΑΝΙΚΟ + the heart thinned, the pulse
+          kept; the clock runs; S.f.defied / S.f.owned). ΣΦΙΞΙΜΟ 112→132 7/8, 7/16 from 03:33. Goal: «…Ο Νίκος λείπει. 03:40.» →
+          «Ανεβείτε στη λυχνία.» (with Nikos) / «Ανέβα στη λυχνία.» → «Κάνε τον φάρο να λέει την αλήθεια.»
+     4.Λ  lightUp (S.f.lit = 1: the clock stops; ΛΥΣΙΜΟ 132→60 in 16″, 4/4, the major third; rain .9 → .2): «Το φως». Down the stair
+          (or ~2′ later wherever he is) → dawnGo
+     4.Α  the dawn (the clock jumps to 05:20 and moves only with its beats: 05:40 the coastguard): ΗΡΕΜΟ 48 3/4 ΑΝΘΡΩΠΙΝΟ, no rain,
+          the pale warm light (#stage[data-cyl=dawn]); Maria's coffee, Lefteris, Nikos; the promise (if never asked), Markos's
+          decision (if left open: Maria asks it, waits). Once its talk is done (S.f.dawnDone) and ~40″ have passed — or at the cap,
+          wherever he is, unless a question waits before him — dawnTwist
+     4.Τ  05:45–05:50: free / confess — he takes the coastguard down to the vault (cellFree); leave / never decided — the silent
+          store (cellLeave); after ~90″ anywhere, Maria's dock book (dockBook). ΣΠΑΣΙΜΟ(5/4) at 48 at the open door (CYC.rhythm) →
+          S.f.k4end → 5.Κ
+     5.Κ  Κ.1 the report at the café's door (or the harbour master's message after ~20″ standing still), Maria's word on the sheet;
+          Κ.2 «Ανέβα στον κάβο. Κάθισε λίγο.» — the conscience on the lighthouse's steps (or where he stands still ~20″); Κ.3 Maria's
+          hand; Κ.4 the ending (js/story.js ending()). Tests with no breath (__FAROS_BREATH = 0): each comes at once
    ── Tests: window.__FAROS_BREATH = seconds (0 = the twist follows its resolution at once, as before Ζ3 — the old suites run so),
    window.__FAROS_CYC_SPEED = real-time multiplier; window.__FAROS_CYC() → the state. */
 const CYC=(()=>{
@@ -98,19 +116,19 @@ const CYC=(()=>{
   '3.Τ':{rate:1,jump:T(3,20),rain:[.85,.85],rs:5,light:'dark',beam:0,wh:0,rhy:['cut',112,'7/8'],want:{bpm:112,meter:'7/8',den:2},
    goal:'Ο φάρος έσβησε ξανά και ο «Άγιος Νικόλαος» έρχεται. Ο Νίκος λείπει. 03:40.'},
   '4.Σ':{rate:1,dl:1,rain:[.9,.9],light:'moon',wh:1,min:10,rhy:['tighten',112,132],want:{bpm:[112,132],meter:'7/8',den:[2,4]},
-   goal:()=>S.f.lensPin||S.scene==='lamp'?'Κάνε τον φάρο να λέει την αλήθεια.':S.f.nSeen?'Ο Νίκος κάνει σινιάλο απ\' την παραλία. Ανέβα στη λυχνία — ως τις 03:40.'
-    :'Ο φάρος έσβησε ξανά και ο «Άγιος Νικόλαος» έρχεται. Ο Νίκος λείπει. 03:40.'},   // Ζ6 (§7); BRIDGE Ζ7: alone (§10.1 «Ανεβείτε» with Nikos)
+   goal:()=>{const f=S.f;return f.lensPin||S.scene==='lamp'?'Κάνε τον φάρο να λέει την αλήθεια.':f.nHelp&&f.prom?'Ανεβείτε στη λυχνία.':f.prom?'Ανέβα στη λυχνία. 03:40.'
+    :f.nFound?'Ο Νίκος περιμένει μια απάντηση. 03:40.':f.nSeen?'Ο Νίκος κάνει σινιάλο απ\' την παραλία. 03:40.':'Ο φάρος έσβησε ξανά και ο «Άγιος Νικόλαος» έρχεται. Ο Νίκος λείπει. 03:40.'}},   // Ζ7 (§7)
   '4.Λ':{rate:0,rain:[.9,.2],rs:60,light:'beam',beam:1,wh:0,rhy:['loosen',132,60,16,'4/4'],color:'third',want:{bpm:60,meter:'4/4',den:1},
    goal:'Ο φάρος λέει την αλήθεια. Κατέβα.'},
-  '4.Α':{rate:0,jump:T(5,30),rain:[0,0],light:'dawn',wh:0,breath:1,dur:120,rhy:['calm',48,'3/4'],want:{bpm:48,meter:'3/4',den:1,human:true},
+  '4.Α':{rate:0,jump:T(5,20),rain:[0,0],light:'dawn',wh:0,breath:1,dur:120,cap:0,rhy:['calm',48,'3/4'],want:{bpm:48,meter:'3/4',den:1,human:true},
    goal:'Ξημέρωσε. Περίμενε με τους άλλους στο λιμάνι.'},
   '4.Τ':{rate:0,rain:[0,0],light:'dawn',wh:0,rhy:['break','5/4'],want:{bpm:48,meter:'5/4',den:1},
-   goal:'Το Λιμενικό ήρθε. Δείξ\' τους την αίθουσα Β′.'},
+   goal:()=>S.f.mk==='free'||S.f.mk==='confess'?'Το Λιμενικό ήρθε. Δείξ\' τους την αίθουσα Β′.':'Ξημέρωσε. Η αποθήκη του κάβου σωπαίνει.'},   // Ζ7 (§7 Κ4.Τ)
   '5.Κ':{rate:0,rain:[0,0],light:'morning',wh:0,rhy:['calm',44,'3/4'],want:{bpm:44,meter:'3/4',den:1},
-   goal:()=>S.f.rep?'Το φως γυρίζει ξανά. Περπάτα ελεύθερα ή ξεκίνα από την αρχή.':'Ο λιμενάρχης περιμένει την αναφορά σου.'}   // §10.1 «… πριν τις εφτά» → the report's own words until Ζ7
+   goal:()=>S.f.verdict?'Το φως γυρίζει ξανά. Περπάτα ελεύθερα ή ξεκίνα από την αρχή.':S.f.rep?'Ανέβα στον κάβο. Κάθισε λίγο.':'Ο λιμενάρχης θέλει την αναφορά σου πριν τις εφτά.'}   // Ζ7 (§10.1, §8)
  };
- /* the breath's twist, per breath (Ζ4: Κ1.Τ, Ζ5: Κ2.Τ; the dawn's is Ζ7's) */
- const TWIST={'1.Α':k1Twist,'2.Α':k2Twist,'3.Α':k3Breath,'4.Α':()=>go('4.Τ')};
+ /* the breath's twist, per breath (Ζ4: Κ1.Τ, Ζ5: Κ2.Τ, Ζ6: Κ3.Τ, Ζ7: the dawn's — Κ4.Τ) */
+ const TWIST={'1.Α':k1Twist,'2.Α':k2Twist,'3.Α':k3Breath,'4.Α':()=>{if(typeof dawnTwist==='function')dawnTwist();else go('4.Τ')}};
  const ix=id=>ORDER.indexOf(id);
  const has=()=>typeof S!=='undefined'&&S&&S.f;
  const st=()=>{if(!S.cyc||!P[S.cyc.id])S.cyc=infer(S);return S.cyc};
@@ -121,7 +139,7 @@ const CYC=(()=>{
  const LOG=[];   // this page's phase changes (tests)
  /* a save without S.cyc (written by hand, or from the first Ζ3 drafts): the phase the flags point to */
  function infer(s){const f=(s&&s.f)||{};let id='0.Π';
-  if(f.rep||f.verdict)id='5.Κ';else if(f.lit)id='4.Λ';else if(f.k3out)id='4.Σ';else if(f.mk||f.mHope)id='3.Α';else if(f.vitals)id='3.Σ';else if(f.stCall)id='2.Τ';else if(f.argos)id='2.Α';
+  if(f.rep||f.verdict||f.k4end)id='5.Κ';else if(f.dawn)id=f.dawnDone&&(f.cellGo||f.dock)?'4.Τ':'4.Α';else if(f.lit)id='4.Λ';else if(f.k3out)id='4.Σ';else if(f.mk||f.mHope)id='3.Α';else if(f.vitals)id='3.Σ';else if(f.stCall)id='2.Τ';else if(f.argos)id='2.Α';
   else if(f.power)id=f.k1out?'2.Σ':'1.Α';else if(f.maria||(s&&s.t>=134))id='1.Σ';
   return {id,t0:s&&s.t||130,rt:0,bt:0}}
  /* how far the search has gone: real time over its expected minutes (the rhythm), the clock towards its limit (the rain, the beats) */
@@ -129,7 +147,7 @@ const CYC=(()=>{
  function progT(){const r=row(),c=st(),end=dlOn()?DL:r.lim;if(!end)return Math.min(1,c.rt/Math.max(1,r.rs||20));return Math.max(0,Math.min(1,(S.t-c.t0)/Math.max(1,end-c.t0)))}
  /* the beats' thirds (js/tension.js): the clock towards the phase's own soft limit, even where the BRIDGE gave it the deadline */
  function progB(){const r=row(),c=st();if(!r.lim)return progT();return Math.max(0,Math.min(1,(S.t-c.t0)/Math.max(1,r.lim-c.t0)))}
- const dlOn=()=>!!row().dl;   // Ζ5: only the last search carries 03:40 (BRIDGE Ζ7: the lamp, after the vault)
+ const dlOn=()=>!!row().dl;   // Ζ5/Ζ7: only the last search carries 03:40 (4.Σ)
  function lerp(a,p){return Array.isArray(a)?a[0]+(a[1]-a[0])*p:a}
 
  /* ---------- the clock ---------- */
@@ -143,7 +161,8 @@ const CYC=(()=>{
  /* ---------- the rain, the light ---------- */
  function rain(){if(!has())return .1;const r=row();const p=r.lim||dlOn()?progT():Math.min(1,st().rt/Math.max(1,r.rs||20));return lerp(r.rain,p)}
  function light(){return has()?row().light:'moon'}
- function paint(){const sg=document.getElementById('stage');if(!sg||!has())return;const l=light();if(sg.dataset.cyl!==l)sg.dataset.cyl=l;
+ const OUTSIDE=['harbor','tower','beach','lamp'];   /* Ζ7: the dawn's light reaches only where the sky is (not the vault, the store, inside) */
+ function paint(){const sg=document.getElementById('stage');if(!sg||!has())return;let l=light();if((l==='dawn'||l==='morning')&&!OUTSIDE.includes(S.scene))l='indoor';if(sg.dataset.cyl!==l)sg.dataset.cyl=l;
   const b=document.documentElement;b.dataset.cyc=st().id}
 
  /* ---------- the rhythm ---------- */
@@ -187,7 +206,7 @@ const CYC=(()=>{
  function paused(){return document.hidden||!!document.querySelector('#start.show,#end.show')}
  function ready(){return !busy&&!DLC&&!moving&&!cuIsOpen()&&!document.querySelector('.ov.show')&&!(typeof bagIsOpen==='function'&&bagIsOpen())}
  function frame(now){const dt=lastF?Math.min(.25,(now-lastF)/1000):0;lastF=now;
-  if(!has()||!started||paused())return;const c=st();
+  if(!has()||!started||paused())return;const c=st();if(c.id[0]==='4'||c.id==='5.Κ')paint();
   c.rt+=dt*speed();
   if(c.id==='0.Π'&&S.t>=T(2,14)&&S.scene==='harbor'&&!S.f.sawN&&!S.f.metN&&!DLC&&!busy&&ready()&&typeof sawN==='function'){reach('1.Σ');return sawN()}   // Π3 at 02:14
   if(c.id==='0.Π'&&((S.f.maria&&!busy&&(moving||S.scene!=='harbor'))||S.t>=T(2,14)))return reach('1.Σ');
@@ -195,6 +214,7 @@ const CYC=(()=>{
   if(c.id==='1.Λ'||c.id==='1.Α'){wave();cafe(dt*speed())}
   if(c.id==='2.Σ'||c.id==='2.Λ'||c.id==='2.Α')k2(dt*speed());
   if(c.id==='3.Σ'||c.id==='3.Λ'||c.id==='3.Α')k3(dt*speed());
+  if(c.id[0]==='4'||c.id==='5.Κ')k4(dt*speed());
   if(row().breath)breathTick(dt*speed())}
  /* Ζ5 — cycle 2's moments that come by themselves (js/story.js «Ζ5»): «Markos» calls at the first change of scene (or ~15″ standing
     about) once the log and the racks are known (Κ2.Σ13 — before the decision); after the decision the breath begins in the harbour, or
@@ -224,6 +244,34 @@ const CYC=(()=>{
   if(S.scene==='vault'){if(f.mSeen&&!f.mkAsked&&typeof mkDecide==='function'){mkDecide();return true}return false}   /* before Markos, the question waits (the exception) */
   if(c.rt<capS())return false;
   return typeof k3Twist==='function'?k3Twist():false}
+ /* Ζ7 — cycle 4's moments that come by themselves (js/story.js «Ζ7»): arriving at the beach, Nikos on the rock; walked away from his
+    question, he follows (asked again at the stair); 4.Λ ends when Aris comes down (or ~2′); the dawn's twist once its talk is done;
+    in 4.Τ the cell where he goes, or the dock book; in 5.Κ the report at the café's door and the conscience on the cape's steps — or,
+    standing still ~20″ anywhere, where he is (at once in tests with no breath) */
+ let still5=0,dq=0,dr=0;
+ function k4(dt){const c=st(),f=S.f,noQ=!(typeof RE_Q!=='undefined'&&RE_Q);
+  if(c.id==='4.Σ'){
+   if(f.nFound&&!f.prom&&!f.nFollow&&S.scene!=='beach'){f.nFollow=1;if(typeof render==='function'&&!busy)render()}
+   if(S.scene==='beach'&&!f.nRock&&!f.lit&&ready()&&noQ&&typeof nikosRock==='function')return nikosRock();
+   return}
+  if(c.id==='4.Λ'){if(!busy&&!DLC&&(S.scene!=='lamp'||c.rt>=120)&&typeof dawnGo==='function')dawnGo();return}
+  /* Ζ7 (Κριτής): the dawn's quiet counts from her answer (S.f.dawnDone), in this session — a reload waits again; with its talk walked
+     away from and nothing waiting before him, the twist comes after ~2½′ (the cap) where he is */
+  if(c.id==='4.Α'){if(!ready()||!noQ){if(!f.dawnDone)dq=0;return}if(f.dawnDone){dq+=dt;if(dq>=Math.min(40,breathS()))twist()}else{dr+=dt;if(dr>=Math.min(150,breathS())&&f.dawnT)twist()}return}
+  if(c.id==='4.Τ'){if(f.k4end)return reach('5.Κ');
+   if(!ready()||!noQ||f.cellGo||f.dock)return;
+   const k=f.mk==='free'||f.mk==='confess';
+   if(k&&S.scene==='vault'&&typeof cellFree==='function')return cellFree();
+   if(!k&&S.scene==='store'&&typeof cellLeave==='function')return cellLeave();
+   if(c.rt>=Math.min(90,breathS())&&typeof dockBook==='function')return dockBook();
+   return}
+  if(c.id==='5.Κ'&&f.k4end&&!f.verdict&&!document.querySelector('#end.show')){
+   if(!ready()||!noQ){still5=0;return}
+   still5+=dt;const now=breathS()===0||still5>=20;
+   if(!f.rep&&!f.repAsked&&(S.scene==='harbor'||now)){still5=0;return report()}
+   if(f.rep&&!f.reckon&&(S.scene==='tower'||now)){still5=0;return reckoning()}}}
+ /* the report's choice made: the conscience at once if he already sits on the cape's steps (or in tests with no breath) */
+ function reckonNow(){if(!has())return true;return breathS()===0||S.scene==='tower'||!S.f.k4end}
  // BRIDGE Ζ8: the breath's trigger and «leaving the café» are the harbour scene's until the café scene exists
  /* BRIDGE Ζ8 — the breath at the café's door (js/story.js cafeArrive…): arriving in the harbour under the turning light starts it;
     once its talk has been had (S.f.cafe), leaving the harbour is «leaving the café» — the twist comes where he arrives; standing
@@ -238,7 +286,7 @@ const CYC=(()=>{
  /* the breath: ~2½′, then the twist wherever he is; at 3′ it does not wait for him to stand still any more (a line on screen ends
     first; a talk with someone is cut and kept, Ζ1), unless a question waits for his answer (§1: the one exception) */
  function breathTick(dt){const c=st(),r=row(),fn=TWIST[c.id];if(!fn||r.cap===0)return;
-  const len=r.dur||breathS(),cap=r.dur?r.dur+30:capS();if(c.rt<len)return;
+  const len=r.dur?Math.min(r.dur,breathS()):breathS(),cap=r.dur?len+30:capS();if(c.rt<len)return;   /* Ζ7: the dawn's ~2′ (shorter in tests) */
   if(c.id==='2.Α'&&S.f.k2call&&!S.f.k2callA&&c.rt<cap)return;   /* Ζ5 (SCENARIO Κ2.Σ13): «Markos»'s call, still unanswered, is asked again first */
   if(c.id==='3.Α'){if(breathS()===0)return;   /* Ζ6: tests with no breath — the decision itself leads up to the twist */
    const f=S.f;
@@ -312,7 +360,7 @@ const CYC=(()=>{
   power(lines,done){reach('1.Λ');if(!S.f.k1lit){S.f.k1lit=1;E(0,0,1,'Ξανάναψες τον φάρο.')}if(typeof render==='function')render();say(lines,()=>{if(done)done();if(breathS()===0)settle('1.Α')})},
   /* the stair taken during the breath: the twist now, then up */
   stairs(up){if(is('1.Λ','1.Α')&&!S.f.lit){if(is('1.Λ'))reach('1.Α');return twist(up)}return false},
-  lit(){reach('4.Λ')},   /* Ζ5 (BRIDGE Ζ7): the lamp lit by hand is the last light */
+  lit(){reach('4.Λ')},   /* Ζ7: the lamp lit by hand is the night's last light (Κ4.Λ) */
   /* Ζ5 — Κ2.Λ answered and told: 2.Λ waits for the harbour (or ~40″, k2), then the breath; a breath of 0 s (tests): the call at once */
   decided(){reach('2.Λ');if(breathS()===0){reach('2.Α');return twist()}},
   call(){if(is('2.Α'))go('2.Τ');else reach('2.Τ')},
@@ -328,6 +376,11 @@ const CYC=(()=>{
   else if(c.id==='3.Λ')go('3.Α',{quiet:1});
   else if(c.id==='3.Τ'&&typeof k3Done==='function')k3Done();   /* Ζ6: a save in the middle of Κ3.Τ — its flags, then the last search */
   else if(c.id==='3.Τ')go('4.Σ',{quiet:1});
+  /* Ζ7: a save in the last light — down already: the dawn; a save in the dawn before its talk began: the talk again; the report and
+     the conscience come back by themselves in 5.Κ (k4) */
+  else if(c.id==='4.Λ'&&S.scene!=='lamp'&&typeof dawnGo==='function')setTimeout(()=>{if(is('4.Λ')&&!busy)dawnGo()},0);
+  else if(c.id==='4.Α'&&!S.f.dawnT&&typeof dawnArrive==='function')setTimeout(()=>{if(is('4.Α')&&!busy)dawnArrive()},0);
+  if(S.f.k4end&&!S.f.rep)S.f.repAsked=0;if(S.f.rep&&!S.f.verdict)S.f.reckon=0;still5=0;dq=0;dr=0;
   /* Ζ6: decided about Markos but the twist not come yet (a save in the decision's lines): up the ladder, the twist */
   if(st().id==='3.Α'&&S.f.mk&&!S.f.k3out&&!S.f.lit)setTimeout(()=>{if(!is('3.Α')||busy||S.f.k3out)return;if(S.scene==='vault'&&typeof vaultLeave==='function')vaultLeave();else if(typeof k3Twist==='function')k3Twist()},0);
   k2sc=null;k2t=0;
@@ -335,7 +388,7 @@ const CYC=(()=>{
   if(st().id==='2.Τ'&&!S.f.vitals)setTimeout(()=>{if(!is('2.Τ')||S.f.vitals||busy)return;if(!S.f.stCall&&typeof stCall==='function')stCall();else if(typeof reveal==='function')reveal()},0);
   if(typeof SND!=='undefined'&&SND.pulse)try{SND.pulse.auto()}catch(e){}
   paint()}
- function reset(){S.cyc={id:'0.Π',t0:S.t,rt:0,bt:0};k1wave=false;stillC=0;stillM=0;k2sc=null;k2t=0;try{RND.hold(false)}catch(e){}lastF=0;LOG.length=0;enterRhythm(P['0.Π']);paint()}
+ function reset(){S.cyc={id:'0.Π',t0:S.t,rt:0,bt:0};k1wave=false;stillC=0;stillM=0;still5=0;dq=0;dr=0;k2sc=null;k2t=0;try{RND.hold(false)}catch(e){}lastF=0;LOG.length=0;enterRhythm(P['0.Π']);paint()}
  function state(){if(!has())return null;const c=st(),r=row();
   return {id:c.id,c:+c.id[0],ph:c.id.slice(2),t0:c.t0,rt:Math.round(c.rt*10)/10,rate:rate(),rain:Math.round(rain()*1000)/1000,light:light(),beam:!!S.f.beam,
    whispers:wh(),deadline:dlOn(),breath:!!r.breath,breathS:breathS(),cap:capS(),goal:goal(),want:want(),progT:Math.round(progT()*100)/100,log:LOG.slice()}}
@@ -347,6 +400,6 @@ const CYC=(()=>{
  window.__FAROS_CYC=()=>state();
  /* Ζ5: a phase's entry rhythm at a moment inside it (Κ2.Τ: the ΔΙΠΛΑΣΙΑΣΜΟΣ at «Ξεκουράσου») */
  function rhythm(id){if(P[id])enterRhythm(P[id])}
- return {go,reach,is,breath,rate,clampT,deadline,rain,light,want,goal,gap,wh,frame,resume,reset,state,hook,twist,settle,paint,progT,progRt,progB,rhythm,
+ return {go,reach,is,breath,rate,clampT,deadline,rain,light,want,goal,gap,wh,frame,resume,reset,state,hook,twist,settle,paint,progT,progRt,progB,rhythm,reckonNow,
   waveNow,id:()=>has()?st().id:null,P,ORDER,BREATH,CAP};
 })();

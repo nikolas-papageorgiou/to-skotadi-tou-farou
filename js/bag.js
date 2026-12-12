@@ -172,6 +172,7 @@ function closeUp(k){
   :`<div class="bx-doc">${DOCS[id].read()}</div><div class="row"><button class="btn g" data-ba="back">Πίσω στον φάκελο</button></div>`;
  if(it){bagX.querySelector('h3').textContent=ITEMS[id].n;bagX.querySelector('.bx-t').textContent=ITX[id].x()}
  bagX.hidden=false;bagX.dataset.k=k;bagX.scrollTop=0;
+ if(k==='d:msgs'&&typeof msgsHeard==='function')msgsHeard();   /* Ζ7 (SCENARIO Κ4.Σ1): heard again, in the last search — the wind that is not in it */
  sfx(it?'bagopen':'paper');
  bagX.querySelector('[data-ba="back"]').focus({preventScroll:true});
 }

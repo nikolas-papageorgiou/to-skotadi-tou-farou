@@ -900,7 +900,7 @@ const SND=(()=>{
   if(!C){if(f.rep||f.verdict)return Object.assign(W,{bpm:44,meter:'3/4',den:1,mech:false,why:'reckoning'});return W}
   Object.assign(W,{bpm:C.bpm,meter:C.t733?'7/16':nearA&&C.nearA?C.nearA:C.meter,den:C.den,color:C.color,why:'cyc:'+CYC.id()});
   W.human=W.human||C.human;W.mech=W.mech||C.mech;if(f.rep||f.verdict)W.mech=false;
-  if(f.late&&!f.lit)return Object.assign(W,{bpm:Math.min(176,2*C.bpm),meter:'7/8',den:2,why:'late'});   // ΔΙΠΛΑΣΙΑΣΜΟΣ: the same level, twice the tempo
+  if(f.late&&!f.lit)W.why='late';   // Ζ7 (SCENARIO Κ4.Λ): after 03:40 the pulse was cut (ΚΟΨΙΜΟ, js/engine.js lateCheck) — same tempo, no doubling
   return W}
  const DEAD_=typeof DEAD!=='undefined'?DEAD:220;
  /* the effective target: the want, overridden by the API's calls until their hold ends */
@@ -983,6 +983,13 @@ const SND=(()=>{
   human(on,o){man({human:on==null?undefined:!!on},(o||{}).hold);if(on==null&&PU.man)delete PU.man.human;puLog('human',{on});return true},
   /* Ζ6 (SCENARIO Κ3.Σ2): the heart loses its second beat — «λουπ… λουπ…»; a lone lub already carries ×1.25 (the level stays) */
   lone(on,o){man({lone:on==null?undefined:!!on},(o||{}).hold);if(on==null&&PU.man)delete PU.man.lone;puLog('lone',{on});return true},
+  /* Ζ7 (SCENARIO Κ4.Σ4 / Κ4.Σ9): while a question waits the pulse HOLDS its tempo — no tightening (on); off: the phase's own again */
+  keep(on){if(on){PU.cur=clampB(PU.eff||PU.cur);PU.glide=null;man({bpm:PU.cur},900)}else if(PU.man)delete PU.man.bpm;puLog('keep',{on:!!on});return true},
+  /* Ζ7 (Κ4.Σ3): for `bars` bars the density falls to 1 at the same tempo (a breath inside the hurry) — the level compensated by
+     construction (puLevels: gain per hit ∝ 1/√hits) — then full again */
+  thin(bars,o){const b=Math.max(1,+bars||2),sec=b*cnt(PU.eff||PU.cur,PU.meter)*METER[mOk(PU.meter)].n;man({den:1},sec);puLog('thin',{bars:b});return true},
+  /* Ζ7 (Κ4.Σ7): the metre shifts for `bars` bars (another lighthouse's 4/4), then the phase's own comes back at a bar line */
+  shift(m,bars){const b=Math.max(1,+bars||1),mm=mOk(m||'4/4'),sec=b*cnt(PU.eff||PU.cur,mm)*METER[mm].n+.05;man({meter:mm},sec);puLog('shift',{to:mm,bars:b});return true},
   /* back to the moment's own rhythm (puWant) */
   auto(){PU.man=null;PU.glide=null;PU.held=false;puLog('auto');return true},
   /* Ζ3: a change of phase keeps the tempo that is sounding (a ΔΙΠΛΑΣΙΑΣΜΟΣ becomes the new base) — no jump, before the new code */
