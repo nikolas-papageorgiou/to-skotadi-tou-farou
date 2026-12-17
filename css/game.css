@@ -80,7 +80,7 @@ body:has(.ov.show) .wh{opacity:0;transition:none}
 .clk.hot{color:#ff7a6a;animation:pl 1s infinite}
 .scn{position:absolute;left:10px;top:8px;font:600 13px "Noto Sans",sans-serif;background:#000a;padding:3px 10px;border-radius:20px;pointer-events:none}
 .dlg{margin-top:16px;background:var(--paper) repeating-linear-gradient(transparent 0 27px,var(--paper-rule) 27px 28px);color:var(--paper-ink);border-radius:4px 4px 12px 12px;padding:12px 16px 14px 22px;min-height:124px;position:relative;box-shadow:inset 6px 0 0 var(--oxblood-dk),0 8px 22px #0007;cursor:pointer}
-.who{font-size:19px;color:#8a2f1d;line-height:1.2;min-height:22px}
+.who{font-size:19px;color:#764805;line-height:1.2;min-height:22px}
 .txt{margin:3px 0 0;font-size:16.5px;line-height:1.6;max-width:70ch}
 .nar .txt{font-style:italic}
 .ai .who{color:#6d1810;letter-spacing:.2em}.ai .txt{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;color:#3b1410}
@@ -997,11 +997,13 @@ html.rm body:has(#dlg.ai.speak) .sub.ai .stx::after{animation:none}
 .dlg.line .dlp{display:block}
 .dlp i{position:absolute;inset:0;background:var(--oxblood-dk,#5a1a12);transform-origin:0 50%;transform:scaleX(0)}
 .dlg.nar .who{color:#3f5c5a}
-/* Ζ8β (Reviewer Ζ8α note 6; §5: red = ΑΡΓΟΣ only): the strip's edge, the speaker's name and the line's time are warm for people
-   (bronze ink); only ΑΡΓΟΣ's lines keep the red edge */
-.dlg{box-shadow:inset 6px 0 0 #7c602c,0 8px 22px #0007}
-.who{color:#6b4a1c}
-.dlp i{background:#7c602c}
+/* Ζ8β (Reviewer Ζ8α note 6; §5: red = ΑΡΓΟΣ only): the strip's edge, the speaker's name and the line's time are warm for people;
+   only ΑΡΓΟΣ's lines keep the red edge. Ζ9α1: the people's name is a warm amber-ochre ink (#764805: 5.0:1 on the paper #d9cfb6,
+   4.1:1 on its rule line — bold 19px, so ≥ 3:1 suffices there), the edge and the time-bar the same family, lighter (#a06a14);
+   the narrator / place muted sea-grey (#3f5c5a, 4.7:1); ΑΡΓΟΣ alone oxblood red (#6d1810, 7.6:1). */
+.dlg{box-shadow:inset 6px 0 0 #a06a14,0 8px 22px #0007}
+.who{color:#764805}
+.dlp i{background:#a06a14}
 .dlg.ai{box-shadow:inset 6px 0 0 #7a1c14,0 8px 22px #0007}
 .dlg.ai .dlp i{background:#7a1c14}
 .dlg.nar,.dlg.idle{box-shadow:inset 6px 0 0 #3f5c5a,0 8px 22px #0007}

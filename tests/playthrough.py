@@ -8917,7 +8917,7 @@ def check_k1(g):
     pg.click("#bNew")
     pg.wait_for_selector("#start", state="hidden")
     said, end = _k1_said(g)
-    need(said, "Η βάρκα του γιατρού γυρίζει στη Σύρο", "Ενενήντα λεπτά. Εντάξει.", "Μπορείς να φύγεις όποτε θέλεις.")
+    need(said, "Η βάρκα της γιατρού γυρίζει στη Σύρο", "Ενενήντα λεπτά. …Εντάξει.", "Μπορείς να φύγεις όποτε θέλεις.")
     if end != "idle" or cyc()["id"] != "0.Π":
         raise TestFailure(f"Π1: {end}, {cyc()['id']}")
     g.shoot("k1-prologue")
