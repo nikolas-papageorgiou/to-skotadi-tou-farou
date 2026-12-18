@@ -666,14 +666,14 @@ const CU=(()=>{
   art.className='cu-art cu-'+k;art.innerHTML=BUILD[k](o||{});
   el.dataset.cu=k;ttl.textContent=TTL[k];sub.classList.remove('hint');sub.setAttribute('aria-live',k==='lock'||k==='lens'||REG[k]?'polite':'off');
   sub.innerHTML=k==='sw'?'<span id="swm" aria-live="polite"></span>':'';
-  if(k==='pad')sub.textContent='Τέσσερα ψηφία. Το πληκτρολόγιο είναι παλιό και σκουριασμένο.';
-  if(k==='sw')$('#swm').textContent='Τρεις διακόπτες. Με τη σωστή σειρά — αλλιώς ο πίνακας «πέφτει».';
-  if(k==='stone')sub.textContent=o&&o.fresh?'Κάτω από το τελευταίο όνομα, η πέτρα είναι ακόμα άσπρη από το κόψιμο.':'Δεκαεπτά ονόματα. Από κάτω, η πέτρα είναι λεία.';
+  if(k==='pad')sub.textContent='Τέσσερα ψηφία. Τα κουμπιά σκουριασμένα απ\' την αρμύρα.';
+  if(k==='sw')$('#swm').textContent='Τρεις διακόπτες. Με τη σωστή σειρά. Αλλιώς ο πίνακας «πέφτει».';
+  if(k==='stone')sub.textContent=o&&o.fresh?'Κάτω απ\' το τελευταίο όνομα, η πέτρα είναι ακόμα άσπρη απ\' το καλέμι.':'Δεκαεπτά ονόματα. Από κάτω, πέτρα λεία.';
   if(k==='argos'||k==='phone')sub.textContent='';
   if(k==='lock')sub.textContent='Τέσσερις ροδέλες. Γύρισέ τις (πάτα, σύρε ή βέλη) και τράβα τον κρίκο.';
-  if(k==='wall')sub.textContent='Το ίδιο βιαστικό γράψιμο σε όλα. Υπογραφή: Μ.Α.';
+  if(k==='wall')sub.textContent='Το ίδιο βιαστικό γράψιμο παντού. Υπογραφή: Μ.Α.';
   if(REG[k]&&REG[k].sub)sub.textContent=REG[k].sub(o||{});
-  if(k==='lens')sub.textContent='Οκτώ φατνώματα, ένα παραπέτασμα στο καθένα. Πάτα έναν μοχλό για να το ανοίξεις ή να το κλείσεις· μετά κούρδισε το βαρίδι.';
+  if(k==='lens')sub.textContent='Οκτώ φατνώματα, ένα παραπέτασμα στο καθένα. Κάθε μοχλός ανοίγει ή κλείνει το δικό του. Μετά, κούρδισε το βαρίδι.';
   el.setAttribute('aria-hidden','false');el.inert=false;   /* ΣΤ2: closed, the close-up is inert (its «Πίσω» is out of the Tab order) */
   if(!cross){origin(k);stage.classList.add('cu-cam');void stage.offsetWidth;stage.classList.add('cu-push');el.classList.add('on');sfx('whoosh')}
   else origin(k);
