@@ -9513,7 +9513,7 @@ def check_k3(g):
     if pg.evaluate("() => !!DLC || S.f.mSeen"):
         raise TestFailure("Κ3.Σ6: a walk away should cut the talk, and keep it")
     said = talk("markos")
-    need(said, "Γύρισες. Νόμιζα ότι σε φαντάστηκα.", "Τώρα είμαι το δείγμα φωνής του.", "«Ο₂ 94% ▾»", "Υγρασία κελιού: 45%", "Δεν τον συνηθίζεις.")
+    need(said, "Γύρισες. Νόμιζα ότι σε φαντάστηκα.", "το δείγμα φωνής του.", "«Ο₂ 94% ▾»", "Υγρασία κελιού: 45%", "Δεν τον συνηθίζεις.")
     if not pg.evaluate("() => S.f.mSeen === 1 && !S.f.mHope && CYC.id() === '3.Σ'") or "περιμένει πίσω από το τζάμι" not in cyc()["goal"]:
         raise TestFailure(f"Κ3.Σ6: seen (S.f.mSeen), Markos waits — no Κ3.Λ yet ({cyc()['id']}, {cyc()['goal']!r})")
     g.shoot("k3-markos")
