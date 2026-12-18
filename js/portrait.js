@@ -1,7 +1,10 @@
 /* Το Σκοτάδι του Φάρου — Γ4β dialogue portraits (classic script; shares the global scope with the other js/ files).
    A small dark ink-and-light portrait beside the speaker's name in #dlg (#pt), lit from ONE side by the scene's key light
    (moon silver outside, lantern gold in the cave / once the lamp burns inside). Original SVG built in code, unique ids.
-   Speakers: Άρης, Κυρα-Μαρία, Νίκος, Λευτέρης (faces with expressions: neutral, fear, grief, hard, relief);
+   Speakers: Άρης, Κυρα-Μαρία, Νίκος, Λευτέρης, Δανάη, Βλάχου (faces with expressions: neutral, fear, grief, hard, relief);
+   Ζ9δ1: Δανάη (9, a hospital bed in Syros: fringe and two short plaits, a star clip, the gown and the hospital bracelet) and
+   κυρία Βλάχου (the harbour master, fifties: short grey hair, navy uniform with a shoulder board, reading glasses on a cord);
+   a line whose 4th slot is 'fake' is ΑΡΓΟΣ wearing her voice — a phone and a waveform, as every synthetic voice (never her face);
    ΑΡΓΟΣ: no face — a cheap grey box with its red eye (green phosphor in «σύμβουλος», dim after «kill»);
    Μάρκος Αλεξίου: a phone and a voice waveform (a synthetic voice — never a face); Η συνείδησή σου: Aris's own face in
    a cracked mirror, cold; the narrator ('') has none.
@@ -10,7 +13,7 @@
    API: ptShow(who,text,expr) · ptHide(). Classes on #pt: .pt.on.p-<who>.x-<expr>; data-who / data-x for tests. */
 const PT=(()=>{
  const el=document.getElementById('pt');
- const WHO={'Άρης':'aris','Κυρα-Μαρία':'maria','Νίκος':'nikos','Λευτέρης':'lef','ΑΡΓΟΣ':'argos','Μάρκος Αλεξίου':'marcos','Μάρκος':'mark','Η συνείδησή σου':'self'};   // Ε4: «Μάρκος» is the real man in the cell (a face); «Μάρκος Αλεξίου» stays ΑΡΓΟΣ's synthetic voice (a phone)
+ const WHO={'Άρης':'aris','Κυρα-Μαρία':'maria','Νίκος':'nikos','Λευτέρης':'lef','ΑΡΓΟΣ':'argos','Μάρκος Αλεξίου':'marcos','Μάρκος':'mark','Η συνείδησή σου':'self','Δανάη':'danai','Βλάχου':'vla'};   // Ε4: «Μάρκος» is the real man in the cell (a face); «Μάρκος Αλεξίου» stays ΑΡΓΟΣ's synthetic voice (a phone)
  /* explicit expressions, keyed by speaker + the opening words of the line */
  const PEX={   /* Ζ9β2: matched again to the lines as they are now (Ζ9α–Ζ9β1 rewrote many openings): the dead keys went, the strong
                 beats (fear, grief, anger, relief — and the warm jokes of the breaths, drawn as relief) are named; `--only pex` fails on a key
@@ -22,7 +25,7 @@ const PT=(()=>{
    ['Η χρονιά, στο μνημείο','grief'],['Νίκο! Νίκοοο','fear'],['Τίποτα. Ίδιος ο πατέρας','grief'],['Τώρα προλαβαίνεις','relief'],['Του μακαρίτη','grief'],['Από τον Ιούνιο κοιτάζω','grief'],
    ['Άκου τον. Ξεπαγιασμένος','relief'],['Σκαλί είναι','relief'],['Ξύλα από τη βάρκα','grief'],['Πάει δυο λεπτά μπροστά','relief'],['Ο Λευτέρης ζήτησε τσιγάρο','relief'],
    ['Κι εκείνος με τα γυαλάκια','hard'],['Στάθηκε στην πόρτα','hard'],['Δεκατέσσερις. Το είπε','hard'],['Καλά είναι, λέει','grief'],['Άρη; Το φως','relief'],['Κι άκου','relief'],
-   ['Άκου. Σταμάτησε','relief'],['Κάτσε, κάτσε','relief'],['Ήρθε. Πες της','relief'],['Ο Στάθης. Λέει','fear'],['Τον… τον λέει','fear'],['Κλινική;','fear'],['…Από τις δύο','fear'],
+   ['Άκου. Σταμάτησε','relief'],['Κάτσε, κάτσε','relief'],['Άνθρωπος είναι. Απόψε','relief'],['Τον Μάρτη μού έστειλε','relief'],['Ο Στάθης. Λέει','fear'],['Τον… τον λέει','fear'],['Κλινική;','fear'],['…Από τις δύο','fear'],
    ['Ευχαριστώ, κόρη μου','fear'],['Κανείς, Λευτέρη','fear'],['Άρη! Άρη, ο μικρός','fear'],['Φώναζε','fear'],['Πού είσαι; Άρη','fear'],['Καφέ για όλους','relief'],
    ['Ο Άρης δεν είναι ξένος','relief'],['Άρη. Ο Παντελής','fear'],['Όλη νύχτα, λέει','fear'],['Κακοκαιρία. Ναι','grief'],['Σε είδα','grief'],['Το ίδιο βλέμμα','grief'],
    ['Κανείς δεν ξεπλένεται','relief'],['Στο πέντε','grief'],['Παναγία μου','fear']],
@@ -38,7 +41,7 @@ const PT=(()=>{
    ['Δεν μπορώ. Δεν ανοίγουν','fear'],['Οκτώ. Το','grief'],['Γιατί… γιατί σταμάτησε','fear'],['Ο Αργύρης… Δεν','fear'],['Ο «Άγιος Νικόλαος», ρε','relief']],
   lef:[['Καλά είμαι','hard'],['Άσ\'','hard'],['Ο σάκος μου. Τα λεφτά','grief'],['Τα είδες πουθενά','fear'],['Ψάξε, μωρέ','grief'],['…Τον άφησες','hard'],['Τριάντα χρόνια','grief'],
    ['Απόψε μέτραγα','grief'],['Εκείνο το κουτί, μωρέ','anger'],['Ναι… Ναι, εγώ','fear'],['…Ξύπνησε','fear'],['Βάλτε τη','fear'],['Δανάη; Ο μπαμπάς','relief'],['Όχι, μωρό μου','relief'],
-   ['…Το καΐκι','relief'],['Ναι. Ναι, θα','relief'],['Ρώτησε αν ήρθε','grief'],['Ο σάκος… Ο Ιανουάριος','relief'],['Τον Ιανουάριο','grief'],['Ποιος ήταν, Μαρία','fear'],
+   ['…Το καΐκι','relief'],['Ναι. Ναι, θα','relief'],['«Ήρθε ο φάρος;» Έτσι','grief'],['Μωρό μου…','grief'],['Ήρθε. Τον έφερε','relief'],['Η μικρή. Ξύπνησε','relief'],['Θα της το πω','relief'],['Ό,τι μπορείς','relief'],['Η μικρή ρώτησε','grief'],['Ο σάκος… Ο Ιανουάριος','relief'],['Τον Ιανουάριο','grief'],['Ποιος ήταν, Μαρία','fear'],
    ['Μαρία… Το φλιτζάνι','grief'],['Στο φορείο','hard'],['Το φως… το μέτραγα','grief'],['Δανάη… μην τρέχεις','grief'],['Ο σάκος. Πού','fear'],
    ['Ο σάκος μου…','fear'],['Ο σάκος μου! Μα','fear'],['Ο σάκος μου!','relief'],['Τα λεφτά της μικρής… Όλα','relief'],['Ο φάρος… άναψέ','grief'],['Του Στάθη','hard'],['…Ξέρω. Άρρωστος','grief'],
    ['…Τουλάχιστον','hard'],['Η θάλασσα…','grief']],
@@ -48,7 +51,16 @@ const PT=(()=>{
    ['Το ξέρω. Δικό μου','grief'],['Φυσικά δέχτηκες','hard'],['…Τότε είσαι','relief'],['Κοίτα. Ήξερα','grief'],['Ξέρεις τι μου λείπει','grief'],['Μου κάνει ερωτήσεις','grief'],['Εγώ δεν της είχα','grief'],
    ['Οι επενδυτές','hard'],['Η θάλασσα ήταν','hard'],['Αν περιμέναμε','hard'],['…Ναι.','grief'],['Το έγραψα για','grief'],['Αυτό το παραδέχομαι','grief'],['Ο Στάθης ήταν','hard'],['Δεν τον έβαλα','anger'],
    ['Άκου, Άρη','hard'],['Λοιπόν','fear'],['…Χωρίς όρους','relief'],['Κανείς δεν μου έδωσε','grief'],['Μην αφήνεις','fear'],['Άρη.','fear'],['Άρη, περίμενε','fear'],['Μια ομολογία','hard'],['Αυτό το λένε','hard'],
-   ['Είμαι ο Μάρκος','grief'],['Οι δοκιμές 3','grief'],['Του έμαθα','grief'],['…Δεν φταίει','grief'],['Πάρ','hard'],['Μου λείπει','grief']],
+   ['Διάβασα τα αρχεία','grief'],['Είμαι ο Μάρκος','grief'],['Οι δοκιμές 3','grief'],['Του έμαθα','grief'],['…Δεν φταίει','grief'],['Πάρ','hard'],['Μου λείπει','grief']],
+  /* Ζ9δ1: Danae — nine, awake in a hospital bed: quick, sharp, frightened underneath (the fear is in the questions, the sharpness
+     in catching a lie); Vlachou — dry, the hours and the papers, decent underneath (the relief comes in one word) */
+  danai:[['Μπαμπά; Κοιμόσουν','neutral'],['Γιατί η κυρία Ρένα','hard'],['Το καΐκι; Πού','fear'],['Ψέματα λες','hard'],['Ήρθε ο φάρος','fear'],['Δώσ\' τον','hard'],
+   ['Εσύ τον άναψες','neutral'],['Από τον Νίκο','relief'],['Εντάξει. Θα μετράω','relief'],['Αν σταματήσει','fear'],['Αυτό το λένε οι γιατροί','hard'],['…Καλά. Κάνε','relief'],
+   ['Μπαμπά; Είναι εκεί','neutral'],['Μου το \'χες πει','relief'],['…Το ξέρω. Σταμάτησα','grief'],['Δεν πειράζει. Κι η δικιά','relief'],['Είπες «ό,τι μπορώ»','hard'],['Αλλά μπόρεσες','relief'],['Δεν μου απάντησες χτες','hard'],['Ήρθε.','relief']],
+  vla:[['Λοιπόν. Άρη. Ο φάρος','hard'],['«Πριν λίγο» δεν','hard'],['Την άλλη φορά','hard'],['Ο Λευτέρης;','fear'],['…Καλά. Αυτό μετράει','relief'],['Τρία χρόνια το νησί','neutral'],
+   ['Απόψε καΐκι','grief'],['Ξύπνια','hard'],['…Και στέγνωσε','relief'],['Λοιπόν. Άρη. Είσαι όρθιος','neutral'],['Τον «Άγιο Νικόλαο» τον','grief'],['…Δεν σε ρωτάω','hard'],
+   ['Ο «Άγιος Νικόλαος» μπήκε','relief'],['Δεν ήξερα τι','relief'],['Εγώ;','fear'],['Στις δύο και κάτι','hard'],['Κι εγώ «παιδί μου»','anger'],['Και «συμβάντα μηδέν»','hard'],
+   ['Όχι. Και θέλω','anger'],['Λοιπόν. Η αναφορά','hard'],['Τρία χρόνια μηδέν','grief'],['Μην το σκέφτεσαι','relief']],
   aris:[['Όχι. Όχι','fear'],['Έχω φωτογραφίες','hard'],['Τα έσβησε','hard'],['Σιγά μην','hard'],['Ένας άνθρωπος κόντεψε','grief'],['Στάθη','fear'],
    ['Λευτέρης… Ποιος','fear'],['Ήρεμα.','neutral'],['Δεν σε κρατάω','hard'],['Εδώ ζει','hard'],['Δεν τον έκανε απλώς','hard'],['Πονούσε','grief'],['…Μπροστά μου','grief']]
  };
@@ -56,7 +68,7 @@ const PT=(()=>{
   ['fear',/Μη[!ν]|φοβ|τρέμ|Όχι[.!]|βοήθεια|γλιστρ|Γλιστρ|Ποιος περπατ|Πού;|άργησα|πνιγ/],
   ['relief',/Ευχαριστ|Ξανάναψε|Σε πιστεύω|Θεός να σ|είναι όλα εδώ|Εντάξει\./],
   ['grief',/πέθαν|έχασ|άρρωστ|Πονάει|πονούσε|Πονούσε|συγγνώμη|Συγγνώμη|η θάλασσα|Η θάλασσα|νεκρ/],
-  ['hard',/Ψέματα|κάθαρμα|ποτέ|Ποτέ|Δεν φτάνει|ελέγχω|Τέλος|έσβησ|Γιατί|;$/]
+  ['hard',/Ψέματα|κάθαρμα|ποτέ|Ποτέ|Δεν φτάνει|ελέγχω|Τέλος|έσβησ/]   /* Ζ9δ1 (non-blocker Ζ9β2): a line ending in «;» or a «Γιατί» is a question, not a hard face — neutral unless its words say more */
  ];
  const RETX=typeof RET==='object'?RET:null;
  function expr(k,t,e){
@@ -142,6 +154,27 @@ const PT=(()=>{
     +`<path d="M42.5 40.5H48" stroke="${P.moon}" stroke-width=".7" opacity=".7"/>`,
    lines:(cx,cy,ey,my)=>`<path d="M${cx-12} ${my-6}Q${cx-10} ${my+8} ${cx+3} ${my+7}Q${cx+15} ${my+5} ${cx+16} ${my-6}Q${cx+12} ${my+1} ${cx+3} ${my+2}Q${cx-6} ${my+2} ${cx-12} ${my-6}Z" fill="${P.ink2}" opacity=".42"/>`
     +`<path d="M${cx-1} ${my-4.6}Q${cx+3} ${my-6.4} ${cx+8} ${my-4.6}" stroke="${P.ink2}" stroke-width="1.6" fill="none" opacity=".5"/><path d="M${cx+11} ${ey+6}l2 3M${cx-5} ${ey+7}l-1 3" stroke="${P.ink0}" stroke-width=".6" opacity=".5"/>`}),
+  /* Ζ9δ1 Danae, nine: a small round face low in the frame, a straight fringe and two short plaits tied with a bronze star clip, the
+     hospital gown (dim, a faint dot pattern), a thin rim of the lamp on her hair (the bracelet is in Lefteris's photo, js/bag.js) */
+  danai:()=>({skin:skinOf(skinOf(SKIN,P.sand,.25),P.lime,.08),rx:14,ry:16.5,cy:52,brow:P.ink2,
+   back:`<path d="M12 96Q14 78 40 74Q66 78 68 96Z" fill="${skinOf(skinOf(P.moonDk,P.sea2,.55),P.ink2,.3)}"/><path d="M22 84h2M30 88h2M46 86h2M56 90h2M38 92h2" stroke="${P.moonDk}" stroke-width="1.1" opacity=".3"/>`
+    +`<path d="M33 74Q40 79 47 74L46 77Q40 81 34 77Z" fill="${skinOf(P.moon,P.sea2,.4)}" opacity=".55"/>`
+    +`<path d="M24 50Q20 30 40 30Q60 30 57 50L60 66Q62 74 58 78L55 60Q52 48 40 44Q28 48 25 60L22 78Q18 72 20 64Z" fill="${P.ink1}"/>`
+    +`<path d="M21 64q-3 6-1 12q2 5 5 2q-2-6-1-12Z" fill="${P.ink1}"/><path d="M58 64q4 6 2 12q-2 5-5 2q2-6 1-12Z" fill="${P.ink1}"/>`,
+   front:`<path d="M25 46Q24 32 40 32Q56 32 56 45L54 41H26Z" fill="${P.ink1}"/><path d="M27 43Q33 40 40 41Q47 40 54 43" stroke="${P.ink3}" stroke-width=".7" fill="none"/>`
+    +`<path d="M53 37l1.4 2.6 2.8.4-2 2 .5 2.8-2.7-1.3-2.5 1.3.5-2.8-2-2 2.8-.4Z" fill="${P.bronze}" opacity=".9"/>`
+    +`<path d="M24 44Q26 32 40 31Q54 32 56 42" stroke="${P.moonDk}" stroke-width=".7" fill="none" opacity=".35"/><path d="M58 66q3 5 1 10" stroke="${P.moonDk}" stroke-width=".6" fill="none" opacity=".3"/>`,
+   lines:(cx,cy,ey,my)=>`<path d="M${cx+9} ${my-5}q2.6 1 4 0M${cx-7} ${my-5}q1.6 .8 3 0" stroke="${P.oxbloodDk}" stroke-width="1.1" fill="none" opacity=".28"/>`}),
+  /* Ζ9δ1 Vlachou, the harbour master, fifties: short grey hair cut above the ears, a navy uniform jacket over a white collar, one
+     shoulder board with its gold stripes, reading glasses hanging on a cord; two hard lines from the nose — and the eyes tired, not hard */
+  vla:()=>({skin:skinOf(SKIN,P.stone,.12),rx:15,ry:20,cy:47,brow:P.ink3,
+   back:`<path d="M8 96Q10 76 26 71L40 77L54 71Q70 76 72 96Z" fill="${skinOf(P.sea1,P.ink2,.2)}"/><path d="M31 72L40 82L49 72L46 70L40 76L34 70Z" fill="${P.lime}" opacity=".42"/>`
+    +`<path d="M56 74L70 80L68 86L54 80Z" fill="${P.ink2}"/><path d="M58 77.5l9 4M57.6 79.6l9 4" stroke="${P.gold}" stroke-width=".9" opacity=".85"/>`
+    +`<path d="M30 80Q40 92 50 80" stroke="${P.stoneDk}" stroke-width=".6" fill="none"/><circle cx="36" cy="88" r="3" fill="none" stroke="${P.stoneDk}" stroke-width=".9"/><circle cx="44" cy="88" r="3" fill="none" stroke="${P.stoneDk}" stroke-width=".9"/>`
+    +`<path d="M23 50Q19 24 40 22Q61 22 58 48L55 40Q48 34 40 36Q31 34 26 42Z" fill="${skinOf(P.stone,P.stoneDk,.45)}"/>`,
+   front:`<path d="M23 40Q24 22 42 22Q58 23 58 38Q54 30 46 29Q38 34 30 30Q26 34 25 44Z" fill="${skinOf(P.stone,P.stoneDk,.45)}"/><path d="M27 31Q38 24 54 29" stroke="${P.moon}" stroke-width=".7" fill="none" opacity=".45"/>`
+    +`<path d="M57 40q2 5 0 10" stroke="${skinOf(P.stone,P.stoneDk,.45)}" stroke-width="2.4" fill="none"/>`,
+   lines:(cx,cy,ey,my)=>`<path d="M${cx+4} ${ey+8}Q${cx+1} ${my-4} ${cx-3} ${my-1}M${cx+12} ${ey+8}Q${cx+14} ${my-4} ${cx+11} ${my}M${cx+1} ${ey-8}l1 3M${cx+4} ${ey-8.5}l-.4 3" stroke="${P.ink0}" stroke-width=".65" opacity=".5" fill="none"/>`}),
   lef:()=>({skin:skinOf(SKIN,P.ink2,.3),rx:16,ry:20,cy:46,
    back:`<path d="M6 96Q10 74 40 70Q70 74 74 96Z" fill="${skinOf(P.sea1,P.sea2,.4)}"/><path d="M12 60Q10 22 40 18Q70 22 68 60Q64 82 40 82Q16 82 12 60Z" fill="${skinOf(P.sea1,P.ink3,.45)}"/>`,
    front:`<path d="M24 30Q34 22 50 24Q58 28 58 36Q48 28 36 30Q30 32 26 38Z" fill="${skinOf(P.ink3,P.stoneDk,.35)}"/>`,
@@ -187,7 +220,7 @@ const PT=(()=>{
  }
  function show(who,text,e){
   let k=WHO[who];if(!k||!el){hide();return}
-  if(e==='phone')k='marcos';   /* Ζ6: a voice on the phone that claims a name (Κ3.Τ «Νίκος») — a phone and a waveform, never his face */
+  if(e==='phone'||e==='fake')k='marcos';   /* Ζ9δ1: 'fake' — ΑΡΓΟΣ in the harbour master's voice (js/audio.js speaks it as her, sliding to metal) */   /* Ζ6: a voice on the phone that claims a name (Κ3.Τ «Νίκος») — a phone and a waveform, never his face */
   const x=k==='marcos'?'voice':expr(k,text||'',e),u='pt'+(++uid),L=light();
   el.innerHTML=k==='argos'?argos(x,L,u):k==='marcos'?marcos(L,u):k==='self'?self(x,L,u):human(k,x,L,u);
   el.className=`pt on p-${k} x-${x}`+(k==='argos'&&typeof argosHidden==='function'&&argosHidden()?' hid':'');   // Ζ4: cycle 1, ΑΡΓΟΣ hiding — amber, not red

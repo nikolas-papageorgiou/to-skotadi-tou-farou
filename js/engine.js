@@ -357,7 +357,7 @@ const dlHeld=()=>!!window.__FAROS_HOLD;
 let DLC=null,CHAIN,CTX=null,RE_Q=null,DEFER=null,DLRE=false,stillT=0,dlT0=0;
 const PEND=new Map();
 /* who speaks → the hotspot he stands at (the subtitle's anchor, and the owner of a talk nothing else started) */
-const DLSPK={'Κυρα-Μαρία':'maria','Νίκος':'nikos','Λευτέρης':'lef','Μάρκος':'markos','ΑΡΓΟΣ':'argos','Στάθης':'phone'};   /* Ζ8α: the «voice» in the café's receiver speaks from the telephone */
+const DLSPK={'Κυρα-Μαρία':'maria','Νίκος':'nikos','Λευτέρης':'lef','Μάρκος':'markos','ΑΡΓΟΣ':'argos','Στάθης':'phone','Δανάη':'phone','Βλάχου':'phone'};   /* Ζ9δ1: Danae and the harbour master speak from the café's telephone (elsewhere: over Aris, who holds the phone) */   /* Ζ8α: the «voice» in the café's receiver speaks from the telephone */
 function spkHs(w){const id=DLSPK[String(w).replace(/ \((?!από μακριά).*\)$/,'')];   /* Ζ8α: «Κυρα-Μαρία (από την πόρτα)» is still over her, where she stands */return id&&S&&SC[S.scene]?hsList().find(h=>h.id===id)||null:null}
 function dlKey(o,ws){if(o&&'key' in o)return o.key;if(CHAIN)return CHAIN;if(CTX)return CTX;
  for(const w of ws){const h=w&&spkHs(w);if(h)return S.scene+':'+h.id}return null}
@@ -421,7 +421,7 @@ function idle(){DLC=null;twStop();subHide();   /* Ζ1: at rest no talk is on scr
  queueMicrotask(()=>{if(!S||busy||$('#start').classList.contains('show'))return;save();if(cuIsOpen()&&!CU.act())cuClose();if(typeof TNS!=='undefined')TNS.idle();
   if(DEFER){const d=DEFER;DEFER=null;if(d.sc===S.scene)setTimeout(()=>{if(!DLC&&S.scene===d.sc&&!cuIsOpen())hit(d.id)},0)}})}   /* Ζ1: the touch that waited for a cinematic */ /* ΣΤ5: the rhythm of dread may speak now (js/tension.js) */ /* never while the title card is up: the boot render() must not overwrite the saved game */
 const glCue=(w,c)=>{if(typeof GLX!=='undefined')GLX.cue(w,c)};   // Γ5α2: ΑΡΓΟΣ's lines and console cues pulse the WebGL glitch (js/gl.js)
-const voCue=(w,t,c)=>{try{if(typeof SND!=='undefined'&&SND.argos)SND.argos.line(w,t,c)}catch(e){}};   // Δ4: the same moment heard — ΑΡΓΟΣ's glitch, signature and voice (js/audio.js)
+const voCue=(w,t,c,e)=>{try{if(typeof SND!=='undefined'&&SND.argos)SND.argos.line(w,t,c,e)}catch(e){}};   // Ζ9δ1: e = the line's 4th slot ('fake': ΑΡΓΟΣ in a woman's voice)   // Δ4: the same moment heard — ΑΡΓΟΣ's glitch, signature and voice (js/audio.js)
 /* say(lines, done, o) — lines [[who, text, cue, expr]…]; o: {key, drop (nothing kept if he walks away: a glance), phone (over Aris)} */
 function say(lines,done,o){
  o=o||{};const key=dlKey(o,lines.map(l=>l[0]));
@@ -434,7 +434,7 @@ function dlRun(f){const d=()=>{const g=window[f.fn];if(typeof g!=='function')ret
 function sayStep(){const c=DLC;if(!c||c.kind!=='say')return;
  if(c.i>=c.lines.length)return sayEnd(c);
  c.cur=c.i;const[w,t,cue,e]=c.lines[c.i++];c.ms=c.left=c.fast?Math.min(1300,lineMs(t)):lineMs(t);
- show(w,t,e);cuLine(w,t,cue);glCue(w,cue);voCue(w,t,cue);if(cue==='ring')sfx('ring',{x:676});next=sayStep}   /* Ζ8α: 'ring' — the café's telephone rings as the line shows */   // Γ4β: an optional 4th slot = the portrait's expression
+ show(w,t,e);cuLine(w,t,cue);glCue(w,cue);voCue(w,t,cue,e);if(cue==='ring')sfx('ring',{x:676});next=sayStep}   /* Ζ8α: 'ring' — the café's telephone rings as the line shows */   // Γ4β: an optional 4th slot = the portrait's expression
 function sayEnd(c){DLC=null;next=null;busy=false;if(c.key){PEND.delete(c.key);if(S.f.dl&&S.f.dl[c.key])dlMark(c.key,null)}
  idle();save();CHAIN=c.key||null;try{c.done&&c.done()}finally{CHAIN=undefined}}
 /* ask(who, question, choices, pre, o) — waits for the player; o: {key, topics ([ΘΕΜΑΤΑ]: just goes if he walks away), re (↺ lines

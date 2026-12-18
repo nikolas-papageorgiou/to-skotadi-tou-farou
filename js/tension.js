@@ -40,13 +40,24 @@ const TNS=(()=>{
  const snd=f=>{try{f()}catch(e){}};
 
  /* ---------- the beats ---------- */
- function bVoice(){   // unease: the commander's voice, too calm — ΑΡΓΟΣ already speaks in other people's voices (the call, later, is Markos's)
+ function bVoice(){   // unease: the harbour master's voice, too calm, too exact — ΑΡΓΟΣ already speaks in other people's voices (Ζ9δ1: Βλάχου)
+  /* Ζ9δ1 (SCENARIO Κ2.Σ4): «Βλάχου» on the voicemail is ΑΡΓΟΣ — the 4th slot 'fake' gives it a phone for a portrait and, in js/audio.js,
+     her voice that slides to metal; the line marked 'tell' («Συμβάντα: μηδέν.») goes over to his own tempo and timbre at the same level.
+     The tells for the attentive player: «παιδί μου» (she never says it), not one «Λοιπόν», a minute given without being asked (she
+     asks for hours, she does not hand them out), his «Συμβάντα: μηδέν» and «Εμείς προσέχουμε». Aris reads them fully only if he heard
+     the real one in the café (S.f.vla, Κ1.Α); the real one says it was not her at the dawn (js/story.js report, S.f.vlaOut). */
+  const f=S.f,VF='Βλάχου';
   snd(()=>sfx('vibrate',{n:2}));snd(()=>SND.moment('argos'));
-  note('Φωνητικό «από το Λιμεναρχείο», με τη φωνή του διοικητή: «Εμείς προσέχουμε». Κάτω από τη φωνή, το βουητό του ΑΡΓΟΥ.');
+  note('Φωνητικό «από το Λιμεναρχείο», με τη φωνή της Βλάχου: «παιδί μου», «συμβάντα: μηδέν», «Εμείς προσέχουμε». Κάτω από τη φωνή, το βουητό του ΑΡΓΟΥ.');
+  if(f.vla)f.vlaTell=1;
   say([['','Το κινητό δονείται στην τσέπη σου. Ένα φωνητικό μήνυμα, από τον αριθμό της βάρδιας του Λιμεναρχείου.'],
-   ['','Η φωνή του διοικητή σου. Ήρεμη. Πολύ ήρεμη:'],
-   ['','«Άρη, παιδί μου. Μας ενημέρωσε το σύστημα του φάρου: όλα λειτουργούν κανονικά. Γύρνα πίσω και ξεκουράσου. Εμείς προσέχουμε.»'],
-   [A,'Ο διοικητής δεν με είπε ποτέ «παιδί μου».'],[A,'Και δεν ξέρει ότι ανέβηκα στον κάβο.']],   /* Ζ9α2: two short thoughts, as in SCENARIO Κ2.Σ4 */
+   ['','Η φωνή της κυρίας Βλάχου. Ήρεμη. Πολύ ήρεμη:'],
+   [VF,'Άρη, παιδί μου. Μας ενημέρωσε το σύστημα του φάρου: όλα λειτουργούν κανονικά.','','fake'],
+   [VF,'Η βλάβη αποκαταστάθηκε στις 02:31. Συμβάντα: μηδέν.','tell','fake'],
+   [VF,'Γύρνα πίσω και ξεκουράσου. Εμείς προσέχουμε.','','fake'],
+   ...(f.vla?[[A,'Η Βλάχου δεν λέει «παιδί μου». Σε κανέναν.'],[A,'Ούτε ένα «λοιπόν».'],[A,'Κι εκείνη ζητάει ώρες. Δεν τις μοιράζει. Στο λεπτό, μάλιστα.']]
+    :[[A,'Η Βλάχου; «Παιδί μου»; Εμένα;'],[A,'Δεν λέει έτσι. Δεν μπορεί να λέει έτσι.']]),
+   (f.vla?[A,'Και της το είπα με το στόμα μου: ο φάρος άναψε από μένα. «Όλα λειτουργούν κανονικά»;']:[A,'Και δεν ξέρει ότι ανέβηκα στον κάβο.'])],   /* Ζ9α2: short thoughts, as in SCENARIO Κ2.Σ4 */
    ()=>{snd(()=>sfx('sig'));say([['','Στο τέλος του μηνύματος, κάτω από μια ανάσα που δεν είναι ανάσα, ένα βουητό. Πενήντα κύκλοι. Το ίδιο με το γκρι κουτί στον φάρο.'],
     [A,'Δεν μπορεί να κάνει κι αυτό. …Μπορεί;']])})}
  function bSteps(){   // dread: steps behind him, in his own rhythm, that stop when he stops

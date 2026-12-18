@@ -7722,6 +7722,10 @@ def run_path(browser, base_url, page_path, label, name, shots):
             raise TestFailure("decision log is empty")
         if not any(p.startswith("Ο καθρέφτης:") for p in end["after"]):   # Ε4: every path passes through the vault
             raise TestFailure(f"no mirror line (Markos / Aris) in the aftermath: {end['after']}")
+        # Ζ9δ1: on every night the real harbour master calls before the report (and, after the voicemail, says it was not her)
+        vw = g.page.evaluate("() => ({d: S.f.vlaDawn, out: S.f.vlaOut, voice: !!(S.f.tb && S.f.tb.voice), danai: S.f.danai, late: S.f.late, dd: S.f.danaiD})")
+        if vw["d"] != 1 or (vw["voice"] and vw["out"] != 1) or (vw["danai"] and not vw["late"] and vw["dd"] != 1):
+            raise TestFailure(f"Ζ9δ1: Βλάχου's call at the report / the voicemail exposed / Danae at the dawn ({vw})")
         fired = g.page.evaluate("() => TNS.state().fired")   # ΣΤ5: the rhythm of dread on a real night
         print(f"  [{name}] beats: {[(b['id'], b['t'], b['scene']) for b in fired]}")
         # Ζ3: the beats belong to their phase (SCENARIO §9.6) — a quick player may pass the last third of 2.Σ (knows) by; the
@@ -7882,7 +7886,7 @@ QA_RUN_JS = r"""(cases) => {
       reckoning = () => {};
       try {
         report();
-        r.repPre = rep.pre; r.repT = rep.t; r.repOpts = rep.list.map(o => o.t);
+        r.repPre = rep.pre; r.repT = rep.t; r.repOpts = rep.list.map(o => o.t); r.vlaPre = vlaDawnLines().map(x => x[1]);   // Ζ9δ1: the harbour master's call comes first
         const want = c.rep === 'c' ? rep.list.filter(o => /^Όλη την αλήθεια/.test(o.t)) : rep.list.filter(o => o.t.indexOf(c.rep === 'a' ? 'Ανθρώπινο λάθος' : 'Βλάβη λόγω') >= 0);
         r.picked = want.length;
         if (want.length) want[0].fn();
@@ -7913,9 +7917,9 @@ QA_RUN_JS = r"""(cases) => {
   return out;
 }"""
 
-REP_INTRO = {"Ένα μήνυμα από τον λιμενάρχη: «Την αναφορά σου, Άρη. Πριν τις εφτά.»",
+REP_INTRO = {"Ένα μήνυμα από τη Βλάχου: «Την αναφορά σου, Άρη. Πριν τις εφτά. Με ώρες.»",
              "Η κυρα-Μαρία αφήνει μπροστά σου μια κόλλα χαρτί κι ένα μολύβι που έχει μασηθεί στην άκρη.",
-             "Ο λιμενάρχης τηλεφώνησε. Τη θέλει πριν τις εφτά.", "Γράψε. Εγώ δεν κοιτάω.", "Κοιτάει."}   # Ζ9α3β: Maria's line in two breaths
+             "Η Βλάχου πήρε. Τη θέλει πριν τις εφτά.", "Γράψε. Εγώ δεν κοιτάω.", "Κοιτάει."}   # Ζ9α3β: Maria's line in two breaths; Ζ9δ1: Βλάχου
 QA_SENT = re.compile(r"(?<=[.;!·…])\s+")
 
 
@@ -8112,6 +8116,9 @@ def check_qa(g):
         # Ζ7 (SCENARIO Κ.1): the report opens with the sheet on the café's table (or the harbour master's message) — exactly these lines,
         # then the preface proper
         intro = list(r["repPre"])
+        if len(intro) < len(r["vlaPre"]) or intro[:len(r["vlaPre"])] != r["vlaPre"] or not any("ΛΙΜΕΝΑΡΧΕΙΟ ΣΥΡΟΥ" in x for x in intro[:1]):
+            fails.append(f"{cid}: the report should open with the harbour master's call ({intro[:2]})")
+        intro = intro[len(r["vlaPre"]):]
         while intro and intro[0] in REP_INTRO:
             intro.pop(0)
         pre = " ".join(intro)
@@ -8753,7 +8760,7 @@ CYC_GOALS = {   # docs/SCENARIO.md §10.1, word for word where the BRIDGE keeps 
     "4.Λ": "Ο φάρος λέει την αλήθεια. Τώρα, κάτω.",
     "4.Α": "Ξημερώνει. Στο λιμάνι, με τους άλλους. Να περιμένουμε.",
     "4.Τ": "Ξημέρωσε. Η αποθήκη του κάβου σωπαίνει.",   # Ζ7: no decision taken (free / confess: «Ήρθε το Λιμενικό. Να τους δείξω την αίθουσα Β′.» — check_k4)
-    "5.Κ": "Η αναφορά. Ο λιμενάρχης τη θέλει πριν τις εφτά.",   # Ζ7 (§10.1)
+    "5.Κ": "Η αναφορά. Η Βλάχου τη θέλει πριν τις εφτά.",   # Ζ7 (§10.1)
 }
 CYC_JS = "() => window.__FAROS_CYC()"
 # put the night in a phase begun at t0, rt real seconds in, the clock at t (late: 03:40 has passed)
@@ -9402,7 +9409,15 @@ def check_k2(g):
     g.hit("cafeDoor", expect=None)
     pg.wait_for_function("() => S.scene === 'cafe' && S.f.k2cafe === 1", timeout=STEP_TIMEOUT)   # going into the café
     said, end = _k1_said(g)
-    need(said, "Η βροχή σταμάτησε.", "Δανάη; Ο μπαμπάς.", "«Ήρθε ο φάρος;»", "Τον Ιανουάριο είχε τη σειρά της.")
+    need(said, "Η βροχή σταμάτησε.", "Δανάη; Ο μπαμπάς.", "Ψέματα λες.", "Δώσ' τον μου.")   # Ζ9δ1: her own voice; her question waits
+    if end != "opts" or "Θα μείνει αναμμένος" not in g.dlg_text() or pg.evaluate("() => $('#pt').dataset.who") != "danai":
+        raise TestFailure(f"Κ2.Α: Danae asks Aris and waits, with her face ({end}, {g.dlg_text()!r})")
+    g.choose("«Ως το πρωί. Σ' το υπόσχομαι.»", expect=None)
+    said2, end = _k1_said(g)
+    said = said + said2
+    need(said, "Θα μετράω ως το οχτώ", "«Ήρθε ο φάρος;»", "Τον Ιανουάριο είχε τη σειρά της.")
+    if pg.evaluate("() => S.f.danaiP") != "prom":
+        raise TestFailure("Κ2.Α: the promise to Danae is kept in S.f.danaiP")
     c = cyc()
     if end != "idle" or not pg.evaluate("() => S.f.danai === 1") or c["rate"] != .25 or CYC_P(pg, "2.Α")["rain"][1] != 0 or c["goal"] != CYC_GOALS["2.Α"] or c["light"] != "warm":
         raise TestFailure(f"Κ2.Α: the breath — Danae, clock ×¼, rain → 0, warm light, its goal ({c})")
@@ -10379,7 +10394,10 @@ def check_cafe(g):
     g.hit("cafeDoor", expect=None)
     pg.wait_for_function("() => S.scene === 'cafe' && S.f.k2cafe === 1", timeout=STEP_TIMEOUT)
     said, end = _k1_said(g, limit=80)
-    need(said, "Η βροχή σταμάτησε.", "Χτυπάει το τηλέφωνο του καφενείου.", "Δανάη; Ο μπαμπάς.", "«Ήρθε ο φάρος;»")
+    if end == "opts":   # Ζ9δ1: Danae's question waits for the player
+        g.choose("«Θα κάνω ό,τι μπορώ.»", expect=None)
+        said = said + _k1_said(g, limit=80)[0]
+    need(said, "Η βροχή σταμάτησε.", "Χτυπάει το τηλέφωνο του καφενείου.", "Δανάη; Ο μπαμπάς.", "«Ήρθε ο φάρος;»", "Αυτό το λένε οι γιατροί.")
     c = cyc()
     if not (pg.evaluate("() => S.f.danai === 1 && beamOn()") and c["rate"] == .25 and c["light"] == "warm"):
         raise TestFailure(f"cafe: Κ2.Α — Danae, ×¼, warm, the light turning ({c})")
@@ -11484,7 +11502,7 @@ def run_combine(browser, base_url, page_path, label):
 # A static check (no browser): every PEX key must be the first match of at least one line of its speaker. A key that matches
 # nothing (the line was rewritten) or that never wins (a shorter key before it) is dead — the face it was meant for falls to
 # the keyword heuristic. Lines are the string literals of `[A|M|N|L|MK, …]` and `ask(A|M|N|L|MK, …)` in the story files.
-PEX_SPK = {"A": "aris", "M": "maria", "N": "nikos", "L": "lef", "MK": "mark"}
+PEX_SPK = {"A": "aris", "M": "maria", "N": "nikos", "L": "lef", "MK": "mark", "DN": "danai", "VL": "vla"}   # Ζ9δ1: Danae, Vlachou
 PEX_FILES = ["story.js", "cycle.js", "tension.js", "puzzle.js", "bag.js", "closeup.js", "engine.js", "art.js"]
 _JS_LIT = r"'((?:[^'\\]|\\.)*)'|`((?:[^`\\]|\\.)*)`|\"((?:[^\"\\]|\\.)*)\""
 
@@ -11515,7 +11533,7 @@ def pex_lines():
             j += 1
         return src[i:j]
     lines = {k: [] for k in PEX_SPK.values()}
-    for m in re.finditer(r"(?:\[|\bask\()\s*(A|M|N|L|MK)\s*,", src):
+    for m in re.finditer(r"(?:\[|\bask\()\s*(A|M|N|L|MK|DN|VL)\s*,", src):
         for a, b, c in re.findall(_JS_LIT, arg(m.end())):
             lines[PEX_SPK[m.group(1)]].append(a or b or c)
     return lines
@@ -11527,12 +11545,176 @@ def pex_table():
     return {k: re.findall(r"\['((?:[^'\\]|\\.)*)','(\w+)'\]", arr + "]") for k, arr in re.findall(r"(\w+):\[(.*?)\]\](?:,|\s*$)", body, re.S)}
 
 
+# --- Ζ9δ1: women with faces — Danae and the harbour master (and ΑΡΓΟΣ in her voice) -----------------------------------------
+def _w_said(g, limit=80):
+    """click through the lines on screen, returning (speaker, text, portrait key, expression) for each and the state that ends them"""
+    out = []
+    for _ in range(limit):
+        st = g.state()
+        if st != "more":
+            return out, st
+        r = g.page.evaluate("() => [$('#who').textContent, $('#txt').textContent, $('#pt').dataset.who || '', $('#pt').dataset.x || '']")
+        if not out or out[-1][1] != r[1]:
+            out.append(tuple(r))
+        g.page.click("#dlg", position={"x": 6, "y": 6})
+    raise TestFailure(f"women: the dialogue never ended ({out[-3:]})")
+
+
+def check_women(g):
+    pg = g.page
+    g.path = "women"
+
+    def need(lines, *words):
+        j = " ".join(x[1] for x in lines)
+        miss = [w for w in words if w not in j]
+        if miss:
+            raise TestFailure(f"women: missing {miss} in {[x[1] for x in lines[-6:]]}")
+
+    def face(lines, who, key):
+        got = {x[2] for x in lines if x[0] == who}
+        if got != {key}:
+            raise TestFailure(f"women: «{who}» should show the portrait {key!r} (got {got})")
+
+    pg.click("#bNew")
+    pg.wait_for_selector("#start", state="hidden")
+    pg.wait_for_function("() => SND.state().ctx === 'running'", timeout=5000)
+    _k1_said(g)
+    pg.evaluate(AUDIO_SPY_JS)
+    # 1. the portraits: both women in every expression, each drawing different; ΑΡΓΟΣ in her voice is a phone, never her face
+    r = pg.evaluate("""() => { const o = {}; for (const [w, k] of [['Δανάη', 'danai'], ['Βλάχου', 'vla']]) { o[k] = {};
+      for (const x of ['neutral', 'fear', 'grief', 'hard', 'relief', 'anger']) { ptShow(w, 'Δοκιμή.', x); const e = $('#pt');
+        o[k][x] = {who: e.dataset.who, x: e.dataset.x, svg: e.querySelectorAll('svg path').length, h: e.innerHTML.replace(/pt\\d+b?/g, '')}; } }
+      ptShow('Βλάχου', 'Δοκιμή.', 'fake'); o.fake = $('#pt').dataset.who; ptHide(); return o; }""")
+    for k in ("danai", "vla"):
+        if any(v["who"] != k or v["x"] != x or v["svg"] < 12 for x, v in r[k].items()) or len({v["h"] for v in r[k].values()}) != 6:
+            raise TestFailure(f"women: the portraits of {k} ({ {x: (v['who'], v['x'], v['svg']) for x, v in r[k].items()} })")
+    if r["danai"]["neutral"]["h"] == r["vla"]["neutral"]["h"] or r["fake"] != "marcos":
+        raise TestFailure(f"women: two different faces; the fake voice is a phone ({r['fake']})")
+    # 2. Κ1.Α — the real harbour master on the café's telephone; the call runs by itself (no click) and Aris walks while it does
+    pg.evaluate("""() => { window.__FAROS_BREATH = 1e6; Object.assign(S.f, {maria: 1, coffee: 'later', unlocked: 1, log: 1, box: 1, lantern: 1, cave: 1,
+      metN: 1, n1: 'know', bagTaken: 1, bagLeft: 1, fuseIn: 1, power: 1, k1lit: 1, k1wave: 1, sawN: 1, cafeCall: 1, cafeIn: 1}); S.f.beam = 1; S.t = 160;
+      CYC.go('1.Α', {quiet: 1}); busy = false; goto('cafe', 360, 470); render(); idle(); cafeIn(); }""")
+    t0 = pg.inner_text("#txt")
+    hold = pg.evaluate("() => { const h = window.__FAROS_HOLD; window.__FAROS_HOLD = false; return h; }")   # the harness holds lines for clicks
+    pg.wait_for_function("(t) => $('#txt').textContent !== t", arg=t0, timeout=12000)   # Ζ1: no «press to continue»
+    pg.evaluate("(h) => { window.__FAROS_HOLD = h; }", hold)
+    x0 = pg.evaluate("() => hx")
+    pg.evaluate("() => walkTo(200, 470)")
+    pg.wait_for_function("() => !moving", timeout=STEP_TIMEOUT)
+    if abs(pg.evaluate("() => hx") - x0) < 40 or g.state() not in ("more", "idle"):
+        raise TestFailure("women: Aris is held by the call (he must walk while it runs)")
+    k1, end = _w_said(g)
+    need(k1, "Λοιπόν. Άρη. Ο φάρος;", "Ώρες, Άρη.", "Τρία χρόνια το νησί σου", "Χωρίς χαρτί.")
+    face(k1, "Βλάχου", "vla")
+    if any("παιδί μου" in x[1] for x in k1 if x[0] == "Βλάχου") or not pg.evaluate("() => S.f.vla === 1 && S.notes.some(n => n.includes('Βλάχου'))"):
+        raise TestFailure("women: the real Βλάχου never says «παιδί μου»; S.f.vla and her note")
+    # 3. Κ2.Σ4 — the voicemail: «Βλάχου» is ΑΡΓΟΣ: a phone for a face, her voice (mimicW) sliding to metal, the giveaway line in his
+    #    tempo and timbre (tellW, kEnd 1, faster) — the voice bus never ducked; Aris reads the tells (he heard the real one)
+    pg.evaluate(TNS_SETUP_JS, ["tower", 300, 446, 172, {"unlocked": 1, "log": 1, "argosLog": 1, "k1out": 1, "tb": {"voice": 1}}, "2.Σ", 170])
+    g.expect("idle")
+    pg.evaluate("() => { window.__vl = []; const o = SND.argos.line; SND.argos.line = function (w, t, c, e) { const r = o.apply(this, arguments); const v = SND.argos.state();"
+                " window.__vl.push({w, c: c || '', e: e || '', mode: v.mode, k: v.cur ? v.cur.kEnd : null, rate: v.cur ? v.cur.syl / Math.max(.01, v.cur.tEnd - v.cur.t0) : 0}); return r; }; }")
+    pg.evaluate("() => { delete S.f.tb.voice; idle(); }")
+    fk, end = _w_said(g)
+    vl = pg.evaluate("() => window.__vl.filter(x => x.e === 'fake')")
+    need(fk, "Άρη, παιδί μου.", "Συμβάντα: μηδέν.", "Ούτε ένα «λοιπόν».", "Δεν τις μοιράζει.")
+    face(fk, "Βλάχου", "marcos")
+    modes = [x["mode"] for x in vl]
+    tell = [x for x in vl if x["c"] == "tell"]
+    warm = [x for x in vl if x["c"] != "tell"]
+    if modes != ["mimicW", "tellW", "mimicW"] or tell[0]["k"] != 1 or not all(0 < x["k"] < 1 for x in warm) or not tell[0]["rate"] > max(x["rate"] for x in warm) * 1.2:
+        raise TestFailure(f"women: the fake voice — warm, then his tempo and timbre at the giveaway ({vl})")
+    if any(abs(v) > .05 for v in _snd(pg)["duckDb"].values()):
+        raise TestFailure(f"women: a bus level moved under the fake voice ({_snd(pg)['duckDb']})")
+    if pg.evaluate("() => S.f.vlaTell") != 1:
+        raise TestFailure("women: S.f.vlaTell — Aris heard the real one and read the tells")
+    pg.evaluate("() => { delete S.f.vla; delete S.f.vlaTell; delete S.f.tb.voice; idle(); }")
+    fk2, _ = _w_said(g)
+    need(fk2, "Η Βλάχου; «Παιδί μου»; Εμένα;")
+    if pg.evaluate("() => !!S.f.vlaTell"):
+        raise TestFailure("women: without the real call Aris only half reads it (no vlaTell)")
+    pg.evaluate("() => { S.f.vla = 1; }")
+    # 4. Κ2.Α — Danae on the café's telephone, her own voice and face; her question waits (no timer); walked away from, it goes;
+    #    Lefteris asks it for her on the next touch (↺)
+    pg.evaluate("""() => { Object.assign(S.f, {argosLog: 1, creator: 1, racks: 1, walls: 1, k2call: 1, k2callA: 1, refused: 1, k2found: 1, argos: 'advisor',
+      k2lit: 1, lefIn: 1, lefC: 0, k2callC: 1}); delete S.f.danai; delete S.f.danaiP; window.__FAROS_BREATH = 1e6; CYC.go('2.Α', {quiet: 1}); busy = false;
+      goto('cafe', 360, 470); render(); idle(); k2Arrive(); }""")
+    dn, end = _w_said(g)
+    need(dn, "Δανάη; Ο μπαμπάς.", "Ψέματα λες.", "Ήρθε ο φάρος;", "Εσύ τον άναψες;")
+    face(dn, "Δανάη", "danai")
+    if [x[3] for x in dn if x[1].startswith("Ψέματα λες")] != ["hard"]:
+        raise TestFailure(f"women: Danae catching the lie looks hard ({[x for x in dn if x[0] == 'Δανάη']})")
+    if end != "opts" or "Θα μείνει αναμμένος" not in g.dlg_text() or pg.evaluate("() => $('#pt').dataset.who") != "danai":
+        raise TestFailure(f"women: Danae's question waits for Aris ({end}, {g.dlg_text()!r})")
+    g.shoot("women-danai")
+    pg.set_viewport_size({"width": 390, "height": 844})
+    pg.wait_for_timeout(400)
+    ph = pg.evaluate("() => { const b = $('#pt').getBoundingClientRect(); return {w: b.width, r: b.right, sw: document.documentElement.scrollWidth, opts: [...document.querySelectorAll('#opts .opt')].map(o => o.getBoundingClientRect().height)}; }")
+    if ph["w"] < 30 or ph["r"] > 390 or ph["sw"] > 390 or min(ph["opts"]) < 40:
+        raise TestFailure(f"women: Danae's question at 390 px (portrait, no overflow, ≥ 40 px choices) ({ph})")
+    pg.screenshot(path=str(SHOTS / "women-danai-390.png"))
+    pg.set_viewport_size({"width": 1280, "height": 800})
+    pg.wait_for_timeout(1500)
+    if g.state() != "opts" or pg.evaluate("() => S.f.danaiP"):
+        raise TestFailure("women: the question must not answer itself (no timer)")
+    pg.locator('#hs [data-h="stove"]').click()   # Ζ1: a touch elsewhere — the question vanishes, unanswered
+    pg.wait_for_function("() => !DLC || DLC.key !== 'cafe:lef'", timeout=STEP_TIMEOUT)
+    _k1_said(g)
+    g.expect("idle")
+    if pg.evaluate("() => S.f.danaiP || S.f.danai"):
+        raise TestFailure("women: walking away answered Danae's question")
+    g.hit("lef", expect=None)
+    r2, end = _w_said(g)
+    if end != "opts" or pg.evaluate("() => $('#who').textContent") != "Λευτέρης" or "Η μικρή ρώτησε κάτι" not in g.dlg_text():
+        raise TestFailure(f"women: ↺ — Lefteris asks it for her ({end}, {g.dlg_text()!r})")
+    g.choose("«Ως το πρωί. Σ' το υπόσχομαι.»", expect=None)
+    r3, _ = _w_said(g)
+    need(r3, "Θα της το πω.")
+    if any("παίρνει πίσω το ακουστικό" in x[1] for x in r3) or pg.evaluate("() => [S.f.danaiP, S.f.danai].join()") != "prom,1":
+        raise TestFailure(f"women: after ↺ — no receiver handed back, the promise kept ({[x[1] for x in r3]})")
+    # 5. the dawn — Danae again on Lefteris's phone, holding up the promise to the night; not after the late night
+    pg.evaluate(DAWN_JS, {"sc": "harbor", "f": {"danai": 1, "danaiP": "prom"}})
+    pg.evaluate("() => dawnTalk()")
+    dw, _ = _w_said(g)
+    need(dw, "Μου το 'χες πει. Ως το πρωί.", "πηδάει χτύπους")
+    face(dw, "Δανάη", "danai")
+    if pg.evaluate("() => S.f.danaiD") != 1:
+        raise TestFailure("women: S.f.danaiD at the dawn")
+    pg.evaluate(DAWN_JS, {"sc": "harbor", "f": {"danai": 1, "danaiP": "try", "late": 1, "danaiD": 0}})
+    pg.evaluate("() => dawnTalk()")
+    dl, _ = _w_said(g)
+    if any(x[0] == "Δανάη" for x in dl):
+        raise TestFailure("women: no child's voice after the late night")
+    # 6. the report — the real Βλάχου calls first: she was asleep, never «παιδί μου» (S.f.vlaOut); «Κι ας πέσει η πλακέτα»; then the sheet
+    pg.evaluate("() => { busy = false; dlReset(); Object.assign(S.f, {lit: 1, argos: 'advisor', mk: 'free', k4end: 1, tb: {voice: 1}}); delete S.f.late; delete S.f.vlaDawn; delete S.f.vlaOut; delete S.f.repAsked; delete S.f.bribe; CYC.go('5.Κ', {quiet: 1}); goto('harbor', 600, 456); render(); report(); }")
+    rp, end = _w_said(g)
+    need(rp, "ΛΙΜΕΝΑΡΧΕΙΟ ΣΥΡΟΥ", "Στις δύο και κάτι κοιμόμουν", "«παιδί μου» δεν λέω", "Κι ας πέσει η πλακέτα.", "αφήνει μπροστά σου μια κόλλα")
+    face(rp, "Βλάχου", "vla")
+    if end != "opts" or pg.evaluate("() => [S.f.vlaDawn, S.f.vlaOut].join()") != "1,1" or "Η Βλάχου πήρε" in " ".join(x[1] for x in rp):
+        raise TestFailure(f"women: the report after her call ({end}, {pg.evaluate('() => [S.f.vlaDawn, S.f.vlaOut]')})")
+    g.shoot("women-report")
+    # the console's confession names her: «Χ. ΒΛΑΧΟΥ, ΛΙΜΕΝΑΡΧΗΣ ΣΥΡΟΥ — ΣΥΝΘΕΤΙΚΗ»
+    src = (ROOT / "js" / "story.js").read_text(encoding="utf8")
+    if "ΦΩΝΗ: Χ. ΒΛΑΧΟΥ, ΛΙΜΕΝΑΡΧΗΣ ΣΥΡΟΥ — ΣΥΝΘΕΤΙΚΗ" not in src or "διοικητ" in src:
+        raise TestFailure("women: the screen's list of synthetic voices names Βλάχου (no «διοικητής» left)")
+    print(f"  [women] portraits ×6 each (+ the fake as a phone); Κ1.Α the real call ({len(k1)} lines, walks free); Κ2.Σ4 the fake {modes}"
+          f" rate {round(warm[0]['rate'], 1)}→{round(tell[0]['rate'], 1)} syll/s, same level; Κ2.Α Danae asks, waits, ↺ by Lefteris; dawn; report: «not me»")
+
+
+def run_women(browser, base_url, page_path, label):
+    b2 = browser.browser_type.launch(headless=True, args=AUDIO_FLAGS)
+    try:
+        return _run_simple(b2, base_url, page_path, label, "women", check_women)
+    finally:
+        b2.close()
+
+
 def run_pex(browser, base_url, page_path, label):
     t0 = time.time()
     r = {"label": label, "path": "pex", "ok": False, "ending": None, "errors": []}
     pex, lines = pex_table(), pex_lines()
     bad, n = [], 0
-    if set(pex) != {"maria", "nikos", "lef", "mark", "aris"} or any(len(lines[k]) < 20 for k in lines):
+    if set(pex) != {"maria", "nikos", "lef", "mark", "aris", "danai", "vla"} or any(len(lines[k]) < 20 for k in lines):
         bad.append(f"parse: speakers {sorted(pex)}, lines {[(k, len(v)) for k, v in lines.items()]}")
     for k, keys in pex.items():
         won = set()
@@ -11599,7 +11781,7 @@ def main():
                       ("title", run_title), ("endings", run_endings), ("epilogue", run_epilogue), ("omens", run_omens), ("puzzles", run_puzzles), ("audio", run_audio),
                       ("ambience", run_ambience), ("foley", run_foley), ("argos", run_argos),
                       ("music", run_music), ("menu", run_menu), ("a11y", run_a11y), ("perf", run_perf), ("qa", run_qa), ("tension", run_tension),
-                      ("walkaway", run_walkaway), ("loudness", run_loudness), ("cycles", run_cycles), ("k1", run_k1), ("k2", run_k2), ("k3", run_k3), ("k4", run_k4), ("cafe", run_cafe), ("rocks", run_rocks), ("combine", run_combine)]
+                      ("walkaway", run_walkaway), ("loudness", run_loudness), ("cycles", run_cycles), ("k1", run_k1), ("k2", run_k2), ("k3", run_k3), ("k4", run_k4), ("cafe", run_cafe), ("rocks", run_rocks), ("combine", run_combine), ("women", run_women)]
             for cname, fn in checks:
                 if (only and cname not in only) or (cname == "nav" and args.no_nav):
                     continue

@@ -951,7 +951,7 @@ const RND=(()=>{
  /* Ζ9β2 (Κριτής Ζ8α/Ζ8β): Κ2.Α — the call from Syros. From «Ο Λευτέρης παίρνει το ακουστικό» to «Κρατά το ακουστικό λίγο ακόμα» the
     black handset is at his ear in both hands, the cup set down, the head bowed to it (a resumed talk keeps it from where it went on) */
  const lefPhone=()=>{const c=typeof DLC!=='undefined'?DLC:null;if(!c||c.kind!=='say'||c.key!=='cafe:lef'||!S||S.scene!=='cafe')return 0;
-  const L=c.lines,a=L.findIndex(l=>/παίρνει το ακουστικό/.test(l[1]||'')),b=L.findIndex(l=>/Κρατά το ακουστικό/.test(l[1]||''));
+  const L=c.lines,a=L.findIndex(l=>/παίρνει το ακουστικό/.test(l[1]||'')),b=L.findIndex(l=>/Κρατά το ακουστικό|σού δίνει το ακουστικό/.test(l[1]||''));   /* Ζ9δ1: Danae asks for Aris — the receiver goes to him */
   return (a<0||c.cur>=a)&&(b<0?a>=0:c.cur<=b)?1:0};
  POSE.lefSit=(n,t,dt,rm)=>{
   const R=n.R,tt=rm?0:t,p=tt*TAU/4.2,br=rm?.3:.5+.5*Math.sin(p),want=lefPhone();

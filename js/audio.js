@@ -726,11 +726,11 @@ const SND=(()=>{
      slider names them): breathy formant noise (no voiced source) with syllables and sibilants, 1.5–2.4 s, travelling around the
      listener on a StereoPanner: an angle θ sweeps 100–250° (pan = sin θ), behind the head (cos θ < 0) it is darker and quieter, and
      40% of them have a faint echo on the other side — a whisper that passes from one ear to the other. */
- const VO={dead:null,lines:0,glitches:0,syl:0,ticks:0,stops:0,live:0,made:0,mode:null,text:null,cur:null,sig:null,mimics:0,lastGlitch:null,tick:null,
+ const VO={dead:null,lines:0,glitches:0,syl:0,ticks:0,stops:0,live:0,made:0,mode:null,text:null,cur:null,sig:null,mimics:0,mimicsW:0,tells:0,lastGlitch:null,tick:null,
    wh:{count:0,live:0,last:null,cur:null}};
  const VOW={a:[760,1180,2500],e:[520,1820,2550],i:[300,2250,3000],o:[560,900,2450],u:[330,820,2300]};
  const GPULSE={purge:.9,dead:.9,restore:.8,blink:.65,type:.35,corner:.8,temp:.45,vitals:.5};   // = js/gl.js PULSE
- const VLEV={argos:.36,mimic:.3,unmask:.3,preview:.36};   // headless: an ΑΡΓΟΣ line ≈ −33 dB RMS, peaks ≈ −14 dB on the voice bus (the glitch ≈ −18 dB)
+ const VLEV={argos:.36,mimic:.3,unmask:.3,preview:.36,mimicW:.27,tellW:.3};   // Ζ9δ1: her voice (higher, brighter formants) trimmed to the same RMS as «Μάρκος Αλεξίου»   // headless: an ΑΡΓΟΣ line ≈ −33 dB RMS, peaks ≈ −14 dB on the voice bus (the glitch ≈ −18 dB)
  const SIG_TALK=.035,SIG_REST=.035;   // Ζ2: the 50 Hz signature has one level — present or absent, never rising with his words
  function vox(dest,g){const V={src:0,n:[],out:AC.createGain(),done:false,end:null};V.out.gain.value=g==null?1:g;V.out.connect(dest);VO.live++;VO.made++;return V}
  function voxEnd(V){if(--V.src>0||V.done)return;V.done=true;VO.live--;V.n.forEach(x=>{try{x.disconnect()}catch(e){}});try{V.out.disconnect()}catch(e){}V.n.length=0;if(V.end)try{V.end()}catch(e){}}
@@ -793,8 +793,8 @@ const SND=(()=>{
   for(let i=0;i<n;i++){const r=Math.random()*2-1;d[i]=(r-p)*Math.pow(1-i/n,6);p=r}return VO.tick=b}
  /* the voice of one line. mode: 'argos' | 'mimic' (kEnd: how far into the metal it slides) | 'unmask' | 'preview' */
  function speak(text,mode,o){o=o||{};const syl=syllables(text);if(!syl.length||!ready())return null;noiseBufs();
-  const M=mode==='argos'||mode==='preview';
-  const P=M?{f0:84,rate:8.6,max:5.2}:{f0:116,rate:6.4,max:mode==='unmask'?1.9:6.8};
+  const M=mode==='argos'||mode==='preview'||mode==='tellW';   /* Ζ9δ1 'tellW': the giveaway line of the fake harbour master — his tempo, his steps, his metal */
+  const P=mode==='tellW'?{f0:84*2.1,rate:8.6,max:5.2}:M?{f0:84,rate:8.6,max:5.2}:mode==='mimicW'?{f0:204,rate:5.6,max:6.8}:{f0:116,rate:6.4,max:mode==='unmask'?1.9:6.8};
   let dur=0;syl.forEach(x=>dur+=1/P.rate+x.p);let rate=P.rate;if(dur>P.max){const k=Math.min(1.5,dur/P.max);rate*=k;dur/=k}
   const now=AC.currentTime,t0=now+(o.delay==null?.06:o.delay),stop=t0+Math.min(dur,P.max),tEnd=stop+.12;
   /* the morph warm → metal: k(t) 0..kEnd; the machine is 1 throughout */
@@ -824,8 +824,8 @@ const SND=(()=>{
   /* the syllables */
   const R=Math.random,STEPS=[1,1,1.06,.94,1,1.12,.89,1];let t=t0,n=0,cnt=0,phrase=0;
   saw.frequency.setValueAtTime(P.f0,now);sq.frequency.setValueAtTime(P.f0*2,now);
-  for(const x of syl){if(t>=stop)break;const len=1/rate,k=kAt(t),sh=lerp(1,1.12,k),fv=VOW[x.v]||VOW.a;
-   const human=P.f0*(1.08-.16*Math.min(1,phrase/10))*(1+(R()-.5)*.05),metal=84*STEPS[n%STEPS.length],f0=lerp(human,metal,k);
+  for(const x of syl){if(t>=stop)break;const len=1/rate,k=kAt(t),sh=lerp(1,1.12,k)*(mode==='mimicW'||mode==='tellW'?1.17:1),fv=VOW[x.v]||VOW.a;
+   const human=P.f0*(1.08-.16*Math.min(1,phrase/10))*(1+(R()-.5)*.05),metal=(mode==='mimicW'||mode==='tellW'?176:84)*STEPS[n%STEPS.length],f0=lerp(human,metal,k);
    if(k>.5){saw.frequency.setValueAtTime(f0,t);sq.frequency.setValueAtTime(f0*2,t)}else{saw.frequency.setTargetAtTime(f0,t,.04);sq.frequency.setTargetAtTime(f0*2,t,.04)}
    F.forEach((b,j)=>b.frequency.setTargetAtTime(fv[j]*sh,t,lerp(.03,.012,k)));
    const pk=lerp(.75+R()*.25,1,k),att=lerp(.022,.006,k),rel=lerp(.035,.01,k);
@@ -847,14 +847,19 @@ const SND=(()=>{
   try{const g=C.V.out.gain;g.cancelScheduledValues(now);g.setValueAtTime(g.value,now);g.setTargetAtTime(0,now,.006)}catch(e){}
   C.srcs.forEach(s=>{try{s.stop(now+.04)}catch(e){}})}
  /* every dialogue line, from engine.js say()/ask() right after the WebGL glitch cue: who, the text, the close-up/story cue */
- function line(w,t,c){VO.lines++;
-  const mode=w==='ΑΡΓΟΣ'?'argos':w==='Μάρκος Αλεξίου'?'mimic':(!w&&c==='type'&&/ΣΥΝΘΕΤΙΚ/.test(t||''))?'unmask':null;
+ function line(w,t,c,e){VO.lines++;
+  /* Ζ9δ1: a line in a claimed woman's name with the 4th slot 'fake' is ΑΡΓΟΣ in the harbour master's voice: warm and a little slow
+     (204 Hz, 5.6 syll/s), sliding later and further to metal on each line; the line cued 'tell' snaps to his own tempo (8.6), stepped
+     pitch and ring — the reveal is rhythm and timbre, at the same level (VLEV) */
+  const mode=w==='ΑΡΓΟΣ'?'argos':w==='Μάρκος Αλεξίου'?'mimic':e==='fake'?(c==='tell'?'tellW':'mimicW'):(!w&&c==='type'&&/ΣΥΝΘΕΤΙΚ/.test(t||''))?'unmask':null;
   hush();VO.mode=mode;VO.text=mode?String(t):null;
   if(!ready())return false;
   const now=AC.currentTime,k=GPULSE[c]||0;
   if(c==='dead'){sigDie();VO.dead=String(t)}else VO.dead=null;
   if(mode==='argos'){cue('argos-line');if(k)glitchBurst(now+.09,k);sigTo(SIG_TALK,.12);VO.cur=speak(t,'argos',{delay:.11});if(!VO.cur)sigTo(SIG_REST,.5)}   // a line without vowels («...»): no voice → the signature rests
   else if(mode==='mimic'){sigTo(0,.3);const C=VO.cur=speak(t,'mimic',{kEnd:.3+.35*VO.mimics++});
+   if(C){const G=sigStart();clearTimeout(G.timer);G.lvl=.02*C.kEnd;try{G.g.setTargetAtTime(.02*C.kEnd,C.t0+(C.tEnd-C.t0)*.6,.9)}catch(e){}}}
+  else if(mode==='mimicW'||mode==='tellW'){sigTo(0,.3);const C=VO.cur=speak(t,mode,{kEnd:mode==='tellW'?1:.25+.3*VO.mimicsW});VO.mimicsW++;if(mode==='tellW')VO.tells++;
    if(C){const G=sigStart();clearTimeout(G.timer);G.lvl=.02*C.kEnd;try{G.g.setTargetAtTime(.02*C.kEnd,C.t0+(C.tEnd-C.t0)*.6,.9)}catch(e){}}}
   else if(mode==='unmask'){glitchBurst(now+.01,Math.max(.6,k));sigTo(SIG_REST,.4);VO.cur=speak('Είμαι ο μηχανικός της Νηρεύς. Ξέρω τι λένε τα αρχεία.','unmask',{delay:.3})}
   else{if(k)glitchBurst(now+.01,k);if(c!=='dead')sigTo(0,.25)}
@@ -887,7 +892,7 @@ const SND=(()=>{
   VO.wh.last={pan0:r3(Math.sin(th0)*.92),pan1:r3(Math.sin(th1)*.92),dur:r3(dur),echo,near:r3(nr),cross:Math.sign(Math.sin(th0))!==Math.sign(Math.sin(th1)),t0:r3(t0)};
   VO.wh.cur={p};return true}
  function voState(){const G=VO.sig,C=VO.cur,now=AC?AC.currentTime:0;
-  return {lines:VO.lines,glitches:VO.glitches,lastGlitch:VO.lastGlitch,stops:VO.stops,live:VO.live,made:VO.made,mode:VO.mode,syl:VO.syl,ticks:VO.ticks,
+  return {lines:VO.lines,glitches:VO.glitches,lastGlitch:VO.lastGlitch,stops:VO.stops,live:VO.live,made:VO.made,mode:VO.mode,syl:VO.syl,ticks:VO.ticks,mimics:VO.mimics,mimicsW:VO.mimicsW,tells:VO.tells,
    speaking:!!(C&&!C.V.done&&now<C.tEnd),cur:C?{mode:C.mode,syl:C.syl,ticks:C.ticks,t0:r3(C.t0),tEnd:r3(C.tEnd),kEnd:r3(C.kEnd)}:null,now:r3(now),
    sig:{on:!!G,gain:G?+G.g.value.toFixed(4):0,lvl:G?G.lvl:0},
    wh:{count:VO.wh.count,live:VO.wh.live,last:VO.wh.last,pan:VO.wh.cur?r3(VO.wh.cur.p.pan.value):null}}}
