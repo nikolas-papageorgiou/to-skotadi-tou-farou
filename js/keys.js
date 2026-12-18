@@ -34,7 +34,9 @@ function kbLabel(r){const h=hsList().find(o=>o.id===r.dataset.h);if(!h)return;
  x=Math.max(6,Math.min(x,R.width-clW-6));y=Math.max(6,Math.min(y,R.height-30));
  cl.style.transform=`translate(${x.toFixed(0)}px,${y.toFixed(0)}px)`}
 function kbUnlabel(){if(cl.classList.contains('kb')){cl.classList.remove('on','kb');clTxt=''}}
-gHs.addEventListener('focusin',e=>{const r=e.target.closest&&e.target.closest('.hot');if(!r)return;KB.cur=r.dataset.h;kbRove(r);
+/* Ζ9β2 (§0 Γ, Κριτής Ζ8α note 4): a player who steps into the scene while a talk runs (←/→, Tab) stays there — the next line no
+   longer pulls the focus back to the strip (KB.away); the talk goes on by itself, and Enter on another thing walks away from it */
+gHs.addEventListener('focusin',e=>{const r=e.target.closest&&e.target.closest('.hot');if(!r)return;KB.cur=r.dataset.h;kbRove(r);if(KB.on&&(busy||DLC))KB.away=true;
  if(KB.on){r.classList.add('kb');kbLabel(r)}});
 gHs.addEventListener('focusout',e=>{const r=e.target.closest&&e.target.closest('.hot');if(r)r.classList.remove('kb');kbUnlabel()});
 /* the held item changes the label */
@@ -50,12 +52,14 @@ function kbHome(){if(!KB.on||kbBlocked())return;const b=opts.querySelector('.opt
 new MutationObserver(()=>{if($('#start').classList.contains('show'))return;setTimeout(()=>{if(kbGone(document.activeElement))kbHome()},0)})
  .observe($('#start'),{attributes:true,attributeFilter:['class']});
 function kbDlg(){if(!KB.on||cuIsOpen()||document.querySelector('.ov.show'))return;const ae=document.activeElement;
- if(ae===D||D.contains(ae))return;if(kbFree(ae))D.focus({preventScroll:true})}
+ if(ae===D||D.contains(ae))return;if(KB.away&&ae&&ae.classList&&ae.classList.contains('hot')&&gHs.contains(ae))return;if(kbFree(ae))D.focus({preventScroll:true})}
 function kbOpts(){if(!KB.on||document.querySelector('.ov.show'))return;const ae=document.activeElement;
  if(cuIsOpen()&&cuKind()!=='argos')return;
  if(ae!==D&&!kbFree(ae)&&!(ae&&ae.closest&&ae.closest('#cu')))return;
+ if(KB.away&&ae&&ae.classList&&ae.classList.contains('hot')&&gHs.contains(ae))return;   /* Ζ9β2: roaming the scene — the choices wait on the strip (Tab), Enter stays the hotspot's */
  const b=opts.querySelector('.opt');b&&b.focus({preventScroll:true})}
-function kbIdle(){if(!KB.on)return;setTimeout(()=>{
+function kbIdle(){setTimeout(()=>{if(!busy&&!DLC)KB.away=false},0);   /* Ζ9β2: the talk is really over (not a say turning into its question) */
+ if(!KB.on)return;setTimeout(()=>{
  if(!KB.on||busy||!D.classList.contains('idle')||kbBlocked())return;const ae=document.activeElement;
  if(!kbGone(ae)&&ae!==D&&!D.contains(ae))return;
  const L=kbList();const o=L.find(x=>x.id===KB.cur)||kbNear(L);o&&kbFocus(o.r)},0)}
@@ -96,11 +100,15 @@ document.addEventListener('keydown',e=>{
   if(/^Arrow(Left|Right|Up|Down)$/.test(k)){e.preventDefault();const d=k==='ArrowRight'||k==='ArrowDown'?1:-1;kbFocus(L[(i+d+L.length)%L.length].r);return}
   /* Ζ1: Enter on the one who speaks hurries the line (hit() knows); on anything else it walks away from the talk and acts */
   if((k==='Enter'&&e.shiftKey)||/^[eEεΕ]$/.test(k)){e.preventDefault();if(!e.repeat)examine(o.h);return}
-  if(k==='Enter'||k===' '){e.preventDefault();if(e.repeat)return;clk={sc:S.scene,id:o.id};hit(o.id);return}
+  if(k==='Enter'||k===' '){e.preventDefault();if(e.repeat)return;KB.away=false;clk={sc:S.scene,id:o.id};hit(o.id);return}
   return}
  /* the choices: ↑/↓ go round them (Tab works too: they are buttons) */
  if(ae&&ae.classList&&ae.classList.contains('opt')&&opts.contains(ae)&&(k==='ArrowDown'||k==='ArrowUp')){
   const B=[...opts.querySelectorAll('.opt')],i=B.indexOf(ae);e.preventDefault();B[(i+(k==='ArrowDown'?1:-1)+B.length)%B.length].focus({preventScroll:true});return}
+ /* Ζ9β2 (§0 Γ): a question waits for its answer, never holds him — ←/→ on the choices step into the scene (the question stays on
+    the strip; Enter on another thing walks away from it and it is asked again on his return) */
+ if(ae&&ae.classList&&ae.classList.contains('opt')&&opts.contains(ae)&&(k==='ArrowLeft'||k==='ArrowRight')&&!$('#stage').classList.contains('dark')){
+  const L=kbList();if(L.length){e.preventDefault();kbFocus(kbNear(L).r)}return}
  if(ae===D&&(k==='ArrowDown'||k==='ArrowUp')){const B=[...opts.querySelectorAll('.opt')];if(B.length){e.preventDefault();B[k==='ArrowDown'?0:B.length-1].focus({preventScroll:true})}return}
  /* nothing in particular has the focus (the page): Enter/Space go on with the dialogue, ←/→ enter the scene */
  /* Ζ8β (Reviewer Ζ8α note 4, §0 Γ): ←/→ step into the scene even while a line runs or a question waits (from the page or from the

@@ -2932,7 +2932,10 @@ def check_vault(g):
     g.hit("hatch")
     if g.scene() != "Η αίθουσα Β′":
         raise TestFailure("vault: the old save's hatch does not open (advisor)")
-    pg.evaluate("""([s]) => { const o = JSON.parse(s); o.f.mk = 'free'; delete o.f.rep; delete o.f.verdict; o.scene = 'tower'; o.x = 600; o.y = 452;
+    # Ζ9β2: since Ζ7 the report is asked in 5.Κ (after the dawn and the empty cell, S.f.k4end) — not right after the decision. The
+    # old save is therefore one made in 5.Κ with Markos decided and no report: «Συνέχεια» must bring the report back (js/cycle.js k4)
+    pg.evaluate("""([s]) => { const o = JSON.parse(s); o.f.mk = 'free'; o.f.lit = 1; o.f.k4end = 1; delete o.f.rep; delete o.f.verdict; delete o.f.repAsked;
+        o.t = Math.max(o.t, 370); o.cyc = {id: '5.Κ', t0: o.t, rt: 0, bt: 0}; o.scene = 'tower'; o.x = 600; o.y = 452;
         localStorage.setItem(KEY, JSON.stringify(o)); }""", [before])
     pg.reload(); pg.wait_for_selector("#start.show"); pg.click("#bCont"); pg.wait_for_selector("#start", state="hidden")
     g.expect("opts")
@@ -3006,8 +3009,13 @@ def check_lamp(g):
         raise TestFailure(f"lamp: the switches should give power and ΑΡΓΟΣ should keep the lens ({pg.evaluate('() => [S.f.power, S.f.lit]')}, {txt[-160:]!r})")
     # Ζ5/Ζ7: the lens is solved only in the last search (4.Σ: after the vault the light goes out again); put the night there
     pg.evaluate("() => { S.f.mk = 'free'; CYC.go('3.Τ', {quiet: 1}); CYC.go('4.Σ', {quiet: 1}); busy = false; idle(); }")
-    if k2() != ["exit", "1"] or "λυχνία" not in pg.inner_text("#txt"):
-        raise TestFailure(f"lamp: with power the stair should be an exit and the goal should name the lamp ({k2()}, {pg.inner_text('#txt')!r})")
+    # Ζ9β2: since Ζ7/Ζ9β1 the goal of 4.Σ is Aris's thought — first the missing boy, the lamp only once Nikos has his answer
+    if k2() != ["exit", "1"] or "Ο Νίκος λείπει" not in pg.inner_text("#txt"):
+        raise TestFailure(f"lamp: with power the stair should be an exit and the goal should be the missing boy ({k2()}, {pg.inner_text('#txt')!r})")
+    pg.evaluate("() => { S.f.nFound = 1; S.f.prom = 'yes'; busy = false; idle(); }")
+    if "λυχνία" not in pg.inner_text("#txt"):
+        raise TestFailure(f"lamp: once Nikos has his answer the goal should name the lamp ({pg.inner_text('#txt')!r})")
+    pg.evaluate("() => { delete S.f.nFound; delete S.f.prom; busy = false; idle(); }")
     pg.evaluate("() => { S.f.lure = 'refuse'; S.f.defied = 1; S.f.k4up = 1; }")   # Ζ7: the cliff's bait, the climb and ΑΡΓΟΣ's last offer are check_k4's
     g.hit("box")   # the board after the power: one line, no close-up
     if pg.evaluate("() => cuIsOpen()"):
@@ -3084,8 +3092,17 @@ def check_lamp(g):
     pg.focus('#cu [data-sh="0"]')
     pg.keyboard.press("p")
     pg.wait_for_function("() => S.f.lensPin === 1")
-    if "pinout" not in pg.get_attribute("#cuArt", "class") or cnt("pin") != p0 + 1 or "απασφάλιση" not in g.dlg_text():
-        raise TestFailure("lens: the pin did not come out (class / sound / ΑΡΓΟΣ's line)")
+    pin_cls, pin_snd = "pinout" in pg.get_attribute("#cuArt", "class"), cnt("pin") == p0 + 1
+    # Ζ9β2: ΑΡΓΟΣ's «Χειροκίνητη απασφάλιση. Καταγράφεται.» now closes the talk (the lantern's ring wedged first, Ζ7/Ζ9α3β) — read it through
+    pin_said = ""
+    for _ in range(12):   # (the lens close-up stays open: the state is «cu:lens» — follow the talk itself)
+        pin_said += " " + g.dlg_text()
+        if not pg.evaluate("() => !!(DLC && DLC.kind === 'say')"):
+            break
+        pg.evaluate("() => dlgNext()")
+        pg.wait_for_timeout(60)
+    if not (pin_cls and pin_snd and "απασφάλιση" in pin_said):
+        raise TestFailure(f"lens: the pin did not come out (class {pin_cls} / sound {pin_snd} / ΑΡΓΟΣ's line {pin_said[-120:]!r})")
     # ΑΡΓΟΣ's own setting: every shutter open — one flash every 4″, another light's signature
     pg.evaluate("() => { S.f.lsh = [1, 1, 1, 1, 1, 1, 1, 1]; lensShow(); }")
     k0 = cnt("crank")
@@ -3122,9 +3139,11 @@ def check_lamp(g):
     if g.shots_on:
         pg.wait_for_timeout(500)
         pg.screenshot(path=str(SHOTS / "lens-ok-1280.png"))
-    g.expect("opts")
-    if not pg.evaluate("() => S.f.lit === 1 && S.f.lensOk === 1 && S.scene === 'inside' && CYC.id() === '5.Κ'"):   # Ζ5: then the report
-        raise TestFailure(f"lens: lit / the report {pg.evaluate('() => [S.f.lit, S.f.lensOk, S.scene, CYC.id()]')}")
+    # Ζ9β2: since Ζ7 the light is the last cycle's resolution (4.Λ: «Ο φάρος λέει την αλήθεια. Τώρα, κάτω.»); the report waits for 5.Κ
+    # (after the dawn and the empty cell — check_k4 / the paths)
+    g.expect("idle")
+    if not pg.evaluate("() => S.f.lit === 1 && S.f.lensOk === 1 && CYC.id() === '4.Λ'") or "κάτω" not in pg.inner_text("#txt"):
+        raise TestFailure(f"lens: lit / the last light {pg.evaluate('() => [S.f.lit, S.f.lensOk, S.scene, CYC.id()]')} {pg.inner_text('#txt')!r}")
     # 4. the lit room: the burner's core, the bull's eye travelling round the drum
     pg.evaluate("() => { cuClose(1); opts.innerHTML = ''; busy = false; RE_Q = null; idle(); goto('lamp', 300, 470); }")   # Ζ5: the report (keyless) set aside
     g.expect("idle")
@@ -3151,14 +3170,21 @@ def check_lamp(g):
     g.hit("mech")
     if cuKind_open(pg):
         raise TestFailure("lamp lit: the mechanism should not open the puzzle any more")
-    pg.evaluate("""() => { const s = JSON.parse(localStorage.getItem(KEY)); s.scene = 'inside'; s.x = 410; s.y = 440;
-        for (const k of ['power', 'lampIn', 'plate', 'lensPin', 'wind', 'lsh', 'lensOk', 'brake', 'argosLens', 'mk']) delete s.f[k];   // Ζ5: mk + lit would bring the report back
+    # Ζ9β2: a lit save is in 4.Λ, whose way down leads to the dawn (dawnGo, js/cycle.js resume) — so the old lit save (without the
+    # lens's flags) is one made in the lamp room: its stair (down) must be open, the lens done
+    pg.evaluate("""() => { const s = JSON.parse(localStorage.getItem(KEY)); s.scene = 'lamp'; s.x = 300; s.y = 470;
+        for (const k of ['power', 'lampIn', 'plate', 'lensPin', 'wind', 'lsh', 'lensOk', 'brake', 'argosLens', 'mk']) delete s.f[k];
         localStorage.setItem(KEY, JSON.stringify(s)); }""")
     pg.reload(); pg.wait_for_selector("#start.show"); pg.click("#bCont"); pg.wait_for_selector("#start", state="hidden")
     g.expect("idle")
-    if k2() != ["exit", "1"]:
-        raise TestFailure(f"lamp: an old lit save should find the stair open ({k2()})")
-    pg.evaluate("""() => { const s = JSON.parse(localStorage.getItem(KEY)); delete s.f.lit; s.f.fuseIn = 1;
+    dn = pg.evaluate("() => { const h = document.querySelector('#hs [data-h=\"down\"]'); return h ? [h.dataset.k2, h.dataset.sc, CYC.id(), S.scene] : null; }")
+    if dn != ["exit", "1", "4.Λ", "lamp"]:
+        raise TestFailure(f"lamp: an old lit save should find the stair open, in the last light ({dn})")
+    g.hit("mech")
+    if cuKind_open(pg):
+        raise TestFailure("lamp: an old lit save should not open the lens puzzle again")
+    pg.evaluate("""() => { const s = JSON.parse(localStorage.getItem(KEY)); delete s.f.lit; delete s.f.dawn; s.f.fuseIn = 1; s.scene = 'inside'; s.x = 410; s.y = 440;
+        s.cyc = {id: '2.Σ', t0: s.t, rt: 0, bt: 0};   // Ζ9β2: no light, no power — back in the second search, where the board is
         localStorage.setItem(KEY, JSON.stringify(s)); }""")
     pg.reload(); pg.wait_for_selector("#start.show"); pg.click("#bCont"); pg.wait_for_selector("#start", state="hidden")
     g.expect("idle")
@@ -3185,6 +3211,10 @@ def check_lamp_touch(g):
     g.expect("idle")
     pg.evaluate("() => { busy = false; S.f.unlocked = 1; S.f.fuseIn = 1; S.f.power = 1; S.f.lampIn = 1; goto('inside', 600, 446); }")
     g.expect("idle")
+    # Ζ9β2: as in check_lamp — the lens is solved only in the last search (4.Σ; before it the pin slips back), with the cliff's bait,
+    # the climb and ΑΡΓΟΣ's last offer (check_k4's) already behind
+    pg.evaluate("() => { S.f.mk = 'free'; CYC.go('3.Τ', {quiet: 1}); CYC.go('4.Σ', {quiet: 1}); Object.assign(S.f, {lure: 'refuse', defied: 1, k4up: 1}); busy = false; idle(); }")
+    g.expect("idle")
     pg.wait_for_timeout(900)
     def tap_hs(h):
         box = pg.locator(f'#hs [data-h="{h}"]').bounding_box()
@@ -3210,7 +3240,8 @@ def check_lamp_touch(g):
     for _ in range(3):
         pg.tap("#cu [data-crank]")
         pg.wait_for_timeout(80)
-    g.expect("opts")
+    pg.wait_for_function("() => S.f.lit === 1 || !!document.querySelector('#cuArt.cu-lens.ok')", timeout=STEP_TIMEOUT)
+    g.expect("idle")   # Ζ9β2: the light is 4.Λ's resolution; the report waits for 5.Κ
     if not pg.evaluate("() => S.f.lit === 1"):
         raise TestFailure("lens (touch): the lamp did not light")
     print(f"  [lamp] touch: climbed, pin + shutters + crank by taps on a 390x844 phone (button sizes px {sorted(set(small))})")
@@ -5625,6 +5656,8 @@ def check_puzzles(g):
     said, st = _e5_said(g)
     if not pg.evaluate("() => S.f.blind") or not any("Ό,τι δεν εκπέμπει, δεν υπάρχει στο μοντέλο." in t for t in said):
         raise TestFailure(f"puzzles: echo #7 did not solve the blind spot ({said})")
+    if any("Δύο τρύπες από βίδες" in t for t in said):   # Ζ9β2 (Κριτής Ζ9β1 note 4): the rocks' line only with S.f.rocks
+        raise TestFailure(f"puzzles: the screw holes are said without the rocks' clue ({said})")
     if pg.evaluate("() => cuKind()") != "plot" or not pg.evaluate("() => $('#cuArt').classList.contains('ok')"):
         raise TestFailure("puzzles: the solved picture should stay open with the track")
     if not pg.evaluate("() => S.notes.some(n => n.includes('AIS') && n.includes('ηχώ #7'))"):
@@ -5713,6 +5746,7 @@ def check_puzzles(g):
     pg.wait_for_function("() => !document.querySelector('.ov.show')", timeout=5000)
     # 3. consequences: the report, the conscience, the aftermath
     pg.evaluate("() => { busy = false; Object.assign(S.f, {lit: 1, argos: 'advisor', mk: 'free'}); delete S.f.proof; delete S.f.mConf; delete S.f.bribe; S.inv = S.inv.filter(k => k !== 'photo'); report(); }")
+    _e5_said(g)   # Ζ9β2: since Ζ7 the report opens with the harbour master's message (or Maria's sheet) before the question
     o = pg.locator("#opts .opt").all_inner_texts()
     if not any("08:00" in x for x in o):
         raise TestFailure(f"puzzles: the photo of the board should make a truthful report possible ({o})")
@@ -5770,10 +5804,13 @@ def check_puzzles_touch(g):
         raise TestFailure("puzzles (touch): a tapped clutter echo should say it is a wave")
     pg.wait_for_timeout(800)
     _e5_shot(g, "plot-390")
+    pg.evaluate("() => { S.f.rocks = 1; }")   # Ζ9β2 (Κριτής Ζ9β1 note 4): with the rocks' clue (Κ1.Σ3) Aris adds the screw holes
     pg.tap('#cu [data-pe="7"]')
-    _e5_said(g)
+    said, _ = _e5_said(g)
     if not pg.evaluate("() => S.f.blind"):
         raise TestFailure("puzzles (touch): tapping echo #7 did not solve it")
+    if not any("Δύο τρύπες από βίδες. Εκεί θα ήταν ο πομπός." in t for t in said):
+        raise TestFailure(f"puzzles (touch): with S.f.rocks the screw holes should be said ({said})")
     _e5_shot(g, "plot-ok-390")
     pg.tap("#cuBack")
     pg.wait_for_function("() => !cuIsOpen()", timeout=5000)
@@ -10350,6 +10387,8 @@ def check_rocks(g):
     pg.wait_for_function("() => S.scene === 'rocks' && !!DLC", timeout=STEP_TIMEOUT)
     said, _ = _k1_said(g)
     need(said, "γλιστερή πέτρα")
+    if pg.evaluate("() => hx") < 100:   # Ζ9β2 (Κριτής Ζ8β note 1): not on top of the «Λιμάνι» sign (its board ends at x≈84)
+        raise TestFailure("rocks: Aris should arrive clear of the «Λιμάνι» sign")
     g.check_canvas()
     pg.wait_for_function("() => RND.ready()")
     pg.wait_for_function("() => RND.foam().n > 0", timeout=STEP_TIMEOUT)
@@ -10394,6 +10433,12 @@ def check_rocks(g):
     if not pg.evaluate("() => { const a = document.activeElement; return !!(a && a.classList && a.classList.contains('hot')); }"):
         raise TestFailure("rocks: ←/→ should step into the scene's hotspots even while a line runs")
     hid = pg.evaluate("() => document.activeElement.dataset.h")
+    # Ζ9β2 (§0 Γ): the talk goes on by itself — its next line must not pull the focus back to the strip
+    pg.evaluate("() => { if (DLC && DLC.kind === 'say') dlgNext(); }")
+    pg.wait_for_timeout(150)
+    if not pg.evaluate("() => { const a = document.activeElement; return !!(a && a.classList && a.classList.contains('hot')); }"):
+        raise TestFailure("rocks: the next line of a talk should leave the keyboard focus in the scene (it went back to the strip)")
+    pg.locator(f'#hs [data-h="{hid}"]').focus()
     pg.keyboard.press("Enter")
     pg.wait_for_timeout(300)
     if pg.evaluate("() => DLC && DLC.key === 'rocks:reef'"):
@@ -10402,6 +10447,48 @@ def check_rocks(g):
     if g.scene() != "Τα βράχια":
         g.go("toRocks", "Τα βράχια")
     print(f"  [rocks] keyboard: → during a line focused «{hid}», Enter walked away from the talk")
+    # Ζ9β2 (§0 Γ): a question waits for the answer but never holds the keyboard: ←/→ on its choices step into the scene, the
+    # question stays; Enter on another thing walks away from it, and it is asked again on return (no answer chosen for him)
+    _rk_wait_idle(pg)
+    pg.evaluate("""() => { window.__kbq = 0; busy = false; DLC = null;
+      ask(A, 'Δοκιμή;', [{t: 'Ναι', fn: () => { window.__kbq = 1; }}, {t: 'Όχι', fn: () => { window.__kbq = 2; }}], null, {key: 'rocks:galini'}); }""")
+    pg.wait_for_timeout(150)
+    pg.locator("#opts .opt").first.focus()
+    pg.keyboard.press("ArrowLeft")
+    st = pg.evaluate("() => ({hot: !!(document.activeElement && document.activeElement.classList.contains('hot')), h: document.activeElement && document.activeElement.dataset.h, ask: !!(DLC && DLC.kind === 'ask'), n: opts.querySelectorAll('.opt').length})")
+    if not (st["hot"] and st["ask"] and st["n"] == 2):
+        raise TestFailure(f"rocks: ←/→ on a question's choices should step into the scene and leave the question waiting ({st})")
+    other = pg.evaluate("() => [...document.querySelectorAll('#hs .hot')].map(r => r.dataset.h).find(h => h !== 'galini' && !/^to/.test(h))")
+    pg.locator(f'#hs [data-h="{other}"]').focus()
+    pg.keyboard.press("Enter")
+    pg.wait_for_timeout(300)
+    if pg.evaluate("() => window.__kbq") != 0 or not pg.evaluate("() => PEND.has('rocks:galini') && PEND.get('rocks:galini').kind === 'ask'"):
+        raise TestFailure("rocks: walking away from a question by keyboard should keep it unanswered for the return")
+    _k1_said(g)
+    _rk_wait_idle(pg)
+    pg.evaluate("() => { PEND.delete('rocks:galini'); if (S.f.dl) delete S.f.dl['rocks:galini']; }")
+    print(f"  [rocks] keyboard: ← on a question's choice went into the scene (the question waited); Enter on «{other}» left it for later")
+    # Ζ9β2 (Reviewer): roaming the scene while a talk turns into its question — the focus stays on the hotspot (the choices wait
+    # on the strip), and Enter there does not pick an answer
+    pg.evaluate("""() => { window.__kbq = 0; busy = false; DLC = null; if (document.activeElement) document.activeElement.blur();
+      ask(A, 'Δοκιμή δεύτερη;', [{t: 'Ναι', fn: () => { window.__kbq = 1; }}, {t: 'Όχι', fn: () => { window.__kbq = 2; }}], [[A, 'Πρώτα αυτό.']], {key: 'rocks:galini'}); }""")
+    pg.wait_for_timeout(150)
+    pg.keyboard.press("ArrowRight")
+    if not pg.evaluate("() => KB.away === true && !!(DLC && DLC.kind === 'say') && document.activeElement.classList.contains('hot')"):
+        raise TestFailure("rocks: → during the question's lead-in should step into the scene (KB.away)")
+    pg.evaluate("() => dlgNext()")
+    pg.wait_for_timeout(200)
+    st = pg.evaluate("() => ({hot: !!(document.activeElement && document.activeElement.classList.contains('hot')), ask: !!(DLC && DLC.kind === 'ask'), n: opts.querySelectorAll('.opt').length})")
+    if not (st["hot"] and st["ask"] and st["n"] == 2):
+        raise TestFailure(f"rocks: a talk turning into a question should leave the roaming keyboard focus on the hotspot ({st})")
+    pg.keyboard.press("Enter")
+    pg.wait_for_timeout(300)
+    if pg.evaluate("() => window.__kbq") != 0:
+        raise TestFailure("rocks: Enter on a hotspot picked a choice of the waiting question")
+    _k1_said(g)
+    _rk_wait_idle(pg)
+    pg.evaluate("() => { PEND.delete('rocks:galini'); if (S.f.dl) delete S.f.dl['rocks:galini']; busy = false; DLC = null; opts.innerHTML = ''; idle(); }")
+    print("  [rocks] keyboard: a lead-in turning into a question left the focus on the hotspot; Enter there picked nothing")
     # 6. the cycle-1 twist out here: it stops on him (an outdoor scene), then dark
     if pg.evaluate("() => ['harbor','tower','beach','lamp','rocks'].every(k => SC[k].bg().length > 0)") is not True:
         raise TestFailure("rocks: a scene failed to paint")
@@ -10575,6 +10662,90 @@ def run_rocks(browser, base_url, page_path, label):
     t["secs"] = round(r["secs"] + t["secs"], 1)
     return t
 
+# --- Ζ9β2: the portraits' expression table (js/portrait.js PEX) against the lines as they are now -------------------------
+# A static check (no browser): every PEX key must be the first match of at least one line of its speaker. A key that matches
+# nothing (the line was rewritten) or that never wins (a shorter key before it) is dead — the face it was meant for falls to
+# the keyword heuristic. Lines are the string literals of `[A|M|N|L|MK, …]` and `ask(A|M|N|L|MK, …)` in the story files.
+PEX_SPK = {"A": "aris", "M": "maria", "N": "nikos", "L": "lef", "MK": "mark"}
+PEX_FILES = ["story.js", "cycle.js", "tension.js", "puzzle.js", "bag.js", "closeup.js", "engine.js", "art.js"]
+_JS_LIT = r"'((?:[^'\\]|\\.)*)'|`((?:[^`\\]|\\.)*)`|\"((?:[^\"\\]|\\.)*)\""
+
+
+def pex_lines():
+    src = "".join((ROOT / "js" / f).read_text(encoding="utf-8") for f in PEX_FILES)
+
+    def arg(i):   # the source of one call/array argument starting at i (up to the next top-level , ] or ))
+        q, d, j = None, 0, i
+        while j < len(src):
+            c = src[j]
+            if q:
+                if c == "\\":
+                    j += 2
+                    continue
+                if c == q:
+                    q = None
+            elif c in "'`\"":
+                q = c
+            elif c in "([{":
+                d += 1
+            elif c in ")]}":
+                if d == 0:
+                    break
+                d -= 1
+            elif c == "," and d == 0:
+                break
+            j += 1
+        return src[i:j]
+    lines = {k: [] for k in PEX_SPK.values()}
+    for m in re.finditer(r"(?:\[|\bask\()\s*(A|M|N|L|MK)\s*,", src):
+        for a, b, c in re.findall(_JS_LIT, arg(m.end())):
+            lines[PEX_SPK[m.group(1)]].append(a or b or c)
+    return lines
+
+
+def pex_table():
+    pt = (ROOT / "js" / "portrait.js").read_text(encoding="utf-8")
+    body = re.search(r"const PEX=\{(.*?)\n \};", pt, re.S).group(1)
+    return {k: re.findall(r"\['((?:[^'\\]|\\.)*)','(\w+)'\]", arr + "]") for k, arr in re.findall(r"(\w+):\[(.*?)\]\](?:,|\s*$)", body, re.S)}
+
+
+def run_pex(browser, base_url, page_path, label):
+    t0 = time.time()
+    r = {"label": label, "path": "pex", "ok": False, "ending": None, "errors": []}
+    pex, lines = pex_table(), pex_lines()
+    bad, n = [], 0
+    if set(pex) != {"maria", "nikos", "lef", "mark", "aris"} or any(len(lines[k]) < 20 for k in lines):
+        bad.append(f"parse: speakers {sorted(pex)}, lines {[(k, len(v)) for k, v in lines.items()]}")
+    for k, keys in pex.items():
+        won = set()
+        for t in lines.get(k, []):
+            for i, (p, _) in enumerate(keys):
+                if t.startswith(p):
+                    won.add(i)
+                    break
+        for i, (p, x) in enumerate(keys):
+            n += 1
+            if i not in won:
+                hit = any(t.startswith(p) for t in lines.get(k, []))
+                bad.append(f"{k}: «{p}» ({x}) " + ("never wins (an earlier key takes its lines)" if hit else "matches no line"))
+    # the strongest beats keep their faces (a sample: a rewrite must re-point the key, not drop it)
+    must = [("nikos", "Εγώ την έβγαλα", "grief"), ("nikos", "Μην πλησιάζεις", "fear"), ("maria", "Άρη! Άρη, ο μικρός", "fear"),
+            ("lef", "Ο σάκος μου! Μα", "fear"), ("lef", "Τα λεφτά της μικρής… Όλα", "relief"), ("mark", "Δεν τον έβαλα", "anger"),
+            ("maria", "Κανείς δεν ξεπλένεται", "relief"), ("nikos", "Ξέχασες το κατώφλι", "relief")]
+    for k, p, x in must:
+        ln = [t for t in lines[k] if t.startswith(p)]
+        got = next((e for q, e in pex[k] if ln and ln[0].startswith(q)), None)
+        if not ln or got != x:
+            bad.append(f"{k}: the line «{p}…» should look {x} (got {got}, line found: {bool(ln)})")
+    if bad:
+        r["fail"] = "TestFailure: PEX: " + "; ".join(bad)
+    else:
+        r["ok"] = True
+        print(f"  [pex] {n} expression keys, each the first match of a line of its speaker ({sum(len(v) for v in lines.values())} lines)")
+    r["secs"] = round(time.time() - t0, 1)
+    return r
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--paths", default="clean,dark,late", help="comma list of: " + ",".join(PATHS))
@@ -10602,7 +10773,7 @@ def main():
     try:
         with sync_playwright() as pw:
             browser = pw.chromium.launch(headless=not args.headed)
-            checks = [("nav", run_nav), ("cursor", run_cursor), ("touch", run_touch), ("satchel", run_satchel),
+            checks = [("pex", run_pex), ("nav", run_nav), ("cursor", run_cursor), ("touch", run_touch), ("satchel", run_satchel),
                       ("closeup", run_closeup), ("harbor", run_harbor), ("cape", run_cape), ("interior", run_interior), ("store", run_store),
                       ("lamp", run_lamp), ("argostalk", run_argos_talk), ("vault", run_vault),
                       ("beach", run_beach), ("cave", run_cave), ("rig", run_rig), ("npc", run_npc),

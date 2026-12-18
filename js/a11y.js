@@ -22,6 +22,6 @@ const RMOT=(()=>{
 })();
 /* ΣΤ2: KB.on — the last input was the keyboard (a pointer press turns it off); KB.cur — the hotspot last focused (js/keys.js).
    Made here, in the first script, so this window listener runs before the menu's and the mixer's (they stop the event). */
-const KB={on:false,cur:null};
+const KB={on:false,cur:null,away:false};   // Ζ9β2: away — stepped into the scene during a talk (js/keys.js)
 addEventListener('keydown',e=>{if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&(e.key==='Tab'||/^Arrow/.test(e.key)||e.key==='Enter'||e.key===' '||e.key==='Escape'||/^[eEεΕnNνΝiIιΙ1-9]$/.test(e.key)))KB.on=true},true);
-addEventListener('pointerdown',()=>{KB.on=false},true);
+addEventListener('pointerdown',()=>{KB.on=false;KB.away=false},true);

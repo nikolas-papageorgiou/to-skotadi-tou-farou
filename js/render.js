@@ -907,7 +907,7 @@ const RND=(()=>{
   return {br,sh,yaw:R.yaw,chin:R.chin,sl:R.sl,hw:18,cx:0,h:58};
  };
  DRAW.nikosSit=(c,P)=>{   /* curled up on the couch's seat (feet at 0,0 = the seat): knees drawn up under the blanket, chin over them */
-  const C=nkC(),b=P.br*.55,sl=P.sl,sx=P.sh;
+  const C=nkC(),b=P.br*(.55+.8*P.sl),sl=P.sl,sx=P.sh;   /* Ζ9β2: asleep, the slow breath lifts the blanket visibly */
   c.lineCap='round';c.lineJoin='round';
   c.save();c.translate(sx,0);
   // the shoes on the seat, peeping out under the blanket's fringe
@@ -928,34 +928,42 @@ const RND=(()=>{
    for(let i=0;i<4;i++){c.moveTo(8.2-i*1.4,-36.4+b*.6);c.lineTo(10.2-i*1.1,-37.8+b*.6+i*.2)}c.stroke();c.fillStyle=C.skinDk;c.beginPath();c.ellipse(5,-35+b*.6,1.6,.8,0,0,TAU);c.fill()}
   else{c.fillStyle=C.skinDk;c.beginPath();c.ellipse(-1.6,-36.4+b*.6,2.6,2.1,0,0,TAU);c.fill();c.fillStyle=C.skin;c.beginPath();c.ellipse(-2,-36.9+b*.6,1.6,1.2,0,0,TAU);c.fill()}   // awake: a fist holding it shut at his chin
   // the head (a child's: large), awake turned to the light; asleep tipped back and aside against the wall
-  c.save();c.translate(0,-42+b);c.rotate(sl*-.5);c.translate(0,42-b);   /* Ζ8β (Reviewer Ζ8α note 3): asleep, the head tips further back */
+  c.save();c.translate(0,-42+b);c.rotate(sl*-.68);c.translate(-1.2*sl,42-b+2.2*sl);   /* Ζ8β (Reviewer Ζ8α note 3): asleep, the head tips further back; Ζ9β2: and sinks onto the shoulder, against the wall */
   const Y=P.yaw,ay=Math.abs(Y),h0=.4+Y*.8,v0=-51+b*.6-P.chin*1.2;
+  if(sl>.5){c.fillStyle=C.wool;c.beginPath();c.ellipse(h0+.6,v0+9.6,10.6,3.6,0,0,TAU);c.fill();   /* Ζ8β: asleep — the blanket up to the chin (Ζ9β2: under it, not over the face) */
+   c.strokeStyle=C.woolHi;c.lineWidth=.7;c.globalAlpha=.6;c.beginPath();c.ellipse(h0+.6,v0+9.6,10.6,3.6,0,3.3,6.1);c.stroke();c.globalAlpha=1}
   c.fillStyle=C.skinDk;c.beginPath();c.ellipse(h0,v0,8.4,9.2,0,0,TAU);c.fill();
   const fx=h0+Y*3.1,fy=v0+1.4-P.chin*.9,fw=5.2*(1-.3*ay);
   c.fillStyle=C.skin;c.beginPath();c.ellipse(fx+Y*.7-.4,fy,fw*.78,6,Y*.1,0,TAU);c.fill();
   c.beginPath();c.moveTo(fx+Y*fw*.45,fy-1.2);c.lineTo(fx+Y*(fw+1.1),fy+1.6);c.lineTo(fx+Y*fw*.55,fy+2.3);c.closePath();c.fill();
   if(sl>.5){c.strokeStyle=C.line;c.lineWidth=.6;c.beginPath();c.moveTo(fx+Y*1.8-2.8,fy-.6);c.quadraticCurveTo(fx+Y*1.8-1.9,fy+.2,fx+Y*1.8-1,fy-.6);c.moveTo(fx+Y*1.8+1.1,fy-.6);c.quadraticCurveTo(fx+Y*1.8+2,fy+.2,fx+Y*1.8+2.9,fy-.6);c.stroke()}   // eyes shut
   else{c.fillStyle=C.line;c.beginPath();c.ellipse(fx+Y*1.8-1.9,fy-.9,.95,.85,0,0,TAU);c.ellipse(fx+Y*1.8+2,fy-.9,.95*(1-.4*Math.max(0,-Y)),.85,0,0,TAU);c.fill()}
-  c.strokeStyle=C.line;c.lineWidth=.55;c.beginPath();c.moveTo(fx+Y*1.3-1.3,fy+3.6);c.lineTo(fx+Y*1.3+1.3,fy+3.5);c.stroke();
+  if(sl>.5){c.fillStyle=C.line;c.globalAlpha=.75;c.beginPath();c.ellipse(fx+Y*1.3,fy+3.7,.9,.7+.25*P.br,0,0,TAU);c.fill();c.globalAlpha=1}   // Ζ9β2: asleep, the mouth a little open with the breath
+  else{c.strokeStyle=C.line;c.lineWidth=.55;c.beginPath();c.moveTo(fx+Y*1.3-1.3,fy+3.6);c.lineTo(fx+Y*1.3+1.3,fy+3.5);c.stroke()}
   c.fillStyle=C.hair;c.beginPath();c.moveTo(h0-8.7,v0+2.5);c.quadraticCurveTo(h0-9.4,v0-9.8,h0+.2,v0-10);c.quadraticCurveTo(h0+8.8,v0-9.6,h0+8.8,v0-1);
   for(let i=0;i<6;i++){const u=i/5,px=h0+8.6-u*14,dy=(i%2?1.2:3.4)+Y*u*.6;c.lineTo(px,v0-3.6+dy);c.lineTo(px-1.4,v0-4.8)}c.lineTo(h0-8.7,v0+2.5);c.closePath();c.fill();   // drying now: the strands lift
-  if(sl>.5){c.fillStyle=C.wool;c.beginPath();c.ellipse(h0+.6,v0+7.6,10.2,4,0,0,TAU);c.fill();   /* Ζ8β: asleep — the blanket up to the chin */
-   c.strokeStyle=C.woolHi;c.lineWidth=.7;c.globalAlpha=.6;c.beginPath();c.ellipse(h0+.6,v0+7.6,10.2,4,0,3.3,6.1);c.stroke();c.globalAlpha=1}
   c.restore();
   // the blanket's edge pulled up over his shoulders behind the head
   c.fillStyle=C.wool;c.beginPath();c.moveTo(-13,-34+b);c.quadraticCurveTo(-16,-47+b,-9,-53+b);c.quadraticCurveTo(-11,-44+b,-6,-40+b);c.closePath();c.fill();
   c.fillStyle=C.woolDk;c.beginPath();c.moveTo(13,-34+b);c.quadraticCurveTo(16,-46+b,10,-52+b);c.quadraticCurveTo(11.5,-43+b,6.5,-40+b);c.closePath();c.fill();
   c.restore();
  };
+ /* Ζ9β2 (Κριτής Ζ8α/Ζ8β): Κ2.Α — the call from Syros. From «Ο Λευτέρης παίρνει το ακουστικό» to «Κρατά το ακουστικό λίγο ακόμα» the
+    black handset is at his ear in both hands, the cup set down, the head bowed to it (a resumed talk keeps it from where it went on) */
+ const lefPhone=()=>{const c=typeof DLC!=='undefined'?DLC:null;if(!c||c.kind!=='say'||c.key!=='cafe:lef'||!S||S.scene!=='cafe')return 0;
+  const L=c.lines,a=L.findIndex(l=>/παίρνει το ακουστικό/.test(l[1]||'')),b=L.findIndex(l=>/Κρατά το ακουστικό/.test(l[1]||''));
+  return (a<0||c.cur>=a)&&(b<0?a>=0:c.cur<=b)?1:0};
  POSE.lefSit=(n,t,dt,rm)=>{
-  const R=n.R,tt=rm?0:t,p=tt*TAU/4.2,br=rm?.3:.5+.5*Math.sin(p);
+  const R=n.R,tt=rm?0:t,p=tt*TAU/4.2,br=rm?.3:.5+.5*Math.sin(p),want=lefPhone();
+  R.ph=rm||R.ph==null?want:R.ph+(want-R.ph)*(1-Math.exp(-dt/.35));
   let yawT=-.85,chinT=-.15;   // to the stove, in profile; the cup in both hands
+  if(want){yawT=-.6;chinT=.55}   // on the phone: the head bowed to the receiver, away from the room
   if(rm){R.yaw=yawT;R.chin=chinT}
-  else{const att=talking('Λευτέρης')||(inTalk()&&nearHero(n,220)&&talking('Κυρα-Μαρία'))||nearHero(n,90);
+  else{const att=!want&&(talking('Λευτέρης')||(inTalk()&&nearHero(n,220)&&talking('Κυρα-Μαρία'))||nearHero(n,90));
    if(att){yawT=hx>=n.x?.55:-.9;chinT=.1}
    turnTo(R,yawT,chinT,dt,.45)}   // a tired man: slower than the boy
-  const sip=rm?0:Math.max(0,Math.sin(tt*.21+1))**18;   // now and then he lifts the cup
-  return {br,yaw:R.yaw,chin:R.chin,sip,hw:18,cx:-4,h:80};
+  const sip=rm||want?0:Math.max(0,Math.sin(tt*.21+1))**18;   // now and then he lifts the cup
+  return {br,yaw:R.yaw,chin:R.chin,sip,ph:R.ph,hw:18,cx:-4,h:80};
  };
  DRAW.lefSit=(c,P)=>{
   const C=NCOL.l,b=P.br*.6,cw=nkC(),Y=P.yaw;
@@ -968,11 +976,14 @@ const RND=(()=>{
   c.fillStyle=C.jacket;c.beginPath();c.moveTo(8,-30);c.quadraticCurveTo(-2,-46,-6,-64+b);c.quadraticCurveTo(2,-72+b,12,-68+b);c.quadraticCurveTo(16,-50,14,-30);c.closePath();c.fill();
   c.fillStyle=cw.wool;c.beginPath();c.moveTo(-9,-62+b);c.quadraticCurveTo(0,-74+b,14,-69+b);c.quadraticCurveTo(20,-56,16,-38);c.quadraticCurveTo(12,-50,8,-56+b);c.quadraticCurveTo(0,-60+b,-6,-54+b);c.closePath();c.fill();
   c.strokeStyle=cw.stripe;c.lineWidth=1;c.globalAlpha=.6;c.beginPath();c.moveTo(13,-64+b);c.quadraticCurveTo(18,-52,15,-40);c.stroke();c.globalAlpha=1;
-  // the arms to the cup, held low in both hands between his knees
+  const ph=P.ph>.5;
+  if(!ph){   // the arms to the cup, held low in both hands between his knees
   const cy=-42-P.sip*10+b*.4;
   limb(c,[[-3,-60+b],[-8,-48],[-14,cy+1]],5.4,4.4,C.jacketDk);limb(c,[[6,-60+b],[0,-46],[-11,cy+2]],5.8,4.6,C.jacket);
   c.fillStyle=PAL.paper;c.globalAlpha=.85;c.beginPath();c.moveTo(-17,cy-4);c.lineTo(-10,cy-4);c.lineTo(-10.6,cy+2);c.lineTo(-16.4,cy+2);c.closePath();c.fill();c.globalAlpha=1;
-  c.fillStyle=C.skin;c.beginPath();c.ellipse(-12,cy,3,2.4,0,0,TAU);c.fill();c.fillStyle=C.skinDk;c.beginPath();c.ellipse(-16,cy+.6,2.4,2,0,0,TAU);c.fill();
+  c.fillStyle=C.skin;c.beginPath();c.ellipse(-12,cy,3,2.4,0,0,TAU);c.fill();c.fillStyle=C.skinDk;c.beginPath();c.ellipse(-16,cy+.6,2.4,2,0,0,TAU);c.fill()}
+  else{   // Ζ9β2: the cup set down on the floor by the chair's leg
+   c.fillStyle=PAL.paper;c.globalAlpha=.7;c.beginPath();c.moveTo(-34,-6);c.lineTo(-28,-6);c.lineTo(-28.5,-.5);c.lineTo(-33.5,-.5);c.closePath();c.fill();c.globalAlpha=1}
   // the head: profile to the stove, or turned to Aris; the cloth tied round it, its knot and two tails at the back
   const ay=Math.abs(Y),h0=-6+Y*1.2,v0=-77+b*.6-P.chin*1.4;
   c.fillStyle=C.skinDk;c.fillRect(h0-2.6,v0+6,5.4,6);
@@ -985,6 +996,15 @@ const RND=(()=>{
   c.fillStyle=PAL.paper;c.globalAlpha=.82;c.beginPath();c.moveTo(h0-8.4,v0-2.4);c.quadraticCurveTo(h0,v0-7.4,h0+8.4,v0-2.6);c.lineTo(h0+8.2,v0+1);c.quadraticCurveTo(h0,v0-3.6,h0-8.2,v0+1.2);c.closePath();c.fill();
   const kx=h0-Y*7.6;c.beginPath();c.ellipse(kx,v0-1,2,1.6,0,0,TAU);c.fill();c.beginPath();c.moveTo(kx,v0);c.lineTo(kx-Y*2.6+1.2,v0+7);c.lineTo(kx-Y*2.6+3,v0+6.4);c.closePath();c.fill();c.globalAlpha=1;   // the cloth and its knot
   c.strokeStyle=PAL.stoneDk;c.lineWidth=.5;c.beginPath();c.moveTo(h0-7.8,v0-.8);c.quadraticCurveTo(h0,v0-5.2,h0+7.8,v0-1);c.stroke();
+  if(ph){   /* Ζ9β2: the café's black bakelite handset at his ear, held in both hands; its coiled cord falls away to the counter */
+   const ex=h0-Y*2.4,ey=v0+.6,mx=fx+Y*1.2,my=fy+8.4;   // the earpiece over the ear (behind the face), the mouthpiece at his chin
+   c.strokeStyle=PAL.ink2;c.lineWidth=.8;c.beginPath();c.moveTo(mx+1,my+2.4);   // the cord: small coils, down past his knees and away right
+   for(let i=1;i<=16;i++){const u=i/16,x=mx+1+u*34+Math.sin(u*TAU*5)*1.8,y=my+2.4+u*(40-u*14)+Math.cos(u*TAU*5)*1.6;c.lineTo(x,y)}c.stroke();
+   limb(c,[[-3,-60+b],[-10,-52],[mx-1,my+3]],5.2,4.2,C.jacketDk);limb(c,[[6,-60+b],[4,-50],[ex+.5,ey+5]],5.6,4.4,C.jacket);   // both forearms up to it
+   c.strokeStyle=PAL.ink0;c.lineWidth=3.2;c.lineCap='round';c.beginPath();c.moveTo(ex,ey);c.quadraticCurveTo((ex+mx)/2-Y*2.6,(ey+my)/2+1,mx,my);c.stroke();
+   c.fillStyle=PAL.ink0;c.beginPath();c.ellipse(ex,ey,2.8,3.4,.2,0,TAU);c.fill();c.beginPath();c.ellipse(mx,my,3,2.4,-.3,0,TAU);c.fill();
+   c.strokeStyle=PAL.moonDk;c.lineWidth=.5;c.globalAlpha=.45;c.beginPath();c.moveTo(ex+.6,ey-2.4);c.quadraticCurveTo((ex+mx)/2-Y*2.6+.8,(ey+my)/2-.4,mx+1.2,my-1.6);c.stroke();c.globalAlpha=1;   // a dull shine on the bakelite
+   c.fillStyle=C.skin;c.beginPath();c.ellipse(ex+.8,ey+4.2,2.6,2.1,0,0,TAU);c.fill();c.fillStyle=C.skinDk;c.beginPath();c.ellipse(mx-1.4,my+2.2,2.4,2,0,0,TAU);c.fill()}   // his two hands on it
  };
  /* Ε4 Markos Alexiou, alive, behind the glass of the cell under the store. Standing: thin, square-shouldered, the cardigan hanging
     open; he breathes slowly, sways a little (four months of standing in one place), turns to Aris when he speaks or comes near, and
