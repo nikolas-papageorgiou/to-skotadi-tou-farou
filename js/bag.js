@@ -6,16 +6,19 @@
    Everything here is free: no tick(), the clock and whispers stand still while it is open (.ov.show).
    B5: it never opens over a close-up (#cu, js/closeup.js); a right click on a close-up closes the close-up instead. */
 const bagOv=$('#bag'),bagGrid=$('#bagGrid'),bagDet=$('#bagDet'),bagX=$('#bagX'),bBag=$('#bBag');
-let bagTab='items',bagSel=null,bagComb=false,bagSayT=null,bagRet=null;
+let bagTab='items',bagSel=null,bagComb=false,bagSayT=null,bagRet=null,bagDrag=null,bagNoClick=false;
 
 /* each copy of a big drawing gets its own gradient ids (several copies live in the DOM at once) */
 const svgU=(()=>{let n=0;return s=>{const u='u'+(++n);return s.replace(/id="([^"]+)"/g,`id="$1${u}"`).replace(/url\(#([^)]+)\)/g,`url(#$1${u})`)}})();
 
 /* ---------- item texts: short line (selected) and the close-up (Εξέτασε); they follow what Aris already knows ---------- */
 const ITX={
- lantern:{
-  d:()=>'Φανάρι πετρελαίου, απ\' το κιβώτιο στο λιμάνι. Καίει ήσυχα. Σαν να μην ξέρει τι νύχτα είναι.',
-  x:()=>S.f.cave?'Μπρούντζος φαγωμένος απ\' το αλάτι. Γυαλί θολό απ\' την καπνιά. Στη σπηλιά η φλόγα έγερνε όλο προς το στόμιο, προς τη θάλασσα. Λες κι ήθελε να βγει πριν από μένα.':'Μπρούντζος φαγωμένος απ\' το αλάτι. Γυαλί θολό απ\' την καπνιά. Κάποιος το \'φησε αναμμένο πάνω στα δίχτυα κι έφυγε τρέχοντας. Πετρέλαιο για λίγες ώρες ακόμα. Όσες κι η νύχτα.'},
+ lantern:{   /* Ζ9γ1: burning with a finger of oil, dry at the cave's mouth, or filled */
+  d:()=>lanOut()?'Φανάρι πετρελαίου, του Παντελή. Σβηστό. Στέγνωσε στο στόμα της σπηλιάς.':S.f.oiled||S.f.cave?'Φανάρι πετρελαίου, απ\' το κιβώτιο στο λιμάνι. Καίει ήσυχα. Σαν να μην ξέρει τι νύχτα είναι.':'Φανάρι πετρελαίου, απ\' το κιβώτιο στο λιμάνι. Καίει ακόμα — με τον πάτο του ντεπόζιτου.',
+  x:()=>lanOut()?'Μπρούντζος φαγωμένος απ\' το αλάτι. Το γυαλί μαύρο απ\' την καπνιά, το φιτίλι καψαλισμένο. Το ντεπόζιτο, άδειο. Στη βάση, σφηνωμένο, ένα κουτί σπίρτα. Πετρέλαιο θέλει μόνο — και θα ξαναπιάσει.':S.f.cave?'Μπρούντζος φαγωμένος απ\' το αλάτι. Γυαλί θολό απ\' την καπνιά. Στη σπηλιά η φλόγα έγερνε όλο προς το στόμιο, προς τη θάλασσα. Λες κι ήθελε να βγει πριν από μένα.':'Μπρούντζος φαγωμένος απ\' το αλάτι. Γυαλί θολό απ\' την καπνιά. Κάποιος το \'φησε αναμμένο πάνω στα δίχτυα κι έφυγε τρέχοντας.'+(S.f.oiled?' Το γέμισα ως πάνω. Τώρα βγάζει τη νύχτα.':' Το κουνάω: ένα δάχτυλο πετρέλαιο στον πάτο. Δεν θα βγάλει τη νύχτα.')},
+ oil:{   /* Ζ9γ1: Maria's tin, or filled at Stathis's drum */
+  d:()=>S.f.oiled?'Ένα μπιτονάκι πετρέλαιο, μισό πια. Το υπόλοιπο, για ώρα ανάγκης.':S.f.oilFrom==='maria'?'Το μπιτονάκι της κυρα-Μαρίας. Πετρέλαιο για τις λάμπες της.':'Ένα μπιτονάκι, γεμάτο απ\' το βαρέλι του Στάθη.',
+  x:()=>'Τενεκές, βαμμένος πράσινος κάποτε. Το πώμα δεμένο με σπάγκο, να μη χαθεί. Μυρίζει όπως μύριζαν τα σπίτια πριν έρθει το ρεύμα.'+(S.f.oilFrom==='maria'?' Στο πλάι, με μαρκαδόρο: «ΜΑΡΙΑ».':' Στο πλάι, με μπογιά: «ΦΑΡΟΣ».')},
  fuse:{
   d:()=>'Καινούργια ασφάλεια, για τον πίνακα του φάρου. Απ\' τον Νίκο.',
   x:()=>'Βαριά για το μέγεθός της. Ζεστή ακόμα απ\' τη χούφτα του Νίκου. Ένα χαρτάκι απ\' το καρνάγιο, δεμένο με σπάγκο. Την κρατούσε σφιχτά, σαν να ζεσταινόταν. Μου τη \'δωσε χωρίς να με κοιτάξει. «Εγώ δεν ξαναπιάνω εκείνον τον πίνακα.»'},
@@ -109,7 +112,8 @@ function bagSync(tell){
  return nw.length;
 }
 
-/* ---------- combination: meaningful pairs teach the themes; nothing here gates the main path ---------- */
+/* ---------- combination: meaningful pairs teach the themes; Ζ9γ1: the first one that the story needs (oil + lantern, before the cave;
+   docs/SCENARIO.md «Συνδυασμοί αντικειμένων») — the rest stay free. A pair that makes no sense gets a reply in Aris's own words. ---------- */
 const ck=k=>k==='d:photos'?'i:photo':k; /* the photos are both an item and a document */
 const pairIs=(a,b,x,y)=>(a===x&&b===y)||(a===y&&b===x);
 const WRONG=['Δεν ταιριάζουν. Ούτε με το ζόρι.','Τα κρατάω δίπλα δίπλα. Τίποτα. Η κούραση μόνο μου λέει πως κάτι βλέπω.','Αυτά τα δυο δεν έχουν να πουν τίποτα μεταξύ τους.','Αν τα κοιτάζω πολλή ώρα, θα πείσω τον εαυτό μου. Καλύτερα όχι.','Όχι. Βλέπω συνδέσεις εκεί που δεν υπάρχουν. Σαν τη μηχανή.'];
@@ -127,8 +131,13 @@ function combine(a,b){
   return {ok:1,t:['22:40, στο ημερολόγιο, με γράμματα που τρέμουν: «Θα κλείσω τα μάτια λίγο.» 22:40, στη φωτογραφία: «Φύλακας ανενεργός. Πιθανότητα ανθρώπινης παρέμβασης: 2%.»','Το ίδιο λεπτό, γραμμένο δυο φορές. Ο Στάθης έγραφε ότι πονάει. Η μηχανή το μέτρησε. Σαν ευκαιρία.']};
  }
  if(pairIs(a,b,'d:log','d:notes'))return {ok:1,t:['Εκατόν τριάντα χρόνια ημερολόγιο, με το χέρι. Κάθε νύχτα γραμμένη, για να την κρίνει η επόμενη.','Στον τοίχο της αποθήκης, κάποιος έγραψε το αντίθετο. Η μηχανή διάβαζε μόνο τον τοίχο.']};
+ if(pairIs(a,b,'i:oil','i:lantern'))return lanFill();   /* js/story.js */
+ if(pairIs(a,b,'i:oil','i:fuse'))return {t:'Πετρέλαιο και ασφάλεια. Ο Νίκος κάηκε με λιγότερα.'};
+ if(pairIs(a,b,'i:oil','i:bag'))return {t:'Να μυρίζουν πετρέλαιο τα λεφτά της μικρής; Όχι.'};
+ if(pairIs(a,b,'i:oil','i:photo'))return {t:'Το κινητό μου μέσα στο πετρέλαιο. Θα χαιρόταν η μηχανή.'};
+ if((a==='i:oil'&&b[0]==='d')||(b==='i:oil'&&a[0]==='d'))return {t:'Πετρέλαιο πάνω στο χαρτί, κι ένα σπίρτο. Έτσι σβήνουν τα αρχεία. Όχι εγώ.'};
  if(pairIs(a,b,'i:lantern','i:fuse'))return {t:'Φωτιά και ρεύμα στην ίδια χούφτα. Ο Νίκος το \'μαθε απόψε πού βγάζει αυτό.'};
- if((a==='i:lantern'&&b[0]==='d')||(b==='i:lantern'&&a[0]==='d'))return {t:'Στο φως του φαναριού τα γράμματα τρεμοπαίζουν. Δεν αλλάζουν όμως.'};
+ if((a==='i:lantern'&&b[0]==='d')||(b==='i:lantern'&&a[0]==='d'))return {t:lanOut()?'Χωρίς φλόγα, το φανάρι δεν μου διαβάζει τίποτα.':'Στο φως του φαναριού τα γράμματα τρεμοπαίζουν. Δεν αλλάζουν όμως.'};
  if(pairIs(a,b,'i:bag','i:photo'))return {t:'Ένα κορίτσι που περιμένει τον πατέρα του. Μια οθόνη που μετράει μηδέν συμβάντα. Δεν τις βάζω μαζί. Όχι ακόμα.'};
  wrongI=(wrongI+1+Math.floor(Math.random()*(WRONG.length-1)))%WRONG.length; /* never the same reply twice in a row */
  return {t:WRONG[wrongI]};
@@ -148,12 +157,14 @@ function bagDraw(){
  bagDetail();
 }
 function bagDetail(){
+ bagGrid.classList.toggle('picking',!!(bagComb&&bagSel));   /* Ζ9γ1: while «Χρήση με…» is open the other things are targets too */
+ bagGrid.querySelectorAll('.bt').forEach(b=>{const k=b.dataset.bi?'i:'+b.dataset.bi:'d:'+b.dataset.doc;b.classList.toggle('tgt',!!(bagComb&&bagSel&&ck(k)!==ck(bagSel)))});
  if(!bagSel){bagDet.innerHTML='';return}
  const it=bagSel[0]==='i',id=bagSel.slice(2);
- const acts=it?[['ex','Εξέτασε'],['hold',S.sel===id?'Άφησέ το':'Κράτα / Χρησιμοποίησε'],['comb','Συνδύασε με…']]:[['read','Διάβασε'],['comb','Συνδύασε με…']];
+ const acts=it?[['ex','Εξέτασε'],['hold',S.sel===id?'Άφησέ το':'Κράτα / Χρησιμοποίησε'],['comb','Χρήση με…']]:[['read','Διάβασε'],['comb','Χρήση με…']];
  bagDet.innerHTML=`<div class="bd-art">${it?svgU(ITEMS[id].big):DTH[id]}</div><h3 class="bd-n"></h3><p class="bd-d"></p>
-  <div class="bd-acts">${acts.map(([a,t])=>`<button class="bbtn${a==='comb'&&bagComb?' on':''}" data-ba="${a}">${t}</button>`).join('')}</div>
-  <div class="bd-comb" ${bagComb?'':'hidden'}><span>Με τι;</span>${[...S.inv.map(k=>'i:'+k),...S.docs.map(k=>'d:'+k)].filter(k=>ck(k)!==ck(bagSel)).map(k=>`<button class="chip" data-ct="${k}">${keyN(k)}</button>`).join('')||'<em>Δεν έχεις τίποτα άλλο.</em>'}<button class="chip no" data-ct="">Άκυρο</button></div>
+  <div class="bd-acts">${acts.map(([a,t])=>`<button class="bbtn${a==='comb'&&bagComb?' on':''}" data-ba="${a}"${a==='comb'?` aria-expanded="${bagComb}" aria-controls="bagCombL" aria-keyshortcuts="U"`:''}>${t}</button>`).join('')}</div>
+  <div class="bd-comb" id="bagCombL" role="group" aria-label="Χρήση με: διάλεξε με τι (βέλη, Enter· Esc για άκυρο)" ${bagComb?'':'hidden'}><span>Με τι;</span>${[...S.inv.map(k=>'i:'+k),...S.docs.map(k=>'d:'+k)].filter(k=>ck(k)!==ck(bagSel)).map(k=>`<button class="chip" data-ct="${k}">${keyN(k)}</button>`).join('')||'<em>Δεν έχεις τίποτα άλλο.</em>'}<button class="chip no" data-ct="">Άκυρο</button></div>
   <div class="bd-say" id="bagSay" aria-live="polite"></div>`;
  bagDet.querySelector('.bd-n').textContent=keyN(bagSel);
  bagDet.querySelector('.bd-d').textContent=it?ITX[id].d():DOCS[id].d();
@@ -164,6 +175,54 @@ function bagSay(r){
  [...el.children].forEach((p,i)=>p.textContent=L[i]);
  el.scrollIntoView({block:'nearest'});
 }
+
+/* Ζ9γ1: one combination, however it was asked for (a chip, a target clicked in the grid, a drag): the reply sits in the detail of the
+   first thing, the grid is drawn again (a filled lantern changes its picture), the keyboard stays where it was useful */
+function bagCombine(a,b,focus){
+ if(!a||!b||ck(a)===ck(b))return null;
+ const r=combine(a,b);bagSel=a;bagComb=false;bagDraw();
+ if(a[0]==='d'||b[0]==='d')sfx('paper');
+ bagSay(r);
+ const t=bagGrid.querySelector(`[data-${b[0]==='i'?'bi':'doc'}="${b.slice(2)}"]`);
+ if(t){t.classList.remove('hit');void t.offsetWidth;t.classList.add('hit')}
+ if(focus){const f=bagDet.querySelector('[data-ba="comb"]')||bagGrid.querySelector('.bt.on');f&&f.focus({preventScroll:true})}
+ return r;
+}
+const btKey=b=>b.dataset.bi?'i:'+b.dataset.bi:'d:'+b.dataset.doc;
+function bagCombOpen(){if(!bagSel||!bagX.hidden)return;bagComb=true;bagDetail();const c=bagDet.querySelector('.chip');c&&c.focus({preventScroll:true})}
+function bagCombShut(){bagComb=false;bagDetail();const c=bagDet.querySelector('[data-ba="comb"]');c&&c.focus({preventScroll:true})}
+
+/* ---------- Ζ9γ1: drag one thing onto another — Pointer Events, so touch and mouse alike. A plain press stays a selection (the
+   pointer must travel 7 px with a mouse, 12 with a finger before it is a drag); a «ghost» of the picture follows the pointer, the
+   thing under it lights up; let go on it = the combination, anywhere else = nothing. The drag only joins things of the open tab. ---------- */
+function bagDragEnd(e,cancel){
+ const d=bagDrag;if(!d||(e&&e.pointerId!==d.id))return;bagDrag=null;
+ if(!d.on)return;
+ d.ghost.remove();d.el.classList.remove('drag');bagGrid.classList.remove('dragging');if(d.over)d.over.classList.remove('drop');
+ bagNoClick=true;setTimeout(()=>{bagNoClick=false},0);   /* the click that the browser may send with the release is not a selection */
+ if(!cancel&&d.over)bagCombine(d.k,btKey(d.over),true);
+}
+bagGrid.addEventListener('pointerdown',e=>{
+ if(e.button>0||bagDrag)return;const t=e.target.closest('.bt');if(!t)return;
+ if(e.pointerType==='touch')touchT=nowMs();   /* a long press here is not the stage's (no context menu closing the satchel) */
+ bagDrag={k:btKey(t),el:t,id:e.pointerId,x0:e.clientX,y0:e.clientY,on:false,ghost:null,over:null,touch:e.pointerType!=='mouse'};
+});
+window.addEventListener('pointermove',e=>{
+ const d=bagDrag;if(!d||e.pointerId!==d.id)return;
+ if(!d.on){
+  if(Math.hypot(e.clientX-d.x0,e.clientY-d.y0)<(d.touch?12:7))return;
+  if(!bagIsOpen()||!bagX.hidden){bagDrag=null;return}
+  d.on=true;try{d.el.setPointerCapture(e.pointerId)}catch(err){}
+  const g=document.createElement('div');g.className='bag-ghost';g.setAttribute('aria-hidden','true');g.innerHTML=d.k[0]==='i'?svgU(ITEMS[d.k.slice(2)].big):DTH[d.k.slice(2)];
+  document.body.appendChild(g);d.ghost=g;d.el.classList.add('drag');bagGrid.classList.add('dragging');bagComb=false;bagDetail();
+  sfx('bagopen')}
+ if(e.cancelable)e.preventDefault();
+ const gw=d.ghost.offsetWidth||80;d.ghost.style.transform=`translate(${(e.clientX-gw/2).toFixed(0)}px,${(e.clientY-gw/2-(d.touch?gw*.55:0)).toFixed(0)}px)`;   /* a finger would hide it: lifted above it */
+ const el=document.elementFromPoint(e.clientX,e.clientY),tg=el&&el.closest('#bagGrid .bt'),over=tg&&tg!==d.el&&ck(btKey(tg))!==ck(d.k)?tg:null;
+ if(over!==d.over){if(d.over)d.over.classList.remove('drop');if(over)over.classList.add('drop');d.over=over}
+},{passive:false});
+window.addEventListener('pointerup',e=>bagDragEnd(e));
+window.addEventListener('pointercancel',e=>bagDragEnd(e,true));
 
 /* ---------- close-up view: an item turned in the lamp light, or a document on the table ---------- */
 function closeUp(k){
@@ -208,18 +267,18 @@ bagOv.addEventListener('click',e=>{
  const t=e.target.closest('[data-tab],[data-bi],[data-doc],[data-ba],[data-ct]');if(!t)return;
  if(t.dataset.tab){if(bagTab!==t.dataset.tab){bagTab=t.dataset.tab;bagSel=null;bagComb=false;bagDraw();sfx('paper')}return}
  if(t.dataset.bi||t.dataset.doc){const k=t.dataset.bi?'i:'+t.dataset.bi:'d:'+t.dataset.doc;
+  if(bagNoClick)return;   /* Ζ9γ1: the release of a drag */
+  if(bagComb&&bagSel&&ck(k)!==ck(bagSel)){bagCombine(bagSel,k,true);return}   /* Ζ9γ1: «Χρήση με…» → a thing in the grid */
   if(bagSel===k&&!bagComb&&e.detail>1)return closeUp(k); /* double click on a selected thing = look closer */
   bagSel=k;bagComb=false;bagGrid.querySelectorAll('.bt').forEach(b=>{const on=b===t;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))});bagDetail();return}
  if(t.dataset.ct!==undefined){
-  if(!t.dataset.ct){bagComb=false;bagDetail();return}
-  const a=bagSel,b=t.dataset.ct,r=combine(a,b);bagComb=false;bagDetail();
-  if(a[0]==='d'||b[0]==='d')sfx('paper');
-  bagSay(r);return}
+  if(!t.dataset.ct)return bagCombShut();
+  bagCombine(bagSel,t.dataset.ct,true);return}
  const a=t.dataset.ba;
  if(a==='back')return closeUpOff();
  if(!bagSel)return;
  if(a==='ex'||a==='read')return closeUp(bagSel);
- if(a==='comb'){bagComb=!bagComb;bagDetail();const c=bagDet.querySelector('.chip');bagComb&&c&&c.focus({preventScroll:true});return}
+ if(a==='comb'){if(bagComb)return bagCombShut();return bagCombOpen()}
  if(a==='hold'&&bagSel[0]==='i'){   /* Ζ1: a talk no longer holds the pockets */const id=bagSel.slice(2);bagClose();hold(id);return}
 });
 /* right click = the satchel (mouse); on touch the long press keeps its meaning (the browser's synthetic contextmenu is swallowed) */
@@ -231,7 +290,12 @@ bagOv.addEventListener('contextmenu',e=>{e.preventDefault();if(nowMs()-touchT<15
 document.addEventListener('keydown',e=>{
  if(e.ctrlKey||e.metaKey||e.altKey)return;
  if(bagIsOpen()){
-  if(e.key==='Escape'){e.preventDefault();if(!closeUpOff())bagClose();return}
+  if(e.key==='Escape'){e.preventDefault();if(bagDrag&&bagDrag.on)return bagDragEnd({pointerId:bagDrag.id},true);if(closeUpOff())return;if(bagComb)return bagCombShut();bagClose();return}   /* Ζ9γ1: Esc first cancels a drag, then «Χρήση με…» */
+  if(/^[uUθΘ]$/.test(e.key)&&bagX.hidden&&bagSel&&!e.repeat){e.preventDefault();if(bagComb)bagCombShut();else bagCombOpen();return}   /* Ζ9γ1: U (Greek layout: θ) = «Χρήση με…» */
+  if(/^Arrow(Left|Right|Up|Down)$/.test(e.key)&&bagX.hidden){   /* Ζ9γ1: the arrows walk the choices of «Χρήση με…», or the things of the grid */
+   const inC=document.activeElement&&document.activeElement.closest('.bd-comb'),L=[...(inC?bagDet.querySelectorAll('.bd-comb .chip'):bagGrid.querySelectorAll('.bt'))];
+   const i=L.indexOf(document.activeElement);if(i<0||!L.length)return;e.preventDefault();
+   const n=(i+(/Left|Up/.test(e.key)?-1:1)+L.length)%L.length;L[n].focus({preventScroll:true});return}
   if(/^[iIιΙ]$/.test(e.key)){e.preventDefault();bagClose();return}
   if(e.key==='Tab'){ /* keep the keyboard inside the satchel (inside the close-up when one is open) */
    const F=[...(bagX.hidden?bagOv:bagX).querySelectorAll('button:not([disabled])')].filter(b=>b.offsetParent);

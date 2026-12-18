@@ -19,6 +19,9 @@ camera push-in over the stage, close with Esc / «Πίσω» / right click / let
 wrong code and wrong order react, the ARGOS log is typed and purged, bug 11:
 a reload right after Nikos gives the fuse keeps it).
 Screenshots of the close-ups: tests/shots/closeup-<name>-1280.png and -390.png.
+check_combine (Ζ9γ1, --only combine): the lantern runs dry at the cave's mouth; oil from Maria or the lighthouse drum;
+the tin dragged onto the lantern in the satchel (mouse, and a finger at 390×844), «Χρήση με…» by keyboard (U, arrows, Esc, Enter),
+a sensible reply to a senseless pair; success = a change of rhythm; shots combine-*.png. The paths clean/dark/late fill it too.
 check_puzzles (Ε5, --only puzzles): ΑΡΓΟΣ's traffic picture (the blind spot, S.f.blind) and the 08:00 board (S.f.green) by mouse,
 keyboard and touch, wrong picks with hints, the measure question, report / bribe / conscience / aftermath; shots puzzle-*.png.
 check_harbor (Γ2α): parallax layers drift with Aris, the moon dims under a cloud, the lit beam
@@ -1012,6 +1015,7 @@ def path_clean(g, shots, late=False):
         raise TestFailure("Κ1.Σ3: the roof of the «Γαλήνη» did not give its clue (S.f.rocks)")
     g.go("toHarbor", "Το λιμάνι")
     into_lighthouse_first_time(g)
+    g.hit("barrel")                    # Ζ9γ1: Stathis's drum — the tin of paraffin (the second source of oil)
     k1_argos_hidden(g, shots)          # Ζ4: Κ1.Σ9 — the grey box in standby (the log and the photo choice are cycle 2's)
     g.go("out", "Ο κάβος")
     visit_store(g, shots)          # Ε1: the padlock by mouse, the store, Markos's wall
@@ -1019,6 +1023,8 @@ def path_clean(g, shots, late=False):
     g.hit("bag", expect="opts")
     g.choose(OPT["bagKeep"])
     g.require_item("bag")
+    cave_dry(g)                        # Ζ9γ1: the lantern dies at the cave's mouth …
+    fill_lantern(g, "keys" if late else "click")   # … the tin onto it in the satchel («Χρήση με…»: a click, or the keyboard)
     g.use("lantern", "cave", expect="opts")
     if g.scene() != "Η σπηλιά":
         raise TestFailure("lantern did not take Aris into the cave")
@@ -1088,6 +1094,12 @@ def path_dark(g, shots):
         g.shoot("mid-beach")
     g.hit("bag", expect="opts")
     g.choose(OPT["bagSteal"])
+    cave_dry(g)                        # Ζ9γ1: dry at the mouth — back to Maria for her tin, a mouse drag in the satchel
+    g.go("toHarbor2", "Το λιμάνι")
+    g.hit("maria")
+    g.require_item("oil")
+    g.go("toBeach", "Η παραλία")
+    fill_lantern(g, "drag")
     g.use("lantern", "cave", expect="opts")
     g.check_canvas()
     g.choose(OPT["n1Tonight"])
@@ -8502,6 +8514,7 @@ def check_walkaway(g, touch=False):
     else:
         raise TestFailure(f"walkaway ({tag}): never reached the beach ({st()})")
     settle()
+    pg.evaluate("() => { S.f.oiled = 1; }")   # Ζ9γ1: the lantern already filled (the combination: --only combine, the paths)
     pg.locator('#inv [data-k="lantern"]').click() if not touch else pg.locator('#inv [data-k="lantern"]').tap()
     pg.wait_for_selector('#inv [data-k="lantern"].on')
     touch_hs("cave")
@@ -9013,6 +9026,7 @@ def check_k1(g):
     g.hit("steps")
     g.hit("bag", expect="opts")
     g.choose(OPT["bagKeep"])
+    pg.evaluate("() => { S.f.oiled = 1; }")   # Ζ9γ1: the lantern already filled (the combination: --only combine, the paths)
     g.use("lantern", "cave", expect=None)
     pg.wait_for_function("() => S.scene === 'cave' && !document.querySelector('#stage.dark')", timeout=STEP_TIMEOUT)
     pg.wait_for_function("() => DLC && DLC.key === 'cave:nikos'", timeout=STEP_TIMEOUT)
@@ -10662,6 +10676,305 @@ def run_rocks(browser, base_url, page_path, label):
     t["secs"] = round(r["secs"] + t["secs"], 1)
     return t
 
+
+# --- Ζ9γ1: combining things in the satchel (docs/SCENARIO.md «Συνδυασμοί αντικειμένων», Σ1: oil for the lantern before the cave) ----
+def _bag_open(pg):
+    if not pg.locator("#bag.show").count():
+        pg.click("#bBag")
+        pg.wait_for_selector("#bag.show")
+    if pg.get_attribute('#bag [data-tab="items"]', "aria-selected") != "true":
+        pg.click('#bag [data-tab="items"]')
+
+
+def _bag_close(pg):
+    for _ in range(3):
+        if not pg.locator("#bag.show").count():
+            return
+        pg.keyboard.press("Escape")
+        pg.wait_for_timeout(120)
+    pg.wait_for_selector("#bag", state="hidden")
+
+
+def _center(pg, sel):
+    b = pg.locator(sel).bounding_box()
+    if not b:
+        raise TestFailure(f"combine: {sel} not on screen")
+    return b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
+
+
+def _drag_mouse(pg, a, b, mid=None):
+    """A mouse drag from the centre of `a` to the centre of `b` (Pointer Events: a ghost follows, the target lights up); `mid(pg)` runs
+    with the button still down over the target."""
+    x0, y0 = _center(pg, a)
+    x1, y1 = _center(pg, b)
+    pg.mouse.move(x0, y0)
+    pg.mouse.down()
+    pg.mouse.move(x0 + 3, y0 + 2)   # under the threshold: still a press
+    if pg.locator(".bag-ghost").count():
+        raise TestFailure("combine: a 3 px move already started a drag (a plain press must stay a selection)")
+    pg.mouse.move(x1, y1, steps=14)
+    if mid:
+        mid(pg)
+    pg.mouse.up()
+
+
+def _drag_touch(pg, cdp, a, b, mid=None):
+    """The same with a finger: raw touch events through CDP (touchStart, touchMove…, touchEnd) → touch Pointer Events."""
+    x0, y0 = _center(pg, a)
+    x1, y1 = _center(pg, b)
+    send = lambda t, x=None, y=None: cdp.send("Input.dispatchTouchEvent", {"type": t, "touchPoints": [] if t == "touchEnd" else [{"x": x, "y": y, "id": 1}]})
+    send("touchStart", x0, y0)
+    pg.wait_for_timeout(60)
+    for i in range(1, 15):
+        k = i / 14
+        send("touchMove", x0 + (x1 - x0) * k, y0 + (y1 - y0) * k)
+        pg.wait_for_timeout(16)
+    pg.wait_for_timeout(80)
+    if mid:
+        mid(pg)
+    send("touchEnd")
+
+
+def _lit_mid(what):
+    def f(pg):
+        st = pg.evaluate("() => ({ghost: !!document.querySelector('.bag-ghost'), drop: [...document.querySelectorAll('#bagGrid .bt.drop')].map(b => b.dataset.bi || b.dataset.doc), drag: [...document.querySelectorAll('#bagGrid .bt.drag')].map(b => b.dataset.bi || b.dataset.doc)})")
+        if not st["ghost"] or st["drop"] != [what[1]] or st["drag"] != [what[0]]:
+            raise TestFailure(f"combine: mid-drag the ghost / the lit target are wrong ({st}, want {what})")
+    return f
+
+
+def fill_lantern(g, how="click"):
+    """Ζ9γ1 (paths): in the satchel, the tin onto the lantern — «Χρήση με…» then a click on the lantern in the grid (click), a mouse drag
+    (drag) or the keyboard (keys: U, the arrows, Enter). The lantern burns again (S.f.oiled), the tin stays."""
+    pg = g.page
+    _bag_open(pg)
+    if how == "drag":
+        _drag_mouse(pg, '#bagGrid [data-bi="oil"]', '#bagGrid [data-bi="lantern"]', mid=_lit_mid(["oil", "lantern"]))
+    elif how == "keys":
+        pg.focus('#bagGrid [data-bi="oil"]')
+        pg.keyboard.press("Enter")
+        pg.keyboard.press("u")
+        for _ in range(10):
+            if pg.evaluate("() => document.activeElement && document.activeElement.dataset.ct") == "i:lantern":
+                break
+            pg.keyboard.press("ArrowRight")
+        else:
+            raise TestFailure("fill_lantern: the arrows never reached the lantern among the choices")
+        pg.keyboard.press("Enter")
+    else:
+        pg.click('#bagGrid [data-bi="oil"]')
+        pg.click('#bagDet [data-ba="comb"]')
+        pg.click('#bagGrid [data-bi="lantern"]')
+    pg.wait_for_selector("#bagSay.ok")
+    if not pg.evaluate("() => S.f.oiled === 1 && !lanOut() && has('oil')"):
+        raise TestFailure(f"fill_lantern ({how}): the lantern is not filled ({pg.evaluate('() => [S.f.oiled, S.f.lanDry, S.inv]')})")
+    _bag_close(pg)
+    g.expect("idle")
+
+
+def cave_dry(g):
+    """Ζ9γ1 (paths): at the cave's mouth the lantern gutters and dies — Aris stays on the beach and names where oil is."""
+    pg = g.page
+    g.use("lantern", "cave")
+    said = g.page.evaluate("() => S.f.lanDry === 1 && S.scene === 'beach' && lanOut()")
+    if not said:
+        raise TestFailure(f"Κ1.Σ11: the lantern should run dry at the cave's mouth ({pg.evaluate('() => [S.f.lanDry, S.scene, S.f.oiled]')})")
+
+
+def check_combine(g):
+    """Ζ9γ1 (--only combine): the first combination the story needs. The lantern from the crate holds «ένα δάχτυλο πετρέλαιο»; at the
+    cave's mouth it gutters (S.f.lanDry, a hint naming Maria and the lighthouse, a second plainer hint in the notes, the cave still
+    reachable once filled — never stuck); Maria hints first and then gives her tin (S.f.mOil); a pair that makes no sense gets a sensible
+    reply and changes nothing; «Χρήση με…» by keyboard (U, the arrows, Esc cancels without closing the satchel, Enter); a mouse drag (a
+    3 px move stays a press, the ghost, the lit target); the filled lantern draws lit again; success is a change of rhythm (SND.pulse
+    thin + human) and no level change; the lantern then takes Aris into the cave. Then (390×844, touch): the drum in the lighthouse —
+    the second source (the tin, S.f.oilCan; or the lantern filled at the tap), a finger drag. No console errors."""
+    pg = g.page
+    pg.click("#bNew")
+    pg.wait_for_selector("#start", state="hidden")
+    g.expect("idle")
+    pg.evaluate("() => { Object.assign(S.f, {maria: 1, coffee: 'later'}); }")   # Π2 is the k1 suite's; here only her lamps matter
+    g.hit("crate")
+    g.require_item("lantern")
+    if "δάχτυλο πετρέλαιο" not in pg.evaluate("() => ITX.lantern.x()"):
+        raise TestFailure("combine: the lantern's close-up should say it holds only a finger of oil")
+    # Maria, while it still burns: the hint (once), no tin yet
+    g.hit("maria")
+    if not pg.evaluate("() => S.f.mLan === 1 && !has('oil')"):
+        raise TestFailure("combine: Maria's first hint about Pantelis's lantern (S.f.mLan)")
+    # the cave's mouth: dry
+    g.go("toBeach", "Η παραλία")
+    lit_ic = pg.evaluate("() => ITEMS.lantern.ic")
+    cave_dry(g)
+    notes = pg.evaluate("() => S.notes.join(' | ')")
+    if "κυρα-Μαρία" not in notes or "φάρος" not in notes:
+        raise TestFailure(f"combine: the note after the lantern died should name Maria and the lighthouse ({notes[-200:]!r})")
+    dry_ic = pg.evaluate("() => ITEMS.lantern.ic")
+    if dry_ic == lit_ic or "#fff6d8" in dry_ic or "#ffd37a\" opacity" in dry_ic:
+        raise TestFailure("combine: the dry lantern still draws a flame / halo in the pockets")
+    if "Σβηστό" not in pg.get_attribute('#inv [data-k="lantern"]', "aria-label") + pg.evaluate("() => ITEMS.lantern.d"):
+        raise TestFailure("combine: the dry lantern's line should say it is out")
+    # not stuck: the cave again (by hand, then with the dry lantern) — a hint, still on the beach; the notes' plainer thought
+    g.hit("cave")
+    g.use("lantern", "cave")
+    if g.scene() != "Η παραλία":
+        raise TestFailure("combine: a dry lantern should not take Aris into the cave")
+    h2 = pg.evaluate("() => { const f = S.f; return lanOut() && !f.cave ? 'ok' : 'no'; }")
+    src = (ROOT / "js" / "tension.js").read_text(encoding="utf8")
+    if "Το φανάρι στέγνωσε." not in src or h2 != "ok":
+        raise TestFailure("combine: the second-level hint for a dry lantern is missing")
+    g.go("toHarbor2", "Το λιμάνι")
+    g.hit("maria")
+    if not pg.evaluate("() => S.f.mOil === 1 && has('oil') && S.f.oilFrom === 'maria'"):
+        raise TestFailure(f"combine: Maria should give her tin once the lantern is dry ({pg.evaluate('() => [S.f.mOil, S.inv]')})")
+    g.hit("maria")   # again: no second tin
+    if pg.evaluate("() => S.inv.filter(k => k === 'oil').length") != 1:
+        raise TestFailure("combine: a second tin")
+    t0 = pg.evaluate("() => S.t")
+    pg.evaluate("() => give('bag')")   # something else in the satchel to combine wrongly with
+    _bag_open(pg)
+    have = pg.eval_on_selector_all("#bagGrid [data-bi]", "els => els.map(e => e.dataset.bi)")
+    if have != ["lantern", "oil", "bag"]:
+        raise TestFailure(f"combine: satchel items {have}")
+    # 1. a pair that makes no sense, by a mouse drag: a reply, nothing changes
+    _drag_mouse(pg, '#bagGrid [data-bi="oil"]', '#bagGrid [data-bi="bag"]', mid=_lit_mid(["oil", "bag"]))
+    pg.wait_for_selector("#bagSay.on")
+    w = pg.inner_text("#bagSay")
+    if pg.locator("#bagSay.ok").count() or "λεφτά της μικρής" not in w or pg.evaluate("() => S.f.oiled"):
+        raise TestFailure(f"combine: oil on the bag should get a sensible «no» and change nothing ({w!r})")
+    if pg.locator(".bag-ghost").count():
+        raise TestFailure("combine: the drag ghost stayed after the release")
+    # a plain click is still a selection (the drag did not swallow it)
+    pg.click('#bagGrid [data-bi="lantern"]')
+    if pg.inner_text("#bagDet .bd-n") != "Φανάρι" or "Σβηστό" not in pg.inner_text("#bagDet .bd-d"):
+        raise TestFailure("combine: a click after a drag should select the lantern (dry text)")
+    # 2. «Χρήση με…» by keyboard: U opens it with the focus on the first choice; Esc cancels it and keeps the satchel open
+    pg.focus('#bagGrid [data-bi="oil"]')
+    pg.keyboard.press("Enter")
+    pg.keyboard.press("u")
+    st = pg.evaluate("() => ({open: !document.querySelector('#bagCombL').hidden, foc: document.activeElement.dataset.ct || null, exp: document.querySelector('#bagDet [data-ba=comb]').getAttribute('aria-expanded'), tgt: [...document.querySelectorAll('#bagGrid .bt.tgt')].map(b => b.dataset.bi)})")
+    if not st["open"] or not st["foc"] or st["exp"] != "true" or sorted(st["tgt"]) != ["bag", "lantern"]:
+        raise TestFailure(f"combine: U should open «Χρήση με…» with the focus on a choice and the targets marked ({st})")
+    pg.keyboard.press("Escape")
+    st = pg.evaluate("() => ({bag: document.querySelector('#bag').classList.contains('show'), open: !document.querySelector('#bagCombL').hidden, foc: document.activeElement.dataset.ba || null})")
+    if not st["bag"] or st["open"] or st["foc"] != "comb":
+        raise TestFailure(f"combine: Esc should cancel «Χρήση με…» only, the focus back on its button ({st})")
+    if g.shots_on:
+        SHOTS.mkdir(exist_ok=True)
+        pg.keyboard.press("u")
+        pg.wait_for_timeout(250)
+        pg.screenshot(path=str(SHOTS / "combine-use-with-1280.png"))
+        pg.keyboard.press("Escape")
+    pg.keyboard.press("u")
+    for _ in range(10):
+        if pg.evaluate("() => document.activeElement && document.activeElement.dataset.ct") == "i:lantern":
+            break
+        pg.keyboard.press("ArrowRight")
+    else:
+        raise TestFailure("combine: the arrows never reached the lantern among the choices")
+    p0 = pg.evaluate("() => { const s = SND.pulse.state(); return {n: s.log.length, last: s.log.map(x => x.code)}; }")
+    pg.keyboard.press("Enter")
+    pg.wait_for_selector("#bagSay.ok")
+    say = pg.inner_text("#bagSay")
+    if not pg.evaluate("() => S.f.oiled === 1 && !lanOut() && has('oil') && has('lantern')") or "σπίρτ" not in say:
+        raise TestFailure(f"combine: keyboard «Χρήση με…» did not fill the lantern ({say!r})")
+    codes = pg.evaluate("() => SND.pulse.state().log.map(x => x.code)")
+    if "thin" not in codes[-4:] or "human" not in codes[-4:]:
+        raise TestFailure(f"combine: success should change the rhythm (thin + human), got {codes[-6:]}")
+    src = (ROOT / "js" / "story.js").read_text(encoding="utf8")
+    body = src[src.index("function lanFill()"):src.index("function barrel()")]
+    if re.search(r"gain|volume|duck|\.vol\(|setVolume", body):
+        raise TestFailure("combine: the success must never touch a level (principle Β)")
+    if pg.evaluate("() => document.activeElement && document.activeElement.closest('#bag') ? 1 : 0") != 1:
+        raise TestFailure("combine: the focus left the satchel after the keyboard combination")
+    if "#ffb347" not in pg.evaluate("() => ITEMS.lantern.big") or "#ffb347" not in pg.inner_html("#bagGrid [data-bi=\"lantern\"]"):
+        raise TestFailure("combine: the filled lantern should draw lit again in the satchel")
+    if pg.evaluate("() => S.t") != t0:
+        raise TestFailure("combine: time passed in the satchel")
+    # 3. the same by a mouse drag, the other way round (the lantern onto the tin): set the lantern dry again for it
+    pg.evaluate("() => { S.f.oiled = 0; bagDraw(); drawInv(); }")
+    _drag_mouse(pg, '#bagGrid [data-bi="lantern"]', '#bagGrid [data-bi="oil"]', mid=_lit_mid(["lantern", "oil"]))
+    pg.wait_for_selector("#bagSay.ok")
+    if not pg.evaluate("() => S.f.oiled === 1"):
+        raise TestFailure("combine: the mouse drag lantern → tin did not fill it")
+    # again: full already (a reply, no second success)
+    pg.click('#bagGrid [data-bi="oil"]')
+    pg.click('#bagDet [data-ba="comb"]')
+    pg.click('#bagGrid [data-bi="lantern"]')
+    if pg.locator("#bagSay.ok").count() or "Γεμάτο" not in pg.inner_text("#bagSay"):
+        raise TestFailure("combine: a second filling should only say it is full")
+    if g.shots_on:
+        pg.screenshot(path=str(SHOTS / "combine-filled-1280.png"))
+    _bag_close(pg)
+    # 4. into the cave now (Nikos)
+    g.go("toBeach", "Η παραλία")
+    g.use("lantern", "cave", expect="opts")
+    if g.scene() != "Η σπηλιά" or not pg.evaluate("() => S.f.cave === 1 && S.f.metN === 1 && has('fuse')"):
+        raise TestFailure("combine: the filled lantern should take Aris into the cave to Nikos")
+    # old saves: past the cave → never dry again; a lantern from an old save simply runs dry at the mouth like any other
+    if pg.evaluate("() => { S.f.oiled = 0; S.f.lanDry = 0; return lanGate(); }"):
+        raise TestFailure("combine: a night past the cave must never ask for oil again")
+    print("  [combine] dry at the cave's mouth + hints; Maria's hint and tin; wrong pair by drag; «Χρήση με…» by keyboard (U, arrows, Esc, Enter); mouse drag; rhythm, not level; into the cave")
+
+
+def check_combine_touch(g):
+    """Ζ9γ1, 390×844 with touch: the drum in the lighthouse (the second source); a finger drag tin → lantern; the lantern filled at the
+    tap (the other way); the satchel never closes on the long press of a drag."""
+    pg = g.page
+    pg.locator("#bNew").tap()
+    pg.wait_for_selector("#start", state="hidden")
+    g.expect("idle")
+    pg.evaluate("() => { Object.assign(S.f, {maria: 1, coffee: 'no', unlocked: 1, lanDry: 1, lantern: 1}); give('lantern'); goto('inside', 300, 450); }")
+    g.expect("idle")
+    if not pg.evaluate("() => SC.inside.occ().some(o => o.id === 'tin') && hsList().some(h => h.id === 'barrel' && h.k === 'take')"):
+        raise TestFailure("combine (touch): the tin should hang by the drum (drawn) and the drum should be a «take» hotspot")
+    if g.shots_on:
+        SHOTS.mkdir(exist_ok=True)
+        pg.screenshot(path=str(SHOTS / "combine-drum-390.png"))
+    g.hit("barrel")
+    if not pg.evaluate("() => S.f.oilCan === 1 && has('oil') && S.f.oilFrom === 'barrel' && !SC.inside.occ().some(o => o.id === 'tin')"):
+        raise TestFailure("combine (touch): the drum should give the tin (S.f.oilCan) and the tin leave the picture")
+    pg.locator("#bBag").tap()
+    pg.wait_for_selector("#bag.show")
+    cdp = g.ctx.new_cdp_session(pg)
+    shot = {}
+    def mid(q):
+        _lit_mid(["oil", "lantern"])(q)
+        if g.shots_on:
+            q.screenshot(path=str(SHOTS / "combine-drag-390.png"))
+        shot["ok"] = 1
+    _drag_touch(pg, cdp, '#bagGrid [data-bi="oil"]', '#bagGrid [data-bi="lantern"]', mid=mid)
+    pg.wait_for_selector("#bagSay.ok")
+    if not pg.evaluate("() => S.f.oiled === 1 && document.querySelector('#bag').classList.contains('show')"):
+        raise TestFailure("combine (touch): the finger drag did not fill the lantern (or the satchel closed)")
+    over = pg.evaluate("() => [document.documentElement.scrollWidth, innerWidth]")
+    if over[0] > over[1]:
+        raise TestFailure(f"combine (touch): horizontal scroll at 390px {over}")
+    if g.shots_on:
+        pg.screenshot(path=str(SHOTS / "combine-filled-390.png"))
+    pg.locator("#bagClose").tap()
+    pg.wait_for_selector("#bag", state="hidden")
+    # the other way: dry again, no tin in the pockets — the lantern filled straight at the tap
+    pg.evaluate("() => { S.f.oiled = 0; take('oil'); drawInv(); render(); }")
+    g.use("lantern", "barrel")
+    if not pg.evaluate("() => S.f.oiled === 1 && !lanOut()"):
+        raise TestFailure("combine (touch): the lantern used on the drum should fill at the tap")
+    g.hit("barrel")   # the drum again: a look, no second tin
+    if pg.evaluate("() => has('oil')"):
+        raise TestFailure("combine (touch): a second tin from the drum")
+    print("  [combine] 390 touch: the drum's tin (second source), a finger drag fills the lantern, the tap fills it too")
+
+
+def run_combine(browser, base_url, page_path, label):
+    r = _run_simple(browser, base_url, page_path, label, "combine", check_combine)
+    if not r["ok"]:
+        return r
+    t = _run_simple(browser, base_url, page_path, label, "combine-touch", check_combine_touch, ctx_opts=TOUCH_CTX)
+    t["errors"] = r["errors"] + t["errors"]
+    t["path"] = "combine"
+    t["secs"] = round(r["secs"] + t["secs"], 1)
+    return t
+
 # --- Ζ9β2: the portraits' expression table (js/portrait.js PEX) against the lines as they are now -------------------------
 # A static check (no browser): every PEX key must be the first match of at least one line of its speaker. A key that matches
 # nothing (the line was rewritten) or that never wins (a shorter key before it) is dead — the face it was meant for falls to
@@ -10781,7 +11094,7 @@ def main():
                       ("title", run_title), ("endings", run_endings), ("epilogue", run_epilogue), ("omens", run_omens), ("puzzles", run_puzzles), ("audio", run_audio),
                       ("ambience", run_ambience), ("foley", run_foley), ("argos", run_argos),
                       ("music", run_music), ("menu", run_menu), ("a11y", run_a11y), ("perf", run_perf), ("qa", run_qa), ("tension", run_tension),
-                      ("walkaway", run_walkaway), ("loudness", run_loudness), ("cycles", run_cycles), ("k1", run_k1), ("k2", run_k2), ("k3", run_k3), ("k4", run_k4), ("cafe", run_cafe), ("rocks", run_rocks)]
+                      ("walkaway", run_walkaway), ("loudness", run_loudness), ("cycles", run_cycles), ("k1", run_k1), ("k2", run_k2), ("k3", run_k3), ("k4", run_k4), ("cafe", run_cafe), ("rocks", run_rocks), ("combine", run_combine)]
             for cname, fn in checks:
                 if (only and cname not in only) or (cname == "nav" and args.no_nav):
                     continue

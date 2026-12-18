@@ -110,7 +110,7 @@ function whispers(){
    look by the lantern no longer reaches the wheelhouse — Κ1.Σ3 lives in its own scene now (`rocks`, below); the lantern only points
    the way out along the breakwater (S.f.rocks is set there, the same note, the same lines). */
 function boat(){note('Η «Γαλήνη» χτύπησε επειδή ο φάρος ήταν σβηστός.');say([['','Η «Γαλήνη» κάθεται στραβά στις Ξέρες, με την πλώρη ανοιγμένη.'],[A,'Το τιμόνι δεμένο. Ερχόταν ίσια για το λιμάνι.'],[A,'Έψαχνε το φως. Και το φως δεν ήταν εκεί.']])}
-function boatLamp(){sfx('lantern',{x:hx});const f=S.f;
+function boatLamp(){if(lanOut())return lanDead();sfx('lantern',{x:hx});const f=S.f;
  if(!f.rope){f.rope=1;note('Το σωσίβιο της «Γαλήνης» λείπει — το σχοινί του κομμένο με μαχαίρι. Ο Λευτέρης βγήκε από το καΐκι.');
   return say([['','Στο φως του φαναριού: γδαρσίματα στην κουπαστή. Η θήκη του σωσίβιου άδεια. Το σχοινί της, κομμένο.'],[A,'Κομμένο, όχι σκισμένο. Κάποιος το \'κοψε βιαστικά.'],[A,'Βγήκε. Ή τον έβγαλαν.']])}
  if(!f.rocks)return say([['','Σηκώνεις το φανάρι όσο πιο ψηλά φτάνεις. Το φως σβήνει πριν φτάσει στην τιμονιέρα της.'],[A,'Από την άκρη του κυματοθραύστη θα τη δω από κοντά.']]);   /* Ζ8β */
@@ -146,7 +146,8 @@ function plaque(){cuOpen('stone',{fresh:!S.f.metN});note('Μνημείο: η Μ�
 function crate(){   /* Ζ4: Κ1.Σ1 */
  if(S.f.lantern)return say([['','Δίχτυα, αγκίστρια, μυρωδιά αλατιού. Τίποτα άλλο.']]);
  S.f.lantern=1;give('lantern');sfx('lantern',{x:hx});render();
- say([['','Ένα κιβώτιο με δίχτυα, του Παντελή. Από πάνω κρέμεται ένα φανάρι πετρελαίου που καίει ακόμα.'],[A,'Κάποιος το άφησε αναμμένο κι έφυγε τρέχοντας.'],[A,'Θα το δανειστώ, Παντελή. Θα σ\' το φέρω πίσω.']]);
+ say([['','Ένα κιβώτιο με δίχτυα, του Παντελή. Από πάνω κρέμεται ένα φανάρι πετρελαίου που καίει ακόμα.'],[A,'Κάποιος το άφησε αναμμένο κι έφυγε τρέχοντας.'],[A,'Θα το δανειστώ, Παντελή. Θα σ\' το φέρω πίσω.'],
+  ['','Το κουνάς. Στον πάτο του ντεπόζιτου, ένα δάχτυλο πετρέλαιο.']]);   /* Ζ9γ1: the first hint — it will not last the night */
 }
 /* Ζ4 — Π2: Kyra-Maria at her café's door (SCENARIO §3). What she tells is learnt once she has told it (mariaTold, named: a talk cut
    before it survives a save); then «a coffee first?» waits for the player (S.f.coffee 'later' | 'no'; ↺ on the next touch, also
@@ -179,6 +180,7 @@ function mariaTalk(){
    [M,'Με κωδικό. Ο Στάθης ξεχνάει και τ\' όνομά του — τη χρονιά της Θύελλας όμως όχι. Τη βάζει παντού.'],[M,'Είναι γραμμένη στο μνημείο. Να, εκεί δίπλα.']],mariaTold);
  }
  if(!f.coffee&&!f.k1lit){DLRE=true;try{return mariaCoffee()}finally{DLRE=false}}   /* her question was left unanswered */
+ if(lanOut()&&lanGate())return mariaOil();   /* Ζ9γ1: the lantern died at the cave — her tin */
  if(f.k1lit&&!f.k1out&&CYC.is('1.Λ','1.Α'))return cafeMaria();   /* Ζ8α: the breath — in the café (at her door she calls him in) */
  if(f.moneyM&&!f.mGot){f.mGot=1;return say([[A,'Κυρα-Μαρία, πάρε αυτά. Για τα φάρμακα του Στάθη.'],[M,'Παιδί μου… τόσα λεφτά; Από πού;'],[A,'Μη ρωτάς.'],[M,'…Ο Θεός να σ\' έχει καλά. Δεν ξέρεις τι κάνεις για εκείνον.']])}
  if(f.lit)return say([[M,'Το φως! Ξανάναψε! Ο Θεός να σ\' έχει καλά, παιδί μου.']]);
@@ -188,6 +190,7 @@ function mariaTalk(){
   if(f.mUrg)return say([[M,'Μετράω, παιδί μου. Μη στέκεσαι εδώ μαζί μου. Τρέχα.']]);
   f.mUrg=1;return say([[M,'Ακούς; Τίποτα ακόμα. Σε λίγο θα ακούγεται.'],[M,'Ο «Άγιος Νικόλαος» γυρίζει κάθε νύχτα τέτοια ώρα. Τρεις ψυχές έχει μέσα. Ο μικρός του Γιάννη είναι δεκαεννιά χρονών.'],[M,'Άναψέ το, παιδί μου. Εγώ θα κάθομαι εδώ και θα μετράω.']])}
  if(f.k1out)return mariaK2();   /* Ζ5: cycle 2 — Ζ8α: in the café (SCENARIO Γ.1, Κ2.Α) */
+ if(has('lantern')&&lanGate()&&!f.mLan&&!has('oil')){f.mLan=1;return say([[M,'Του Παντελή το φανάρι; Κοίτα να \'χει πετρέλαιο. Ποτέ δεν το γεμίζει ως πάνω.'],[M,'Αν σου σβήσει, έλα σε μένα. Έχω για τις λάμπες μου.']])}   /* Ζ9γ1: a hint before it dies */
  if(f.metN)return say([[M,'Τον βρήκες; Τον μικρό; …Δόξα σοι ο Θεός. Καλό παιδί. Μόνο που φοβάται — για τον πατέρα του φοβάται.']]);
  say([[M,'Η θάλασσα παίρνει πάντα κάτι. Απόψε δεν πήρε ακόμα αρκετά, φαίνεται.'],[M,'Η χρονιά, στο μνημείο. Δεκαεπτά ονόματα από κάτω. Ο τρίτος είναι ο προπάππους μου.']]);
 }
@@ -1000,7 +1003,7 @@ function storeHatch(){
   ['','Ακουμπάς την παλάμη στο ατσάλι. Είναι ζεστό. Από κάτω, ο αργός ρυθμός των ανεμιστήρων.']],
   ()=>{if(SND.under)SND.under();say([['','Και για μια στιγμή, κάτω από αυτόν, μια ανάσα που δεν ακολουθεί τον ρυθμό τους.'],[A,'…Κούραση. Μόνο κούραση.']])}); /* Ε4 begins under this floor: one breath, no reveal */
 }
-function storeHatchLamp(){sfx('lantern',{x:hx});say([['','Στο φως του φαναριού, το ατσάλι γυαλίζει. Στην άκρη της καταπακτής, μια σχισμή — φαρδιά όσο ένα χέρι, κλεισμένη κι αυτή από μέσα.'],[A,'Θυρίδα. Για να περνάει κάτι μέσα χωρίς ν\' ανοίξει η πόρτα.']])}
+function storeHatchLamp(){if(lanOut())return lanDead();sfx('lantern',{x:hx});say([['','Στο φως του φαναριού, το ατσάλι γυαλίζει. Στην άκρη της καταπακτής, μια σχισμή — φαρδιά όσο ένα χέρι, κλεισμένη κι αυτή από μέσα.'],[A,'Θυρίδα. Για να περνάει κάτι μέσα χωρίς ν\' ανοίξει η πόρτα.']])}
 function storeUps(){if(S.f.hatchUps&&!S.f.hatchOpen)return upsCut();   /* Ε4: the maglock's line «Β-1» */
  if(S.f.ups&&S.f.argos!=='kill'&&!argosHidden())return say([['','Το κόκκινο 04:12:00 δεν έχει κουνηθεί. Ο αέρας από τα ράφια είναι ζεστός σαν δωμάτιο όπου κοιμάται κάποιος.'],['ΑΡΓΟΣ','Η θερμοκρασία εδώ μέσα ρυθμίζεται για τον εξοπλισμό, Άρη. Όχι για ανθρώπους.'],[A,'Κανείς δεν σε ρώτησε για ανθρώπους.']]);S.f.ups=1;   /* Ε3: the speaker answers the second look */
  say([['','Ένα ντουλάπι με μπαταρίες. Στο παραθυράκι του, ένας κόκκινος αριθμός: 04:12:00.'],[A,'Αν κοπεί το ρεύμα του νησιού, ο φάρος σβήνει αμέσως.'],[A,'Αυτή ζει άλλες τέσσερις ώρες.'],[A,'Όλα εδώ μέσα, για να ζήσει εκείνη. Για κανέναν άλλον.']])}
@@ -1371,13 +1374,59 @@ $('#cu').addEventListener('click',e=>{
  if(s)return lensToggle(+s.dataset.sh);if(p)return lensPin();if(c)return lensCrank();
 });
 
+/* ---------- Ζ9γ1 — the first combination of the night (docs/SCENARIO.md «Συνδυασμοί αντικειμένων», Σ1): oil for the lantern ----------
+   Pantelis's lantern has «ένα δάχτυλο πετρέλαιο» (crate). At the cave's mouth — the first dark place the story needs light for — it
+   gutters and dies (S.f.lanDry; lanOut() in js/art.js: dry and not yet S.f.oiled). Oil: Kyra-Maria's tin for her lamps (talk to her,
+   or show her the lantern: S.f.mOil), or Stathis's paraffin drum in the lighthouse (the tin, S.f.oilCan; or the lantern filled at the
+   tap). Filled in the satchel — drag the tin onto the lantern (touch or mouse), click «Χρήση με…» → the lantern, or the key U (js/bag.js);
+   or at the drum. Success is a change of rhythm (two thin bars, a human swing — SND.pulse), never of level. The tin stays (half full).
+   Old saves: a night already past the cave (S.f.cave / metN / k1lit) is never stopped; a lantern without the new flags simply runs dry
+   at the mouth like any other. lanGate(): does the cave still want oil? */
+const lanGate=()=>{const f=S.f;return !f.cave&&!f.metN&&!f.k1lit&&!f.oiled};
+function lanDead(){say([[A,'Σβηστό. Χωρίς πετρέλαιο δεν φωτίζει τίποτα.']])}
+function lanGutter(){const f=S.f;f.lanDry=1;sfx('lantern',{x:hx});drawInv();save();
+ try{SND.pulse.shift('5/4',2)}catch(e){}   /* the flame dies: the metre stumbles for two bars (same level) */
+ note('Το φανάρι του Παντελή στέγνωσε στο στόμα της σπηλιάς. Πετρέλαιο: η κυρα-Μαρία, για τις λάμπες της· κι ο φάρος.');
+ say([['','Σηκώνεις το φανάρι στο στόμα της σπηλιάς. Η φλόγα μικραίνει, γέρνει προς τα μέσα — και σβήνει.'],['','Μια κλωστή καπνού. Μυρωδιά από καμένο φιτίλι.'],
+  [A,'Όχι τώρα. Έλα…'],[A,'Στέγνωσε. Ούτε σταγόνα.'],[A,'Πετρέλαιο. Η κυρα-Μαρία θα \'χει, για τις λάμπες της. Κι ο Στάθης — κάτι θα κρατάει στον φάρο.']])}
+function lanDryCave(){say([[A,'Σκοτάδι πίσσα, κι ένα φανάρι άδειο. Πρώτα πετρέλαιο.'],...(has('oil')?[[A,'Το μπιτονάκι το \'χω. Ν\' ανοίξω τις αποσκευές και να γεμίσω το φανάρι.']]:[])])}
+function caveOil(){say([[A,has('lantern')?'Το πετρέλαιο είναι για το φανάρι, όχι για τη σπηλιά. Πρώτα να γεμίσω το φανάρι.':'Πετρέλαιο χωρίς φανάρι. Και τι να το κάνω;']])}
+/* the combination itself (js/bag.js combine(): tin + lantern, either way round) and the drum's tap: the same filling */
+function lanFill(){const f=S.f,was=lanOut();
+ if(f.oiled)return {t:['Γεμάτο ως πάνω. Το υπόλοιπο το κρατάω, για ώρα ανάγκης.']};
+ f.oiled=1;sfx('lantern',{x:hx});drawInv();if(typeof render==='function')render();
+ note('Γέμισα το φανάρι του Παντελή με πετρέλαιο.');save();
+ try{SND.pulse.thin(2);SND.pulse.human(true,{hold:20})}catch(e){}   /* relief: two thin bars, then a human swing — the level never moves */
+ return {ok:1,t:was?['Ξεβιδώνω την τάπα. Το πετρέλαιο γλουγλουκίζει μέσα στο ντεπόζιτο. Μυρίζει λιμάνι.','Στη βάση, σφηνωμένο, ένα κουτί σπίρτα του Παντελή. Το πρώτο σπάει. Το δεύτερο πιάνει.','Η φλόγα σηκώνεται ίσια, κίτρινη. Τώρα ναι. Τώρα βγάζει τη νύχτα.']
+  :['Το γεμίζω ως πάνω, όσο ακόμα καίει. Η φλόγα ούτε που το καταλαβαίνει.','Καλύτερα τώρα, παρά μέσα στο σκοτάδι.']}}
+/* Stathis's drum (scene `inside`): the tin; the lantern filled at the tap; the tin shown to it */
+function barrel(){const f=S.f;
+ if(f.oilCan)return say([['','Το βαρέλι με το πετρέλαιο. Η βρυσούλα στάζει αργά, μια σταγόνα κάθε τόσο.'],[A,'Η μηχανή ήρθε τον Ιούνιο. Το βαρέλι έμεινε.']]);
+ f.oilCan=1;give('oil');f.oilFrom=f.oilFrom||'barrel';render();save();
+ say([['','Ένα παλιό βαρέλι, γραμμένο με πινέλο: «ΠΕΤΡΕΛΑΙΟ». Από τα χρόνια που η λυχνία έκαιγε φλόγα.'],['','Στη βρυσούλα του κρέμεται ένα μπιτονάκι. Το γεμίζεις.'],
+  [A,'Ο Στάθης το κρατάει ακόμα γεμάτο. Για ώρα ανάγκης.'],...(lanOut()?[[A,'Να το φανάρι μου γεμάτο. Στις αποσκευές, μαζί με το μπιτονάκι.']]:[])])}
+function barrelLan(){const r=lanFill();
+ if(!r.ok)return say([[A,r.t[0]]]);
+ say([['','Ανοίγεις τη βρυσούλα πάνω από το ντεπόζιτο. Το πετρέλαιο τρέχει χοντρό, κίτρινο στο φεγγάρι.'],[A,r.t[r.t.length-1]]])}
+function barrelOil(){say([[A,S.f.oiled?'Το μπιτονάκι είναι μισό. Φτάνει.':'Γεμάτο είναι. Το φανάρι θέλει πετρέλαιο, όχι το μπιτόνι.']])}
+/* Kyra-Maria (harbour, cycle 1): she knows Pantelis's lantern — her tin for her lamps (S.f.mOil); a hint first while it still burns (S.f.mLan) */
+function mariaOil(){const f=S.f;
+ if(f.mOil||has('oil'))return say([[M,has('oil')?'Το μπιτονάκι το \'χεις, παιδί μου. Γέμισ\' το, μη στέκεσαι.':'Άλλο δεν έχω, Άρη. Μόνο όσο κρατάω για τις λάμπες μου.']]);
+ f.mOil=1;give('oil');f.oilFrom=f.oilFrom||'maria';save();
+ say([[M,'Τι κρατάς εκεί; Του Παντελή είναι αυτό.'],[A,lanOut()?'Στέγνωσε. Στο στόμα της σπηλιάς.':'Καίει ακόμα. Με τον πάτο του.'],
+  [M,'Ε, βέβαια. Ποτέ δεν το γεμίζει ως πάνω. Τσιγκούνης.'],['','Χώνεται στην πόρτα και ξαναβγαίνει με ένα μπιτονάκι. Το σκουπίζει στην ποδιά της.'],
+  [M,'Για τις λάμπες μου. Εδώ, όταν κόβεται το ρεύμα, δεν περιμένουμε κανέναν.'],[A,'Θα σ\' το φέρω πίσω.'],[M,'Το μπιτόνι κράτα το. Τον μικρό φέρε μου.']])}
+function mariaLan(){const f=S.f;if(!f.maria||!f.coffee||!lanGate())return mariaTalk();return mariaOil()}   /* the lantern shown to her */
+
 /* ---------- beach & cave ---------- */
 function steps(){note('Ίχνη παιδιού και ένα αυλάκι από κάτι βαρύ, προς τη σπηλιά.');say([['','Πατημασιές στην υγρή άμμο. Μικρές, γυμνά πόδια. Και δίπλα, ένα αυλάκι — σαν να σερνόταν κάτι βαρύ.'],[A,'Ένα παιδί. Που τραβούσε έναν άντρα.'],[A,'Προς τη σπηλιά.']])}   /* Ζ4: Κ1.Σ10 */
 function caveGo(){
  if(S.f.cave)return goto('cave',606,468);
- say([[A,has('lantern')?'Σκοτάδι πίσσα. Κάτι από τις τσέπες μου ίσως βοηθούσε.':'Σκοτάδι πίσσα. Χωρίς φως δεν κάνω ούτε βήμα εκεί μέσα.']]);
+ say([[A,!has('lantern')?'Σκοτάδι πίσσα. Χωρίς φως δεν κάνω ούτε βήμα εκεί μέσα.':lanOut()?'Σκοτάδι πίσσα. Και το φανάρι μου, άδειο.':'Σκοτάδι πίσσα. Κάτι από τις τσέπες μου ίσως βοηθούσε.']]);
 }
-function caveEnter(){sfx('lantern',{x:hx});S.f.cave=1;goto('cave',606,468);if(S.f.metN)return;busy=true;const st_=$('#stage');st_.classList.add('dark');sfx('beat');setTimeout(()=>{st_.classList.remove('dark');busy=false;caveIntro()},1400)}
+function caveEnter(){const f=S.f;
+ if(lanGate()){if(!f.lanDry)return lanGutter();return lanDryCave()}   /* Ζ9γ1: the lantern runs dry at the cave's mouth; oil first */
+ sfx('lantern',{x:hx});S.f.cave=1;goto('cave',606,468);if(S.f.metN)return;busy=true;const st_=$('#stage');st_.classList.add('dark');sfx('beat');setTimeout(()=>{st_.classList.remove('dark');busy=false;caveIntro()},1400)}
 function bag(){   /* Ζ4: Κ1.Σ10 — [ΕΠΙΛΟΓΗ — περιμένει]; ↺ on the next touch; the sea takes it only with «Τον αφήνω» */
  sfx('print',{x:hx});ask('','Τι κάνεις;',[
   {t:'Τον κρατάω ακέραιο, για τον Λευτέρη.',fn(){bagTake();E(2,0,1,'Κράτησες τον σάκο ακέραιο για τον ιδιοκτήτη του.');say([[A,'Δικός του είναι. Θα του τον δώσω στο χέρι.']])}},

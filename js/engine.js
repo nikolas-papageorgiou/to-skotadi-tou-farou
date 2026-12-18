@@ -141,7 +141,8 @@ const CUR=(()=>{
 const itemCur={};
 function curItem(k){ /* a small version of the held item inside a gold ring (scaled to stay inside it: reviewer note 4) */
  const body=ITEMS[k].ic.replace(/<svg[^>]*>/,'').replace(/<\/svg>\s*$/,'');
- return itemCur[k]||(itemCur[k]=`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18.6" fill="#0b0f10" fill-opacity=".78" stroke="#0b0f10" stroke-width="2.6"/><circle cx="20" cy="20" r="18" fill="none" stroke="#d8bd78" stroke-width="1.9"/><g transform="translate(20 20) scale(.9) translate(-20 -20)">${body}</g></svg>`)}") 16 16, pointer`);
+ const ck=k+':'+body.length;   /* Ζ9γ1: an item drawn in two states (the lantern, dry or burning) gets a cursor for each */
+ return itemCur[ck]||(itemCur[ck]=`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18.6" fill="#0b0f10" fill-opacity=".78" stroke="#0b0f10" stroke-width="2.6"/><circle cx="20" cy="20" r="18" fill="none" stroke="#d8bd78" stroke-width="1.9"/><g transform="translate(20 20) scale(.9) translate(-20 -20)">${body}</g></svg>`)}") 16 16, pointer`);
 }
 let ptr=null,curQ=0,curK='',curCss='',clTxt='',clW=0;
 function curOff(){ /* forget the pointer: plain cursor, no label */

@@ -629,6 +629,12 @@ IN.barrelM=`<ellipse cx="506" cy="447" rx="27" ry="5" fill="${PAL.ink0}" opacity
  +`<ellipse cx="508" cy="405" rx="21" ry="5" fill="${PAL.stoneDk}"/><ellipse cx="508" cy="405" rx="21" ry="5" fill="${PAL.ink2}" opacity=".45"/>`
  +`<path d="M512 400.4Q526 401.4 529 405" stroke="${PAL.moon}" stroke-width="1" fill="none" opacity=".6"/><ellipse cx="514" cy="404" rx="4" ry="1.5" fill="${PAL.ink0}"/>`
  +`<text x="508" y="429" font-size="4.4" font-family="${FONT}" font-weight="700" letter-spacing=".5" text-anchor="middle" fill="${PAL.paper}" opacity=".18">ΠΕΤΡΕΛΑΙΟ</text>`;
+/* Ζ9γ1: a brass tap low on the drum, and the small tin hung on it (drawn while it is there) */
+IN.barrelM+=`<path d="M520 436h6v2.4h-2.4v3.4h-1.6v-3.4H520Z" fill="${PAL.bronzeDk}" stroke="${PAL.ink0}" stroke-width=".7"/><path d="M520.4 436.4h5" stroke="${PAL.gold}" stroke-width=".6" opacity=".6"/>`;
+IN.tinM=`<g transform="translate(539,447)"><ellipse rx="8" ry="1.8" fill="${PAL.ink0}" opacity=".55"/>`
+ +`<path d="M-3.4 -14.5V-18H2.6V-14.5" stroke="${PAL.ink0}" stroke-width="1.6" fill="none"/><path d="M3.6 -12.5L7.4 -17.6" stroke="${PAL.ink0}" stroke-width="2" stroke-linecap="round"/>`
+ +`<path d="M-5.6 0V-13Q-5.6 -14.5 -4 -14.5H3.4L5.6 -12.4V0Z" fill="#3f4a3c"/><path d="M-5.6 0V-13Q-5.6 -14.5 -4 -14.5H-1V0Z" fill="url(#aX)" opacity=".55"/>`
+ +`<rect x="-3.6" y="-9" width="6.6" height="4" fill="${PAL.paper}" opacity=".32"/><path d="M-4.8 -1V-12.6" stroke="${PAL.moon}" stroke-width=".8" opacity=".5"/><path d="M-3.2 -14.2H3" stroke="${PAL.moon}" stroke-width=".6" opacity=".45"/></g>`;
 IN.chairM=`<path d="M156 504V440h9v64ZM209 504V440h9v64Z" fill="${PAL.bronzeDeep}"/><path d="M156 504V440h9v64ZM209 504V440h9v64Z" fill="${PAL.ink1}" opacity=".55"/>`
  +`<path d="M164.2 442V504M217.2 442V504" stroke="${PAL.moonDk}" stroke-width=".8" opacity=".3"/>`
  +`<path d="M151 446Q187 428 223 446V436Q187 420 151 436Z" fill="${PAL.bronzeDeep}"/><path d="M151 446Q187 428 223 446V436Q187 420 151 436Z" fill="${PAL.ink1}" opacity=".35"/>`
@@ -1853,7 +1859,7 @@ harbor:{name:'Το λιμάνι',w:[30,770,405,488],s:[.78,1.05],
     sc = truthy when go() really changes scene: only then a double-click/double-tap on an exit jumps at once (else it is a run) */
  hs:()=>[
   {id:'boat',k:'look',ex:'Η «Γαλήνη» γέρνει στα βράχια σαν να αφουγκράζεται κάτι κάτω από το νερό. Το όνομά της μοιάζει απόψε με κοροϊδία.',r:[248,262,126,108],n:'Η «Γαλήνη»',at:[300,412],go:boat,use:{lantern:boatLamp}},
-  ...(cfMaria()?[]:[{id:'maria',k:'talk',ex:'Μαύρα ρούχα, μαύρο μαντίλι. Κοιτάζει τη θάλασσα σαν να περιμένει να της επιστρέψει κάτι που της χρωστάει.',r:[188,326,56,100],n:'Κυρα-Μαρία',at:[262,440],go:mariaTalk}]),   // Ζ8α: inside the café from 1.Α to 3.Α
+  ...(cfMaria()?[]:[{id:'maria',k:'talk',ex:'Μαύρα ρούχα, μαύρο μαντίλι. Κοιτάζει τη θάλασσα σαν να περιμένει να της επιστρέψει κάτι που της χρωστάει.',r:[188,326,56,100],n:'Κυρα-Μαρία',at:[262,440],go:mariaTalk,use:{lantern:mariaLan}}]),   // Ζ9γ1: show her the lantern   // Ζ8α: inside the café from 1.Α to 3.Α
   {id:'plaque',k:'look',ex:'Πέτρα για τους πνιγμένους, φαγωμένη από το αλάτι. Σε αυτό το νησί οι νεκροί έχουν πάντα την καλύτερη θέση στην προκυμαία.',r:[398,296,68,104],n:'Μνημείο',at:[432,425],go:plaque},
   {id:'crate',k:S.f.lantern?'look':'take',ex:S.f.lantern?'Βρεγμένα δίχτυα που μυρίζουν σαν κάτι που έμεινε πολύ καιρό στον βυθό.':'Πάνω στο κιβώτιο ένα φανάρι καίει μόνο του. Κάποιος το άφησε αναμμένο — κι έφυγε βιαστικά.',r:[572,360,76,82],n:'Κιβώτιο',at:[612,456],go:crate},
   {id:'far',k:'look',ex:beamOn()?'Το φως γυρίζει. Κι όμως, για μια στιγμή, μου φάνηκε πως σταμάτησε πάνω μου.':redWin()?'Μαύρος πύργος. Χαμηλά, ένα κόκκινο ορθογώνιο κοιτάζει το λιμάνι.':'Σβηστός. Ένα μαύρο δόντι πάνω στον κάβο, που δαγκώνει τον ουρανό.',r:[668,142,46,96],n:'Ο φάρος',at:null,
@@ -2032,10 +2038,14 @@ inside:{name:'Μέσα στον φάρο',w:[40,640,412,488],s:[.92,1.1],
  occ:()=>[
   /* the oil drum for the lamp, standing in the moonlight: Aris walks behind it when his feet are above y=446 */
   {id:'barrel',base:446,box:[478,396,58,58],m:IN.barrelM},
+  /* Ζ9γ1: the tin that hangs by the drum's tap, until Aris takes it (S.f.oilCan) */
+  ...(S.f.oilCan?[]:[{id:'tin',base:447,box:[530,426,18,24],m:IN.tinM}]),
   /* the keeper's chair at the very front: always in front of Aris */
   {id:'chair',base:520,box:[148,428,78,76],m:IN.chairM}
  ],
  hs:()=>[
+  /* Ζ9γ1 (SCENARIO «Συνδυασμοί», Σ1): Stathis's paraffin drum — the second source of oil for the lantern (a tin; or the lantern filled at the tap) */
+  {id:'barrel',k:S.f.oilCan?'look':'take',ex:S.f.oilCan?'Το βαρέλι με το πετρέλαιο. Από τα χρόνια που η λυχνία έκαιγε φλόγα.':'Ένα παλιό βαρέλι, γραμμένο με πινέλο: «ΠΕΤΡΕΛΑΙΟ». Στη βρυσούλα του κρέμεται ένα μπιτονάκι.',r:[476,392,76,58],n:'Βαρέλι πετρελαίου',at:[458,458],go:barrel,use:{lantern:barrelLan,oil:barrelOil}},
   {id:'log',k:'look',ex:'Το ημερολόγιο του φύλακα, ανοιχτό. Τα γράμματα γέρνουν όλο και πιο πολύ προς το τέλος της σελίδας.',r:[90,304,124,40],n:'Ημερολόγιο φάρου',at:[116,434],go:logbook},
   {id:'bottle',k:'look',ex:S.f.bottle?'Το άδειο μπουκάλι, εκεί που το βρήκα. Δεν είναι δικό μου να το πετάξω.':'Κάτι γυαλίζει κάτω από το γραφείο. Κάποιος το έσπρωξε εκεί για να μη φαίνεται.',r:[206,362,50,44],n:'Κάτω από το γραφείο',at:[264,440],go:bottle},
   {id:'argos',k:'talk',ex:S.f.argos==='kill'?'Η οθόνη είναι μαύρη. Βλέπω μόνο το είδωλό μου. Δεν είμαι σίγουρος ότι είναι μόνο αυτό.':'Μια οθόνη με ένα όνομα: ΑΡΓΟΣ. Το λαμπάκι από κάτω δεν αναβοσβήνει. Κοιτάζει.',r:[246,188,92,76],n:'ΑΡΓΟΣ',at:[292,434],go:argosConsole},
@@ -2199,7 +2209,7 @@ beach:{name:'Η παραλία',w:[150,780,398,488],s:[.8,1.05],
   ...(k4Rock()?[{id:'nrock',base:392,box:[226,384,76,34],m:`<path d="M228 416Q232 398 246 392Q262 386 280 391Q296 397 300 416Z" fill="${PAL.ink1}"/><path d="M234 404Q246 393 262 390Q276 389 288 394" stroke="${PAL.moon}" stroke-width="1" fill="none" opacity=".35"/><path d="M226 414Q240 410 252 415Q266 411 280 415Q292 411 302 414" stroke="${PAL.salt}" stroke-width="1.4" fill="none" opacity=".45"/>`}]:[])
  ],
  hs:()=>[
-  {id:'cave',k:'exit',sc:!!S.f.cave,ex:S.f.cave?'Το στόμα της σπηλιάς. Ξέρω πια τι κρύβει — κι όμως το σκοτάδι του δεν μίκρυνε καθόλου.':'Μια σπηλιά στη βάση του βράχου. Το σκοτάδι εκεί μέσα είναι πυκνό, σχεδόν υγρό.',r:[54,262,150,164],n:'Σπηλιά',at:[214,432],go:caveGo,use:{lantern:caveEnter}},
+  {id:'cave',k:'exit',sc:!!S.f.cave,ex:S.f.cave?'Το στόμα της σπηλιάς. Ξέρω πια τι κρύβει — κι όμως το σκοτάδι του δεν μίκρυνε καθόλου.':'Μια σπηλιά στη βάση του βράχου. Το σκοτάδι εκεί μέσα είναι πυκνό, σχεδόν υγρό.',r:[54,262,150,164],n:'Σπηλιά',at:[214,432],go:caveGo,use:{lantern:caveEnter,oil:caveOil}},
   {id:'steps',k:'look',ex:'Πατημασιές στη βρεγμένη άμμο. Η θάλασσα δεν τις έχει σβήσει ακόμα. Θα τις σβήσει.',r:[334,426,124,30],n:'Πατημασιές',at:[420,446],go:steps},
   ...(S.f.bagTaken?[]:[{id:'bag',k:'take',ex:'Ένας πορτοκαλί σάκος, πεταμένος στην άμμο. Μοιάζει να τον ξέβρασε το κύμα — ή κάποιος που βιαζόταν.',r:[532,338,66,52],n:'Σάκος',at:[566,420],go:bag}]),
   {id:'plank',k:'look',ex:'Ένα σανίδι, ξεβρασμένο. Τα καρφιά του είναι ακόμα γυαλιστερά· δεν πρόλαβαν να σκουριάσουν.',r:[378,346,100,44],n:'Σανίδι',at:[426,420],go:()=>say([['','Ένα σανίδι με γαλάζια μπογιά. Από την κουπαστή της «Γαλήνης».']])},
@@ -2240,10 +2250,10 @@ cave:{name:'Η σπηλιά',w:[120,770,420,488],s:[.82,1.02],
 
 /* items: ic = pocket icon / held-item cursor (40x40, kept inside a r≈15 circle so it never spills over the cursor ring);
    big = the large drawing in the satchel screen (js/bag.js; 160x160, ids made unique per copy there) */
-const ITEMS={
- lantern:{n:'Φανάρι',d:'Φανάρι πετρελαίου. Ακόμα καίει.',
-  ic:'<svg viewBox="0 0 40 40"><circle cx="20" cy="21" r="12" fill="#ffd37a" opacity=".22"/><path d="M15.5 10.5Q20 3.5 24.5 10.5" stroke="#0b0f10" stroke-width="4" fill="none"/><path d="M15.5 10.5Q20 3.5 24.5 10.5" stroke="#d8bd78" stroke-width="1.8" fill="none"/><path d="M13 10.5h14l-2 3.5H15z" fill="#4a524f" stroke="#0b0f10" stroke-width="1.3" stroke-linejoin="round"/><rect x="14" y="14" width="12" height="13" rx="4" fill="#ffd37a" stroke="#0b0f10" stroke-width="1.6"/><path d="M20 25q-3.2-3 0-7.5q3.2 4.5 0 7.5z" fill="#fff6d8"/><path d="M12.5 27h15l-1.2 5H13.7z" fill="#4a524f" stroke="#0b0f10" stroke-width="1.3" stroke-linejoin="round"/><path d="M14.5 28.6h11" stroke="#d8bd78" stroke-width=".9" opacity=".8"/></svg>',
-  big:`<svg viewBox="0 0 160 160" aria-hidden="true"><defs>
+/* Ζ9γ1 — Pantelis's lantern, burning and dry (the dry one: no halo, a dark sooty glass, a charred wick and a thread of smoke) */
+const lanOut=()=>!!(typeof S!=='undefined'&&S&&S.f&&S.f.lanDry&&!S.f.oiled);
+const LAN={ic:'<svg viewBox="0 0 40 40"><circle cx="20" cy="21" r="12" fill="#ffd37a" opacity=".22"/><path d="M15.5 10.5Q20 3.5 24.5 10.5" stroke="#0b0f10" stroke-width="4" fill="none"/><path d="M15.5 10.5Q20 3.5 24.5 10.5" stroke="#d8bd78" stroke-width="1.8" fill="none"/><path d="M13 10.5h14l-2 3.5H15z" fill="#4a524f" stroke="#0b0f10" stroke-width="1.3" stroke-linejoin="round"/><rect x="14" y="14" width="12" height="13" rx="4" fill="#ffd37a" stroke="#0b0f10" stroke-width="1.6"/><path d="M20 25q-3.2-3 0-7.5q3.2 4.5 0 7.5z" fill="#fff6d8"/><path d="M12.5 27h15l-1.2 5H13.7z" fill="#4a524f" stroke="#0b0f10" stroke-width="1.3" stroke-linejoin="round"/><path d="M14.5 28.6h11" stroke="#d8bd78" stroke-width=".9" opacity=".8"/></svg>',
+ big:`<svg viewBox="0 0 160 160" aria-hidden="true"><defs>
    <radialGradient id="lH" cx=".5" cy=".55" r=".5"><stop offset="0" stop-color="#ffd37a" stop-opacity=".5"/><stop offset="1" stop-color="#ffd37a" stop-opacity="0"/></radialGradient>
    <linearGradient id="lM" x1="0" x2="1"><stop offset="0" stop-color="#252a28"/><stop offset=".42" stop-color="#6f7772"/><stop offset=".6" stop-color="#4c5450"/><stop offset="1" stop-color="#1a1e1d"/></linearGradient>
    <radialGradient id="lG" cx=".5" cy=".62" r=".62"><stop offset="0" stop-color="#fff3c9"/><stop offset=".45" stop-color="#ffcf6a" stop-opacity=".9"/><stop offset="1" stop-color="#9a5a22" stop-opacity=".6"/></radialGradient></defs>
@@ -2261,7 +2271,35 @@ const ITEMS={
    <path d="M47 132Q80 141 113 132V139Q80 148 47 139Z" fill="#1b1f1e" stroke="#0b0f10" stroke-width="2.2"/>
    <path d="M57 117Q80 121 103 117" stroke="#d8bd78" stroke-width="1.6" opacity=".75" fill="none"/>
    <circle cx="117" cy="121" r="5.5" fill="#8a7a50" stroke="#0b0f10" stroke-width="1.8"/><path d="M112 121h-3" stroke="#0b0f10" stroke-width="2.4"/><path d="M114.5 119.5h5" stroke="#3d351f" stroke-width="1.4"/>
-   <circle cx="64" cy="127" r="2.2" fill="#6b3a22" opacity=".8"/><circle cx="95" cy="129" r="1.6" fill="#6b3a22" opacity=".7"/><circle cx="72" cy="136" r="1.4" fill="#6b3a22" opacity=".6"/></svg>`},
+   <circle cx="64" cy="127" r="2.2" fill="#6b3a22" opacity=".8"/><circle cx="95" cy="129" r="1.6" fill="#6b3a22" opacity=".7"/><circle cx="72" cy="136" r="1.4" fill="#6b3a22" opacity=".6"/></svg>`};
+LAN.icDry=LAN.ic.replace('<circle cx="20" cy="21" r="12" fill="#ffd37a" opacity=".22"/>','')
+ .replace('fill="#ffd37a" stroke="#0b0f10" stroke-width="1.6"/>','fill="#2c3230" stroke="#0b0f10" stroke-width="1.6"/>')
+ .replace('<path d="M20 25q-3.2-3 0-7.5q3.2 4.5 0 7.5z" fill="#fff6d8"/>','<path d="M20 26v-3" stroke="#0b0f10" stroke-width="1.8"/><path d="M20 22.5q-1.6-2 0-3.6q1.6-1.6 0-3.4" stroke="#8f9c99" stroke-width="1" fill="none" opacity=".7"/>');
+LAN.bigDry=LAN.big.replace('<circle cx="80" cy="86" r="74" fill="url(#lH)"/>','')
+ .replace('fill="url(#lG)"','fill="url(#lD)"')
+ .replace('</defs>','<linearGradient id="lD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#101312"/><stop offset=".55" stop-color="#2c3230"/><stop offset="1" stop-color="#3d3a30"/></linearGradient></defs>')
+ .replace('stroke="#fffbe8" stroke-width="3.2" fill="none" opacity=".55"','stroke="#cfe2e8" stroke-width="2.2" fill="none" opacity=".22"')
+ .replace(/<path d="M80 100Q69 90[^>]*\/><path d="M80 98Q75 92[^>]*\/>/,'<path d="M80 99V91" stroke="#0b0f10" stroke-width="3.4" stroke-linecap="round"/><path d="M80 89.5q-5-6 0-11t0-11q-4-5 1-9" stroke="#8f9c99" stroke-width="1.8" fill="none" opacity=".55" stroke-linecap="round"/>');
+const ITEMS={
+ /* Ζ9γ1: the lantern has two states — burning, or dry (S.f.lanDry and not yet S.f.oiled: lanOut()) — drawn from the same lines */
+ lantern:{n:'Φανάρι',get d(){return lanOut()?'Φανάρι πετρελαίου. Σβηστό — θέλει πετρέλαιο.':'Φανάρι πετρελαίου. Ακόμα καίει.'},
+  get ic(){return lanOut()?LAN.icDry:LAN.ic},get big(){return lanOut()?LAN.bigDry:LAN.big}},
+ /* Ζ9γ1: a small tin of lamp paraffin (Maria's, for her lamps; or filled at Stathis's drum in the lighthouse) */
+ oil:{n:'Πετρέλαιο',get d(){return S&&S.f&&S.f.oiled?'Ένα μπιτονάκι πετρέλαιο, μισό πια.':'Ένα μπιτονάκι πετρέλαιο, για λάμπες.'},
+  ic:'<svg viewBox="0 0 40 40"><circle cx="20" cy="22" r="12" fill="#d8bd78" opacity=".12"/><path d="M15 14V10.5H24V14" stroke="#0b0f10" stroke-width="3.4" fill="none"/><path d="M15 14V10.5H24V14" stroke="#a7ada6" stroke-width="1.4" fill="none"/><path d="M26 16L30.5 9.5" stroke="#0b0f10" stroke-width="3.6" stroke-linecap="round"/><path d="M26 16L30.5 9.5" stroke="#a7ada6" stroke-width="1.5" stroke-linecap="round"/><path d="M12.5 14H26L29 17V31.5Q29 33.5 27 33.5H13Q11 33.5 11 31.5V16Q11 14 12.5 14Z" fill="#55644f" stroke="#0b0f10" stroke-width="1.6" stroke-linejoin="round"/><path d="M11.5 19.5H28.5M11.5 29H28.5" stroke="#2a2f2d" stroke-width="1.2"/><rect x="14.5" y="21.5" width="9.5" height="5.6" rx=".6" fill="#d9cfb6" opacity=".75"/><path d="M16 24.3h6.5" stroke="#6a2c10" stroke-width="1"/><path d="M12.6 17V31" stroke="#cfe2e8" stroke-width=".9" opacity=".5"/></svg>',
+  big:`<svg viewBox="0 0 160 160" aria-hidden="true"><defs>
+   <linearGradient id="oT" x1="0" x2="1"><stop offset="0" stop-color="#2b3329"/><stop offset=".38" stop-color="#66765f"/><stop offset=".62" stop-color="#4b5946"/><stop offset="1" stop-color="#1c221b"/></linearGradient>
+   <radialGradient id="oH"><stop offset="0" stop-color="#d8bd78" stop-opacity=".14"/><stop offset="1" stop-color="#d8bd78" stop-opacity="0"/></radialGradient></defs>
+   <circle cx="80" cy="88" r="70" fill="url(#oH)"/><ellipse cx="80" cy="146" rx="50" ry="5" fill="#000" opacity=".45"/>
+   <path d="M58 46V30Q58 24 64 24H92Q98 24 98 30V46" stroke="#0b0f10" stroke-width="9" fill="none" stroke-linejoin="round"/><path d="M58 46V30Q58 24 64 24H92Q98 24 98 30V46" stroke="#9aa19a" stroke-width="4" fill="none" stroke-linejoin="round"/>
+   <path d="M104 56L124 28" stroke="#0b0f10" stroke-width="12" stroke-linecap="round"/><path d="M104 56L124 28" stroke="#8d958e" stroke-width="6" stroke-linecap="round"/><ellipse cx="124" cy="27" rx="5" ry="3" transform="rotate(-54 124 27)" fill="#1a1e1d" stroke="#0b0f10" stroke-width="2"/>
+   <path d="M128 31Q136 34 133 42" stroke="#c9b48a" stroke-width="1.6" fill="none" opacity=".7"/>
+   <path d="M46 46H106L118 58V134Q118 142 110 142H50Q42 142 42 134V52Q42 46 46 46Z" fill="url(#oT)" stroke="#0b0f10" stroke-width="2.8" stroke-linejoin="round"/>
+   <path d="M43 66H117M43 120H117" stroke="#1a2019" stroke-width="3"/><path d="M43 64H117M43 118H117" stroke="#9aa79a" stroke-width="1" opacity=".35"/>
+   <path d="M48 52V136" stroke="#cfe2e8" stroke-width="2.4" opacity=".35" stroke-linecap="round"/>
+   <g transform="rotate(-3 80 93)"><rect x="56" y="78" width="46" height="30" rx="2" fill="#d9cfb6" stroke="#0b0f10" stroke-width="1.6"/><path d="M61 86H97" stroke="#8a7a50" stroke-width="1"/>
+    <text x="79" y="101" font-size="9.5" font-weight="700" letter-spacing="1" font-family="Noto Sans, DejaVu Sans, sans-serif" text-anchor="middle" fill="#6a2c10" textLength="38" lengthAdjust="spacingAndGlyphs">ΠΕΤΡΕΛΑΙΟ</text></g>
+   <circle cx="60" cy="128" r="2.2" fill="#6a2c10" opacity=".7"/><circle cx="103" cy="74" r="1.6" fill="#6a2c10" opacity=".6"/><path d="M88 128q6 3 12 0" stroke="#6a2c10" stroke-width="2" fill="none" opacity=".45"/></svg>`},
  fuse:{n:'Ασφάλεια',d:'Καινούργια ασφάλεια για τον πίνακα του φάρου.',
   ic:'<svg viewBox="0 0 40 40"><g transform="rotate(-35 20 20)"><rect x="7.5" y="17" width="6" height="6" rx="1" fill="#b9c0c2" stroke="#0b0f10" stroke-width="1.3"/><rect x="26.5" y="17" width="6" height="6" rx="1" fill="#b9c0c2" stroke="#0b0f10" stroke-width="1.3"/><rect x="12" y="13.5" width="16" height="13" rx="2.5" fill="#e6dfcd" stroke="#0b0f10" stroke-width="1.6"/><path d="M14.5 13.5v13M25.5 13.5v13" stroke="#8d9598" stroke-width="2"/><circle cx="20" cy="20" r="2.4" fill="#b8442f" stroke="#0b0f10" stroke-width=".9"/></g></svg>',
   big:`<svg viewBox="0 0 160 160" aria-hidden="true"><defs>

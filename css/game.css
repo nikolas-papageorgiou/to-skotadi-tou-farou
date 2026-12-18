@@ -225,6 +225,21 @@ html.rm .ai.speak .txt::after{animation:none}
 .bt{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 6px 8px;border-radius:12px;border:1px solid #2a4448;background:radial-gradient(circle at 50% 38%,#1d3d42,#0d2024 70%);min-height:44px;transition:transform .15s}
 .bt:hover{border-color:#d8bd7888;transform:translateY(-2px)}
 .bt.on{border-color:var(--gold);box-shadow:0 0 0 2px #ffd37a40,0 0 24px #ffd37a26}
+/* Ζ9γ1: combining — a drag (touch and mouse: the pointer never pans the grid), the target lit; «Χρήση με…» marks the targets */
+.bag-grid .bt{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.bt.drag{opacity:.4;transform:scale(.94)}
+.bag-grid.dragging .bt:not(.drag){border-style:dashed;border-color:#d8bd7866}
+.bt.drop,.bag-grid.dragging .bt.drop{border-style:solid;border-color:var(--lamp);box-shadow:0 0 0 3px #ffd37a66,0 0 26px #ffd37a55;transform:translateY(-3px) scale(1.05)}
+.bag-grid.picking .bt.tgt{border-style:dashed;border-color:#d8bd78aa}
+.bag-grid.picking .bt.tgt:hover,.bag-grid.picking .bt.tgt:focus-visible{border-style:solid;border-color:var(--lamp)}
+.bt.hit{animation:btHit .6s ease-out}
+@keyframes btHit{40%{box-shadow:0 0 0 3px #ffd37a88,0 0 30px #ffd37a66}}
+.bag-ghost{position:fixed;left:0;top:0;z-index:9999;width:92px;height:92px;pointer-events:none;border-radius:50%;background:radial-gradient(circle,#1d3d42dd 0,#0d202400 72%);filter:drop-shadow(0 8px 14px #000a);opacity:.94}
+.bag-ghost svg{width:100%;height:100%;display:block}
+.chip:focus-visible,.bt:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.bag-hint.t{display:none}
+@media (hover:none) and (pointer:coarse){.bag-hint.t{display:block}}
+html.rm .bt.hit,html.rm .bt.drop{animation:none;transform:none}
 .bt.held::after{content:"στο χέρι";position:absolute;top:6px;right:6px;font:700 11px "Advent Pro",sans-serif;color:#1c1608;background:var(--gold);padding:1px 6px;border-radius:6px}
 .ba{display:block;width:92px;height:92px}.ba svg{width:100%;height:100%;display:block;filter:drop-shadow(0 4px 6px #000a)}
 .bn{font:700 16px/1.15 "Advent Pro","Noto Sans",sans-serif;letter-spacing:.03em;color:#f1e6c8;text-align:center}
