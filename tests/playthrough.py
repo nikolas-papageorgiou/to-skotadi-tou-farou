@@ -11502,7 +11502,7 @@ def run_combine(browser, base_url, page_path, label):
 # A static check (no browser): every PEX key must be the first match of at least one line of its speaker. A key that matches
 # nothing (the line was rewritten) or that never wins (a shorter key before it) is dead — the face it was meant for falls to
 # the keyword heuristic. Lines are the string literals of `[A|M|N|L|MK, …]` and `ask(A|M|N|L|MK, …)` in the story files.
-PEX_SPK = {"A": "aris", "M": "maria", "N": "nikos", "L": "lef", "MK": "mark", "DN": "danai", "VL": "vla"}   # Ζ9δ1: Danae, Vlachou
+PEX_SPK = {"A": "aris", "M": "maria", "N": "nikos", "L": "lef", "MK": "mark", "DN": "danai", "VL": "vla", "EL": "ele"}   # Ζ9δ1: Danae, Vlachou; Ζ9δ2: Eleni
 PEX_FILES = ["story.js", "cycle.js", "tension.js", "puzzle.js", "bag.js", "closeup.js", "engine.js", "art.js"]
 _JS_LIT = r"'((?:[^'\\]|\\.)*)'|`((?:[^`\\]|\\.)*)`|\"((?:[^\"\\]|\\.)*)\""
 
@@ -11533,7 +11533,7 @@ def pex_lines():
             j += 1
         return src[i:j]
     lines = {k: [] for k in PEX_SPK.values()}
-    for m in re.finditer(r"(?:\[|\bask\()\s*(A|M|N|L|MK|DN|VL)\s*,", src):
+    for m in re.finditer(r"(?:\[|\bask\()\s*(A|M|N|L|MK|DN|VL|EL)\s*,", src):
         for a, b, c in re.findall(_JS_LIT, arg(m.end())):
             lines[PEX_SPK[m.group(1)]].append(a or b or c)
     return lines
@@ -11709,12 +11709,172 @@ def run_women(browser, base_url, page_path, label):
         b2.close()
 
 
+# --- Ζ9δ2: the island's doctor, Ελένη — her face, her role, her lines; the women's silhouettes in the scenes -----------------------
+def check_eleni(g):
+    """Ελένη's portrait (6 expressions, her own face); Π1 — her lines from the boat, the boat by the quay then out on the water, gone
+    with the prologue (P1BOAT 1 → 2 → 0, a sprite behind Aris); Κ2.Α — she gives the news on the café's telephone, then the page of her
+    notebook that ΑΡΓΟΣ asked her to «correct»: a walk away in the middle makes the talk vanish (no page yet) and Lefteris's next touch
+    brings it back from where it stopped (S.f.eleRec, the folder's «Η σελίδα της Ελένης»); after a hung-up call (↺) the page comes anyway;
+    the page beside the machine's photo (S.f.linkEle); the dawn — her lines, the page handed over if it was never had, her figure and bag
+    on the coastguard's deck until she goes down to room Β′, her line at the vitals board; Danae's photo by the café's telephone; the
+    report — her page rides along with the proof, never a proof by itself. Shots eleni-*.png (390x844 and 1280x800). Run alone: --only eleni"""
+    pg = g.page
+    g.path = "eleni"
+
+    def need(lines, *words):
+        j = " ".join(x[1] for x in lines)
+        miss = [w for w in words if w not in j]
+        if miss:
+            raise TestFailure(f"eleni: missing {miss} in {[x[1] for x in lines[-6:]]}")
+
+    def face(lines, key="ele"):
+        got = {x[2] for x in lines if x[0] == "Ελένη"}
+        if got != {key}:
+            raise TestFailure(f"eleni: «Ελένη» should show the portrait {key!r} (got {got})")
+
+    # 1. the portrait: every expression drawn, her own face (not Βλάχου's, not Danae's)
+    r = pg.evaluate("""() => { const o = {}; for (const x of ['neutral', 'fear', 'grief', 'hard', 'relief', 'anger']) { ptShow('Ελένη', 'Δοκιμή.', x); const e = $('#pt');
+        o[x] = {who: e.dataset.who, x: e.dataset.x, svg: e.querySelectorAll('svg path').length, h: e.innerHTML.replace(/pt\\d+b?/g, '')}; }
+      const other = {}; for (const w of ['Βλάχου', 'Δανάη']) { ptShow(w, 'Δοκιμή.', 'neutral'); other[w] = $('#pt').innerHTML.replace(/pt\\d+b?/g, ''); }
+      ptHide(); return {o, other}; }""")
+    if any(v["who"] != "ele" or v["x"] != x or v["svg"] < 12 for x, v in r["o"].items()) or len({v["h"] for v in r["o"].values()}) != 6 \
+            or r["o"]["neutral"]["h"] in r["other"].values():
+        raise TestFailure(f"eleni: the portrait ({ {x: (v['who'], v['x'], v['svg']) for x, v in r['o'].items()} })")
+    # 2. Π1 — her boat by the quay (a sprite behind Aris), her lines; the boat out on the water while the engine thins; gone after
+    pg.click("#bNew")
+    pg.wait_for_selector("#start", state="hidden")
+    pg.wait_for_function("() => RND.ready() && P1BOAT === 1", timeout=STEP_TIMEOUT)
+    o = pg.evaluate("() => { const ord = RND.order(hy); return {ord, i: ord.indexOf('eleBoat'), h: ord.indexOf('hero')}; }")
+    if o["i"] < 0 or (o["h"] >= 0 and o["i"] > o["h"]):
+        raise TestFailure(f"eleni: Π1 — the doctor's boat by the quay, behind Aris ({o})")
+    pg.wait_for_timeout(500)
+    g.shoot("eleni-p1")
+    p1, boats = [], []
+    for _ in range(60):
+        if g.state() != "more":
+            break
+        rr = pg.evaluate("() => [$('#who').textContent, $('#txt').textContent, $('#pt').dataset.who || '', $('#pt').dataset.x || '', P1BOAT]")
+        if not p1 or p1[-1][1] != rr[1]:
+            p1.append(tuple(rr[:4]))
+            boats.append(rr[4])
+        pg.click("#dlg", position={"x": 6, "y": 6})
+    need(p1, "Πήδα. Τώρα, με το κύμα.", "«Γιατρέ» με λένε όσοι πονάνε.", "Το τετράδιο όχι.", "Η βάρκα της γιατρού γυρίζει στη Σύρο", "Ενενήντα λεπτά. …Εντάξει.")
+    face(p1)
+    far = [b for (x, b) in zip(p1, boats) if "Η βάρκα της γιατρού" in x[1]]
+    if boats[0] != 1 or far != [2] or pg.evaluate("() => P1BOAT") != 0 or "eleBoat" in pg.evaluate("() => RND.order(hy)"):
+        raise TestFailure(f"eleni: Π1 — the boat near, then far, then gone ({boats}, now {pg.evaluate('() => P1BOAT')})")
+    g.expect("idle")
+    # 3. Κ2.Α — the doctor gives the news, Danae asks (answered), then the page: a walk away in the middle, Lefteris brings it back
+    pg.evaluate("""() => { Object.assign(S.f, {maria: 1, coffee: 'later', unlocked: 1, log: 1, box: 1, lantern: 1, cave: 1, metN: 1, n1: 'know', bagTaken: 1, bagLeft: 1,
+      fuseIn: 1, power: 1, k1lit: 1, k1wave: 1, sawN: 1, cafeCall: 1, cafeIn: 1, cafe: 1, k1cup: 1, stay: 'yes', vla: 1, vlaK1: 1, k1out: 1, argosLog: 1, creator: 1, racks: 1, walls: 1,
+      k2call: 1, k2callA: 1, refused: 1, k2found: 1, argos: 'advisor', k2lit: 1, lefIn: 1, lefC: 0, k2callC: 1, beam: 1}); S.t = 182; window.__FAROS_BREATH = 1e6;
+      CYC.go('2.Α', {quiet: 1}); busy = false; goto('cafe', 360, 470); render(); idle(); k2Arrive(); }""")
+    k2, end = _w_said(g)
+    need(k2, "Ελένη! Ναι, εδώ είναι.", "Μην τρομάζεις. Καλά είναι.", "Ενενήντα σφυγμοί", "το κρατάει για μικρόφωνο.", "Δανάη; Ο μπαμπάς.", "Ψέματα λες.")
+    face(k2)
+    if end != "opts" or "Θα μείνει αναμμένος" not in g.dlg_text():
+        raise TestFailure(f"eleni: Κ2.Α — Danae's question after the doctor's news ({end})")
+    g.shoot("eleni-k2-news")
+    g.choose("«Θα κάνω ό,τι μπορώ.»", expect=None)
+    k2b = []
+    for _ in range(40):   # up to her first line to Aris — then he walks off
+        if g.state() != "more":
+            raise TestFailure(f"eleni: Κ2.Α — the doctor never asked for Aris ({[x[1] for x in k2b[-4:]]})")
+        rr = pg.evaluate("() => [$('#who').textContent, $('#txt').textContent, $('#pt').dataset.who || '', $('#pt').dataset.x || '']")
+        if not k2b or k2b[-1][1] != rr[1]:
+            k2b.append(tuple(rr))
+        if rr[1].startswith("Μόλις έδεσα στη Σύρο"):
+            break
+        pg.click("#dlg", position={"x": 6, "y": 6})
+    face(k2b)
+    g.shoot("eleni-k2-page")
+    pg.locator('#hs [data-h="stove"]').click()   # Ζ1: a touch elsewhere — the talk vanishes at once; the page is not his yet
+    pg.wait_for_function("() => !DLC || DLC.key !== 'cafe:lef'", timeout=STEP_TIMEOUT)
+    _k1_said(g)
+    g.expect("idle")
+    if pg.evaluate("() => !!(S.f.eleRec || S.f.danai)"):
+        raise TestFailure("eleni: Κ2.Α — walking away mid-call must not hand over the page (nor end the call)")
+    g.hit("lef", expect=None)
+    k2c, end = _w_said(g)
+    need(k2c, "Η γιατρός. Είναι ακόμα στη γραμμή.", "Ήθελε να «διορθώσω» την εισαγωγή του Στάθη.", "Ότι γράφω με στυλό.", "Σου στέλνω τη σελίδα.")
+    if not k2c[0][1].startswith("Η γιατρός. Είναι ακόμα στη γραμμή"):
+        raise TestFailure(f"eleni: ↩ — Lefteris says she is still on the line ({k2c[:2]})")
+    face(k2c)
+    st = pg.evaluate("() => ({rec: S.f.eleRec, danai: S.f.danai, doc: S.docs.includes('ele'), note: S.notes.some(n => n.includes('Ελένης') && n.includes('39,8'))})")
+    if end != "idle" or st != {"rec": 1, "danai": 1, "doc": True, "note": True}:
+        raise TestFailure(f"eleni: Κ2.Α — the page after coming back ({end}, {st})")
+    # the page in the folder, read at 390 and 1280; beside the machine's photo — two ledgers of the same night
+    pg.evaluate("() => { bagOpen('docs'); closeUp('d:ele'); }")
+    pg.wait_for_timeout(300)
+    if "Δεν είναι μέθη" not in pg.inner_text(".bx-doc") or "συμβάντα: 0" not in pg.inner_text(".bx-doc"):
+        raise TestFailure("eleni: the page's text in the folder")
+    g.shoot("eleni-page")
+    pg.evaluate("() => { closeUpOff(); bagClose(); }")
+    c = pg.evaluate("() => { S.inv.includes('photo') || S.inv.push('photo'); const r = combine('d:ele', 'i:photo'); return {ok: r.ok, t: [].concat(r.t).join(' '), f: S.f.linkEle}; }")
+    if not c["ok"] or "Ταξινόμηση: κύμα" not in c["t"] or c["f"] != 1:
+        raise TestFailure(f"eleni: the page beside the photo ({c})")
+    # the hung-up call (↺ by Lefteris): the page has come to his phone anyway
+    pg.evaluate("() => { delete S.f.eleRec; S.docs = S.docs.filter(d => d !== 'ele'); S.f.danaiEnd = 1; S.f.danaiCut = 1; delete S.f.danai; busy = false; idle(); danaiEnd(); }")
+    cut, end = _w_said(g)
+    need(cut, "Κι η γιατρός σού έστειλε κάτι.", "«Αυτό δεν σβήνεται. — Ε.»")
+    if any(x[0] == "Ελένη" for x in cut) or pg.evaluate("() => [S.f.eleRec, S.f.danai].join()") != "1,1":
+        raise TestFailure("eleni: after ↺ — no voice on a hung-up line, the page all the same")
+    # 4. Danae's photo by the café's telephone, the village's jar
+    g.hit("danaiPh", expect=None)
+    ph, _ = _w_said(g)
+    need(ph, "Η Δανάη, στον τοίχο", "«Ό,τι μπορώ». Το κατάλαβε αμέσως.")
+    g.shoot("eleni-cafe")
+    # 5. the dawn — her figure and her bag on the coastguard's deck; her lines; the page handed over if he never had it
+    pg.evaluate(DAWN_JS, {"sc": "harbor", "t": 340, "f": {"danai": 1, "danaiP": "try", "eleRec": 0, "eleGive": 0, "eleD": 0, "mk": "free"}})
+    deck = pg.evaluate("() => { S.t = 340; render(); const d = HB.dawnDeck(); return {d: d.length, in: HB.dawnBoats().includes(d), t: S.t}; }")
+    if not deck["d"] or not deck["in"]:
+        raise TestFailure(f"eleni: the doctor on the coastguard's deck at 05:40 ({deck})")
+    pg.evaluate("() => dawnTalk()")
+    dw, _ = _w_said(g)
+    need(dw, "Η Ελένη.", "Ψέματα. Αλλά ωραίο.", "Η μικρή μέτραγε τον φάρο", "Και πάρε αυτό. Τη σελίδα.")
+    face(dw)
+    if pg.evaluate("() => [S.f.eleRec, S.f.eleD].join()") != "1,1":
+        raise TestFailure("eleni: the dawn hands over the page (S.f.eleRec) and marks her lines (S.f.eleD)")
+    g.shoot("eleni-dawn")
+    pg.evaluate(DAWN_JS, {"sc": "harbor", "t": 340, "f": {"late": 1, "eleRec": 1, "eleGive": 0}})
+    pg.evaluate("() => dawnTalk()")
+    dl, _ = _w_said(g)
+    need(dl, "Θα μείνω εδώ, στο λιμάνι.")
+    if any("Και πάρε αυτό" in x[1] for x in dl):
+        raise TestFailure("eleni: the page is given once")
+    # 6. room Β′ — her line at the vitals board; then she is no longer on the deck
+    pg.evaluate("() => { busy = false; dlReset(); Object.assign(S.f, {mk: 'free', argos: 'advisor'}); delete S.f.late; delete S.f.cellSeen; delete S.f.cellGo; CYC.go('4.Τ', {quiet: 1}); idle(); cellFree(); }")
+    cl, _ = _w_said(g)
+    need(cl, "Τον μετρούσε.", "«Εντός ορίων». Μέτρημα δεν είναι φροντίδα")
+    face(cl)
+    if pg.evaluate("() => HB.dawnDeck()"):
+        raise TestFailure("eleni: once she has gone down to room Β′ she is not on the deck")
+    # 7. the report — her page rides along with the proof; without a proof it proves only THAT (no new way to option c)
+    pg.evaluate("() => { busy = false; dlReset(); Object.assign(S.f, {lit: 1, argos: 'advisor', mk: 'free', k4end: 1, eleRec: 1, proof: 1, vlaDawn: 1}); delete S.f.repAsked; delete S.f.bribe; delete S.f.rep; CYC.go('5.Κ', {quiet: 1}); goto('harbor', 600, 456); render(); report(); }")
+    _, end = _w_said(g)
+    opts = pg.locator("#opts .opt").all_inner_texts()
+    if end != "opts" or not any("τη σελίδα της Ελένης" in t for t in opts):
+        raise TestFailure(f"eleni: the report — her page attached to the truth ({opts})")
+    pg.evaluate("() => { busy = false; dlReset(); Object.assign(S.f, {argosLog: 1}); delete S.f.proof; delete S.f.mConf; delete S.f.green; delete S.f.repAsked; report(); }")
+    rp, end = _w_said(g)
+    opts = pg.locator("#opts .opt").all_inner_texts()
+    need(rp, "Έχεις μόνο τη σελίδα της Ελένης.")
+    if end != "opts" or any("Όλη την αλήθεια" in t for t in opts):
+        raise TestFailure(f"eleni: her page alone is not a proof ({opts})")
+    print(f"  [eleni] portrait ×6; Π1 {len([x for x in p1 if x[0] == 'Ελένη'])} lines, boat {boats[0]}→2→0; Κ2.Α news + page, walked away mid-call and "
+          f"brought back by Lefteris; ↺ page anyway; photo pair; café photo; dawn deck + lines + page; room Β′; report attachment only")
+
+
+def run_eleni(browser, base_url, page_path, label):
+    return _run_simple(browser, base_url, page_path, label, "eleni", check_eleni)
+
+
 def run_pex(browser, base_url, page_path, label):
     t0 = time.time()
     r = {"label": label, "path": "pex", "ok": False, "ending": None, "errors": []}
     pex, lines = pex_table(), pex_lines()
     bad, n = [], 0
-    if set(pex) != {"maria", "nikos", "lef", "mark", "aris", "danai", "vla"} or any(len(lines[k]) < 20 for k in lines):
+    if set(pex) != {"maria", "nikos", "lef", "mark", "aris", "danai", "vla", "ele"} or any(len(lines[k]) < 20 for k in lines):
         bad.append(f"parse: speakers {sorted(pex)}, lines {[(k, len(v)) for k, v in lines.items()]}")
     for k, keys in pex.items():
         won = set()
@@ -11781,7 +11941,7 @@ def main():
                       ("title", run_title), ("endings", run_endings), ("epilogue", run_epilogue), ("omens", run_omens), ("puzzles", run_puzzles), ("audio", run_audio),
                       ("ambience", run_ambience), ("foley", run_foley), ("argos", run_argos),
                       ("music", run_music), ("menu", run_menu), ("a11y", run_a11y), ("perf", run_perf), ("qa", run_qa), ("tension", run_tension),
-                      ("walkaway", run_walkaway), ("loudness", run_loudness), ("cycles", run_cycles), ("k1", run_k1), ("k2", run_k2), ("k3", run_k3), ("k4", run_k4), ("cafe", run_cafe), ("rocks", run_rocks), ("combine", run_combine), ("women", run_women)]
+                      ("walkaway", run_walkaway), ("loudness", run_loudness), ("cycles", run_cycles), ("k1", run_k1), ("k2", run_k2), ("k3", run_k3), ("k4", run_k4), ("cafe", run_cafe), ("rocks", run_rocks), ("combine", run_combine), ("women", run_women), ("eleni", run_eleni)]
             for cname, fn in checks:
                 if (only and cname not in only) or (cname == "nav" and args.no_nav):
                     continue

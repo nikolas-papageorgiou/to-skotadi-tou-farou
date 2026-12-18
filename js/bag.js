@@ -123,6 +123,20 @@ DOCS.twice={n:'Δύο φορές 22:40',has:()=>!!(S.f.linkLog||(S.f.green&&S.f.
   <figure class="mach"><figcaption>${twiceSrc()==='photo'?'Αρχείο ΑΡΓΟΥ · φωτογραφία 1':'Αναφορά 08:00 · Ενέργεια · φωτογραφία'}</figcaption><p><time>22:40</time>${twiceSrc()==='photo'?'Φύλακας ανενεργός. Πιθανότητα ανθρώπινης παρέμβασης: 2%.':'Φύλακας ανενεργός · φωτισμός γραφείου εκτός · εξοικονόμηση 0,2 kWh'}</p></figure></div>
   <footer>Ο φύλακας δεν κοιμόταν από αμέλεια. Πονούσε — και η μηχανή το μέτρησε.${S.f.bribe?'<br><i>Την ξέρω αυτή την απόδειξη. Την πούλησα μαζί με τα υπόλοιπα.</i>':''}</footer></article>`};
 DTH.msgs='<svg viewBox="0 0 80 80" aria-hidden="true"><rect x="24" y="8" width="32" height="64" rx="5" fill="#1a1d1e" stroke="#0b0f10" stroke-width="2"/><rect x="28" y="16" width="24" height="44" fill="#0e2a2e"/><path d="M30 24h16M30 30h12" stroke="#cfe3e0" stroke-width="1.6"/><path d="M30 42q3-5 6 0t6 0t6 0" stroke="#e7d79e" stroke-width="1.4" fill="none"/><circle cx="40" cy="66" r="2" fill="#3a4446"/></svg>';
+/* Ζ9δ2 (αρχή Η): «Η σελίδα της Ελένης» — the island doctor's notebook, in ink, sent to Aris's phone in the second breath (Κ2.Α) or torn
+   out for him at the dawn (S.f.eleRec, js/story.js eleGot). What happened tonight, with hours: against ΑΡΓΟΣ's «Συμβάντα: 0» and its
+   «αιτία: αλκοόλ». It proves THAT, not WHO — in the report it rides along with the proof, it is not one (no new way to the truth). */
+DTH.ele='<svg viewBox="0 0 80 80" aria-hidden="true"><g transform="rotate(-5 40 40)"><rect x="14" y="8" width="52" height="64" fill="#e6e1d2" stroke="#0b0f10" stroke-width="1.8"/><path d="M14 18H66M14 26H66M14 34H66M14 42H66M14 50H66M14 58H66" stroke="#9fb8c0" stroke-width=".7"/><path d="M24 8V72" stroke="#a8281d" stroke-width=".9" opacity=".7"/>'
+ +'<path d="M27 15h22M27 23h30M27 31h18M27 39h28M27 47h24" stroke="#1f2a5a" stroke-width="1.5"/><path d="M27 50h26" stroke="#a8281d" stroke-width="1.6"/><path d="M27 63h20" stroke="#1f2a5a" stroke-width="1.5"/><path d="M44 60l10 6M54 60l-10 6" stroke="#1f2a5a" stroke-width="1.2"/></g></svg>';
+DOCS.ele={n:'Η σελίδα της Ελένης',has:()=>!!S.f.eleRec,d:()=>'Μια σελίδα από το τετράδιο του ιατρείου. Γράμματα γιατρού, με στυλό. Ό,τι έγινε απόψε, με ώρες — κι η «διόρθωση» που της ζήτησε η μηχανή.',
+ read:()=>`<article class="doc dele" data-docv="ele"><header>Ιατρείο Αλκυόνης · Ε.</header>
+  <p class="ent"><time>23:40</time>Γδούπος από τις Ξέρες. Ο φάρος σβηστός από τις 23:10, λέει η Μαρία. Η «Γαλήνη» — ο Λευτέρης αγνοείται.</p>
+  <p class="ent"><time>00:20</time>Στάθης, ο φύλακας. Γραφείο φάρου. Πυρετός 39,8. Πόνος — μήνες τώρα, δεν το λέει. Μυρίζει ούζο. <u>Δεν είναι μέθη.</u></p>
+  <p class="ent"><time>01:00</time>Διακομιδή στη Σύρο, με τη βάρκα του ιατρείου.</p>
+  <p class="ent"><time>02:10</time>Άφησα στην Αλκυόνη τον λιμενοφύλακα (Άρη). Παπούτσια πόλης.</p>
+  <p class="ent"><time>Σύρος</time>Δανάη (του Λευτέρη): ξύπνησε. Σφυγμοί 90. Ζητά τον πατέρα της. Και «τον φάρο».</p>
+  <p class="ent sys"><time>Εφημερία</time>Τηλέφωνο από «σύστημα ΑΡΓΟΣ, φάρος Αλκυόνης». Ζητά να διορθωθεί: αιτία «αλκοόλ», Αλκυόνη «συμβάντα: 0». <s>Διόρθωση</s> ΟΧΙ.</p>
+  <footer>Με στυλό. Δεν σβήνεται. Μόνο μουτζουρώνεται.${S.f.bribe?'<br><i>Κι εγώ πούλησα ό,τι ήξερα. Η σελίδα της λέει την αλήθεια· εγώ όχι.</i>':''}</footer></article>`};
 /* derive the folder from the story flags (old saves without S.docs get theirs back); true = say so when something new arrives */
 function bagSync(tell){
  if(!S)return 0;
@@ -158,6 +172,15 @@ function combine(a,b){
   f.linkLog='board';note('Στις 22:40 ο Στάθης έγραψε ότι πονούσε· το ίδιο λεπτό, στην αναφορά των 08:00, «Φύλακας ανενεργός».');save();twiceGot();
   return {ok:1,t:['22:40, στο ημερολόγιο: «Θα κλείσω τα μάτια λίγο.» 22:40, στην πράσινη σελίδα, στην «Ενέργεια»: «Φύλακας ανενεργός».','Το ίδιο λεπτό. Ο Στάθης έγραφε ότι πονάει. Η μηχανή το έγραψε για κέρδος.']};
  }
+ /* Ζ9δ2: Eleni's page beside the machine's own words — the same night, two ledgers */
+ if(pairIs(a,b,'d:ele','i:photo')){
+  if(f.linkEle)return {t:'23:40 και 23:42. Τα \'χω βάλει δίπλα δίπλα. Το ίδιο λένε.'};
+  f.linkEle=1;note('23:40, στο τετράδιο της Ελένης: «Γδούπος από τις Ξέρες». 23:42, στο αρχείο του ΑΡΓΟΥ: «Ταξινόμηση: κύμα. Συμβάντα: 0.» Δύο λεπτά διαφορά. Ένα καΐκι.');save();
+  return {ok:1,t:['23:40, με στυλό: «Γδούπος από τις Ξέρες. Η “Γαλήνη”.» 23:42, στη φωτογραφία της οθόνης: «Ηχητικό συμβάν στα βράχια. Ταξινόμηση: κύμα. Συμβάντα: 0.»','Δύο λεπτά. Η γιατρός άκουσε ένα καΐκι. Η μηχανή άκουσε κύμα — γιατί το κύμα δεν μετράει.']};
+ }
+ if(pairIs(a,b,'d:ele','d:log')||pairIs(a,b,'d:ele','d:twice'))return {ok:1,t:['22:40, ο Στάθης: «Πονάω πολύ απόψε.» 00:20, η Ελένη: «Πυρετός 39,8. Δεν είναι μέθη.»','Ο ένας το έγραψε για να το πει σε κάποιον. Η άλλη το διάβασε. Κανείς από τους δύο δεν ήταν μηχανή.']};
+ if(pairIs(a,b,'d:ele','d:board'))return {ok:1,t:['Στην πράσινη σελίδα, στις λεπτομέρειες: «ηχώ χωρίς ταυτότητα» — μετά «κύμα». Στο τετράδιο: «Η “Γαλήνη”».','Η ίδια νύχτα, γραμμένη από δυο χέρια. Το ένα έχει όνομα.']};
+ if(pairIs(a,b,'d:ele','d:notes'))return {ok:1,t:['«Ό,τι δεν μετράς, δεν σε κρίνει», στον τοίχο. Κι εκείνη γράφει τα πάντα, με ώρα. Για να κριθεί.']};
  if(pairIs(a,b,'d:twice','i:photo')||pairIs(a,b,'d:twice','d:log')||pairIs(a,b,'d:twice','d:board'))return {t:'Δύο φορές 22:40. Τα \'χω ήδη βάλει δίπλα δίπλα.'};
  /* Ζ9γ2 (Σ2): the pliers and the tape — «Πένσα, τυλιγμένη» */
  if(pairIs(a,b,'i:pliers','i:tape'))return pliersWrap();   /* js/story.js */

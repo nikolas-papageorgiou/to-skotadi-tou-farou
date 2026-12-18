@@ -239,9 +239,32 @@ const HB={
     +`<path d="M352 358L360 344M384 350L388 338" stroke="${PAL.ink1}" stroke-width="2"/><path d="M338 384H452" stroke="${PAL.salt}" stroke-width="1.4" opacity=".5"/></g>`;
   if(cg)s+=`<g><path d="M402 382L404 360H566L574 352L570 372Q562 384 540 385H414Z" fill="${PAL.stone}" opacity=".9"/><path d="M406 366H570" stroke="${PAL.sea3}" stroke-width="3.4"/><path d="M500 360L520 372" stroke="${PAL.sea3}" stroke-width="5" opacity=".8"/>`
     +`<path d="M420 360V340H486L498 360Z" fill="${PAL.lime}"/><path d="M428 344H484L490 352H428Z" fill="${PAL.ink2}"/><path d="M456 340V320M450 326H462" stroke="${PAL.ink2}" stroke-width="1.6"/>`
-    +`<text x="510" y="380" font-size="6" font-weight="700" font-family="${FONT}" fill="${PAL.ink2}" textLength="44" lengthAdjust="spacingAndGlyphs">ΛΙΜΕΝΙΚΟ</text></g>`;
+    +`<text x="510" y="380" font-size="6" font-weight="700" font-family="${FONT}" fill="${PAL.ink2}" textLength="44" lengthAdjust="spacingAndGlyphs">ΛΙΜΕΝΙΚΟ</text></g>`+HB.dawnDeck();
   else s+=`<g><path d="M258 298L262 293H288L292 290L290 298Z" fill="${PAL.stoneDk}"/><path d="M266 293V287H276L279 293Z" fill="${PAL.stone}" opacity=".7"/></g>`;
   return s},
+ /* Ζ9δ2 (Π1, αρχή Η): the doctor's boat — st 1: by the quay's end, Ελένη at the helm, the lamp on its pole at the bow and its gold
+    broken in the water; st 2: out on the water, small, only the lamp and the figure left to read (js/story.js P1BOAT) */
+ eleBoat(st){const near=st===1,t=near?'translate(520,377)':'translate(536,322) scale(.42)';
+  return `<g transform="${t}"><ellipse cx="-36" cy="7" rx="3.4" ry="9" fill="${PAL.lamp}" opacity=".22"/><ellipse cx="-36" cy="4" rx="1.2" ry="4" fill="${PAL.lampHi}" opacity=".35"/>`
+   +`<circle cx="-36" cy="-38" r="22" fill="url(#gGlow)" opacity=".75"/><path d="M-36 -12V-34" stroke="${PAL.ink1}" stroke-width="1.6"/>`
+   +`<rect x="-39" y="-41" width="6" height="7" rx="1" fill="${PAL.lampHi}" stroke="${PAL.ink2}" stroke-width="1"/><path d="M-36 -36q-1.4 -2 0 -4q1.4 2 0 4z" fill="${PAL.lampCore}"/>`
+   /* her: an oilskin coat to the knee, the collar up, the hair in a low bun — at the helm, facing the quay */
+   +`<path d="M9 -12L11 -31Q16 -35 21 -31L23 -12Z" fill="${PAL.ink0}"/><path d="M11 -31Q16 -35 21 -31" stroke="${PAL.lampHi}" stroke-width=".8" fill="none" opacity=".45"/>`
+   +`<circle cx="16" cy="-38" r="3.8" fill="${PAL.ink0}"/><circle cx="12.6" cy="-36.6" r="2.2" fill="${PAL.ink0}"/><path d="M13.4 -40.4Q16 -42.4 19 -40.6" stroke="${PAL.stone}" stroke-width=".7" fill="none" opacity=".45"/>`
+   +`<path d="M21 -27L27 -20" stroke="${PAL.ink0}" stroke-width="2.2" stroke-linecap="round"/>`
+   +`<path d="M22 -12V-22H31L34 -12Z" fill="${PAL.ink2}"/><path d="M23 -22L26 -29H31V-22" stroke="${PAL.moonDk}" stroke-width=".9" fill="none" opacity=".6"/>`
+   +`<path d="M-42 -12H40Q47 -12 45 -6L39 0H-36Q-42 -4 -42 -12Z" fill="${PAL.ink1}"/><path d="M-41 -10.6H43" stroke="${PAL.lime}" stroke-width="1.6" opacity=".5"/>`
+   +`<path d="M-42 -12H40Q47 -12 45 -6" stroke="${PAL.moon}" stroke-width=".8" fill="none" opacity=".45"/><text x="-26" y="-3" font-size="5.4" font-weight="700" font-family="${FONT}" fill="${PAL.paper}" opacity=".5">ΙΑΤΡΕΙΟ</text>`
+   +(near?`<path d="M-48 1Q-20 -2 0 2Q24 -1 50 2" stroke="${PAL.salt}" stroke-width="1" fill="none" opacity=".35"/>`:'')+`</g>`},
+ /* Ζ9δ2 (Κ4.Α–Κ4.Τ): on the coastguard's aft deck, Ελένη with her bag, and the coastguard with the cutter — until they have gone down
+    to room Β′ with Aris (S.f.cellGo after «free»/«confess»); with «leave» nobody asks, and they wait on the deck */
+ dawnDeck(){const f=S.f;if(f.cellGo&&(f.mk==='free'||f.mk==='confess'))return '';
+  return `<g transform="translate(-30,0)"><path d="M532 360L534 340Q538 334 543 334Q548 334 551 340L553 360Z" fill="${PAL.patinaDk}"/><path d="M532 360L534 340Q538 334 543 334" stroke="${PAL.ink1}" stroke-width="1" fill="none" opacity=".5"/>`
+   +`<path d="M543 334Q548 334 551 340L553 360" stroke="${PAL.lampHi}" stroke-width=".8" fill="none" opacity=".55"/><circle cx="543" cy="329.4" r="3.8" fill="${PAL.ink2}"/><circle cx="539.4" cy="330.6" r="2.2" fill="${PAL.ink2}"/>`
+   +`<path d="M541 326.6Q544 325 546.6 327.4" stroke="${PAL.stone}" stroke-width=".8" fill="none" opacity=".6"/><path d="M551 342L555 350" stroke="${PAL.patinaDk}" stroke-width="2.4" stroke-linecap="round"/>`
+   +`<path d="M551 350H561L560 358H552Z" fill="${PAL.bronzeDk}"/><path d="M553 350Q556 346 559 350" stroke="${PAL.bronzeDeep}" stroke-width="1" fill="none"/><path d="M551.4 350.6H560.6" stroke="${PAL.lampHi}" stroke-width=".6" opacity=".6"/>`
+   +`<path d="M562 360V340Q566 336 570 340V360Z" fill="${PAL.ink2}"/><circle cx="566" cy="332" r="3.6" fill="${PAL.ink2}"/><path d="M561 330.4H571M562.6 330.4Q566 326 569.4 330.4" stroke="${PAL.ink1}" stroke-width="1.6" fill="none"/>`
+   +`<path d="M570 344L578 330M576 330l4 -3M578 333l3 1" stroke="${PAL.ink1}" stroke-width="1.6" stroke-linecap="round"/></g>`},
  net:`<path d="M650 398Q656 378 678 377Q702 375 714 398Z" fill="${PAL.ink2}"/><path d="M650 398Q656 378 678 377Q702 375 714 398Z" fill="url(#aX)"/><path d="M650 398Q656 378 678 377Q702 375 714 398Z" fill="url(#aH)" opacity=".8"/><path d="M656 384Q678 374 704 382" stroke="${PAL.moon}" stroke-width=".8" fill="none" opacity=".35"/><g fill="${PAL.bronzeDk}" opacity=".8"><ellipse cx="664" cy="391" rx="3" ry="2"/><ellipse cx="684" cy="386" rx="3" ry="2"/><ellipse cx="702" cy="393" rx="3" ry="2"/></g>`,
  crateBody:`<rect x="578" y="394" width="64" height="44" fill="${PAL.bronzeDeep}"/><rect x="578" y="394" width="64" height="44" fill="${PAL.ink3}" opacity=".45"/>`
   +`<path d="M578 409h64M578 424h64" stroke="${PAL.ink0}" stroke-width="2.2"/><path d="M598 394v44M622 394v44" stroke="${PAL.ink1}" stroke-width="2"/>`
@@ -1713,6 +1736,14 @@ const CF={
   s+=[[760,270],[780,274]].map(([x,y])=>`<path d="M${x} 256V${y-8}" stroke="${PAL.ink0}" stroke-width=".6"/><path d="M${x-6} ${y}L${x-5} ${y-8}H${x+5}L${x+6} ${y}Z" fill="${PAL.bronzeDk}"/><path d="M${x+5} ${y-6}l9 -2" stroke="${PAL.ink0}" stroke-width="1.3"/><path d="M${x-5} ${y-7.6}H${x+5}" stroke="${PAL.lampHi}" stroke-width=".6" opacity=".6"/>`).join('');
   // the numbers in pencil on the wall by the phone
   s+=`<text x="652" y="282" font-size="7" font-family="${FONT}" fill="${PAL.paper}" opacity=".35" transform="rotate(-4 652 282)">ΦΑΡΟΣ 2-14</text><text x="654" y="291" font-size="6" font-family="${FONT}" fill="${PAL.paper}" opacity=".28" transform="rotate(-3 654 291)">ΙΑΤΡΕΙΟ 2-03</text>`;
+  /* Ζ9δ2 (αρχή Η): Danae's photo pinned on the wall by the phone (a girl with plaits and a star clip), the village's jar for her operation */
+  s+=`<g transform="translate(722,276) rotate(3)"><rect x="-11" y="-14" width="22" height="27" fill="${PAL.paper}" opacity=".78"/><rect x="-9" y="-12" width="18" height="18" fill="${PAL.sea2}"/>`
+   +`<path d="M-9 6V-3Q-5 -6 0 -6Q5 -6 9 -3V6Z" fill="${PAL.moonDk}" opacity=".55"/><circle cx="0" cy="-6.6" r="3.6" fill="${PAL.sand}"/><path d="M-3.8 -7.4Q-4 -11.4 0 -11.4Q4 -11.4 3.8 -7.4Q2 -9.6 0 -9.4Q-2 -9.6 -3.8 -7.4Z" fill="${PAL.ink1}"/>`
+   +`<path d="M-3.8 -7Q-6 -4 -5 -1.4M3.8 -7Q6 -4 5 -1.4" stroke="${PAL.ink1}" stroke-width="1.3" fill="none" stroke-linecap="round"/><circle cx="2.6" cy="-10.2" r=".9" fill="${PAL.bronze}"/><path d="M-1.2 -5.2q1.2 .8 2.4 0" stroke="${PAL.oxbloodDk}" stroke-width=".5" fill="none"/>`
+   +`<path d="M-7 10h14" stroke="${PAL.paperInk}" stroke-width=".7" opacity=".6"/><circle cx="0" cy="-15" r="1.4" fill="${PAL.oxblood}"/><path d="M-11 -14H11" stroke="${PAL.lampHi}" stroke-width=".6" opacity=".5"/></g>`
+   +`<g transform="translate(760,308)"><path d="M-8 0V-15Q-8 -17 -6 -17H6Q8 -17 8 -15V0Z" fill="${PAL.sea3}" opacity=".22"/>`+[[-4,-2],[1,-2.4],[4.6,-2],[-2,-4.6],[2.6,-5]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="2" ry=".8" fill="${PAL.gold}" opacity=".75"/>`).join('')
+   +`<path d="M-5 -6.4l6 -3.4 3 1.6 -6 3.4Z" fill="${PAL.patina}" opacity=".55"/><rect x="-7" y="-13" width="14" height="5" fill="${PAL.paper}" opacity=".7"/><text x="0" y="-9.6" font-size="2.6" font-weight="700" text-anchor="middle" font-family="${FONT}" fill="${PAL.paperInk}">ΓΙΑ ΤΗ ΔΑΝΑΗ</text>`
+   +`<path d="M-8 0V-15Q-8 -17 -6 -17H6Q8 -17 8 -15V0" stroke="${PAL.moon}" stroke-width=".7" fill="none" opacity=".45"/><path d="M-6 -15V-2" stroke="${PAL.lampHi}" stroke-width=".7" opacity=".5"/></g>`;
   // the counter itself
   s+=`<path d="M630 318H800V404H636Z" fill="${PAL.bronzeDeep}"/><path d="M630 318H800V404H636Z" fill="url(#aH)" opacity=".7"/>`;
   for(let x=652;x<800;x+=18)s+=`<path d="M${x} 324V402" stroke="${PAL.ink0}" stroke-width="1.2" opacity=".7"/>`;
@@ -1867,6 +1898,8 @@ harbor:{name:'Το λιμάνι',w:[30,770,405,488],s:[.78,1.05],
   ...(dawnDoor()?[{id:'lefSeat',base:388,box:[110,300,48,90],m:`<g transform="translate(133,386)"><path d="M-15 0V-32Q-16 -49 -8 -55Q0 -59 8 -55Q16 -49 15 -32V0Z" fill="${PAL.ink0}"/>`
     +`<path d="M-14 -40Q0 -47 14 -40" stroke="${PAL.lampHi}" stroke-width=".8" fill="none" opacity=".35"/><circle cy="-63" r="7" fill="${PAL.ink0}"/>`
     +`<path d="M-7 -66Q0 -71 7 -66" stroke="${PAL.paper}" stroke-width="2.2" fill="none" opacity=".7"/><path d="M-5 -31H5V-27H-5Z" fill="${PAL.paper}" opacity=".55"/></g>`}]:[]),
+  /* Ζ9δ2 (Π1): the doctor's boat leaving — by the quay, then out on the water (behind everything on the quay) */
+  ...(typeof P1BOAT!=='undefined'&&P1BOAT?[P1BOAT===1?{id:'eleBoat',base:380,box:[468,312,98,80],m:HB.eleBoat(1)}:{id:'eleBoat',base:324,box:[514,298,42,30],m:HB.eleBoat(2)}]:[]),
   /* Ζ4 (Π3): far down the beach path, a small figure with something yellow on its shoulders — for a moment */
   ...(typeof P3FIG!=='undefined'&&P3FIG?[{id:'p3fig',base:396,box:[2,358,26,40],m:`<path d="M10 396V384L8 378Q9 370 14 369Q19 370 20 378L18 384V396H15.5V386H12.5V396Z" fill="${PAL.ink0}"/><circle cx="14" cy="365" r="3.4" fill="${PAL.ink0}"/>`
     +`<path d="M9 371Q14 368 19 371L19.5 379Q14 381 8.5 379Z" fill="${PAL.lamp}" opacity=".8"/><path d="M9.5 372Q14 369.5 18.5 372" stroke="${PAL.lampHi}" stroke-width=".6" fill="none" opacity=".7"/>`}]:[]),
@@ -1983,6 +2016,7 @@ cafe:{name:'Το καφενείο',w:[10,790,406,492],s:[1.12,1.3],
   ...(cfLef()?[{id:'lef',k:'talk',ex:'Ο Λευτέρης, στην καρέκλα δίπλα στη σόμπα. Μια κουβέρτα στους ώμους, ένα πανί στο κεφάλι. Τα μάτια του είναι καθαρά τώρα.',r:[250,282,82,128],n:'Λευτέρης',at:[350,462],go:lefK2,use:{bag:giveBag}}]:[]),
   {id:'stove',k:'look',ex:'Η σόμπα. Μαντέμι και ξύλα από βάρκες που δεν ξαναβγήκαν. Από τις χαραμάδες της, το μόνο σίγουρο φως απόψε.',r:[198,300,66,100],n:'Η σόμπα',at:[238,432],go:cafeStove},
   {id:'phone',k:'look',ex:f.stCall?'Το μαύρο τηλέφωνο. Δεν θέλω να το ξανακούσω να χτυπάει.':'Μαύρο τηλέφωνο με καντράν. Από πάνω, με μολύβι στον τοίχο: «ΦΑΡΟΣ 2-14».',r:[656,276,46,40],n:'Το τηλέφωνο',at:[666,440],go:cafePhone},
+  {id:'danaiPh',k:'look',ex:'Μια φωτογραφία στον τοίχο, πιασμένη με πινέζα: ένα κορίτσι με κοτσιδάκια κι ένα αστεράκι στα μαλλιά. Από κάτω, στον πάγκο, ένα βάζο με κέρματα.',r:[706,258,70,54],n:'Η φωτογραφία',at:[700,440],go:cafeDanai},   // Ζ9δ2
   {id:'clock',k:'look',ex:'Το ρολόι του τοίχου. Χτυπάει πιο αργά απ\' όσο νομίζεις, όταν το ακούς.',r:[692,66,48,108],n:'Το ρολόι',at:null,go:cafeClock},
   {id:'out',k:'exit',sc:1,ex:'Η πόρτα προς το λιμάνι. Από τη χαραμάδα μπαίνει υγρασία και ο ήχος της θάλασσας.',r:[0,196,62,282],n:'Προς το λιμάνι',at:[36,462],go:()=>goto('harbor',140,418)}
  ]}},

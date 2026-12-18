@@ -357,7 +357,7 @@ const dlHeld=()=>!!window.__FAROS_HOLD;
 let DLC=null,CHAIN,CTX=null,RE_Q=null,DEFER=null,DLRE=false,stillT=0,dlT0=0;
 const PEND=new Map();
 /* who speaks → the hotspot he stands at (the subtitle's anchor, and the owner of a talk nothing else started) */
-const DLSPK={'Κυρα-Μαρία':'maria','Νίκος':'nikos','Λευτέρης':'lef','Μάρκος':'markos','ΑΡΓΟΣ':'argos','Στάθης':'phone','Δανάη':'phone','Βλάχου':'phone'};   /* Ζ9δ1: Danae and the harbour master speak from the café's telephone (elsewhere: over Aris, who holds the phone) */   /* Ζ8α: the «voice» in the café's receiver speaks from the telephone */
+const DLSPK={'Κυρα-Μαρία':'maria','Νίκος':'nikos','Λευτέρης':'lef','Μάρκος':'markos','ΑΡΓΟΣ':'argos','Στάθης':'phone','Δανάη':'phone','Βλάχου':'phone','Ελένη':'phone'};   /* Ζ9δ2: the doctor too, from the café's telephone (in the harbour, at the quay or the dawn, there is no phone: over Aris) */   /* Ζ9δ1: Danae and the harbour master speak from the café's telephone (elsewhere: over Aris, who holds the phone) */   /* Ζ8α: the «voice» in the café's receiver speaks from the telephone */
 function spkHs(w){const id=DLSPK[String(w).replace(/ \((?!από μακριά).*\)$/,'')];   /* Ζ8α: «Κυρα-Μαρία (από την πόρτα)» is still over her, where she stands */return id&&S&&SC[S.scene]?hsList().find(h=>h.id===id)||null:null}
 function dlKey(o,ws){if(o&&'key' in o)return o.key;if(CHAIN)return CHAIN;if(CTX)return CTX;
  for(const w of ws){const h=w&&spkHs(w);if(h)return S.scene+':'+h.id}return null}
@@ -476,12 +476,12 @@ function dlResume(key){
  const p=PEND.get(key);
  if(!p){const m=S.f.dl&&S.f.dl[key];if(!m)return false;
   if(m.q&&typeof window[m.q]==='function'){dlMark(key,null);DLRE=true;try{window[m.q]()}finally{DLRE=false}return true}
-  if(Array.isArray(m.lines)){dlMark(key,null);if(m.cu&&!cuIsOpen())cuOpen(m.cu);const b=m.said!==false&&typeof dlBack==='function'?dlBack(key):null;   /* a talk cut before a load */
+  if(Array.isArray(m.lines)){dlMark(key,null);if(m.cu&&!cuIsOpen())cuOpen(m.cu);const b=m.said!==false&&typeof dlBack==='function'?dlBack(key,m.lines):null;   /* a talk cut before a load */
    say((b?[b]:[]).concat(m.lines),m.fin?dlRun(m.fin):null,{key,resumed:1,extra:b?1:0});return true}
   dlMark(key,null);return false}
  PEND.delete(key);dlMark(key,null);
  if(p.cu&&!cuIsOpen())cuOpen(p.cu);
- if(p.kind==='say'){const b=p.said&&typeof dlBack==='function'?dlBack(key):null;
+ if(p.kind==='say'){const b=p.said&&typeof dlBack==='function'?dlBack(key,p.lines):null;   /* Ζ9δ2: dlBack sees what is left (whose line comes next) */
   say((b?[b]:[]).concat(p.lines),p.done,Object.assign({},p.o,{key,resumed:1,extra:b?1:0}));return true}
  dlReask(p,key);return true}
 function dlReask(p,key){
