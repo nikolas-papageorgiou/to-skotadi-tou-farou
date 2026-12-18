@@ -22,6 +22,10 @@ Screenshots of the close-ups: tests/shots/closeup-<name>-1280.png and -390.png.
 check_combine (Ζ9γ1, --only combine): the lantern runs dry at the cave's mouth; oil from Maria or the lighthouse drum;
 the tin dragged onto the lantern in the satchel (mouse, and a finger at 390×844), «Χρήση με…» by keyboard (U, arrows, Esc, Enter),
 a sensible reply to a senseless pair; success = a change of rhythm; shots combine-*.png. The paths clean/dark/late fill it too.
+Ζ9γ2 adds Σ2 (the line «Β-1»: bare hands refused, pliers from the drawer / Pantelis's crate, Markos's tape / the drawer's roll, wrapped
+by drag and by keyboard, the cut; advisor asks nothing), Σ3 (the stair dark in the last search, the lantern dry at the first step: Nikos's
+storm lamp lit with Pantelis's matches, the half tin, the drum; old saves never stopped), Σ4 («Δύο φορές 22:40» from photo + log and from the
+08:00 board; the report's pin for Stathis, «Το έδειξα.» in the conscience, none with a bribe) and, at 390, a vertical swipe that scrolls the satchel.
 check_puzzles (Ε5, --only puzzles): ΑΡΓΟΣ's traffic picture (the blind spot, S.f.blind) and the 08:00 board (S.f.green) by mouse,
 keyboard and touch, wrong picks with hints, the measure question, report / bribe / conscience / aftermath; shots puzzle-*.png.
 check_harbor (Γ2α): parallax layers drift with Aris, the moon dims under a cloud, the lit beam
@@ -260,6 +264,8 @@ OPT = {
     "kill": "Τραβάω το καλώδιο. Τέλος η μηχανή.",
     "repWeather": "«Βλάβη λόγω κακοκαιρίας. Κανείς δεν ευθύνεται.»",
     "repTruth": "Όλη την αλήθεια:",
+    "repStathis": "Για τον Στάθη:",   # Ζ9γ2 (Σ4)
+    "shown": "«Το έδειξα.»",
     "lateJustify": "«Έκανα ό,τι μπορούσα. Κανείς δεν μου είπε πόσος χρόνος έμενε.»",
     "handYes": "Μπαίνω μέσα. Της τα λέω όλα.",
 }
@@ -660,13 +666,17 @@ class Game:
                 press("k", "#cu [data-crank]")
                 pg.wait_for_timeout(60)
 
-    def climb_and_light(self, keys=False, argos_first=False, shots=False, plate=True, owned=False):
+    def climb_and_light(self, keys=False, argos_first=False, shots=False, plate=True, owned=False, stair=None):
         """Ζ7 (SCENARIO Κ4.Σ6–Κ4.Λ): from inside, the stair — the climb (Nikos counts if he came along) and «Πετρονήσα»; the lens
         (the pin held by Nikos, or wedged with the lantern's ring); ΑΡΓΟΣ's last offer at the third turn of the crank (waits) → lit (4.Λ)."""
         self.expect("idle")
         if not self.page.evaluate("() => S.f.power === 1 && !S.f.lit && S.f.k1out === 1 && CYC.id() === '4.Σ' && !S.f.beam"):
             raise TestFailure(f"lamp: the last search should be on — after the vault, the light out again (4.Σ) ({self.page.evaluate('() => [CYC.id(), S.f.mk, S.f.beam]')})")
         self.hit("stairs")
+        if self.page.evaluate("() => S.f.lanDry2 === 1 && !S.f.stairLit"):   # Ζ9γ2 (Σ3): the stair's light out, the lantern dry
+            how = stair_light(self, stair)
+            print(f"  [{self.path}] Κ4.Σ5–Σ6: the stair dark, the lantern dry at the first step — lit again by {how!r}")
+            self.hit("stairs")
         if self.scene() != "Η λυχνία" or not self.page.evaluate("() => S.f.argosLens === 1 && S.f.k4up === 1"):
             raise TestFailure(f"stair: Κ4.Σ6–Σ7 — up in the lamp room, the lens that lies ({self.scene()!r})")
         self.check_canvas()
@@ -882,8 +892,17 @@ def to_vault(g, shots, decision, charges=("tests", "trials", "saying", "stathis"
         g.hit("hatch")
         if not pg.evaluate("() => S.f.hatchUps === 1 && !S.f.hatchOpen"):
             raise TestFailure(f"vault ({mode}): the hatch should stay shut and point to the batteries")
-        g.hit("ups")
-        if not pg.evaluate("() => S.f.hatchOpen === 1 && S.f.hatchCut === 1"):
+        g.hit("ups")   # Ζ9γ2 (Σ2): not with bare hands
+        if not pg.evaluate("() => S.f.upsNo === 1 && !S.f.hatchOpen"):
+            raise TestFailure(f"vault ({mode}): «Β-1» should be refused with bare hands (S.f.upsNo)")
+        if not pg.evaluate("() => has('pliers')"):
+            raise TestFailure(f"vault ({mode}): the path should carry the pliers from the drawer under the panel")
+        g.hit("wall")   # the tape «ΜΗΝ ΑΓΓΙΖΕΤΕ — ΜΑΘΑΙΝΕΙ» off Markos's wall
+        if not pg.evaluate("() => has('tape') && S.f.tapeFrom === 'wall'"):
+            raise TestFailure(f"vault ({mode}): Markos's tape off the wall")
+        wrap_pliers(g, "drag")
+        g.use("pliersW", "ups")
+        if not pg.evaluate("() => S.f.hatchOpen === 1 && S.f.hatchCut === 1 && !has('pliersW')"):
             raise TestFailure(f"vault ({mode}): cutting «Β-1» at the batteries did not open the hatch")
         k = pg.evaluate("() => document.querySelector('#hs [data-h=\"hatch\"]').dataset.k2")
         if k != "exit":
@@ -1046,6 +1065,17 @@ def path_clean(g, shots, late=False):
     g.switches(["Β", "Γ", "Α"])
     g.expect("idle")
     k2_search(g, shots, photo=True, decision="advisor")   # Ζ5: cycle 2 — the log photographed, the call refused, advisor
+    if not late:   # Ζ9γ2 (Σ4): the photos beside the logbook — «Δύο φορές 22:40» in the folder
+        pg = g.page
+        _bag_open(pg)
+        pg.click('#bagGrid [data-bi="photo"]')
+        pg.click('#bagDet [data-ba="comb"]')
+        pg.click('#bagDet [data-ct="d:log"]')
+        pg.wait_for_selector("#bagSay.ok")
+        if not pg.evaluate("() => S.f.linkLog === 1 && S.docs.includes('twice')"):
+            raise TestFailure("Σ4: photo + log should put «Δύο φορές 22:40» in the folder")
+        _bag_close(pg)
+        g.expect("idle")
     if late:
         to_vault(g, shots, "free", charges=("tests", "stathis"), extra=("how",))
         # Ζ5/Ζ7: 03:40 belongs only to the last search (4.Σ: after the vault); before it the clock has soft limits
@@ -1073,11 +1103,21 @@ def path_clean(g, shots, late=False):
     g.dawn_and_report(prom="promHonest" if late else None)   # Ζ7: the dawn (late: Nikos never found — the promise asked there)
     if g.painted != ALL_SCENES:
         raise TestFailure(f"canvas not verified in scenes {sorted(ALL_SCENES - g.painted)}")
+    if not late:   # Ζ9γ2 (Σ4): the proof for Stathis pinned first; the sheet asks again without «asleep»
+        g.choose(OPT["repStathis"], expect="opts")
+        o = g.page.locator("#opts .opt").all_inner_texts()
+        if any("Ανθρώπινο λάθος" in x or "Για τον Στάθη" in x for x in o) or not g.page.evaluate("() => S.f.repSt === 1"):
+            raise TestFailure(f"Κ.1: after the proof for Stathis, no «asleep» and no second pin ({o})")
     g.choose(OPT["repTruth"], expect=None)
     if late:
         g.expect("opts")
         g.choose(OPT["lateJustify"], expect="opts")
         g.choose(OPT["handYes"], expect=None)
+    else:   # the conscience asks about Stathis — one answer; a clean night stays clean
+        g.expect("opts")
+        if "Κι ο Στάθης;" not in g.dlg_text():
+            raise TestFailure(f"Κ.2: the conscience's question about Stathis ({g.dlg_text()!r})")
+        g.choose(OPT["shown"], expect=None)
     g.expect("ov:end")
 
 
@@ -1086,6 +1126,8 @@ def path_dark(g, shots):
     g.page.evaluate("() => GLX.debug({gov: false})")
     opening(g, shots)
     into_lighthouse_first_time(g)
+    g.hit("drawer")                    # Ζ9γ2 (Σ2): Stathis's drawer under the panel — the pliers, bare steel
+    g.require_item("pliers")
     k1_argos_hidden(g, False)
     g.go("out", "Ο κάβος")
     visit_store(g, shots, keys=True, wrong="1887")   # Ε1: the keyboard, Stathis's code refused first
@@ -1113,7 +1155,7 @@ def path_dark(g, shots):
     to_vault(g, shots, "leave", charges=("stathis",), extra=())   # Ε4: restored — ΑΡΓΟΣ refuses and lies, Aris cuts the line himself; leaves Markos
     g.hit("cliff")   # Ζ7 — Κ4.Σ2: the bait taken (six minutes); the beach never visited — Nikos is found only at the dawn
     g.go("door", "Μέσα στον φάρο")
-    g.climb_and_light(keys=True, argos_first=True, plate=False)   # Ε2: the keyboard, ΑΡΓΟΣ's own setting tried first; Ζ7: alone, the lantern's ring
+    g.climb_and_light(keys=True, argos_first=True, plate=False, stair="drum")   # Ζ9γ2: the stair lit at the drum's tap; Ε2: the keyboard, ΑΡΓΟΣ's own setting tried first; Ζ7: alone, the lantern's ring
     if not g.page.evaluate("() => S.f.hook === 1 && S.f.cliff === 1 && S.f.lure === 'run'"):
         raise TestFailure("dark: the cliff's bait and the lantern's ring (S.f.hook)")
     g.dawn_and_report(prom="promHarsh")
@@ -2788,6 +2830,7 @@ def check_vault(g):
         if pg.evaluate("() => document.querySelector('#hs [data-h=\"ups\"]').dataset.k2") != "use":
             raise TestFailure(f"vault ({mode}): the battery cabinet is not offered as the next step")
         f0 = pg.evaluate("() => SND.foleyStats().count.maglock || 0")
+        pg.evaluate("() => give('pliersW')")   # Ζ9γ2 (Σ2): the wrapped pliers (--only combine, the dark path)
         g.hit("ups")
         if not pg.evaluate("() => S.f.hatchOpen === 1 && S.f.hatchCut === 1 && SC.store.eye === null"):
             raise TestFailure(f"vault ({mode}): cutting «Β-1» did not open the hatch / kill its LED")
@@ -5719,8 +5762,8 @@ def check_puzzles(g):
         raise TestFailure("puzzles: the board should open green with its details closed, opened 0 times")
     _e5_shot(g, "dash-1280")
     pg.click('#cu [data-dg="en"]')
-    if pg.inner_text("#cu .ds-op i") != "1" or pg.locator("#cu [data-de]").count() != 3:
-        raise TestFailure("puzzles: opening a group should show its three lines and count one opening")
+    if pg.inner_text("#cu .ds-op i") != "1" or pg.locator("#cu [data-de]").count() != 4:   # Ζ9γ2 (Σ4): «Ενέργεια» has the keeper's 22:40 too
+        raise TestFailure("puzzles: opening «Ενέργεια» should show its four lines and count one opening")
     pg.click('#cu [data-de="en1"]')
     if "σβήσιμο" not in sub() or pg.evaluate("() => S.f.green"):
         raise TestFailure(f"puzzles: the lamp's saving is a wrong line with a hint ({sub()!r})")
@@ -9442,6 +9485,8 @@ def check_k2(g):
     if end != "idle" or c["id"] != "4.Σ" or not c["deadline"] or pg.evaluate("() => beamOn() || S.t < 200") or "Ο Νίκος λείπει" not in c["goal"]:
         raise TestFailure(f"bridge: 3.Τ → 4.Σ, the light out, 03:20+, the deadline, the goal ({c['id']}, {c['deadline']}, {c['goal']!r})")
     g.go("door", "Μέσα στον φάρο")
+    g.hit("stairs")   # Ζ9γ2 (Σ3): the stair's light out, the lantern dry at the first step — the drum's tap
+    stair_light(g, "drum")
     g.hit("stairs")   # Ζ7: Κ4.Σ6 the climb (alone: Nikos never found) and Κ4.Σ7 «Πετρονήσα» — the lure is the cliff's now (check_k4)
     if g.scene() != "Η λυχνία" or not pg.evaluate("() => S.f.argosLens === 1"):
         raise TestFailure("4.Σ: the climb, up in the lamp room, the lens that lies")
@@ -9535,6 +9580,7 @@ def check_k3(g):
     if not pulse()["lone"] or not pg.evaluate("() => S.f.hatchUps === 1 && !S.f.hatchOpen") or "απ' τις μπαταρίες" not in cyc()["goal"]:
         raise TestFailure(f"Κ3.Σ2: the heart's lone beat, the batteries, the goal ({pulse()['lone']}, {cyc()['goal']!r})")
     st0 = pulse()["stumbles"]
+    pg.evaluate("() => give('pliersW')")   # Ζ9γ2 (Σ2): «Πένσα, τυλιγμένη» (found and wrapped: --only combine, the dark path)
     said = talk("ups")
     need(said, "«Β-1 · ΑΣΦΑΛΙΣΗ»", "Από τις δύο και δέκα τον σκέφτομαι.", "Καταγράφεται.", "Ένα. Δύο. …Εντάξει.")
     if not pg.evaluate("() => S.f.hatchOpen === 1 && S.f.hatchCut === 1") or pulse()["lone"] or pulse()["stumbles"] <= st0:
@@ -9870,9 +9916,16 @@ def check_k4(g):
     g.go("toHarbor2", "Το λιμάνι")
     g.go("toTower", "Ο κάβος")
     g.go("door", "Μέσα στον φάρο")
-    pg.evaluate("() => { S.t = Math.min(S.t, 210); clock(); }")   # the walk-aways above cost minutes a player would not spend; keep 03:40 out of this night
+    pg.evaluate("() => { S.t = Math.min(S.t, 205); clock(); }")   # the walk-aways above cost minutes a player would not spend; keep 03:40 out of this night
+    said = talk("stairs")   # Ζ9γ2 (Σ3): ΑΡΓΟΣ puts out the stair's light; the lantern dies at the first step; Nikos's lamp has no fire
+    need(said, "Φωτισμός κλιμακοστασίου: εκτός. Εξοικονόμηση.", "Σπίρτα δεν έχω.")
+    if g.scene() != "Μέσα στον φάρο" or not pg.evaluate("() => S.f.lanDry2 === 1 && lanOut() && !!RND.npcs().nikos"):
+        raise TestFailure("Κ4.Σ5–Σ6: the stair dark, the lantern dry, Nikos by the stair")
+    g.use("lantern", "nikos")
+    if pg.evaluate("() => S.f.stairLit") != "nikos" or not logs("thin"):
+        raise TestFailure("Κ4.Σ6: Pantelis's matches for Nikos's storm lamp (S.f.stairLit 'nikos', two thin bars)")
     said = talk("stairs")
-    need(said, "Τριάντα… τριάντα ένα… Μην κοιτάς κάτω.", "…Και το κατώφλι.", "το χαρακτηριστικό της Πετρονήσας", "Τον έβαλες να λέει ψέματα.",
+    need(said, "Η λάμπα θυέλλης μπροστά", "Τριάντα… τριάντα ένα… Μην κοιτάς κάτω.", "…Και το κατώφλι.", "το χαρακτηριστικό της Πετρονήσας", "Τον έβαλες να λέει ψέματα.",
          "η λυχνία έχει φως", "Θα στρίψουν πάνω στις Ξέρες.")
     if g.scene() != "Η λυχνία" or not pg.evaluate("() => S.f.argosLens === 1 && !!RND.npcs().nikos") or not logs("shift") or "την αλήθεια" not in cyc()["goal"]:
         raise TestFailure(f"Κ4.Σ6–Σ7: up, Nikos at the pin's side, «Πετρονήσα» shifts the metre ({g.scene()!r}, {cyc()['goal']!r})")
@@ -9999,6 +10052,9 @@ def check_k4(g):
     pg.evaluate(K4_SETUP_JS, {"argos": "restore", "mk": None, "f": {"bagLeft": 1}, "inv": ["lantern"]})
     g.expect("idle")
     g.go("door", "Μέσα στον φάρο")
+    said = talk("stairs")   # Ζ9γ2 (Σ3): alone — the lantern under the drum's tap
+    need(said, "Φωτισμός κλιμακοστασίου: εκτός.", "Το βαρέλι του Στάθη. Εδώ δίπλα.")
+    stair_light(g, "drum")
     said = talk("stairs")
     need(said, "Πενήντα. Εξήντα. Ένα. Δύο. Εντάξει.", "Πετρονήσας")
     g.hit("mech", expect="cu:lens")
@@ -10082,7 +10138,11 @@ def check_k4(g):
         raise TestFailure(f"Κ4.Σ4 at the stair: ↺ ({g.dlg_text()!r})")
     g.choose(OPT["promYes"], expect=None)
     said = through()
-    need(said, "Ευχαριστώ. Ευχαριστώ!", "Τριάντα… τριάντα ένα…")
+    need(said, "Ευχαριστώ. Ευχαριστώ!", "Φωτισμός κλιμακοστασίου: εκτός.")   # Ζ9γ2 (Σ3): then the stair goes dark
+    talk("nikos")   # his lamp: paraffin, no fire
+    g.use("lantern", "nikos")
+    said = talk("stairs")
+    need(said, "Τριάντα… τριάντα ένα…")
     g.hit("mech", expect="cu:lens")
     pg.click("#cu [data-pin]")
     pg.wait_for_function("() => S.f.lensPin === 1", timeout=STEP_TIMEOUT)
@@ -10781,6 +10841,59 @@ def cave_dry(g):
         raise TestFailure(f"Κ1.Σ11: the lantern should run dry at the cave's mouth ({pg.evaluate('() => [S.f.lanDry, S.scene, S.f.oiled]')})")
 
 
+def wrap_pliers(g, how="keys"):
+    """Ζ9γ2 (Σ2, paths): in the satchel, the pliers and the tape together — «Χρήση με…» by the keyboard (keys: U, the arrows, Enter)
+    or a mouse drag (drag). «Πένσα, τυλιγμένη» (S.f.pliersW); both parts leave the pockets; one bar of ΑΝΘΡΩΠΙΝΟ."""
+    pg = g.page
+    pg.evaluate("() => { if (cuIsOpen()) cuClose(); }")   # the wall's close-up (a click outside closes it; the satchel never opens over one)
+    _bag_open(pg)
+    if how == "drag":
+        _drag_mouse(pg, '#bagGrid [data-bi="pliers"]', '#bagGrid [data-bi="tape"]', mid=_lit_mid(["pliers", "tape"]))
+    else:
+        pg.focus('#bagGrid [data-bi="pliers"]')
+        pg.keyboard.press("Enter")
+        pg.keyboard.press("u")
+        for _ in range(12):
+            if pg.evaluate("() => document.activeElement && document.activeElement.dataset.ct") == "i:tape":
+                break
+            pg.keyboard.press("ArrowRight")
+        else:
+            raise TestFailure("wrap_pliers: the arrows never reached the tape among the choices")
+        pg.keyboard.press("Enter")
+    pg.wait_for_selector("#bagSay.ok")
+    if not pg.evaluate("() => S.f.pliersW === 1 && has('pliersW') && !has('pliers') && !has('tape')"):
+        raise TestFailure(f"wrap_pliers ({how}): no «Πένσα, τυλιγμένη» ({pg.evaluate('() => S.inv')})")
+    _bag_close(pg)
+    g.expect("idle")
+
+
+def stair_light(g, how=None):
+    """Ζ9γ2 (Σ3, paths): the first «stairs» of the last search has put the stair's light out and the lantern died at the first step
+    (S.f.lanDry2): light again — 'nikos' (the lantern used on Nikos: Pantelis's matches for his storm lamp), 'tin' (the half tin onto
+    the lantern in the satchel) or 'drum' (the lantern under the drum's tap). Default: Nikos if he came along, else the tin, else the drum."""
+    pg = g.page
+    g.expect("idle")
+    if not pg.evaluate("() => S.f.lanDry2 === 1 && !S.f.stairLit && S.scene === 'inside' && lanOut()"):
+        raise TestFailure(f"Κ4.Σ5–Σ6: the stair should be dark and the lantern dry ({pg.evaluate('() => [S.f.lanDry2, S.f.stairLit, S.scene]')})")
+    if how is None:
+        how = pg.evaluate("() => nWith() ? 'nikos' : has('oil') ? 'tin' : 'drum'")
+    if how == "nikos":
+        g.use("lantern", "nikos")
+    elif how == "tin":
+        _bag_open(pg)
+        pg.click('#bagGrid [data-bi="oil"]')
+        pg.click('#bagDet [data-ba="comb"]')
+        pg.click('#bagGrid [data-bi="lantern"]')
+        pg.wait_for_selector("#bagSay.ok")
+        _bag_close(pg)
+        g.expect("idle")
+    else:
+        g.use("lantern", "barrel")
+    if pg.evaluate("() => S.f.stairLit") != how:
+        raise TestFailure(f"Κ4.Σ6: the stair should be lit by {how!r} ({pg.evaluate('() => [S.f.stairLit, S.inv]')})")
+    return how
+
+
 def check_combine(g):
     """Ζ9γ1 (--only combine): the first combination the story needs. The lantern from the crate holds «ένα δάχτυλο πετρέλαιο»; at the
     cave's mouth it gutters (S.f.lanDry, a hint naming Maria and the lighthouse, a second plainer hint in the notes, the cave still
@@ -10962,18 +11075,410 @@ def check_combine_touch(g):
     g.hit("barrel")   # the drum again: a look, no second tin
     if pg.evaluate("() => has('oil')"):
         raise TestFailure("combine (touch): a second tin from the drum")
-    print("  [combine] 390 touch: the drum's tin (second source), a finger drag fills the lantern, the tap fills it too")
+    # Ζ9γ2 (Κριτής Ζ9γ1, note 7): a full satchel at 390 — a quick vertical swipe from a tile scrolls it (no drag, no combination)
+    pg.evaluate("() => { ['oil', 'pliers', 'tape', 'photo', 'bag', 'fuse'].forEach(give); S.f.tapeFrom = 'roll'; }")
+    pg.locator("#bBag").tap()
+    pg.wait_for_selector("#bag.show")
+    sc = pg.evaluate("() => { const b = document.querySelector('.bag-body'); return [b.scrollHeight, b.clientHeight, b.scrollTop]; }")
+    if sc[0] <= sc[1] + 20:
+        raise TestFailure(f"combine (touch): the full satchel should overflow at 390 for this check ({sc})")
+    x0, y0 = _center(pg, '#bagGrid [data-bi="photo"]')
+    send = lambda t, x=None, y=None: cdp.send("Input.dispatchTouchEvent", {"type": t, "touchPoints": [] if t == "touchEnd" else [{"x": x, "y": y, "id": 2}]})
+    inv0 = pg.evaluate("() => S.inv.join()")
+    send("touchStart", x0, y0)
+    for i in range(1, 9):
+        send("touchMove", x0, y0 - 18 * i)
+        pg.wait_for_timeout(12)
+    send("touchEnd")
+    pg.wait_for_timeout(400)
+    sc2 = pg.evaluate("() => document.querySelector('.bag-body').scrollTop")
+    if sc2 <= sc[2] or pg.locator(".bag-ghost").count() or pg.locator("#bagSay.on").count() or pg.evaluate("() => S.inv.join()") != inv0:
+        raise TestFailure(f"combine (touch): a vertical swipe from a tile should scroll the satchel, not drag ({sc} → {sc2})")
+    pg.evaluate("() => { document.querySelector('.bag-body').scrollTop = 0; }")
+    _drag_touch(pg, cdp, '#bagGrid [data-bi="pliers"]', '#bagGrid [data-bi="tape"]')   # a sideways finger still drags (Σ2 by touch)
+    pg.wait_for_selector("#bagSay.ok")
+    if not pg.evaluate("() => has('pliersW') && !has('pliers') && !has('tape')"):
+        raise TestFailure("combine (touch): a finger drag pliers → tape should wrap them")
+    if g.shots_on:
+        pg.screenshot(path=str(SHOTS / "combine-pliers-390.png"))
+    print("  [combine] 390 touch: the drum's tin (second source), a finger drag fills the lantern, the tap fills it too; a vertical swipe scrolls the full satchel; a finger drag wraps the pliers")
+
+
+
+
+def _said_after(g, hid, item=None):
+    """touch a hotspot (with an item if given) and collect the lines until the strip is idle again"""
+    pg = g.page
+    if item:
+        pg.click(f'#inv [data-k="{item}"]')
+        pg.wait_for_selector(f'#inv [data-k="{item}"].on')
+    g.hit(hid, expect=None)
+    said, end = _k1_said(g)
+    if end != "idle":
+        raise TestFailure(f"combine: {hid} ended in {end!r} ({said[-3:]})")
+    return " ".join(said)
+
+
+def _stuck_hint(pg):
+    """the notes' second, plainer thought for the step that stands now (as if the player had stood still a quarter of an hour)"""
+    return pg.evaluate("() => { TNS.hint(); const t = S.t; S.t += 15; const h = TNS.hint(); S.t = t; return h; }")
+
+
+def _no_level(fn_from, fn_to, what):
+    src = (ROOT / "js" / "story.js").read_text(encoding="utf8")
+    body = src[src.index(fn_from):src.index(fn_to)]
+    if re.search(r"\.gain\b|\bgain\s*[:=(]|volume|duck|\.vol\(|setVolume", body):
+        raise TestFailure(f"combine: {what} must never touch a level (principle Β)")
+
+
+def check_combine_pliers(g):
+    """Ζ9γ2, Σ2 (--only combine): the line «Β-1» in cycle 3 (restore, then kill). Bare hands: Aris refuses («Ο Νίκος την έπιασε με
+    γυμνά χέρια»), a note and a plainer thought name the drawer and the crate; the tape off Markos's wall; the pliers from the drawer
+    under the panel; a mouse drag pliers → tape = «Πένσα, τυλιγμένη» (one bar of ΑΝΘΡΩΠΙΝΟ, no level); the cut. Then (kill): the
+    pliers alone are refused too, Pantelis's crate gives the other pliers, the drawer's roll of tape, «Χρήση με…» by keyboard; Nikos's
+    hint on the couch; in advisor nothing is asked."""
+    pg = g.page
+    pg.click("#bNew")
+    pg.wait_for_selector("#start", state="hidden")
+    _k1_said(g)
+    pg.evaluate(K3_SETUP_JS, "restore")
+    g.expect("idle")
+    pg.evaluate("() => { S.f.tb = {engine: 1}; goto('store', 420, 450); render(); }")
+    g.expect("idle")
+    g.hit("hatch")
+    if not pg.evaluate("() => S.f.hatchUps === 1 && !S.f.hatchOpen"):
+        raise TestFailure("combine Σ2: restore — the hatch points to the batteries")
+    t = _said_after(g, "ups")
+    if "γυμνά χέρια" not in t or not pg.evaluate("() => S.f.upsNo === 1 && !S.f.hatchOpen && !S.f.hatchCut"):
+        raise TestFailure(f"combine Σ2: bare hands should be refused, the hatch shut ({t[-160:]!r})")
+    n = pg.evaluate("() => S.notes.join(' | ')")
+    if "συρτάρι" not in n or "Παντελής" not in n:
+        raise TestFailure("combine Σ2: the note should name the drawer and Pantelis's crate")
+    h = _stuck_hint(pg)
+    if "συρτάρι" not in h or "πένσα" not in h:
+        raise TestFailure(f"combine Σ2: the plainer thought should name the pliers and the drawer ({h!r})")
+    if "πένσα" not in pg.evaluate("() => CYC.goal()"):
+        raise TestFailure(f"combine Σ2: the goal after the refusal ({pg.evaluate('() => CYC.goal()')!r})")
+    t = _said_after(g, "wall")
+    if not pg.evaluate("() => has('tape') && S.f.tapeFrom === 'wall'") or "ΜΑΘΑΙΝΕΙ" not in t:
+        raise TestFailure(f"combine Σ2: Markos's tape off the wall ({t[-120:]!r})")
+    pg.evaluate("() => { if (cuIsOpen()) cuClose(); goto('inside', 300, 450); render(); }")
+    g.expect("idle")
+    t = _said_after(g, "drawer")
+    if not pg.evaluate("() => has('pliers') && S.f.pliersFrom === 'drawer' && S.f.drawer === 1 && S.inv.filter(k => k === 'tape').length === 1") or "πένσα" not in t:
+        raise TestFailure(f"combine Σ2: the drawer under the panel gives the pliers (and no second tape) ({pg.evaluate('() => S.inv')})")
+    if pg.evaluate("() => hsList().find(h => h.id === 'drawer').k") != "look":
+        raise TestFailure("combine Σ2: an emptied drawer is only looked at, not taken from")
+    h = _stuck_hint(pg)
+    if "Τύλιξε" not in h:
+        raise TestFailure(f"combine Σ2: with both in the pockets the plainer thought says to wrap ({h!r})")
+    _bag_open(pg)
+    if g.shots_on:
+        SHOTS.mkdir(exist_ok=True)
+        pg.screenshot(path=str(SHOTS / "combine-pliers-1280.png"))
+    pg.evaluate("() => { window.__pl0 = SND.pulse.state().log.length; }")
+    _drag_mouse(pg, '#bagGrid [data-bi="pliers"]', '#bagGrid [data-bi="tape"]', mid=_lit_mid(["pliers", "tape"]))
+    pg.wait_for_selector("#bagSay.ok")
+    say = pg.inner_text("#bagSay")
+    if "Ας μάθει" not in say or not pg.evaluate("() => has('pliersW') && !has('pliers') && !has('tape')"):
+        raise TestFailure(f"combine Σ2: the drag should wrap the pliers in Markos's tape ({say!r})")
+    codes = pg.evaluate("() => SND.pulse.state().log.map(x => x.code)")
+    if "human" not in codes[-3:]:
+        raise TestFailure(f"combine Σ2: the wrapping is one bar of ΑΝΘΡΩΠΙΝΟ ({codes[-4:]})")
+    hold = pg.evaluate("() => { const s = SND.pulse.state(); return [barSec(), s.bpm, s.meter]; }")
+    if not (0.8 <= hold[0] <= 8):
+        raise TestFailure(f"combine Σ2: one bar should last a bar ({hold})")
+    _no_level("function pliersWrap()", "function barSec()", "the wrapping")
+    if "ΜΑΘΑΙΝΕΙ" not in pg.evaluate("() => ITEMS.pliersW.big"):
+        raise TestFailure("combine Σ2: the wrapped pliers should show Markos's tape on the handles")
+    if g.shots_on:
+        pg.screenshot(path=str(SHOTS / "combine-pliers-wrapped-1280.png"))
+    _bag_close(pg)
+    g.expect("idle")
+    pg.evaluate("() => { goto('store', 420, 450); render(); }")
+    g.expect("idle")
+    t = _said_after(g, "ups", item="pliersW")
+    if not pg.evaluate("() => S.f.hatchOpen === 1 && S.f.hatchCut === 1 && !has('pliersW')") or "τυλιγμένες λαβές" not in t:
+        raise TestFailure(f"combine Σ2: the wrapped pliers cut «Β-1» ({t[-160:]!r})")
+    print("  [combine] Σ2 restore: bare hands refused (note, goal, hint), Markos's tape, the drawer's pliers, a mouse drag → wrapped (ΑΝΘΡΩΠΙΝΟ), the cut")
+    # kill: the pliers alone, the crate, the roll, the keyboard
+    pg.evaluate("() => { busy = false; cuClose(1); dlReset(); S = fresh(); started = true; CYC.reset(); }")
+    pg.evaluate(K3_SETUP_JS, "kill")
+    g.expect("idle")
+    pg.evaluate("() => { S.f.tb = {engine: 1}; goto('store', 420, 450); render(); }")
+    g.expect("idle")
+    g.hit("hatch")
+    _said_after(g, "ups")
+    pg.evaluate("() => { goto('harbor', 600, 456); render(); }")
+    g.expect("idle")
+    if pg.evaluate("() => hsList().find(h => h.id === 'crate').k") != "take":
+        raise TestFailure("combine Σ2: once «Β-1» is known, Pantelis's crate has something to take")
+    t = _said_after(g, "crate")
+    if not pg.evaluate("() => has('pliers') && S.f.pliersFrom === 'crate'") or "πένσα" not in t:
+        raise TestFailure("combine Σ2: the second pliers, under Pantelis's nets")
+    pg.evaluate("() => { goto('cafe', 400, 456); render(); }")
+    g.expect("idle")
+    if pg.evaluate("() => SC.cafe.npc().some(n => n.id === 'nikos')"):
+        t = _said_after(g, "nikos")
+        if "γυμνά χέρια" not in t:
+            raise TestFailure(f"combine Σ2: Nikos asleep on the couch mumbles the hint ({t!r})")
+    pg.evaluate("() => { goto('store', 420, 450); render(); }")
+    g.expect("idle")
+    t = _said_after(g, "ups", item="pliers")
+    if pg.evaluate("() => S.f.hatchOpen") or "γυμνό σίδερο" not in t:
+        raise TestFailure(f"combine Σ2: bare steel pliers are refused too ({t[-120:]!r})")
+    pg.evaluate("() => { goto('inside', 300, 450); render(); }")
+    g.expect("idle")
+    t = _said_after(g, "drawer")
+    if not pg.evaluate("() => has('tape') && S.f.tapeFrom === 'roll' && S.inv.filter(k => k === 'pliers').length === 1"):
+        raise TestFailure(f"combine Σ2: the drawer's roll of tape (no second pliers) ({pg.evaluate('() => S.inv')})")
+    wrap_pliers(g, "keys")
+    if "ΜΑΘΑΙΝΕΙ" in pg.evaluate("() => ITEMS.pliersW.big"):
+        raise TestFailure("combine Σ2: wrapped in the roll, the handles carry no «ΜΑΘΑΙΝΕΙ»")
+    pg.evaluate("() => { goto('store', 420, 450); render(); }")
+    g.expect("idle")
+    _said_after(g, "ups")
+    if not pg.evaluate("() => S.f.hatchOpen === 1 && S.f.hatchCut === 1"):
+        raise TestFailure("combine Σ2: kill — the wrapped pliers (the roll) cut «Β-1»")
+    # advisor: ΑΡΓΟΣ opens it himself — nothing is asked
+    pg.evaluate("() => { busy = false; cuClose(1); dlReset(); S = fresh(); started = true; CYC.reset(); }")
+    pg.evaluate(K3_SETUP_JS, "advisor")
+    g.expect("idle")
+    pg.evaluate("() => { S.f.tb = {engine: 1}; goto('store', 420, 450); render(); }")
+    g.expect("idle")
+    _said_after(g, "hatch")
+    if not pg.evaluate("() => S.f.hatchOpen === 1 && !S.f.upsNo && !S.f.hatchUps"):
+        raise TestFailure("combine Σ2: in advisor the hatch opens without the pliers")
+    print("  [combine] Σ2 kill: the bare pliers refused, the crate's pliers, Nikos's mumble, the drawer's roll, «Χρήση με…» by keyboard, the cut; advisor asks nothing")
+
+
+def check_combine_stair(g):
+    """Ζ9γ2, Σ3 (--only combine): the last search, the stair. ΑΡΓΟΣ puts out the stair's light, the lantern dies at the first step
+    (S.f.lanDry2: drawn dry, a stumble of the pulse, no level), the stair refused in the dark; with Nikos along his storm lamp is lit
+    with Pantelis's matches (the lantern used on him) and he counts the steps in its light; alone, the half tin onto the lantern in the
+    satchel (the tin emptied) or the lantern under the drum's tap; two thin bars at the same tempo; never stuck (no tin: the drum;
+    old saves past the climb or without the lantern are never stopped)."""
+    pg = g.page
+    pg.click("#bNew")
+    pg.wait_for_selector("#start", state="hidden")
+    _k1_said(g)
+    def night(f, inv):
+        pg.evaluate("() => { busy = false; cuClose(1); dlReset(); S = fresh(); started = true; CYC.reset(); }")
+        pg.evaluate(K4_SETUP_JS, {"argos": "advisor", "mk": "confess", "f": dict({"tb": {"engine": 1}}, **f), "inv": inv})
+        g.expect("idle")
+        pg.evaluate("() => { goto('inside', 420, 450); render(); }")
+        g.expect("idle")
+    # 1. with Nikos (honest): the warm way
+    night({"nRock": 1, "nFound": 1, "nTruth": 1, "prom": "honest", "nHelp": 1, "lure": "refuse"}, ["lantern", "oil"])
+    lit_ic = pg.evaluate("() => ITEMS.lantern.ic")
+    st0 = pg.evaluate("() => SND.pulse.state().stumbles")
+    t = _said_after(g, "stairs")
+    if "Εξοικονόμηση" not in t or "δύο τοις εκατό" not in t or "Σπίρτα δεν έχω" not in t:
+        raise TestFailure(f"combine Σ3: ΑΡΓΟΣ's «Εξοικονόμηση», the phone at 2%, Nikos's lamp without fire ({t[-200:]!r})")
+    if g.scene() != "Μέσα στον φάρο" or not pg.evaluate("() => S.f.lanDry2 === 1 && lanOut() && k4Dark() && !S.f.k4up"):
+        raise TestFailure("combine Σ3: the lantern dies at the first step; still at the stair's foot")
+    if pg.evaluate("() => ITEMS.lantern.ic") == lit_ic or pg.evaluate("() => SND.pulse.state().stumbles") <= st0:
+        raise TestFailure("combine Σ3: the dry lantern drawn dry; the heart stumbles a count")
+    if not pg.evaluate("() => !!RND.npcs().nikos && hsList().some(h => h.id === 'nikos')"):
+        raise TestFailure("combine Σ3: Nikos by the dark stair")
+    if g.shots_on:
+        SHOTS.mkdir(exist_ok=True)
+        pg.screenshot(path=str(SHOTS / "combine-stair-dark-1280.png"))
+    t = _said_after(g, "stairs")
+    if g.scene() != "Μέσα στον φάρο" or "τυφλά" not in t:
+        raise TestFailure("combine Σ3: no climb in the dark")
+    h = _stuck_hint(pg)
+    if "Νίκο" not in h or "βαρέλι" not in h:
+        raise TestFailure(f"combine Σ3: the plainer thought names Nikos's lamp and the drum ({h!r})")
+    t = _said_after(g, "nikos", item="oil")
+    if pg.evaluate("() => S.f.stairLit || !has('oil')") or "Φωτιά" not in t:
+        raise TestFailure("combine Σ3: the tin on Nikos — his lamp wants fire, not paraffin")
+    t = _said_after(g, "nikos")
+    t += _said_after(g, "nikos")
+    if "Στη βάση του φαναριού" not in t:
+        raise TestFailure(f"combine Σ3: talked to twice, Aris remembers the matches ({t!r})")
+    p0 = pg.evaluate("() => SND.pulse.state().log.length")
+    t = _said_after(g, "nikos", item="lantern")
+    codes = pg.evaluate("n => SND.pulse.state().log.slice(-6).map(x => x.code)", p0)
+    if pg.evaluate("() => S.f.stairLit") != "nikos" or "Την ανάψαμε" not in t or "thin" not in codes:
+        raise TestFailure(f"combine Σ3: the lantern on Nikos lights his storm lamp ({codes}, {t[-120:]!r})")
+    if not pg.evaluate("() => lanOut() && has('oil')"):
+        raise TestFailure("combine Σ3: Nikos's way leaves the lantern dry and the tin full")
+    if "λάμπα θυέλλης" not in pg.inner_text("#dlg") + pg.evaluate("() => hsList().find(h => h.id === 'nikos').ex"):
+        raise TestFailure("combine Σ3: Nikos's lamp lit by the stair")
+    if g.shots_on:
+        pg.screenshot(path=str(SHOTS / "combine-stair-nikos-1280.png"))
+    _no_level("function stairDark()", "/* Kyra-Maria (harbour, cycle 1)", "the stair's light")
+    t = _said_after(g, "stairs")
+    if g.scene() != "Η λυχνία" or "Η λάμπα θυέλλης μπροστά" not in t or "Εκατόν δεκαέξι" not in t:
+        raise TestFailure(f"combine Σ3: up the stair in the storm lamp's light, Nikos counting ({t[:160]!r})")
+    print("  [combine] Σ3 with Nikos: the stair dark, the lantern dry at the first step (stumble), Nikos's lamp lit with Pantelis's matches, the climb")
+    # 2. alone, the half tin (the satchel)
+    night({"nRock": 1, "nFound": 1, "nTruth": 1, "prom": "harsh", "lure": "refuse", "oilCan": 1, "oiled": 1, "lanDry": 1}, ["lantern", "oil"])
+    _said_after(g, "stairs")
+    if pg.evaluate("() => RND.npcs().nikos || !k4Dark()"):
+        raise TestFailure("combine Σ3: alone — dark, no Nikos by the stair")
+    _bag_open(pg)
+    if "πρώτο σκαλί" not in pg.evaluate("() => ITX.lantern.d()"):
+        raise TestFailure("combine Σ3: the dry lantern's line names the stair")
+    pg.click('#bagGrid [data-bi="lantern"]')
+    pg.keyboard.press("u")
+    for _ in range(10):
+        if pg.evaluate("() => document.activeElement && document.activeElement.dataset.ct") == "i:oil":
+            break
+        pg.keyboard.press("ArrowRight")
+    p0 = pg.evaluate("() => SND.pulse.state().log.length")
+    pg.keyboard.press("Enter")
+    pg.wait_for_selector("#bagSay.ok")
+    say = pg.inner_text("#bagSay")
+    if pg.evaluate("() => S.f.stairLit") != "tin" or pg.evaluate("() => has('oil') || lanOut()") or "ώρα ανάγκης" not in say:
+        raise TestFailure(f"combine Σ3: the half tin into the lantern, the tin emptied ({say!r})")
+    if "thin" not in pg.evaluate("() => SND.pulse.state().log.slice(-4).map(x => x.code)"):
+        raise TestFailure("combine Σ3: the light again is two thin bars")
+    _bag_close(pg)
+    g.expect("idle")
+    t = _said_after(g, "stairs")
+    if g.scene() != "Η λυχνία" or "Το φανάρι μπροστά" not in t:
+        raise TestFailure("combine Σ3: up the stair in the lantern's light")
+    # 3. alone, no tin (used up / never taken): the drum at the stair's foot
+    night({"lure": "refuse", "oilCan": 1, "oiled": 1, "lanDry": 1}, ["lantern"])
+    t = _said_after(g, "stairs")
+    if "Το βαρέλι του Στάθη. Εδώ δίπλα." not in t:
+        raise TestFailure("combine Σ3: without the tin Aris names the drum")
+    t = _said_after(g, "barrel")
+    if pg.evaluate("() => S.f.stairLit") or "βρυσούλα" not in t:
+        raise TestFailure("combine Σ3: the drum touched alone says where the lantern goes")
+    t = _said_after(g, "barrel", item="lantern")
+    if pg.evaluate("() => S.f.stairLit") != "drum" or pg.evaluate("() => lanOut()") or "Εκατόν δεκαέξι. Πάμε." not in t:
+        raise TestFailure("combine Σ3: the lantern under the drum's tap")
+    g.go("stairs", "Η λυχνία")
+    # 4. old saves: past the climb, or no lantern — never stopped
+    night({"lure": "refuse"}, [])
+    g.go("stairs", "Η λυχνία")
+    if pg.evaluate("() => S.f.lanDry2"):
+        raise TestFailure("combine Σ3: without the lantern the stair is never dark")
+    print("  [combine] Σ3 alone: the half tin by «Χρήση με…» (keyboard, thin bars, the tin emptied); no tin: the drum's tap; no lantern: never stopped")
+
+
+def check_combine_proof(g):
+    """Ζ9γ2, Σ4 (--only combine): «Δύο φορές 22:40». The photos + the logbook in the satchel (an item with a document, by «Χρήση με…»)
+    → a folder document (one bar of ΑΝΘΡΩΠΙΝΟ); read close. The second source: the 08:00 board's photo with the logbook read. In the
+    report (Κ.1) the proof for Stathis can be pinned (the sheet asks again, without «asleep»); the conscience asks «Κι ο Στάθης;» with
+    one answer «Το έδειξα.» and a clean night stays clean; with a bribe neither appears."""
+    pg = g.page
+    pg.click("#bNew")
+    pg.wait_for_selector("#start", state="hidden")
+    _k1_said(g)
+    pg.evaluate("() => { busy = false; Object.assign(S.f, {log: 1, proof: 1, argosLog: 1}); give('photo'); bagSync(); }")
+    _bag_open(pg)
+    pg.click('#bagGrid [data-bi="photo"]')
+    pg.click('#bagDet [data-ba="comb"]')
+    p0 = pg.evaluate("() => SND.pulse.state().log.length")
+    pg.click('#bagDet [data-ct="d:log"]')
+    pg.wait_for_selector("#bagSay.ok")
+    if not pg.evaluate("() => S.f.linkLog === 1 && S.docs.includes('twice')"):
+        raise TestFailure("combine Σ4: photo + log → «Δύο φορές 22:40» in the folder")
+    if "human" not in pg.evaluate("() => SND.pulse.state().log.slice(-4).map(x => x.code)"):
+        raise TestFailure("combine Σ4: the document arrives with a bar of ΑΝΘΡΩΠΙΝΟ")
+    pg.click("#bagTabD")
+    pg.click('#bag [data-doc="twice"]')
+    pg.click('#bagDet [data-ba="read"]')
+    pg.wait_for_selector('#bagX [data-docv="twice"]')
+    txt = pg.inner_text("#bagX")
+    if txt.count("22:40") < 2 or "πονούσε" not in txt.lower() or "2%" not in txt:
+        raise TestFailure(f"combine Σ4: the document shows both 22:40s ({txt[:200]!r})")
+    if g.shots_on:
+        SHOTS.mkdir(exist_ok=True)
+        pg.screenshot(path=str(SHOTS / "combine-twice-1280.png"))
+    _bag_close(pg)
+    # the second source: the board's photo (green) with the logbook read — the document by itself, from the board
+    r = pg.evaluate("""() => { const keep = [S.f.linkLog, S.docs.slice()]; delete S.f.linkLog; S.docs = S.docs.filter(k => k !== 'twice');
+      const a = DOCS.twice.has(); S.f.green = 1; const b = DOCS.twice.has(); bagSync(); const src = DOCS.twice.read();
+      return [a, b, S.docs.includes('twice'), src.includes('Αναφορά 08:00'), src.includes('Φύλακας ανενεργός')]; }""")
+    if r != [False, True, True, True, True]:
+        raise TestFailure(f"combine Σ4: the 08:00 board with the logbook is the second source ({r})")
+    # the board first, the logbook after: the document arrives with its line, its message and a bar of ΑΝΘΡΩΠΙΝΟ
+    pg.evaluate("() => { delete S.f.linkLog; delete S.f.log; S.docs = S.docs.filter(k => k !== 'twice' && k !== 'log'); S.f.green = 1; busy = false; logbook(); }")
+    said, _ = _k1_said(g)
+    pg.wait_for_timeout(200)
+    r = pg.evaluate("() => [S.docs.includes('twice'), SND.pulse.state().log.slice(-3).map(x => x.code), document.body.innerText.includes('«Δύο φορές 22:40»')]")
+    if not r[0] or "human" not in r[1] or not any("Φύλακας ανενεργός" in x for x in said) or not r[2]:
+        raise TestFailure(f"combine Σ4: the logbook after the board brings «Δύο φορές 22:40» with its line, message and rhythm ({r}, {said[-2:]})")
+    src = (ROOT / "js" / "puzzle.js").read_text(encoding="utf8")
+    if "'en4','22:40','Φύλακας ανενεργός" not in src:
+        raise TestFailure("combine Σ4: the board's «Ενέργεια» should carry the keeper's 22:40")
+    # the report: pin the proof for Stathis; asked again without «asleep»; the truth; the conscience asks about him
+    pg.evaluate("() => { busy = false; Object.assign(S.f, {lit: 1, argos: 'advisor', mk: 'free', k4end: 1}); delete S.f.bribe; CYC.go('5.Κ', {quiet: 1}); goto('harbor', 600, 456); render(); report(); }")
+    said, _ = _k1_said(g)
+    if not any("αφήνει μπροστά σου μια κόλλα" in x for x in said) or not pg.evaluate("() => S.f.repHere === 1"):
+        raise TestFailure(f"combine Σ4: the harbour report opens with Maria's sheet ({said})")
+    g.expect("opts")
+    g.choose(OPT["repStathis"], expect=None)
+    said, _ = _k1_said(g)
+    j = " ".join(said)
+    if "αφήνει μπροστά σου μια κόλλα" in j or "Ο λιμενάρχης τηλεφώνησε" in j or "Ένα μήνυμα από τον λιμενάρχη" in j or "Γράψε τώρα." not in j:
+        raise TestFailure(f"combine Σ4 (harbour): after the pin only «Γράψε τώρα.», not the opening again ({said})")
+    g.expect("opts")
+    pg.evaluate("() => { $('#opts').innerHTML = ''; busy = false; dlReset(); delete S.f.repSt; delete S.f.k4end; delete S.f.repHere; goto('inside', 300, 450); render(); }")
+    pg.evaluate("() => { busy = false; Object.assign(S.f, {lit: 1, argos: 'advisor', mk: 'free'}); delete S.f.bribe; report(); }")
+    _k1_said(g)
+    g.expect("opts")
+    o = pg.locator("#opts .opt").all_inner_texts()
+    if not any(x.startswith("Για τον Στάθη:") for x in o):
+        raise TestFailure(f"combine Σ4: the report offers the proof for Stathis ({o})")
+    g.choose(OPT["repStathis"], expect=None)
+    said, _ = _k1_said(g)
+    j = " ".join(said)
+    if "Ένα μήνυμα από τον λιμενάρχη" in j or "αφήνει μπροστά σου μια κόλλα" in j:
+        raise TestFailure(f"combine Σ4: after the pin the report's opening must not replay ({said})")
+    g.expect("opts")
+    o = pg.locator("#opts .opt").all_inner_texts()
+    if any("Ανθρώπινο λάθος" in x or "Για τον Στάθη" in x for x in o) or not any("Όλη την αλήθεια" in x for x in o) or pg.evaluate("() => S.f.repSt") != 1:
+        raise TestFailure(f"combine Σ4: after pinning, the sheet again — no «asleep», no second pin ({o})")
+    if not any("Στάθης δεν κοιμόταν" in x for x in pg.evaluate("() => S.log")):
+        raise TestFailure("combine Σ4: the choice is told on the card's decisions")
+    pg.evaluate("() => { window.reckoning0 = reckoning; reckoning = () => {}; }")
+    g.choose(OPT["repTruth"], expect=None)
+    _k1_said(g)
+    pg.evaluate("() => { reckoning = window.reckoning0; busy = false; $('#opts').innerHTML = ''; }")
+    if pg.evaluate("() => wrongs().length") != 0:
+        raise TestFailure(f"combine Σ4: this night should have nothing to answer for ({pg.evaluate('() => wrongs().map(w => w.q)')})")
+    pg.evaluate("() => reckoning()")
+    _k1_said(g)
+    g.expect("opts")
+    if "Κι ο Στάθης;" not in g.dlg_text() or pg.locator("#opts .opt").all_inner_texts() != ["«Το έδειξα.»"]:
+        raise TestFailure(f"combine Σ4: the conscience asks about Stathis, one answer ({g.dlg_text()!r})")
+    g.choose(OPT["shown"], expect=None)
+    g.expect("ov:end")
+    if pg.evaluate("() => S.f.verdict") != "clean":
+        raise TestFailure(f"combine Σ4: a clean night stays clean ({pg.evaluate('() => S.f.verdict')})")
+    # with a bribe: no pin, no question
+    pg.evaluate("() => { $('#end').classList.remove('show'); busy = false; dlReset(); delete S.f.repSt; delete S.f.verdict; delete S.f.rep; S.f.bribe = 1; $('#opts').innerHTML = ''; report(); }")
+    _k1_said(g)
+    g.expect("opts")
+    o = pg.locator("#opts .opt").all_inner_texts()
+    if any("Για τον Στάθη" in x for x in o):
+        raise TestFailure(f"combine Σ4: with a bribe the proof is not offered ({o})")
+    r = pg.evaluate("() => { $('#opts').innerHTML = ''; busy = false; dlReset(); let asked = null; const a0 = ask; ask = (w, t) => { asked = t; }; S.f.repSt = 1; S.f.rep = 'a'; try { reckoning(); } finally { ask = a0; } return asked; }")
+    if r and "Στάθης" in r:
+        raise TestFailure(f"combine Σ4: with a bribe the conscience does not ask about Stathis ({r!r})")
+    print("  [combine] Σ4: photo + log → «Δύο φορές 22:40» (ΑΝΘΡΩΠΙΝΟ), the board as the second source, the report's pin for Stathis, «Το έδειξα.» (clean stays clean); none with a bribe")
 
 
 def run_combine(browser, base_url, page_path, label):
-    r = _run_simple(browser, base_url, page_path, label, "combine", check_combine)
-    if not r["ok"]:
-        return r
-    t = _run_simple(browser, base_url, page_path, label, "combine-touch", check_combine_touch, ctx_opts=TOUCH_CTX)
-    t["errors"] = r["errors"] + t["errors"]
-    t["path"] = "combine"
-    t["secs"] = round(r["secs"] + t["secs"], 1)
-    return t
+    errs, secs = [], 0
+    for name, fn, ctx in (("combine", check_combine, None), ("combine-pliers", check_combine_pliers, None), ("combine-stair", check_combine_stair, None),
+                          ("combine-proof", check_combine_proof, None), ("combine-touch", check_combine_touch, TOUCH_CTX)):
+        r = _run_simple(browser, base_url, page_path, label, name, fn, ctx_opts=ctx)
+        errs += r["errors"]
+        secs += r["secs"]
+        if not r["ok"]:
+            r["errors"] = errs
+            return r
+    r["errors"] = errs
+    r["path"] = "combine"
+    r["secs"] = round(secs, 1)
+    return r
 
 # --- Ζ9β2: the portraits' expression table (js/portrait.js PEX) against the lines as they are now -------------------------
 # A static check (no browser): every PEX key must be the first match of at least one line of its speaker. A key that matches

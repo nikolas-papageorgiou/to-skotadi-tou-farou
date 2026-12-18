@@ -118,7 +118,7 @@ const CYC=(()=>{
    goal:()=>S.f.vitals?'Κάποιος ανασαίνει κάτω απ\' την αποθήκη. Ποιος;':'Ο φάρος γυρίζει.'},   // Ζ5: neutral until the screen has shown the vitals (the reveal is not told before); Ζ6 (Κριτής Ζ5 note 2): not «the rain stopped» — it rains again
   '3.Σ':{rate:1,lim:T(3,18),rain:[.55,.55],light:'red',wh:.5,min:8,rhy:null,want:{bpm:[104,96],meter:'4/4',den:[3,4]},   // Ζ6: the heart at 104, dragged down towards 96 by the man's breath
    goal:()=>{const f=S.f;return f.vaultIn&&f.mSeen?'Ο Μάρκος Αλεξίου περιμένει πίσω από το τζάμι.':f.vaultIn?'Πίσω απ\' το τζάμι, κάποιος ανασαίνει. Πιο κοντά.':f.hatchOpen?'Η καταπακτή άνοιξε. Κάτω.'
-    :f.hatchUps?'Η κλειδαριά της καταπακτής παίρνει ρεύμα απ\' τις μπαταρίες. Να το κόψω από κει.':f.hatch?'Η καταπακτή. Να την ανοίξω.':'Κάποιος ανασαίνει κάτω απ\' την αποθήκη. Ποιος;'}},
+    :f.hatchUps?(f.upsNo&&!S.inv.includes('pliersW')?'Τη «Β-1» όχι με γυμνά χέρια. Μια πένσα, τυλιγμένη σε μονωτική.':'Η κλειδαριά της καταπακτής παίρνει ρεύμα απ\' τις μπαταρίες. Να το κόψω από κει.'):f.hatch?'Η καταπακτή. Να την ανοίξω.':'Κάποιος ανασαίνει κάτω απ\' την αποθήκη. Ποιος;'}},
   '3.Λ':{rate:0,rain:[.55,.55],light:'fluo',wh:0,rhy:['loosen',96,56,10,'6/8'],want:{bpm:56,meter:'6/8',den:1},
    goal:'Ο φάρος γυρίζει. Στις 07:12 ο ΑΡΓΟΣ σβήνει μόνος του. Λίγο ακόμα με τον Μάρκο.'},   // Ζ6: §10.1
   '3.Α':{rate:.25,rain:[.55,.55],light:'fluo',wh:0,breath:1,rhy:['calm',56,'6/8'],human:1,want:{bpm:56,meter:'6/8',den:1,human:true},
@@ -126,7 +126,7 @@ const CYC=(()=>{
   '3.Τ':{rate:1,jump:T(3,20),rain:[.85,.85],rs:5,light:'dark',beam:0,wh:0,rhy:['cut',112,'7/8'],want:{bpm:112,meter:'7/8',den:2},
    goal:'Σβηστός πάλι. Ο «Άγιος Νικόλαος» έρχεται. Ο Νίκος λείπει. 03:40.'},
   '4.Σ':{rate:1,dl:1,rain:[.9,.9],light:'moon',wh:1,min:10,rhy:['tighten',112,132],want:{bpm:[112,132],meter:'7/8',den:[2,4]},
-   goal:()=>{const f=S.f;return f.lensPin||S.scene==='lamp'?'Ο φάρος να πει την αλήθεια.':f.nHelp&&f.prom?'Στη λυχνία. Οι δυο μας.':f.prom?'Στη λυχνία. 03:40.'
+   goal:()=>{const f=S.f;return typeof k4Dark==='function'&&k4Dark()?(nWith()?'Η σκάλα σκοτεινή. Η λάμπα του Νίκου θέλει φωτιά, το φανάρι μου πετρέλαιο.':'Η σκάλα σκοτεινή, το φανάρι στεγνό. 03:40.'):f.lensPin||S.scene==='lamp'?'Ο φάρος να πει την αλήθεια.':f.nHelp&&f.prom?'Στη λυχνία. Οι δυο μας.':f.prom?'Στη λυχνία. 03:40.'
     :f.nFound?'Ο Νίκος περιμένει μια απάντηση. 03:40.':f.nSeen?'Ο Νίκος κάνει σινιάλο απ\' την παραλία. 03:40.':'Σβηστός πάλι. Ο «Άγιος Νικόλαος» έρχεται. Ο Νίκος λείπει. 03:40.'}},   // Ζ7 (§7)
   '4.Λ':{rate:0,rain:[.9,.2],rs:60,light:'beam',beam:1,wh:0,rhy:['loosen',132,60,16,'4/4'],color:'third',want:{bpm:60,meter:'4/4',den:1},
    goal:'Ο φάρος λέει την αλήθεια. Τώρα, κάτω.'},

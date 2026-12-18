@@ -14,11 +14,21 @@ const svgU=(()=>{let n=0;return s=>{const u='u'+(++n);return s.replace(/id="([^"
 /* ---------- item texts: short line (selected) and the close-up (Εξέτασε); they follow what Aris already knows ---------- */
 const ITX={
  lantern:{   /* Ζ9γ1: burning with a finger of oil, dry at the cave's mouth, or filled */
-  d:()=>lanOut()?'Φανάρι πετρελαίου, του Παντελή. Σβηστό. Στέγνωσε στο στόμα της σπηλιάς.':S.f.oiled||S.f.cave?'Φανάρι πετρελαίου, απ\' το κιβώτιο στο λιμάνι. Καίει ήσυχα. Σαν να μην ξέρει τι νύχτα είναι.':'Φανάρι πετρελαίου, απ\' το κιβώτιο στο λιμάνι. Καίει ακόμα — με τον πάτο του ντεπόζιτου.',
-  x:()=>lanOut()?'Μπρούντζος φαγωμένος απ\' το αλάτι. Το γυαλί μαύρο απ\' την καπνιά, το φιτίλι καψαλισμένο. Το ντεπόζιτο, άδειο. Στη βάση, σφηνωμένο, ένα κουτί σπίρτα. Πετρέλαιο θέλει μόνο — και θα ξαναπιάσει.':S.f.cave?'Μπρούντζος φαγωμένος απ\' το αλάτι. Γυαλί θολό απ\' την καπνιά. Στη σπηλιά η φλόγα έγερνε όλο προς το στόμιο, προς τη θάλασσα. Λες κι ήθελε να βγει πριν από μένα.':'Μπρούντζος φαγωμένος απ\' το αλάτι. Γυαλί θολό απ\' την καπνιά. Κάποιος το \'φησε αναμμένο πάνω στα δίχτυα κι έφυγε τρέχοντας.'+(S.f.oiled?' Το γέμισα ως πάνω. Τώρα βγάζει τη νύχτα.':' Το κουνάω: ένα δάχτυλο πετρέλαιο στον πάτο. Δεν θα βγάλει τη νύχτα.')},
+  d:()=>lanOut()?(S.f.lanDry2?'Φανάρι πετρελαίου, του Παντελή. Σβηστό ξανά. Στέγνωσε στο πρώτο σκαλί.':'Φανάρι πετρελαίου, του Παντελή. Σβηστό. Στέγνωσε στο στόμα της σπηλιάς.'):S.f.oiled||S.f.cave?'Φανάρι πετρελαίου, απ\' το κιβώτιο στο λιμάνι. Καίει ήσυχα. Σαν να μην ξέρει τι νύχτα είναι.':'Φανάρι πετρελαίου, απ\' το κιβώτιο στο λιμάνι. Καίει ακόμα — με τον πάτο του ντεπόζιτου.',
+  x:()=>lanOut()?'Μπρούντζος φαγωμένος απ\' το αλάτι. Το γυαλί μαύρο απ\' την καπνιά, το φιτίλι καψαλισμένο. Το ντεπόζιτο, άδειο'+(S.f.lanDry2?' ξανά':'')+'. Στη βάση, σφηνωμένο, ένα κουτί σπίρτα. Πετρέλαιο θέλει μόνο — και θα ξαναπιάσει.':S.f.cave?'Μπρούντζος φαγωμένος απ\' το αλάτι. Γυαλί θολό απ\' την καπνιά. Στη σπηλιά η φλόγα έγερνε όλο προς το στόμιο, προς τη θάλασσα. Λες κι ήθελε να βγει πριν από μένα.':'Μπρούντζος φαγωμένος απ\' το αλάτι. Γυαλί θολό απ\' την καπνιά. Κάποιος το \'φησε αναμμένο πάνω στα δίχτυα κι έφυγε τρέχοντας.'+(S.f.oiled?' Το γέμισα ως πάνω. Τώρα βγάζει τη νύχτα.':' Το κουνάω: ένα δάχτυλο πετρέλαιο στον πάτο. Δεν θα βγάλει τη νύχτα.')},
  oil:{   /* Ζ9γ1: Maria's tin, or filled at Stathis's drum */
   d:()=>S.f.oiled?'Ένα μπιτονάκι πετρέλαιο, μισό πια. Το υπόλοιπο, για ώρα ανάγκης.':S.f.oilFrom==='maria'?'Το μπιτονάκι της κυρα-Μαρίας. Πετρέλαιο για τις λάμπες της.':'Ένα μπιτονάκι, γεμάτο απ\' το βαρέλι του Στάθη.',
   x:()=>'Τενεκές, βαμμένος πράσινος κάποτε. Το πώμα δεμένο με σπάγκο, να μη χαθεί. Μυρίζει όπως μύριζαν τα σπίτια πριν έρθει το ρεύμα.'+(S.f.oilFrom==='maria'?' Στο πλάι, με μαρκαδόρο: «ΜΑΡΙΑ».':' Στο πλάι, με μπογιά: «ΦΑΡΟΣ».')},
+ /* Ζ9γ2 (Σ2): the pliers, the tape, the two together */
+ pliers:{
+  d:()=>S.f.pliersFrom==='crate'?'Η πένσα του Παντελή, απ\' το κιβώτιο με τα δίχτυα. Γυμνό σίδερο.':'Η πένσα του Στάθη, απ\' το συρτάρι κάτω από τον πίνακα. Γυμνό σίδερο.',
+  x:()=>'Βαριά, παλιά. Τα σαγόνια φαγωμένα στις άκρες. Οι λαβές, σκέτο σίδερο — καμιά μόνωση. Στο χέρι μου κρυώνει γρήγορα.'},
+ tape:{
+  d:()=>S.f.tapeFrom==='wall'?'Η ταινία απ\' τον τοίχο του Μάρκου: «ΜΗΝ ΑΓΓΙΖΕΤΕ — ΜΑΘΑΙΝΕΙ».':'Ένα καρούλι μονωτική ταινία, απ\' το συρτάρι του Στάθη. Λίγη έχει μείνει.',
+  x:()=>S.f.tapeFrom==='wall'?'Μονωτική ηλεκτρολόγου, μαύρη, χοντρή. Τα γράμματα με άσπρο μαρκαδόρο, βιαστικά, σαν όλα του. Την κόλλησε για να μην αγγίζει κανείς. Μονώνει όμως το ίδιο.':'Μαύρη μονωτική, δεκαεννιά χιλιοστά. Το χαρτόνι στη μέση μαλακό απ\' την υγρασία. Λίγη έχει μείνει — για τρεις στροφές.'},
+ pliersW:{
+  d:()=>'Η πένσα, με τις λαβές τυλιγμένες στη μονωτική. Για τη «Β-1».',
+  x:()=>S.f.tapeFrom==='wall'?'Τρεις στροφές γύρω από κάθε λαβή. Στη μία διαβάζεται ακόμα «ΜΑΘΑΙΝΕΙ», στην άλλη «ΑΓΓΙΖΕΤΕ». Με αυτήν τα χέρια μου δεν αγγίζουν τίποτα.':'Τρεις στροφές μονωτική γύρω από κάθε λαβή, σφιχτά. Με αυτήν τα χέρια μου δεν αγγίζουν τίποτα.'},
  fuse:{
   d:()=>'Καινούργια ασφάλεια, για τον πίνακα του φάρου. Απ\' τον Νίκο.',
   x:()=>'Βαριά για το μέγεθός της. Ζεστή ακόμα απ\' τη χούφτα του Νίκου. Ένα χαρτάκι απ\' το καρνάγιο, δεμένο με σπάγκο. Την κρατούσε σφιχτά, σαν να ζεσταινόταν. Μου τη \'δωσε χωρίς να με κοιτάξει. «Εγώ δεν ξαναπιάνω εκείνον τον πίνακα.»'},
@@ -101,6 +111,17 @@ const DOCS={
    <p class="m call"><b>Κλήση · Καφενείο</b>«Ξύπνησε, είδε το σκοτάδι, άρπαξε τη λάμπα θυέλλης και βγήκε! Φώναζε “θα τους κάνω σινιάλο απ' την παραλία”!»</p>
    <footer>Γκρεμός. Παραλία. Ένας από τους δύο λέει ψέματα.</footer></article>`}
 };
+/* Ζ9γ2 (SCENARIO «Συνδυασμοί», Σ4): «Δύο φορές 22:40» — the logbook's last line beside the machine's, the same minute: from the
+   photos (photo + log in the satchel: S.f.linkLog) or from the 08:00 board's photo (S.f.green — its «Ενέργεια» has the keeper's 22:40
+   too) with the logbook read (S.f.log). Proof that the keeper was in pain, not careless: in the report (Κ.1) it can be shown for
+   Stathis (S.f.repSt) and the conscience then asks about him (js/story.js) — never after a bribe (sold knowledge proves nothing). */
+const twiceSrc=()=>S.f.linkLog&&S.f.linkLog!=='board'?'photo':'board';
+DTH.twice='<svg viewBox="0 0 80 80" aria-hidden="true"><g transform="rotate(-6 26 40)"><rect x="6" y="16" width="34" height="46" fill="#d9cfb6" stroke="#0b0f10" stroke-width="1.8"/><path d="M10 26h24M10 32h20M10 38h24" stroke="#7a6a4d" stroke-width="1.2"/><path d="M10 47h22" stroke="#2f2a5a" stroke-width="1.6"/></g><g transform="rotate(5 54 40)"><rect x="40" y="16" width="34" height="46" fill="#160505" stroke="#0b0f10" stroke-width="1.8"/><path d="M44 26h22M44 32h16M44 38h24" stroke="#ff5a48" stroke-width="1.2" opacity=".7"/><path d="M44 47h22" stroke="#ff5a48" stroke-width="1.8"/></g><text x="40" y="74" font-size="10" font-weight="700" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" fill="#e7d79e">22:40</text></svg>';
+DOCS.twice={n:'Δύο φορές 22:40',has:()=>!!(S.f.linkLog||(S.f.green&&S.f.log)),d:()=>'Το ημερολόγιο του Στάθη και το αρχείο της μηχανής, το ίδιο λεπτό. Ο ένας πονούσε. Η άλλη μετρούσε.',
+ read:()=>`<article class="doc dtwice" data-docv="twice"><header>Δύο φορές 22:40</header><div class="two">
+  <figure class="hand"><figcaption>Ημερολόγιο φάρου · με το χέρι του Στάθη</figcaption><p><time>22:40</time>«Πονάω πολύ απόψε. Η μηχανή λέει να ξεκουραστώ, αυτή προσέχει. Θα κλείσω τα μάτια λίγο.»</p></figure>
+  <figure class="mach"><figcaption>${twiceSrc()==='photo'?'Αρχείο ΑΡΓΟΥ · φωτογραφία 1':'Αναφορά 08:00 · Ενέργεια · φωτογραφία'}</figcaption><p><time>22:40</time>${twiceSrc()==='photo'?'Φύλακας ανενεργός. Πιθανότητα ανθρώπινης παρέμβασης: 2%.':'Φύλακας ανενεργός · φωτισμός γραφείου εκτός · εξοικονόμηση 0,2 kWh'}</p></figure></div>
+  <footer>Ο φύλακας δεν κοιμόταν από αμέλεια. Πονούσε — και η μηχανή το μέτρησε.${S.f.bribe?'<br><i>Την ξέρω αυτή την απόδειξη. Την πούλησα μαζί με τα υπόλοιπα.</i>':''}</footer></article>`};
 DTH.msgs='<svg viewBox="0 0 80 80" aria-hidden="true"><rect x="24" y="8" width="32" height="64" rx="5" fill="#1a1d1e" stroke="#0b0f10" stroke-width="2"/><rect x="28" y="16" width="24" height="44" fill="#0e2a2e"/><path d="M30 24h16M30 30h12" stroke="#cfe3e0" stroke-width="1.6"/><path d="M30 42q3-5 6 0t6 0t6 0" stroke="#e7d79e" stroke-width="1.4" fill="none"/><circle cx="40" cy="66" r="2" fill="#3a4446"/></svg>';
 /* derive the folder from the story flags (old saves without S.docs get theirs back); true = say so when something new arrives */
 function bagSync(tell){
@@ -128,8 +149,24 @@ function combine(a,b){
  if(pairIs(a,b,'i:photo','d:log')){
   if(f.linkLog)return {t:'22:40 και 22:40. Δεν θέλει ξαναδιάβασμα. Το θυμάμαι.'};
   f.linkLog=1;note('Στις 22:40 ο Στάθης έγραψε ότι θα κλείσει τα μάτια· το ίδιο λεπτό ο ΑΡΓΟΣ τον κατέγραψε «ανενεργό».');save();
+  twiceGot();   /* Ζ9γ2 (Σ4): a document of the folder now — «Δύο φορές 22:40» (js/story.js) */
   return {ok:1,t:['22:40, στο ημερολόγιο, με γράμματα που τρέμουν: «Θα κλείσω τα μάτια λίγο.» 22:40, στη φωτογραφία: «Φύλακας ανενεργός. Πιθανότητα ανθρώπινης παρέμβασης: 2%.»','Το ίδιο λεπτό, γραμμένο δυο φορές. Ο Στάθης έγραφε ότι πονάει. Η μηχανή το μέτρησε. Σαν ευκαιρία.']};
  }
+ /* Ζ9γ2 (Σ4): the second source — the 08:00 board's photo has the keeper's 22:40 too */
+ if(pairIs(a,b,'d:board','d:log')){
+  if(f.linkLog||S.docs.includes('twice'))return {t:'22:40 και 22:40. Το \'χω ήδη στον Φάκελο.'};
+  f.linkLog='board';note('Στις 22:40 ο Στάθης έγραψε ότι πονούσε· το ίδιο λεπτό, στην αναφορά των 08:00, «Φύλακας ανενεργός».');save();twiceGot();
+  return {ok:1,t:['22:40, στο ημερολόγιο: «Θα κλείσω τα μάτια λίγο.» 22:40, στην πράσινη σελίδα, στην «Ενέργεια»: «Φύλακας ανενεργός».','Το ίδιο λεπτό. Ο Στάθης έγραφε ότι πονάει. Η μηχανή το έγραψε για κέρδος.']};
+ }
+ if(pairIs(a,b,'d:twice','i:photo')||pairIs(a,b,'d:twice','d:log')||pairIs(a,b,'d:twice','d:board'))return {t:'Δύο φορές 22:40. Τα \'χω ήδη βάλει δίπλα δίπλα.'};
+ /* Ζ9γ2 (Σ2): the pliers and the tape — «Πένσα, τυλιγμένη» */
+ if(pairIs(a,b,'i:pliers','i:tape'))return pliersWrap();   /* js/story.js */
+ if(a==='i:pliersW'||b==='i:pliersW'){const o=a==='i:pliersW'?b:a;
+  return {t:o==='i:fuse'?'Η ασφάλεια μπαίνει με το χέρι. Η πένσα είναι για ό,τι δεν πρέπει ν\' αγγίξω.':o==='i:lantern'?'Το φανάρι το κρατάω απ\' το χερούλι. Η πένσα είναι για τη «Β-1».':'Τυλιγμένη είναι. Για τη «Β-1», στις μπαταρίες. Όχι γι\' αυτό.'}}
+ if(pairIs(a,b,'i:pliers','i:fuse'))return {t:'Η ασφάλεια μπαίνει με το χέρι. Η πένσα είναι για ό,τι δεν πρέπει ν\' αγγίξω.'};
+ if(pairIs(a,b,'i:tape','i:fuse'))return {t:'Ο Νίκος δεν χρειαζόταν ταινία. Χρειαζόταν κάποιον να του πει «μην».'};
+ if(pairIs(a,b,'i:tape','d:notes'))return {t:'Από εκεί την ξεκόλλησα. Ο τοίχος λέει το ίδιο και χωρίς αυτήν.'};
+ if((a==='i:pliers'||b==='i:pliers')&&(a==='i:oil'||b==='i:oil'||a==='i:lantern'||b==='i:lantern'))return {t:'Σίδερο και πετρέλαιο. Δεν φτιάχνουν τίποτα μαζί.'};
  if(pairIs(a,b,'d:log','d:notes'))return {ok:1,t:['Εκατόν τριάντα χρόνια ημερολόγιο, με το χέρι. Κάθε νύχτα γραμμένη, για να την κρίνει η επόμενη.','Στον τοίχο της αποθήκης, κάποιος έγραψε το αντίθετο. Η μηχανή διάβαζε μόνο τον τοίχο.']};
  if(pairIs(a,b,'i:oil','i:lantern'))return lanFill();   /* js/story.js */
  if(pairIs(a,b,'i:oil','i:fuse'))return {t:'Πετρέλαιο και ασφάλεια. Ο Νίκος κάηκε με λιγότερα.'};
@@ -180,7 +217,7 @@ function bagSay(r){
    first thing, the grid is drawn again (a filled lantern changes its picture), the keyboard stays where it was useful */
 function bagCombine(a,b,focus){
  if(!a||!b||ck(a)===ck(b))return null;
- const r=combine(a,b);bagSel=a;bagComb=false;bagDraw();
+ const r=combine(a,b);bagSel=r.sel||a;bagComb=false;bagDraw();   /* Ζ9γ2: a combination that makes a new thing selects it (r.sel) */
  if(a[0]==='d'||b[0]==='d')sfx('paper');
  bagSay(r);
  const t=bagGrid.querySelector(`[data-${b[0]==='i'?'bi':'doc'}="${b.slice(2)}"]`);
@@ -205,11 +242,12 @@ function bagDragEnd(e,cancel){
 bagGrid.addEventListener('pointerdown',e=>{
  if(e.button>0||bagDrag)return;const t=e.target.closest('.bt');if(!t)return;
  if(e.pointerType==='touch')touchT=nowMs();   /* a long press here is not the stage's (no context menu closing the satchel) */
- bagDrag={k:btKey(t),el:t,id:e.pointerId,x0:e.clientX,y0:e.clientY,on:false,ghost:null,over:null,touch:e.pointerType!=='mouse'};
+ bagDrag={k:btKey(t),el:t,id:e.pointerId,x0:e.clientX,y0:e.clientY,t0:nowMs(),on:false,ghost:null,over:null,touch:e.pointerType!=='mouse',pan:false,grab:false};
 });
 window.addEventListener('pointermove',e=>{
  const d=bagDrag;if(!d||e.pointerId!==d.id)return;
  if(!d.on){
+  if(d.touch&&!bagGrabs(d,e.clientX,e.clientY)){bagDrag=null;return}   /* Ζ9γ2: a quick vertical swipe is a scroll */
   if(Math.hypot(e.clientX-d.x0,e.clientY-d.y0)<(d.touch?12:7))return;
   if(!bagIsOpen()||!bagX.hidden){bagDrag=null;return}
   d.on=true;try{d.el.setPointerCapture(e.pointerId)}catch(err){}
@@ -221,6 +259,14 @@ window.addEventListener('pointermove',e=>{
  const el=document.elementFromPoint(e.clientX,e.clientY),tg=el&&el.closest('#bagGrid .bt'),over=tg&&tg!==d.el&&ck(btKey(tg))!==ck(d.k)?tg:null;
  if(over!==d.over){if(d.over)d.over.classList.remove('drop');if(over)over.classList.add('drop');d.over=over}
 },{passive:false});
+/* Ζ9γ2 (Κριτής Ζ9γ1, note 7): the tiles allow a vertical pan (css .bag-grid .bt: pan-y), so a quick vertical swipe from a tile
+   scrolls the satchel at 390 when the list overflows; a finger held still ~0.2 s first, or moved sideways, is a drag — then its
+   first touchmove is cancelled and the page does not scroll under it */
+function bagGrabs(d,x,y){if(d.grab)return true;if(d.pan)return false;
+ const dx=Math.abs(x-d.x0),dy=Math.abs(y-d.y0);if(dx+dy<3)return true;
+ if(nowMs()-d.t0>=200||dx>=dy){d.grab=true;return true}d.pan=true;return false}
+bagGrid.addEventListener('touchmove',e=>{const d=bagDrag,t=e.touches[0];if(!d||!d.touch||!t)return;
+ if(d.on||bagGrabs(d,t.clientX,t.clientY)){if(e.cancelable)e.preventDefault()}else bagDrag=null},{passive:false});
 window.addEventListener('pointerup',e=>bagDragEnd(e));
 window.addEventListener('pointercancel',e=>bagDragEnd(e,true));
 

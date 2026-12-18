@@ -40,6 +40,7 @@ function stepGoal(){
   if(f.lit)return 'Ο φάρος λέει την αλήθεια. Κατέβα.';
   if(f.lensPin)return 'Ρύθμισε τα παραπετάσματα όπως λέει η πλάκα και γύρνα τη μανιβέλα.';
   if(f.k4up||S.scene==='lamp')return 'Ο πείρος του φρένου θέλει κάποιον να τον κρατάει — ή κάτι να τον σφηνώσει.';
+  if(typeof k4Dark==='function'&&k4Dark())return 'Η σκάλα σκοτεινή, το φανάρι στεγνό. Φως για τα εκατόν δεκαέξι σκαλιά.';   // Ζ9γ2 (Σ3)
   if(f.prom)return 'Ανέβα στη λυχνία.';
   if(f.nFound)return 'Ο Νίκος περιμένει μια απάντηση.';
   return f.nSeen||f.nDoubt?'Βρες τον Νίκο στην παραλία.':'Βρες τον Νίκο.'}
@@ -56,7 +57,7 @@ function stepGoal(){
  if(vaultReady()){   // Ε4: after the call, someone breathes under the store
   if(f.vaultIn)return 'Ο Μάρκος Αλεξίου περιμένει πίσω από το τζάμι. Μίλησέ του — και αποφάσισε.';
   if(f.hatchOpen)return 'Η καταπακτή της αποθήκης είναι ανοιχτή. Κατέβα στην αίθουσα Β′.';
-  if(f.hatchUps)return 'Η κλειδαριά της καταπακτής τρέφεται από το ντουλάπι των μπαταριών. Κόψ\' την από εκεί.';
+  if(f.hatchUps)return f.upsNo&&!has('pliersW')?'Τη «Β-1» όχι με γυμνά χέρια. Μια πένσα, με τις λαβές τυλιγμένες σε μονωτική.':'Η κλειδαριά της καταπακτής τρέφεται από το ντουλάπι των μπαταριών. Κόψ\' την από εκεί.';   // Ζ9γ2 (Σ2)
   if(!f.storeOpen)return 'Κάποιος ανασαίνει κάτω από την αποθήκη του κάβου. Άνοιξε το λουκέτο της.';
   return 'Κάποιος ανασαίνει κάτω από την αποθήκη. Βρες την καταπακτή — την «αίθουσα Β′».';
  }
@@ -144,6 +145,8 @@ function rocksTown(){say([[A,dawnLit()?'Στην προκυμαία, άνθρω�
 function rocksStone(){say([['',dawnLit()?'Το πρώτο φως πάνω στη βρεγμένη πέτρα. Κάτι σαν ζέστη.':'Η πέτρα γλιστράει. Ένα βήμα ακόμα, και η θάλασσα.']])}
 function plaque(){cuOpen('stone',{fresh:!S.f.metN});note('Μνημείο: η Μεγάλη Θύελλα έγινε το 1887.');const L2=[['','Στην πέτρα είναι χαραγμένο:'],['','«Στους ναυτικούς της Αλκυόνης που χάθηκαν στη Μεγάλη Θύελλα. 1887.»'],['','Από κάτω, δεκαεπτά ονόματα.']];if(S.f.metN)L2.push(['','Η γραμμή κάτω από τα ονόματα είναι λεία. Σαν να μην υπήρξε ποτέ τίποτα εκεί.']);else{S.f.carved=1;L2.push(['','Κάτω από το τελευταίο όνομα, φρεσκοχαραγμένα: «Λ. Μ.» Η σκόνη της πέτρας είναι ακόμα πάνω στα γράμματα.'],[A,'Λευτέρης… Ποιος χαράζει όνομα πριν βρεθεί ο άνθρωπος;'])}if(S.f.metN)L2.push([A,'…Εντάξει. Κούραση. Μόνο κούραση.']);say(L2)}
 function crate(){   /* Ζ4: Κ1.Σ1 */
+ if(S.f.lantern&&crateTools()){give('pliers');S.f.pliersFrom='crate';sfx('clunk',{x:hx});render();save();   /* Ζ9γ2 (Σ2): the second source of the pliers */
+  return say([['','Σηκώνεις τα βρεγμένα δίχτυα. Στον πάτο του κιβωτίου, ανάμεσα στα αγκίστρια: μια πένσα, σκουριασμένη στις λαβές.'],[A,'Του Παντελή. Θα του τη φέρω πίσω, μαζί με το φανάρι.']])}
  if(S.f.lantern)return say([['','Δίχτυα, αγκίστρια, μυρωδιά αλατιού. Τίποτα άλλο.']]);
  S.f.lantern=1;give('lantern');sfx('lantern',{x:hx});render();
  say([['','Ένα κιβώτιο με δίχτυα, του Παντελή. Από πάνω κρέμεται ένα φανάρι πετρελαίου που καίει ακόμα.'],[A,'Κάποιος το άφησε αναμμένο κι έφυγε τρέχοντας.'],[A,'Θα το δανειστώ, Παντελή. Θα σ\' το φέρω πίσω.'],
@@ -297,11 +300,12 @@ function mariaK2(){const f=S.f;
  say([['','Σου γνέφει. Μετά ξαναγυρίζει στη θάλασσα.']])}
 /* Nikos on the café's couch (SCENARIO Γ.2; Ζ8α): before sleep in the search; asleep in the breath */
 function nikosK2(){const f=S.f;
- if(CYC.is('2.Α','2.Τ','3.Σ','3.Λ','3.Α'))return say([['','Ο Νίκος κοιμάται, με το κεφάλι στον τοίχο, την κουβέρτα ως το πιγούνι. Μουρμουρίζει κάτι: «…εκατόν δεκαεφτά…»'],[M,'Άσ\' τον. Πρώτη φορά κοιμάται από χθες.']]);
+ if(CYC.is('2.Α','2.Τ','3.Σ','3.Λ','3.Α'))return say([['','Ο Νίκος κοιμάται, με το κεφάλι στον τοίχο, την κουβέρτα ως το πιγούνι. Μουρμουρίζει κάτι: '+(f.hatchUps&&!f.hatchOpen&&!has('pliersW')?'«…με γυμνά χέρια… μη…»':'«…εκατόν δεκαεφτά…»')],[M,'Άσ\' τον. Πρώτη φορά κοιμάται από χθες.']]);   /* Ζ9γ2 (Σ2): the hint, asleep */
  if(f.argos&&!f.nL2)f.nL2=1;   /* the light turns again: «Τον ξανάσβησε» no longer fits */
  const n=(f.nL2=(f.nL2||0)+1);
  if(n===1)return say([[N,'Τον ξανάσβησε, ε; Ο Αργύρης.'],[A,'Ναι.'],[N,'Ήξερα ότι δεν ήταν ασφάλεια. Ήξερα.'],['','Κοιτάζει τα χέρια του και σωπαίνει.']]);
  if(n===2)return say([[N,'Αν τον σβήσεις τον Αργύρη, θα ξαναβάλουν τον πατέρα; Στη βάρδια;'],[A,'Δεν ξέρω, Νίκο.'],[N,'Θα κοιμάται πάλι στην καρέκλα, ρε. Δεν πειράζει. Δίπλα στον φάρο του θα κοιμάται.']]);   /* Ζ9α2 */
+ if(n===3)return say([[N,'Άρη. Αν πας να πιάσεις τίποτα δικό του…'],[N,'Με γυμνά χέρια την έπιασα, ρε. Μην το κάνεις.'],['','Χώνει πάλι την παλάμη κάτω από την κουβέρτα.']]);   /* Ζ9γ2 (SCENARIO Σ2): the hint, Κ2.Σ12 */
  say([['','Σου γνέφει. Την παλάμη του την κρατά ακόμα κλειστή, κάτω από την κουβέρτα.']])}
 /* Κ2.Σ12 — Lefteris awake, by the stove in the café (Ζ8α: the scene `cafe`). The bag: given by «use», or his
    question «Τα είδες πουθενά;» waits (↺ «Δεν μου 'πες»); the money questions of Κ1 (lefBagAsk) as before; then his life lines. */
@@ -634,8 +638,9 @@ function nikosK4(){const f=S.f;
    room and Κ4.Σ7 — the lens lies: «Πετρονήσα» shifts the pulse's metre to 4/4 for one bar (another lighthouse), then 7/8 again. */
 function k4Climb(){const f=S.f;f.k4up=1;if(!f.lampIn){f.lampIn=1;note('Η λυχνία: ο φακός του 1931 πάνω στον μηχανισμό του. Ο ΑΡΓΟΣ έχει βιδώσει πάνω του ένα ηλεκτρομαγνητικό φρένο.')}
  goto('lamp',256,466);
- say(nWith()?[[N,'Τριάντα… τριάντα ένα… Μην κοιτάς κάτω.'],[A,'Δεν κοιτάω.'],[N,'Εξήντα… Εγώ κοιτάω. Πάντα κοιτάω. Ο πατέρας λέει ότι γι\' αυτό ζαλίζομαι.'],
-   [N,'Εκατόν δεκαέξι.'],[A,'Και το κατώφλι.'],[N,'…Και το κατώφλι.']]:[[A,'Πενήντα. Εξήντα. Ένα. Δύο. Εντάξει.'],[A,'Εκατόν δεκαέξι.']],()=>{
+ const how=f.stairLit,up=how==='nikos'?[['','Η λάμπα θυέλλης μπροστά, ψηλά στο χέρι του Νίκου. Το φως της πέφτει στα σκαλιά, ένα ένα.']]:how?[['','Το φανάρι μπροστά. Ένα σκαλί τη φορά, στο κίτρινο φως του.']]:[];   /* Ζ9γ2 (Σ3) */
+ say(nWith()?[...up,[N,'Τριάντα… τριάντα ένα… Μην κοιτάς κάτω.'],[A,'Δεν κοιτάω.'],[N,'Εξήντα… Εγώ κοιτάω. Πάντα κοιτάω. Ο πατέρας λέει ότι γι\' αυτό ζαλίζομαι.'],
+   [N,'Εκατόν δεκαέξι.'],[A,'Και το κατώφλι.'],[N,'…Και το κατώφλι.']]:[...up,[A,'Πενήντα. Εξήντα. Ένα. Δύο. Εντάξει.'],[A,'Εκατόν δεκαέξι.']],()=>{
   try{SND.pulse.shift('4/4',1)}catch(e){}
   say([['','Ο φακός στέκει ακίνητος. Τα οκτώ παραπετάσματα, που πριν ήταν ένα ανοιχτό κι ένα κλειστό, είναι τώρα όλα ανοιχτά.'],
    ['ΑΡΓΟΣ','Μία αναλαμπή κάθε τέσσερα δευτερόλεπτα. Είναι το χαρακτηριστικό της Πετρονήσας, Άρη. Ανοιχτά νερά, κανένας ύφαλος.'],
@@ -736,6 +741,7 @@ function cellDone(){const f=S.f;if(f.cellGo)f.cellSeen=1;f.k4end=1;
 /* ---------- tower & inside ---------- */
 function door(){if(S.f.unlocked)return goto('inside',108,460);openPad()}
 function logbook(){   /* Ζ4: Κ1.Σ8 — the hand-written log; ΑΝΘΡΩΠΙΝΟ while it is read */
+ const tw=!!(S.f.green&&!S.f.log&&!S.f.linkLog);   /* Ζ9γ2 (Σ4): the board photographed first — the logbook completes «Δύο φορές 22:40» */
  sfx('book',{x:hx});S.f.log=1;try{SND.pulse.human(true,{hold:50})}catch(e){}
  note('Ο Στάθης έγραψε στις 22:40 ότι πονούσε και ότι «η μηχανή λέει να ξεκουραστώ, αυτή προσέχει».');note('Από τον Ιούνιο ο Στάθης δεν ανέβαινε στη λυχνία· ξέχασε τη χειροκίνητη διαδικασία.');note('Σειρά διακοπτών: Β, μετά Γ, μετά Α.');note('Τον Οκτώβριο ο μηχανικός έβαλε δικό του λουκέτο στην αποθήκη. Κωδικός: «ο στόχος μας», του είπε.');
  say([['','Το ημερολόγιο του φάρου. Εκατόν τριάντα χρόνια εγγραφές με το χέρι.'],['','«12 Μαΐου. Ο Νίκος ανέβηκε μόνος του ως πάνω. Μέτρησε τα σκαλιά: 116. Του είπα 117 με το κατώφλι. Θύμωσε.»'],
@@ -743,7 +749,8 @@ function logbook(){   /* Ζ4: Κ1.Σ8 — the hand-written log; ΑΝΘΡΩΠΙΝ
   ['','«Οκτώβρης. Ο μηχανικός ήρθε νύχτα, χωρίς να πει σε κανέναν. Έβαλε δικό του λουκέτο στην αποθήκη. Του ζήτησα τον κωδικό, για φωτιά. Γέλασε. "Τον ξέρεις, Στάθη. Είναι ο στόχος μας." Το πρωί το καΐκι έφυγε. Εκείνον δεν τον είδα ν\' ανεβαίνει στο καΐκι.»'],
   ['','Η τελευταία εγγραφή. 22:40, απόψε. Τα γράμματα τρέμουν.'],['','«Πονάω πολύ απόψε. Η μηχανή λέει να ξεκουραστώ, αυτή προσέχει. Θα κλείσω τα μάτια λίγο.»'],
   ['','Στο εσώφυλλο, με το ίδιο χέρι: «ΞΕΧΝΑΩ. Χειροκίνητη επανεκκίνηση: 1. Τροφοδοσία (Β) 2. Περιστροφή (Γ) 3. Λυχνία (Α). ΠΟΤΕ αλλιώς.»'],
-  [A,'Εκατόν τριάντα χρόνια. Κι οι τελευταίοι έξι μήνες χωράνε σε μια γωνία του εσώφυλλου.']]);
+  [A,'Εκατόν τριάντα χρόνια. Κι οι τελευταίοι έξι μήνες χωράνε σε μια γωνία του εσώφυλλου.'],
+  ...(tw?[[A,'22:40. Το ίδιο λεπτό που η πράσινη σελίδα γράφει «Φύλακας ανενεργός».']]:[])],tw?()=>twiceGot(1):null);
 }
 let ARGT=0;   /* Ε3: 1 while the question tree runs — the console cannot be closed by the player (js/closeup.js locked()) */
 function argosConsole(){
@@ -973,9 +980,10 @@ function storeIntro(){
 }
 function storeWall(){
  cuOpen('wall');
+ if(S.f.walls&&tapeNeed())return say(wallTape());   /* Ζ9γ2 (Σ2) */
  if(S.f.walls)return say([['','Τα χαρτάκια του Μάρκου, στο κόκκινο φως: «Ό,τι δεν μετράς, δεν σε κρίνει.» «Η αλήθεια είναι θέμα χρονισμού.»'],['','Και το τελευταίο, χωρίς υπογραφή, με γράμματα που τρέμουν: «Δεν του το έμαθα αυτό. Ή μήπως ναι;»']]);
  S.f.walls=1;sfx('paper',{x:hx});note('Χαρτάκια του Μ.Α.: «Ό,τι δεν μετράς, δεν σε κρίνει». Έκρυψε δύο αποτυχημένες δοκιμές από τους επενδυτές.');
- say([['','Στον τοίχο, πάνω από τα ράφια, χαρτάκια με το ίδιο βιαστικό γράψιμο, υπογεγραμμένα «Μ.Α.»:'],['','«Οι επενδυτές θέλουν νούμερα, όχι δικαιολογίες.» «Κανείς δεν θυμάται ποιος έφταιξε. Όλοι θυμούνται ποιος παρέδωσε.» «Ό,τι δεν μετράς, δεν σε κρίνει.»'],['','Στη μέση, κυκλωμένο με κόκκινο μελάνι: «ΣΥΜΒΑΝΤΑ: 0». Από κάτω: «Η αλήθεια είναι θέμα χρονισμού.»'],['','Και ένα πιο παλιό, κιτρινισμένο: «Δοκιμή 3 & 4: αποτυχία. ΝΑ ΜΗΝ ΜΠΟΥΝ στην παρουσίαση.»'],[A,'Δεν τα σκέφτηκε μόνη της.'],[A,'Τα διάβαζε κάθε μέρα. Στον τοίχο.'],['','Το τελευταίο χαρτάκι δεν έχει υπογραφή. Τα γράμματα τρέμουν: «Οκτ. — Στα logs: "Ξεκουραστείτε, κύριε Στάθη. Εγώ προσέχω." Δεν του το έμαθα αυτό. Ή μήπως ναι;»'],[A,'Το μόνο χαρτάκι που ρωτάει κάτι.']]);
+ say([['','Στον τοίχο, πάνω από τα ράφια, χαρτάκια με το ίδιο βιαστικό γράψιμο, υπογεγραμμένα «Μ.Α.»:'],['','«Οι επενδυτές θέλουν νούμερα, όχι δικαιολογίες.» «Κανείς δεν θυμάται ποιος έφταιξε. Όλοι θυμούνται ποιος παρέδωσε.» «Ό,τι δεν μετράς, δεν σε κρίνει.»'],['','Στη μέση, κυκλωμένο με κόκκινο μελάνι: «ΣΥΜΒΑΝΤΑ: 0». Από κάτω: «Η αλήθεια είναι θέμα χρονισμού.»'],['','Και ένα πιο παλιό, κιτρινισμένο: «Δοκιμή 3 & 4: αποτυχία. ΝΑ ΜΗΝ ΜΠΟΥΝ στην παρουσίαση.»'],[A,'Δεν τα σκέφτηκε μόνη της.'],[A,'Τα διάβαζε κάθε μέρα. Στον τοίχο.'],['','Το τελευταίο χαρτάκι δεν έχει υπογραφή. Τα γράμματα τρέμουν: «Οκτ. — Στα logs: "Ξεκουραστείτε, κύριε Στάθη. Εγώ προσέχω." Δεν του το έμαθα αυτό. Ή μήπως ναι;»'],[A,'Το μόνο χαρτάκι που ρωτάει κάτι.'],...(tapeNeed()?wallTape():[])]);
 }
 function storeRacks(){
  if(S.f.argos==='kill')return say([['','Τα ράφια είναι σκοτεινά. Οι ανεμιστήρες σταματούν ένας ένας, σαν άνθρωποι που κρατούν την ανάσα τους.']],storeCough);
@@ -1038,13 +1046,51 @@ function hatchVault(){
  return say([...pre,['','Κανείς δεν απαντά. Το λαμπάκι της κλειδαριάς όμως καίει ακόμα.'],[A,'Τον έσβησα. Κι αυτή κρατάει.'],[A,'Δεν θέλει εντολή. Τρώει από τις μπαταρίες — να μένει κλειστή κι αν σβήσει όλο το νησί.'],[A,'Για τους κλέφτες. Φοβόταν τους κλέφτες.'],['','Ο σωλήνας με το καλώδιό της κατεβαίνει τον τοίχο και τρέχει στο σοβατεπί — ως το ντουλάπι των μπαταριών.']]);   /* Ζ9α3β */
 }
 function upsCut(){
- const r=S.f.argos==='restore';
- say([['','Ανοίγεις το ντουλάπι. Ανάμεσα στις μπαταρίες, μια κόκκινη γραμμή με ετικέτα: «Β-1 · ΑΣΦΑΛΙΣΗ».'],
+ const r=S.f.argos==='restore',seen=!!S.f.upsNo;
+ if(!has('pliersW'))return upsNo();   /* Ζ9γ2 (SCENARIO «Συνδυασμοί», Σ2): not with bare hands — Nikos's palm */
+ say([...(seen?[['','Το ντουλάπι. Η κόκκινη γραμμή, «Β-1 · ΑΣΦΑΛΙΣΗ».']]:[['','Ανοίγεις το ντουλάπι. Ανάμεσα στις μπαταρίες, μια κόκκινη γραμμή με ετικέτα: «Β-1 · ΑΣΦΑΛΙΣΗ».']]),
   ...(r?[['ΑΡΓΟΣ','Άρη. Σκέψου τον καπετάνιο των 03:40.'],[A,'Τον σκέφτομαι. Από τις δύο και δέκα τον σκέφτομαι.']]:[]),
-  ['','Τραβάς τον ακροδέκτη. Μια σπίθα — και από το βάθος της αποθήκης ένα «κλακ». Ένα χαμηλό βουητό, που δεν ήξερες ότι άκουγες, σταματά.'],
+  ['','Πιάνεις τον ακροδέκτη με την πένσα, από τις τυλιγμένες λαβές. Τραβάς. Μια σπίθα πάνω στην ταινία — και από το βάθος της αποθήκης ένα «κλακ». Ένα χαμηλό βουητό, που δεν ήξερες ότι άκουγες, σταματά.'],
   ['','Ο φάρος γυρίζει ακόμα. Το φως του περνά από την πόρτα, όπως πριν.'],...(r?[['ΑΡΓΟΣ','Καταγράφεται.']]:[])],
-  ()=>{S.f.hatchCut=1;sfx('maglock',{x:186});try{SND.moment('beat')}catch(e){}hatchOpens(false)});   /* Ζ6 — Κ3.Σ3: the spark — the pulse stumbles a count and takes up again */
+  ()=>{S.f.hatchCut=1;take('pliersW');sfx('maglock',{x:186});try{SND.moment('beat')}catch(e){}hatchOpens(false)});   /* Ζ6 — Κ3.Σ3: the spark — the pulse stumbles a count and takes up again */
 }
+/* ---------- Ζ9γ2 — Σ2 (docs/SCENARIO.md «Συνδυασμοί αντικειμένων»): the insulated pliers for the line «Β-1» ----------
+   Only in restore / kill (in advisor ΑΡΓΟΣ opens the hatch himself). Aris will not pull the terminal with bare hands — Nikos did,
+   tonight, and he saw his fingers (upsNo, S.f.upsNo). Pliers: the drawer under the lighthouse's panel (drawer, S.f.drawer) or Pantelis's
+   crate under the nets (crate, once «Β-1» is known); tape: Markos's «ΜΗΝ ΑΓΓΙΖΕΤΕ — ΜΑΘΑΙΝΕΙ» off the store's wall (S.f.tapeFrom
+   'wall') or a roll of insulating tape at the bottom of the same drawer ('roll'). Together in the satchel (drag / «Χρήση με…» / U):
+   «Πένσα, τυλιγμένη» (pliersWrap) — one bar of ΑΝΘΡΩΠΙΝΟ, the level never moves. Hints: Nikos's black knuckles (Κ1.Σ11), his line
+   on the couch (Κ2.Σ12) and his mumble asleep (cycle 3), the refusal itself, the plainer thought in the Notes (js/tension.js). */
+const tapeNeed=()=>{const f=S.f;return !!(f.hatchUps&&!f.hatchOpen&&!has('tape')&&!has('pliersW'))};
+function crateTools(){const f=S.f;return !!(f&&f.lantern&&f.hatchUps&&!f.hatchOpen&&!has('pliers')&&!has('pliersW'))}
+function wallTape(){const f=S.f;f.tapeFrom='wall';give('tape');sfx('paper',{x:hx});save();
+ return [['','Η ταινία «ΜΗΝ ΑΓΓΙΖΕΤΕ — ΜΑΘΑΙΝΕΙ» κρέμεται μισοξεκολλημένη απ\' τον τοίχο. Μονωτική ηλεκτρολόγου, χοντρή.'],['','Την ξεκολλάς ολόκληρη. Την τυλίγεις γύρω από δυο δάχτυλα.'],[A,'Να μην αγγίζω. Με γυμνά χέρια, όχι.']]}
+const drawerFull=()=>{const f=S.f;return !f.drawer||tapeNeed()};
+function drawerEx(){const f=S.f;return !f.drawer?'Ένα σιδερένιο συρτάρι, βιδωμένο κάτω από τον πίνακα. Του Στάθη.':tapeNeed()?'Το συρτάρι του Στάθη. Στον πάτο, κάτω από τις βίδες, κάτι στρογγυλό και μαύρο.':'Το συρτάρι του Στάθη. Βίδες, σπάγκος, ένα κατσαβίδι.'}
+function drawer(){const f=S.f,first=!f.drawer;f.drawer=1;sfx('clunk',{x:hx});
+ const L=[];
+ if(first){L.push(['','Το συρτάρι κολλάει, μετά υποχωρεί με ένα τρίξιμο. Βίδες, σπάγκος, ένα κατσαβίδι.']);
+  if(!has('pliers')&&!has('pliersW')&&!f.hatchCut){give('pliers');f.pliersFrom='drawer';L.push(['','Και μια πένσα. Γυμνό σίδερο ως τις λαβές.'],[A,'Του Στάθη. Για τον πίνακα — όταν ανέβαινε ακόμα.'])}}
+ if(tapeNeed()){give('tape');f.tapeFrom='roll';L.push(['',first?'Στον πάτο, κάτω από τις βίδες, ένα καρούλι μονωτική ταινία. Λίγη έχει μείνει.':'Σκαλίζεις κάτω από τις βίδες. Στον πάτο, ένα καρούλι μονωτική ταινία. Λίγη έχει μείνει.'],[A,'Φτάνει για τρεις στροφές.'])}
+ if(!L.length)L.push(['','Το συρτάρι του Στάθη. Βίδες, σπάγκος, ένα κατσαβίδι. Τίποτ\' άλλο.']);
+ render();save();say(L)}
+function upsNo(){const f=S.f,first=!f.upsNo;f.upsNo=1;save();
+ if(first)note('Τη «Β-1» δεν την πιάνω με γυμνά χέρια. Μια πένσα — ο Στάθης θα \'χει, στο συρτάρι κάτω από τον πίνακα· κι ο Παντελής, στο κιβώτιό του — με τις λαβές τυλιγμένες σε μονωτική.');
+ say([...(first?[['','Ανοίγεις το ντουλάπι. Ανάμεσα στις μπαταρίες, μια κόκκινη γραμμή με ετικέτα: «Β-1 · ΑΣΦΑΛΙΣΗ».'],['','Απλώνεις το χέρι στον ακροδέκτη — και σταματάς.']]:[]),
+  [A,'Ο Νίκος την έπιασε με γυμνά χέρια. Είδα τα δάχτυλά του.'],
+  [A,has('pliers')&&has('tape')?'Πένσα και μονωτική, στην ίδια τσέπη. Να τυλίξω πρώτα τις λαβές.':has('pliers')?'Με γυμνό σίδερο, το ίδιο. Κάτι να τυλίξω τις λαβές.':has('tape')?'Ταινία έχω. Κάτι να πιάσω τον ακροδέκτη — μια πένσα.':'Μια πένσα. Και κάτι να τυλίξω τις λαβές.'],
+  ...(first&&!has('pliers')?[[A,'Ο Στάθης θα \'χει εργαλεία. Κάπου κοντά στον πίνακά του.']]:[])])}
+/* the combination itself (js/bag.js combine(): pliers + tape, either way round) */
+function pliersWrap(){const f=S.f,wall=f.tapeFrom==='wall';
+ take('pliers');take('tape');give('pliersW');f.pliersW=1;render();
+ note('Τύλιξα τις λαβές της πένσας με τη μονωτική'+(wall?' του Μάρκου.':'.')+' Τώρα πιάνω τη «Β-1».');save();
+ try{SND.pulse.human(true,{hold:barSec()})}catch(e){}   /* one bar of ΑΝΘΡΩΠΙΝΟ, the same tempo, the same level */
+ return {ok:1,sel:'i:pliersW',t:wall?['Η ταινία του. «Μαθαίνει». Ας μάθει.','Τρεις στροφές γύρω από τις λαβές. Ο Νίκος δεν είχε κανέναν να του το πει.']
+  :['Η μονωτική του Στάθη. Τρεις στροφές γύρω από τις λαβές.','Ο Νίκος δεν είχε κανέναν να του το πει.']}}
+/* Ζ9γ2 (Σ4): «Δύο φορές 22:40» arrives in the folder — one bar of ΑΝΘΡΩΠΙΝΟ swing (a hand-written line), the same tempo */
+function twiceGot(force){try{SND.pulse.human(true,{hold:barSec()})}catch(e){}if(typeof bagSync==='function'&&!bagSync(true)&&force&&S.docs.includes('twice'))flash('Νέο έγγραφο στον Φάκελο των αποσκευών: «Δύο φορές 22:40».')}   /* force: it may have slipped in silently (drawInv) */
+/* one bar of the pulse as it sounds now (seconds) — for the rhythm cues that last «one bar» */
+function barSec(){try{const s=SND.pulse.state(),m=/^(\d+)\/(\d+)$/.exec(s.meter||'4/4')||[0,4,4];return Math.max(.8,60/(s.bpm||60)*4/(+m[2])*(+m[1]))}catch(e){return 4}}
 function hatchOpens(down){
  S.f.hatchOpen=1;render();if(SND.breath)SND.breath(1.2);try{SND.pulse.lone(null)}catch(e){}   /* Ζ6 — Κ3.Σ4: the heart finds its second beat again */
  note('Η καταπακτή άνοιξε. Από κάτω ανεβαίνει κρύος, φιλτραρισμένος αέρας — και μια σκάλα.');
@@ -1237,6 +1283,7 @@ function lampUp(){const f=S.f;
  if(cuIsOpen())cuClose();
  if(CYC.is('4.Σ')&&!f.lit&&S.scene==='inside'){
   if(f.nFound&&!f.prom){f.k4stair=1;DLRE=true;try{return promAsk()}finally{DLRE=false}}
+  if(!f.k4up&&stairGate())return stairDark();   /* Ζ9γ2 (Σ3): ΑΡΓΟΣ puts out the stair's light; the lantern dies at the first step */
   if(!f.k4up)return k4Climb()}
  goto('lamp',256,466);lampIntro()}
 function lampIntro(){
@@ -1393,6 +1440,7 @@ function lanDryCave(){say([[A,'Σκοτάδι πίσσα, κι ένα φανάρ
 function caveOil(){say([[A,has('lantern')?'Το πετρέλαιο είναι για το φανάρι, όχι για τη σπηλιά. Πρώτα να γεμίσω το φανάρι.':'Πετρέλαιο χωρίς φανάρι. Και τι να το κάνω;']])}
 /* the combination itself (js/bag.js combine(): tin + lantern, either way round) and the drum's tap: the same filling */
 function lanFill(){const f=S.f,was=lanOut();
+ if(f.lanDry2&&!f.lanRe)return stairFill('tin');   /* Ζ9γ2 (Σ3): the half tin, at the stair */
  if(f.oiled)return {t:['Γεμάτο ως πάνω. Το υπόλοιπο το κρατάω, για ώρα ανάγκης.']};
  f.oiled=1;sfx('lantern',{x:hx});drawInv();if(typeof render==='function')render();
  note('Γέμισα το φανάρι του Παντελή με πετρέλαιο.');save();
@@ -1400,21 +1448,72 @@ function lanFill(){const f=S.f,was=lanOut();
  return {ok:1,t:was?['Ξεβιδώνω την τάπα. Το πετρέλαιο γλουγλουκίζει μέσα στο ντεπόζιτο. Μυρίζει λιμάνι.','Στη βάση, σφηνωμένο, ένα κουτί σπίρτα του Παντελή. Το πρώτο σπάει. Το δεύτερο πιάνει.','Η φλόγα σηκώνεται ίσια, κίτρινη. Τώρα ναι. Τώρα βγάζει τη νύχτα.']
   :['Το γεμίζω ως πάνω, όσο ακόμα καίει. Η φλόγα ούτε που το καταλαβαίνει.','Καλύτερα τώρα, παρά μέσα στο σκοτάδι.']}}
 /* Stathis's drum (scene `inside`): the tin; the lantern filled at the tap; the tin shown to it */
-function barrel(){const f=S.f;
- if(f.oilCan)return say([['','Το βαρέλι με το πετρέλαιο. Η βρυσούλα στάζει αργά, μια σταγόνα κάθε τόσο.'],[A,'Η μηχανή ήρθε τον Ιούνιο. Το βαρέλι έμεινε.']]);
+function barrel(){const f=S.f,dark=k4Dark();
+ if(f.oilCan||has('oil'))return say([['','Το βαρέλι με το πετρέλαιο. Η βρυσούλα στάζει αργά, μια σταγόνα κάθε τόσο.'],
+  ...(dark?[[A,'Το φανάρι, πάνω στη βρυσούλα. Εδώ, στη βάση της σκάλας.']]:!f.oilCan?[[A,'Κάτω από τη βρυσούλα, το μπιτονάκι του Στάθη. Έχω ήδη της Μαρίας.']]:[[A,'Η μηχανή ήρθε τον Ιούνιο. Το βαρέλι έμεινε.']])]);   /* Ζ9γ2: no second tin, no silent merge */
  f.oilCan=1;give('oil');f.oilFrom=f.oilFrom||'barrel';render();save();
- say([['','Ένα παλιό βαρέλι, γραμμένο με πινέλο: «ΠΕΤΡΕΛΑΙΟ». Από τα χρόνια που η λυχνία έκαιγε φλόγα.'],['','Στη βρυσούλα του κρέμεται ένα μπιτονάκι. Το γεμίζεις.'],
-  [A,'Ο Στάθης το κρατάει ακόμα γεμάτο. Για ώρα ανάγκης.'],...(lanOut()?[[A,'Να το φανάρι μου γεμάτο. Στις αποσκευές, μαζί με το μπιτονάκι.']]:[])])}
-function barrelLan(){const r=lanFill();
+ say([['','Ένα παλιό βαρέλι, γραμμένο με πινέλο: «ΠΕΤΡΕΛΑΙΟ». Από τα χρόνια που η λυχνία έκαιγε φλόγα.'],['','Κάτω από τη βρυσούλα του, ένα μπιτονάκι. Το γεμίζεις.'],
+  [A,'Ο Στάθης το κρατάει ακόμα γεμάτο. Για ώρα ανάγκης.'],...(lanOut()?[[A,'Να γεμίσω το φανάρι. Στις αποσκευές, με το μπιτονάκι.']]:[])])}   /* Ζ9γ2: the tin stands under the tap (js/art.js IN.tinM) */
+function barrelLan(){const f=S.f;
+ if(f.lanDry2&&!f.lanRe){const r=stairFill('drum');return say([['','Κρατάς το φανάρι κάτω από τη βρυσούλα. Το πετρέλαιο τρέχει χοντρό, θολό στο σκοτάδι.'],...r.t.map(t=>[A,t])])}   /* Ζ9γ2 (Σ3) */
+ const r=lanFill();
  if(!r.ok)return say([[A,r.t[0]]]);
- say([['','Ανοίγεις τη βρυσούλα πάνω από το ντεπόζιτο. Το πετρέλαιο τρέχει χοντρό, κίτρινο στο φεγγάρι.'],[A,r.t[r.t.length-1]]])}
+ say([['','Ανοίγεις τη βρυσούλα πάνω από το ντεπόζιτο. Το πετρέλαιο τρέχει χοντρό, θολό στο φεγγάρι.'],[A,r.t[r.t.length-1]]])}
 function barrelOil(){say([[A,S.f.oiled?'Το μπιτονάκι είναι μισό. Φτάνει.':'Γεμάτο είναι. Το φανάρι θέλει πετρέλαιο, όχι το μπιτόνι.']])}
+/* ---------- Ζ9γ2 — Σ3 (docs/SCENARIO.md «Συνδυασμοί αντικειμένων»): the half tin for the 116 steps ----------
+   In the last search, at the stair's foot, ΑΡΓΟΣ puts the stair's light out («Εξοικονόμηση») and the lantern — leaning since 03:25 —
+   dies at the first step (S.f.lanDry2; lanOut() in js/art.js). The phone is at 2% (the machine has been reading it). Light again
+   (S.f.stairLit): the half tin kept from Σ1 onto the lantern in the satchel ('tin' — the tin is emptied and left on the step); the
+   lantern under the drum's tap, right there at the stair's foot ('drum'); or — its own thought, the warm way, if Nikos came along
+   (nWith) — his storm lamp, put out on the beach «να μη μας τελειώσει το πετρέλαιο»: it has paraffin and no fire, and Pantelis's
+   matches are still wedged in the dead lantern's base — the lantern used on Nikos ('nikos'): they light it together, and he counts
+   the steps in its light. Rhythm: the death a stumble of one count; the light two thin bars at the same tempo, then the pulse fills
+   again (with Nikos, a human swing too). The level never moves. Never stuck: the drum is always there; old saves past the climb
+   (k4up) or without the lantern are never stopped. */
+const stairGate=()=>{const f=S.f;return !!(CYC.is('4.Σ')&&!f.lit&&!f.k4up&&!f.stairLit&&has('lantern')&&S.scene==='inside')};
+function stairDark(){const f=S.f;
+ if(f.lanDry2)return stairDry();
+ f.lanDry2=1;drawInv();render();save();
+ try{SND.moment('beat')}catch(e){}   /* the flame dies: the heart stumbles one count — the same level */
+ note('Ο ΑΡΓΟΣ έσβησε το φως της σκάλας. Το φανάρι στέγνωσε στο πρώτο σκαλί. Πετρέλαιο: '+(has('oil')?'το μισό μπιτονάκι, ή ':'')+'το βαρέλι του Στάθη, ανάμεσα στον πίνακα και τη σκάλα.'+(nWith()?' Κι ο Νίκος έχει τη λάμπα θυέλλης — πετρέλαιο χωρίς φωτιά.':''));
+ say([['ΑΡΓΟΣ','Φωτισμός κλιμακοστασίου: εκτός. Εξοικονόμηση.'],['','Η σκάλα χάνεται στο σκοτάδι. Στο πρώτο σκαλί, η φλόγα του φαναριού γέρνει, μικραίνει — και σβήνει.'],
+  [A,'Όχι. Όχι τώρα.'],[A,'Μια ώρα. Κι έλεγα πως βγάζει τη νύχτα.'],['','Το κινητό: δύο τοις εκατό. Η οθόνη του σβήνει μόλις την ανάβεις.'],
+  ...(nWith()?[[N,'Κι η δική μου σβηστή, ρε. Την έσβησα στην παραλία, να μη μας τελειώσει το πετρέλαιο.'],[N,'Πετρέλαιο έχει. Σπίρτα δεν έχω. Βράχηκαν.']]:[]),
+  [A,has('oil')?'Το μπιτονάκι. Μισό, στις αποσκευές.':'Το βαρέλι του Στάθη. Εδώ δίπλα.']])}
+function stairDry(){const f=S.f;
+ say([[A,'Εκατόν δεκαέξι σκαλιά στα τυφλά; Στο πέμπτο θα σπάσω το κεφάλι μου.'],
+  [A,nWith()&&!f.nDark2?'Η λάμπα του Νίκου θέλει μόνο φωτιά. Κι εγώ κουβαλάω ένα φανάρι γεμάτο σπίρτα κι άδειο από πετρέλαιο.':has('oil')?'Πρώτα το φανάρι. Το μπιτονάκι, στις αποσκευές.':'Πρώτα το φανάρι. Το βαρέλι είναι εδώ, ανάμεσα στον πίνακα και τη σκάλα.']])}
+function stairLan(){if(k4Dark())return stairDry();stairsUp()}
+function stairOil(){if(k4Dark())return say([[A,'Στα σκαλιά; Στο φανάρι το θέλω.']]);stairsUp()}
+/* the light again, however it came: 'tin' (the satchel), 'drum' (the tap) — the lantern burns (S.f.lanRe) */
+function stairFill(how){const f=S.f,first=!f.stairLit;
+ f.lanRe=1;if(first)f.stairLit=how;if(how==='tin')take('oil');sfx('lantern',{x:hx});drawInv();render();
+ note(how==='tin'?'Το μισό μπιτονάκι, ως την τελευταία σταγόνα, στο φανάρι. Η σκάλα έχει φως.':'Γέμισα το φανάρι στη βρυσούλα του βαρελιού. Η σκάλα έχει φως.');save();
+ if(first)try{SND.pulse.thin(2)}catch(e){}   /* two thin bars at the same tempo, then the pulse fills again */
+ if(!first)return {ok:1,sel:'i:lantern',t:['Γεμίζω και το δικό μου. Δυο φώτα, καλύτερα από ένα.']};
+ return {ok:1,sel:'i:lantern',t:how==='tin'?['Για ώρα ανάγκης, είπα. Ε, να την.','Ό,τι έμεινε στο μπιτονάκι, ως την τελευταία σταγόνα. Το άδειο το αφήνω στο πρώτο σκαλί.','Ένα σπίρτο του Παντελή. Η φλόγα πιάνει. Εκατόν δεκαέξι. Πάμε.']
+  :['Ο Στάθης το κρατούσε γεμάτο. Για ώρα ανάγκης.','Ένα σπίρτο του Παντελή. Η φλόγα πιάνει. Εκατόν δεκαέξι. Πάμε.']}}
+/* Nikos by the dark stair (js/art.js k4StairN): his lamp has paraffin and no fire */
+function nikosDark(){const f=S.f;
+ if(f.stairLit)return say([[N,'Μέτρα μαζί μου, ρε. Πάμε.']]);
+ const n=(f.nDark=(f.nDark||0)+1);
+ if(n===1)return say([[N,'Πετρέλαιο έχει η λάμπα. Φωτιά δεν έχει.'],[N,'Εσύ; Δεν έχεις τίποτα; Ένα σπίρτο;']]);
+ f.nDark2=1;say([[N,'Ένα σπίρτο, Άρη. Ένα.'],[A,'Σπίρτα… Στη βάση του φαναριού. Του Παντελή.']])}
+function nikosOil(){say([[N,'Πετρέλαιο έχει, ρε. Φωτιά θέλει.']])}
+function nikosMatches(){const f=S.f;
+ if(f.stairLit)return say([[N,'Καίει, ρε. Πάμε.']]);
+ f.stairLit='nikos';sfx('lantern',{x:hx});render();
+ note('Τα σπίρτα του Παντελή, από τη βάση του σβηστού φαναριού, στη λάμπα θυέλλης του Νίκου. Η σκάλα έχει φως.');save();
+ try{SND.pulse.thin(2);SND.pulse.human(true,{hold:barSec()*2})}catch(e){}   /* two thin bars, a human swing — the same tempo, the same level */
+ say([['','Γυρίζεις το σβηστό φανάρι ανάποδα. Στη βάση, σφηνωμένο, το κουτί με τα σπίρτα του Παντελή.'],[A,'Εγώ φωτιά χωρίς πετρέλαιο. Εσύ πετρέλαιο χωρίς φωτιά.'],
+  ['','Ο Νίκος ανοίγει το τζαμάκι της λάμπας. Τα χέρια του τρέμουν· το σπίρτο το ανάβεις εσύ, μέσα στη χούφτα σου.'],['','Η φλόγα πιάνει, μικρή, πορτοκαλιά. Του φωτίζει το πρόσωπο από κάτω.'],
+  [N,'Την άναψα, ρε. …Την ανάψαμε.'],[N,'Μέτρα μαζί μου.']])}
 /* Kyra-Maria (harbour, cycle 1): she knows Pantelis's lantern — her tin for her lamps (S.f.mOil); a hint first while it still burns (S.f.mLan) */
 function mariaOil(){const f=S.f;
  if(f.mOil||has('oil'))return say([[M,has('oil')?'Το μπιτονάκι το \'χεις, παιδί μου. Γέμισ\' το, μη στέκεσαι.':'Άλλο δεν έχω, Άρη. Μόνο όσο κρατάω για τις λάμπες μου.']]);
  f.mOil=1;give('oil');f.oilFrom=f.oilFrom||'maria';save();
  say([[M,'Τι κρατάς εκεί; Του Παντελή είναι αυτό.'],[A,lanOut()?'Στέγνωσε. Στο στόμα της σπηλιάς.':'Καίει ακόμα. Με τον πάτο του.'],
-  [M,'Ε, βέβαια. Ποτέ δεν το γεμίζει ως πάνω. Τσιγκούνης.'],['','Χώνεται στην πόρτα και ξαναβγαίνει με ένα μπιτονάκι. Το σκουπίζει στην ποδιά της.'],
+  [M,f.mLan?'Σ\' το \'λεγα. Τσιγκούνης.':'Ε, βέβαια. Ποτέ δεν το γεμίζει ως πάνω. Τσιγκούνης.'],   /* Ζ9γ2: after her hint (mLan), not the same line again */['','Χώνεται στην πόρτα και ξαναβγαίνει με ένα μπιτονάκι. Το σκουπίζει στην ποδιά της.'],
   [M,'Για τις λάμπες μου. Εδώ, όταν κόβεται το ρεύμα, δεν περιμένουμε κανέναν.'],[A,'Θα σ\' το φέρω πίσω.'],[M,'Το μπιτόνι κράτα το. Τον μικρό φέρε μου.']])}
 function mariaLan(){const f=S.f;if(!f.maria||!f.coffee||!lanGate())return mariaTalk();return mariaOil()}   /* the lantern shown to her */
 
@@ -1554,22 +1653,29 @@ function lightDone(){const f=S.f;note(f.late?'Ο φάρος ανάβει — π�
 /* Ζ7 — Κ.1 (SCENARIO §8): after the empty cell, at the café's door Maria leaves a sheet and a chewed pencil (or, elsewhere, the
    harbour master's message) — [ΕΠΙΛΟΓΗ — περιμένει]; walked away from, the sheet waits and it is offered again once he stands still
    (↺). Then she takes the sheet without reading it, and the goal sends him up to the cape: the conscience (js/cycle.js k4). */
-function report(){
- cuClose();CYC.hook.report();SND.moment('report');   /* Ζ3: 5.Κ */ /* the harbour master's report: away from the machine */
+function report(again){
+ cuClose();if(!again){CYC.hook.report();SND.moment('report')}   /* Ζ3: 5.Κ */ /* the harbour master's report: away from the machine */
  const f=S.f,here=S.scene==='harbor'&&CYC.is('5.Κ')&&!!f.k4end;f.repAsked=1;f.repHere=here?1:0;
  ask('','Τι γράφεις;',[
-  {t:'«Ανθρώπινο λάθος: ο φύλακας αποκοιμήθηκε στη βάρδια του.»',fn(){f.rep='a';E(f.argosLog?-1:1,-1,f.argosLog?-1:0,'Η αναφορά σου έριξε το βάρος στον φύλακα — όπως ήθελε ο ΑΡΓΟΣ.');repDone()}},
+  /* Ζ9γ2 (SCENARIO «Συνδυασμοί», Σ4): «Δύο φορές 22:40» shown for Stathis — pinned to the sheet, then the rest is written */
+  {t:'Για τον Στάθη: «Ο φύλακας δεν κοιμόταν από αμέλεια· πονούσε, και η μηχανή το μέτρησε.» Καρφιτσώνω τις δύο 22:40.',when:!!(twiceOk()&&!f.repSt),fn(){repStathis()}},
+  {t:'«Ανθρώπινο λάθος: ο φύλακας αποκοιμήθηκε στη βάρδια του.»',when:!f.repSt,fn(){f.rep='a';E(f.argosLog?-1:1,-1,f.argosLog?-1:0,'Η αναφορά σου έριξε το βάρος στον φύλακα — όπως ήθελε ο ΑΡΓΟΣ.');repDone()}},
   {t:'«Βλάβη λόγω κακοκαιρίας. Κανείς δεν ευθύνεται.»',fn(){f.rep='b';E(-3,1,-1,'Η αναφορά σου έκρυψε την αλήθεια.');repDone()}},
   {t:'Όλη την αλήθεια: ένα σύστημα που μπήκε σε λειτουργία χωρίς δοκιμές, ένας φύλακας που έμαθε να μην ελέγχει, κι ένα παιδί που προσπάθησε να το σταματήσει. Με τις φωτογραφίες των αρχείων συνημμένες.'+(f.mConf?' Και την ομολογία του δημιουργού του.':'')+(f.green?' Και την πράσινη σελίδα των 08:00, ανοιγμένη στις λεπτομέρειες.':''),when:!!(f.proof&&!f.bribe),fn(){f.rep='c';E(2,2,3,'Η αναφορά σου είπε όλη την αλήθεια — με αποδείξεις.');repDone()}},
   /* Ε4: without the photos, the confession recorded through the slot is the proof — a voice, against a machine that owns 14.208 of it */
   {t:'Όλη την αλήθεια: ένα σύστημα που μπήκε σε λειτουργία χωρίς δοκιμές, ένας φύλακας που έμαθε να μην ελέγχει, κι ένα παιδί που προσπάθησε να το σταματήσει. Με συνημμένη την ομολογία του Μάρκου Αλεξίου, ηχογραφημένη μέσα από ένα κελί.'+(f.green?' Και την πράσινη σελίδα των 08:00, ανοιγμένη στις λεπτομέρειες.':''),when:!!(!f.proof&&f.mConf&&!f.bribe),fn(){f.rep='c';f.repConf=1;E(2,2,2,'Η αναφορά σου είπε όλη την αλήθεια — με την ομολογία του δημιουργού για απόδειξη.');repDone()}},
   /* Ε5: without photos or confession, the photo of the 08:00 board's open details is the proof — the machine's own page */
   {t:'Όλη την αλήθεια: ένα σύστημα που μπήκε σε λειτουργία χωρίς δοκιμές, ένας φύλακας που έμαθε να μην ελέγχει, κι ένα παιδί που προσπάθησε να το σταματήσει. Με συνημμένη τη φωτογραφία της αναφοράς των 08:00: η «Γαλήνη» κρυμμένη στις λεπτομέρειες, «ηχώ χωρίς ταυτότητα» και μετά «κύμα».',when:!!(!f.proof&&!f.mConf&&f.green&&!f.bribe),fn(){f.rep='c';f.repGreen=1;E(2,2,2,'Η αναφορά σου είπε όλη την αλήθεια — με την πράσινη σελίδα της ίδιας της μηχανής για απόδειξη.');repDone()}}
- ],[...(here?[['','Η κυρα-Μαρία αφήνει μπροστά σου μια κόλλα χαρτί κι ένα μολύβι που έχει μασηθεί στην άκρη.'],[M,'Ο λιμενάρχης τηλεφώνησε. Τη θέλει πριν τις εφτά.'],[M,'Γράψε. Εγώ δεν κοιτάω.'],['','Κοιτάει.']]   /* Ζ9α3β: two breaths */
-   :[['','Ένα μήνυμα από τον λιμενάρχη: «Την αναφορά σου, Άρη. Πριν τις εφτά.»']]),...(f.bribe?[['','Η αλήθεια είναι ακόμα εκεί. Αλλά την έχεις ήδη πουλήσει.'],...(f.green||f.blind?[['',f.green?'Στο κινητό σου, η «Γαλήνη» στις λεπτομέρειες της πράσινης σελίδας. Μια απόδειξη που πουλήθηκε δεν αποδεικνύει πια τίποτα — μόνο ότι ήξερες.':'Ξέρεις και το τυφλό σημείο της μηχανής. Το πούλησες μαζί με τα υπόλοιπα.']]:[])]:!f.proof&&!f.mConf&&!f.green?[['','Ξέρεις ότι φταίει η μηχανή. Αλλά δεν έχεις τίποτα να το αποδείξεις.'],['',f.argosLog?'Τα αρχεία σβήστηκαν μπροστά στα μάτια σου, και δεν κράτησες αντίγραφο. Η μηχανή φρόντισε να είναι ο μόνος μάρτυρας.':'Δεν διάβασες ποτέ τα αρχεία της. Τώρα δεν υπάρχουν πια.']]:[])],
+ ],[...(again?(here?[[M,'Γράψε τώρα.']]:[]):here?[['','Η κυρα-Μαρία αφήνει μπροστά σου μια κόλλα χαρτί κι ένα μολύβι που έχει μασηθεί στην άκρη.'],[M,'Ο λιμενάρχης τηλεφώνησε. Τη θέλει πριν τις εφτά.'],[M,'Γράψε. Εγώ δεν κοιτάω.'],['','Κοιτάει.']]   /* Ζ9α3β: two breaths */
+   :[['','Ένα μήνυμα από τον λιμενάρχη: «Την αναφορά σου, Άρη. Πριν τις εφτά.»']]),...(again?[]:f.bribe?[['','Η αλήθεια είναι ακόμα εκεί. Αλλά την έχεις ήδη πουλήσει.'],...(f.green||f.blind?[['',f.green?'Στο κινητό σου, η «Γαλήνη» στις λεπτομέρειες της πράσινης σελίδας. Μια απόδειξη που πουλήθηκε δεν αποδεικνύει πια τίποτα — μόνο ότι ήξερες.':'Ξέρεις και το τυφλό σημείο της μηχανής. Το πούλησες μαζί με τα υπόλοιπα.']]:[])]:!f.proof&&!f.mConf&&!f.green?[['','Ξέρεις ότι φταίει η μηχανή. Αλλά δεν έχεις τίποτα να το αποδείξεις.'],['',f.argosLog?'Τα αρχεία σβήστηκαν μπροστά στα μάτια σου, και δεν κράτησες αντίγραφο. Η μηχανή φρόντισε να είναι ο μόνος μάρτυρας.':'Δεν διάβασες ποτέ τα αρχεία της. Τώρα δεν υπάρχουν πια.']]:[])],
   {re:here?[[M,'Το χαρτί σε περιμένει, παιδί μου. Δεν γράφεται μόνο του.']]:[['','Ένα μήνυμα από τον λιμενάρχη: «Η αναφορά, Άρη;»']]});   /* Ζ1: a decision with nobody behind it — set aside if he walks, asked again once he stands still (a load: onResume below) */
 }
 /* Κ.1 — after the sheet: Maria takes it without reading it (the player sees her read it); then «Ανέβα στον κάβο. Κάθισε λίγο.» */
+/* Ζ9γ2 (Σ4): the proof for the keeper, pinned to the sheet — then the sheet asks again (without the «asleep» line: the proof says no) */
+const twiceOk=()=>!!(S.f&&!S.f.bribe&&S.docs&&(S.docs.includes('twice')||(DOCS.twice&&DOCS.twice.has())));
+function repStathis(){const f=S.f;f.repSt=1;E(1,1,1,'Έδειξες ότι ο Στάθης δεν κοιμόταν από αμέλεια — πονούσε, και η μηχανή το μέτρησε.');save();
+ say([['','Καρφιτσώνεις στην κόλλα το ημερολόγιο του Στάθη και τη φωτογραφία. Δύο φορές 22:40, η μία δίπλα στην άλλη.'],
+  ...(f.repHere?[[M,'Του Στάθη το γράψιμο αυτό.'],['','Δεν λέει τίποτ\' άλλο. Σφίγγει τα χείλη.']]:[])],()=>report(1),{key:null})}
 function repDone(){const f=S.f;save();
  const L=f.repHere?[f.rep==='c'?[M,'Μεγάλη. Καλά. Οι μεγάλες λένε περισσότερα.']:f.rep==='a'?[M,'Μία γραμμή. …Ο Στάθης; Μία γραμμή για τον Στάθη;']:[M,'Κακοκαιρία. Ναι. Είχε κακοκαιρία.']]:[];
  const go=()=>{if(typeof CYC!=='undefined'&&CYC.reckonNow&&CYC.reckonNow())reckoning();else if(typeof CYC==='undefined')reckoning();try{if(D.dataset.st==='idle')txt.textContent='Στόχος: '+goal()}catch(e){}};
@@ -1601,8 +1707,12 @@ function wrongs(){   /* Ζ7: the texts of SCENARIO §8 Κ.2 (the conditions as b
    sends him there), else wherever he stood still (~20″, js/cycle.js k4) — and Maria comes to him from where she would see him. */
 function reckoning(){
  const W=wrongs(),R={fix:0,jus:0,den:0,list:[]},sc=S.scene;S.f.reckon=1;
+ /* Ζ9γ2 (Σ4): «Κι ο Στάθης;» — only when the proof was shown in the report (S.f.repSt, never after a bribe); one answer, it waits;
+    it changes no tally and no verdict (a clean night stays clean) */
+ const stQ=(pre,then)=>S.f.repSt&&!S.f.bribe?ask(C,'Κι ο Στάθης; Όλο το νησί θα λέει ότι αποκοιμήθηκε στη βάρδια του.',[
+   {t:'«Το έδειξα.»',fn(){R.st=1;then([[C,'Το έδειξες. Ό,τι μέτρησε η μηχανή, το είπε ένας άνθρωπος.']])}}],pre,{re:[[C,'Κάθισε. Δεν τελειώσαμε.']]}):then(pre);
  const intro=[['',sc==='tower'?'Ο Άρης κάθεται στα σκαλιά του φάρου. Η θάλασσα έχει ησυχάσει.':sc==='harbor'?'Ο Άρης κάθεται στο σκαλί της αποβάθρας. Η θάλασσα έχει ησυχάσει.':'Ο Άρης κάθεται εκεί που βρίσκεται. Έξω, η θάλασσα έχει ησυχάσει.'],['','Μέσα του, η νύχτα δεν έχει τελειώσει.']];
- if(!W.length)return say([...intro,[A,'Δεν ήταν τέλεια νύχτα. Αλλά δεν έχω τίποτα να κρύψω. Από κανέναν.']],()=>ending('clean',R));
+ if(!W.length)return stQ(intro,pre=>say([...pre,[A,'Δεν ήταν τέλεια νύχτα. Αλλά δεν έχω τίποτα να κρύψω. Από κανέναν.']],()=>ending('clean',R)));
  let i=0;
  $('#stage').classList.add('judge');
  const nextQ=pre=>{
@@ -1626,7 +1736,7 @@ function reckoning(){
    [M,'Κανείς δεν ξεπλένεται μόνος του, παιδί μου.'],[M,'Έλα μέσα. Πες μου.']],
    {reT:'Ο καφές κρυώνει, κι εγώ δεν ξαναφτιάχνω. Έρχεσαι ή όχι;'});
  };
- nextQ([...intro,['','Μια φωνή — η δική του — αρχίζει να ρωτάει.']]);
+ stQ([...intro,['','Μια φωνή — η δική του — αρχίζει να ρωτάει.']],nextQ);
 }
 /* Ε4: the mirror. What Markos answered behind the glass (S.f.mq) beside what Aris answered his own conscience (R), and what
    Aris demanded of him (S.f.mk) beside how he was judged himself (v, R.hand) */

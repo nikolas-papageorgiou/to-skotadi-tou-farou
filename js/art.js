@@ -98,6 +98,11 @@ const k1Cave=()=>!(S&&S.f&&S.f.k1out);
 const k4Rock=()=>!!(typeof CYC!=='undefined'&&S&&S.f&&CYC.is('4.Σ')&&!S.f.lit&&(!S.f.nFound||(!S.f.prom&&!S.f.nFollow)||S.f.prom==='harsh'));
 const k4Pin=()=>!!(typeof CYC!=='undefined'&&S&&S.f&&S.f.nHelp&&S.f.prom&&S.f.prom!=='harsh'&&CYC.is('4.Σ','4.Λ'));
 const k4Stair=()=>!!(typeof CYC!=='undefined'&&S&&S.f&&CYC.is('4.Σ')&&S.f.nFound&&!S.f.prom&&S.f.nFollow);
+/* Ζ9γ2 (SCENARIO «Συνδυασμοί», Σ3): in the last search ΑΡΓΟΣ puts out the stair's light and the lantern dies at the first step
+   (S.f.lanDry2) — the stair is dark until it burns again (S.f.stairLit: 'tin' | 'drum' | 'nikos'); Nikos, if he came along, is
+   there by the stair with his storm lamp, put out «να μη μας τελειώσει το πετρέλαιο» */
+const k4Dark=()=>!!(typeof CYC!=='undefined'&&S&&S.f&&CYC.is('4.Σ')&&S.f.lanDry2&&!S.f.stairLit&&!S.f.k4up&&!S.f.lit);
+const k4StairN=()=>!!(typeof CYC!=='undefined'&&S&&S.f&&CYC.is('4.Σ')&&S.f.lanDry2&&!S.f.k4up&&!S.f.lit&&typeof nWith==='function'&&nWith());
 const k5Hand=()=>!!(S&&S.f&&S.f.mHand&&!S.f.verdict&&S.scene==='tower');
 /* Ζ8β (SCENARIO Κ4.Α «harsh»): Nikos sits at the far end of the quay, the storm lamp out at his feet; NK_FAR = where (on the coping) */
 const nkHarsh=()=>!!(S&&S.f&&S.f.prom==='harsh');
@@ -556,6 +561,11 @@ const IN={
     +`<circle cx="${x}" cy="231" r="1.8" fill="${lt?PAL.lamp:PAL.ink0}"/>`
     +`<text x="${x}" y="290" font-size="10" font-family="Advent Pro, ${FONT}" font-weight="700" text-anchor="middle" fill="${PAL.chalk}" opacity=".75">${l}</text>`});
   s+=`<path d="M362 298L458 298" stroke="${PAL.ink0}" stroke-width="2"/>`;
+  /* Ζ9γ2 (Σ2): the drawer screwed to the wall under the panel — Stathis's tools (the pliers; a roll of insulating tape) */
+  s+=`<rect x="374" y="312" width="72" height="26" rx="1.5" fill="${PAL.ink0}"/><rect x="376" y="314" width="68" height="22" fill="${PAL.slateDk}"/>`
+   +`<rect x="376" y="314" width="68" height="22" fill="${PAL.rust}" opacity=".18"/><path d="M376.6 335V314.6H443.4" stroke="${PAL.moonDk}" stroke-width=".8" fill="none" opacity=".35"/>`
+   +`<path d="M379 318.5H441" stroke="${PAL.ink0}" stroke-width="1"/><rect x="402" y="324" width="16" height="4.4" rx="2" fill="${PAL.bronzeDk}" stroke="${PAL.ink0}" stroke-width=".8"/><path d="M403.5 324.8h13" stroke="${PAL.gold}" stroke-width=".6" opacity=".5"/>`
+   +`<circle cx="379.5" cy="331.5" r="1" fill="${PAL.bronzeDk}"/><circle cx="440.5" cy="331.5" r="1" fill="${PAL.bronzeDk}"/><path d="M410 302V312" stroke="${PAL.ink0}" stroke-width="1.6"/>`;
   return s},
  /* the spiral stair: cast-iron treads round a column, a handrail helix, everything above the third turn swallowed by the dark */
  C:722,R:74,
@@ -629,12 +639,22 @@ IN.barrelM=`<ellipse cx="506" cy="447" rx="27" ry="5" fill="${PAL.ink0}" opacity
  +`<ellipse cx="508" cy="405" rx="21" ry="5" fill="${PAL.stoneDk}"/><ellipse cx="508" cy="405" rx="21" ry="5" fill="${PAL.ink2}" opacity=".45"/>`
  +`<path d="M512 400.4Q526 401.4 529 405" stroke="${PAL.moon}" stroke-width="1" fill="none" opacity=".6"/><ellipse cx="514" cy="404" rx="4" ry="1.5" fill="${PAL.ink0}"/>`
  +`<text x="508" y="429" font-size="4.4" font-family="${FONT}" font-weight="700" letter-spacing=".5" text-anchor="middle" fill="${PAL.paper}" opacity=".18">ΠΕΤΡΕΛΑΙΟ</text>`;
-/* Ζ9γ1: a brass tap low on the drum, and the small tin hung on it (drawn while it is there) */
-IN.barrelM+=`<path d="M520 436h6v2.4h-2.4v3.4h-1.6v-3.4H520Z" fill="${PAL.bronzeDk}" stroke="${PAL.ink0}" stroke-width=".7"/><path d="M520.4 436.4h5" stroke="${PAL.gold}" stroke-width=".6" opacity=".6"/>`;
-IN.tinM=`<g transform="translate(539,447)"><ellipse rx="8" ry="1.8" fill="${PAL.ink0}" opacity=".55"/>`
+/* Ζ9γ1: a brass tap on the drum, and (Ζ9γ2) the small tin standing on the floor right under it (drawn while it is there) */
+IN.barrelM+=`<path d="M521 422h6v2.4h-2.4v3.4h-1.6v-3.4H521Z" fill="${PAL.bronzeDk}" stroke="${PAL.ink0}" stroke-width=".7"/><path d="M521.4 422.4h5" stroke="${PAL.gold}" stroke-width=".6" opacity=".6"/><path d="M524.4 428.6v2.2" stroke="${PAL.gold}" stroke-width=".7" opacity=".35"/>`;
+IN.tinM=`<g transform="translate(530,452)"><ellipse rx="8" ry="1.8" fill="${PAL.ink0}" opacity=".55"/>`
  +`<path d="M-3.4 -14.5V-18H2.6V-14.5" stroke="${PAL.ink0}" stroke-width="1.6" fill="none"/><path d="M3.6 -12.5L7.4 -17.6" stroke="${PAL.ink0}" stroke-width="2" stroke-linecap="round"/>`
  +`<path d="M-5.6 0V-13Q-5.6 -14.5 -4 -14.5H3.4L5.6 -12.4V0Z" fill="#3f4a3c"/><path d="M-5.6 0V-13Q-5.6 -14.5 -4 -14.5H-1V0Z" fill="url(#aX)" opacity=".55"/>`
  +`<rect x="-3.6" y="-9" width="6.6" height="4" fill="${PAL.paper}" opacity=".32"/><path d="M-4.8 -1V-12.6" stroke="${PAL.moon}" stroke-width=".8" opacity=".5"/><path d="M-3.2 -14.2H3" stroke="${PAL.moon}" stroke-width=".6" opacity=".45"/></g>`;
+/* Ζ9γ2 (Σ3): Nikos's storm lamp at the stair's foot — out (dark glass), or lit (a warm pool on the first treads) */
+IN.stormLamp=on=>`<g transform="translate(614,402)">${on?`<circle r="58" fill="url(#aWarm)"/><ellipse cx="40" cy="44" rx="70" ry="16" fill="url(#aWarm)" opacity=".9"/>`:''}`
+ +`<path d="M-9 14Q-6 6 -2 2" stroke="${PAL.ink0}" stroke-width="3.2" stroke-linecap="round" fill="none"/>`   // his raised forearm, the lamp held up by the bail
+ +`<path d="M-5 -19Q0 -27 5 -19" stroke="${PAL.ink0}" stroke-width="1.6" fill="none"/><rect x="-6" y="-19" width="12" height="3" fill="${PAL.ink2}"/>`
+ +`<rect x="-5" y="-16" width="10" height="11" rx="3" fill="${on?PAL.lamp:PAL.ink2}" stroke="${PAL.ink0}" stroke-width="1.2"/>${on?`<path d="M0 -7q-2.2 -2.4 0 -6q2.2 3.6 0 6z" fill="${PAL.lampCore}"/>`:''}`
+ +`<rect x="-6.5" y="-5" width="13" height="5" rx="1" fill="${PAL.ink2}" stroke="${PAL.ink0}" stroke-width="1"/></g>`;
+/* Ζ9γ2 (Σ3): the stair with its light out — the well swallowed in black; relit, a warm pool on the first treads */
+IN.stairShade=dark=>dark?`<defs><radialGradient id="inStD" cx=".5" cy=".75" r=".75"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset="1" stop-color="#000" stop-opacity=".9"/></radialGradient></defs>`
+ +`<path d="M632 0H800V446H640Q636 300 632 0Z" fill="url(#inStD)"/>`
+ :`<path d="M632 0H800V446H640Q636 300 632 0Z" fill="#000" opacity=".35"/><ellipse cx="690" cy="420" rx="90" ry="30" fill="url(#aWarm)"/><ellipse cx="700" cy="350" rx="60" ry="80" fill="url(#aWarm)" opacity=".55"/>`;
 IN.chairM=`<path d="M156 504V440h9v64ZM209 504V440h9v64Z" fill="${PAL.bronzeDeep}"/><path d="M156 504V440h9v64ZM209 504V440h9v64Z" fill="${PAL.ink1}" opacity=".55"/>`
  +`<path d="M164.2 442V504M217.2 442V504" stroke="${PAL.moonDk}" stroke-width=".8" opacity=".3"/>`
  +`<path d="M151 446Q187 428 223 446V436Q187 420 151 436Z" fill="${PAL.bronzeDeep}"/><path d="M151 446Q187 428 223 446V436Q187 420 151 436Z" fill="${PAL.ink1}" opacity=".35"/>`
@@ -1861,7 +1881,7 @@ harbor:{name:'Το λιμάνι',w:[30,770,405,488],s:[.78,1.05],
   {id:'boat',k:'look',ex:'Η «Γαλήνη» γέρνει στα βράχια σαν να αφουγκράζεται κάτι κάτω από το νερό. Το όνομά της μοιάζει απόψε με κοροϊδία.',r:[248,262,126,108],n:'Η «Γαλήνη»',at:[300,412],go:boat,use:{lantern:boatLamp}},
   ...(cfMaria()?[]:[{id:'maria',k:'talk',ex:'Μαύρα ρούχα, μαύρο μαντίλι. Κοιτάζει τη θάλασσα σαν να περιμένει να της επιστρέψει κάτι που της χρωστάει.',r:[188,326,56,100],n:'Κυρα-Μαρία',at:[262,440],go:mariaTalk,use:{lantern:mariaLan}}]),   // Ζ9γ1: show her the lantern   // Ζ8α: inside the café from 1.Α to 3.Α
   {id:'plaque',k:'look',ex:'Πέτρα για τους πνιγμένους, φαγωμένη από το αλάτι. Σε αυτό το νησί οι νεκροί έχουν πάντα την καλύτερη θέση στην προκυμαία.',r:[398,296,68,104],n:'Μνημείο',at:[432,425],go:plaque},
-  {id:'crate',k:S.f.lantern?'look':'take',ex:S.f.lantern?'Βρεγμένα δίχτυα που μυρίζουν σαν κάτι που έμεινε πολύ καιρό στον βυθό.':'Πάνω στο κιβώτιο ένα φανάρι καίει μόνο του. Κάποιος το άφησε αναμμένο — κι έφυγε βιαστικά.',r:[572,360,76,82],n:'Κιβώτιο',at:[612,456],go:crate},
+  {id:'crate',k:S.f.lantern&&!crateTools()?'look':'take',ex:S.f.lantern?(crateTools()?'Βρεγμένα δίχτυα. Από κάτω, κάτι σιδερένιο γυαλίζει.':'Βρεγμένα δίχτυα που μυρίζουν σαν κάτι που έμεινε πολύ καιρό στον βυθό.'):'Πάνω στο κιβώτιο ένα φανάρι καίει μόνο του. Κάποιος το άφησε αναμμένο — κι έφυγε βιαστικά.',r:[572,360,76,82],n:'Κιβώτιο',at:[612,456],go:crate},
   {id:'far',k:'look',ex:beamOn()?'Το φως γυρίζει. Κι όμως, για μια στιγμή, μου φάνηκε πως σταμάτησε πάνω μου.':redWin()?'Μαύρος πύργος. Χαμηλά, ένα κόκκινο ορθογώνιο κοιτάζει το λιμάνι.':'Σβηστός. Ένα μαύρο δόντι πάνω στον κάβο, που δαγκώνει τον ουρανό.',r:[668,142,46,96],n:'Ο φάρος',at:null,
    go:()=>say([[A,beamOn()?'Ο φάρος γυρίζει ξανά. Το φως του αγγίζει τη «Γαλήνη».':redWin()?'Σβηστός. Και στο παράθυρο του γραφείου, η οθόνη. «Συμβάντα: μηδέν». Για να τη διαβάσουμε.':'Ο φάρος, πάνω στον κάβο. Σβηστός σαν πεθαμένο μάτι.']])},
   /* Ζ8α: the café's door, open from the moment the lamp lights — the way in to the breaths (not at dawn: everyone is out on the quay) */
@@ -2018,14 +2038,14 @@ inside:{name:'Μέσα στον φάρο',w:[40,640,412,488],s:[.92,1.1],
  /* the floor in front of the desk/panel, up to the foot of the stairs; the oil drum blocks its base (the chair stands at the camera, base 520, outside the floor) */
  walk:[[40,412],[640,412],[646,488],[36,488]],
  holes:[foot('barrel',508,446,34,6)],
- bg:()=>`${IN.floor()}${IN.wall()}${IN.ceiling()}${IN.window()}${IN.door()}${IN.notice()}${IN.lamp()}${IN.desk()}${IN.argos()}${IN.panel()}${IN.stair()}${beamOn()?IN.litWash():''}
+ bg:()=>`${IN.floor()}${IN.wall()}${IN.ceiling()}${IN.window()}${IN.door()}${IN.notice()}${IN.lamp()}${IN.desk()}${IN.argos()}${IN.panel()}${IN.stair()}${k4Dark()||(S.f.lanDry2&&S.f.stairLit&&!S.f.k4up&&typeof CYC!=='undefined'&&CYC.is('4.Σ'))?IN.stairShade(k4Dark()):''}${k4StairN()?IN.stormLamp(!!S.f.stairLit):''}${beamOn()?IN.litWash():''}
  ${sign(40,430,'Έξοδος',1)}`,
  /* live layers (js/render.js). eye: the console's LED (4th slot: it breathes, 3.2 s, it does not blink); red: the screen's
     breathing glow on the wall (small range, never on a face; both gone when ΑΡΓΟΣ is killed). shaft: the moonlight through the
     window — body poly, floor pool, cuts (the drum's shadow), the axis/width the dust motes drift in; litK: how much of it is
     left when the lamp burns; sweep: while lit, the turning beam passes the window every 8 s (skewed copy in lamp-hi, touching
     sc.touch by distance to where it falls). Nothing here has parallax. */
- eye:[292,252,.8,1],red:[{x:292,y:222,r:58,a:.2}],dark:()=>beamOn()?0:.06,
+ eye:[292,252,.8,1],red:[{x:292,y:222,r:58,a:.2}],dark:()=>beamOn()?0:k4Dark()?.16:.06,   // Ζ9γ2: the stair's light out (Σ3)
  shaft:{ap:IN.winA,top:150,poly:[[566,164],[590,148],[614,152],[614,236],[518,418],[466,470],[392,470]],pool:[[470,418],[518,418],[466,470],[392,470]],
   cuts:[[[490,444],[528,444],[496,476],[448,476]],[[484,406],[503,401],[503,449],[484,446]]],lines:IN.seams(),axis:[[590,196],[460,444]],w:[40,84],a:1,litK:.45,motes:54,seed:73,
   sweep:{k:.45,x:590,px:455,py:444,reach:130,a:.8}},
@@ -2034,26 +2054,29 @@ inside:{name:'Μέσα στον φάρο',w:[40,640,412,488],s:[.92,1.1],
   {id:'desk',m:`<path d="M48 336L58 326H266L274 336V410H48Z" fill="${PAL.ink0}"/>`,box:[44,314,234,100],base:410,flat:1,w:.7},
   {id:'stairs',m:IN.stairSil(),box:[640,290,160,150],base:432,flat:1,w:.6}
  ],
- npc:()=>k4Stair()?[{id:'nikos',x:150,y:446,box:[-24,-69,48,72],rig:'nikos'}]:[],   // Ζ7 (Κ4.Σ4 «Αν χαθεί»): Nikos followed in silence, by the door
+ npc:()=>k4Stair()?[{id:'nikos',x:150,y:446,box:[-24,-69,48,72],rig:'nikos'}]:k4StairN()?[{id:'nikos',x:596,y:452,box:[-24,-69,48,72],rig:'nikos'}]:[],   // Ζ9γ2 (Σ3): by the dark stair   // Ζ7 (Κ4.Σ4 «Αν χαθεί»): Nikos followed in silence, by the door
  occ:()=>[
   /* the oil drum for the lamp, standing in the moonlight: Aris walks behind it when his feet are above y=446 */
   {id:'barrel',base:446,box:[478,396,58,58],m:IN.barrelM},
-  /* Ζ9γ1: the tin that hangs by the drum's tap, until Aris takes it (S.f.oilCan) */
-  ...(S.f.oilCan?[]:[{id:'tin',base:447,box:[530,426,18,24],m:IN.tinM}]),
+  /* Ζ9γ1: the tin under the drum's tap, until Aris takes it (S.f.oilCan) */
+  ...(S.f.oilCan?[]:[{id:'tin',base:452,box:[522,434,18,22],m:IN.tinM}]),
   /* the keeper's chair at the very front: always in front of Aris */
   {id:'chair',base:520,box:[148,428,78,76],m:IN.chairM}
  ],
  hs:()=>[
   /* Ζ9γ1 (SCENARIO «Συνδυασμοί», Σ1): Stathis's paraffin drum — the second source of oil for the lantern (a tin; or the lantern filled at the tap) */
-  {id:'barrel',k:S.f.oilCan?'look':'take',ex:S.f.oilCan?'Το βαρέλι με το πετρέλαιο. Από τα χρόνια που η λυχνία έκαιγε φλόγα.':'Ένα παλιό βαρέλι, γραμμένο με πινέλο: «ΠΕΤΡΕΛΑΙΟ». Στη βρυσούλα του κρέμεται ένα μπιτονάκι.',r:[476,392,76,58],n:'Βαρέλι πετρελαίου',at:[458,458],go:barrel,use:{lantern:barrelLan,oil:barrelOil}},
+  {id:'barrel',k:S.f.oilCan&&!k4Dark()?'look':'take',ex:S.f.oilCan?'Το βαρέλι με το πετρέλαιο. Από τα χρόνια που η λυχνία έκαιγε φλόγα.':'Ένα παλιό βαρέλι, γραμμένο με πινέλο: «ΠΕΤΡΕΛΑΙΟ». Κάτω από τη βρυσούλα του, ένα μπιτονάκι.',r:[476,392,76,58],n:'Βαρέλι πετρελαίου',at:[458,458],go:barrel,use:{lantern:barrelLan,oil:barrelOil}},
   {id:'log',k:'look',ex:'Το ημερολόγιο του φύλακα, ανοιχτό. Τα γράμματα γέρνουν όλο και πιο πολύ προς το τέλος της σελίδας.',r:[90,304,124,40],n:'Ημερολόγιο φάρου',at:[116,434],go:logbook},
   {id:'bottle',k:'look',ex:S.f.bottle?'Το άδειο μπουκάλι, εκεί που το βρήκα. Δεν είναι δικό μου να το πετάξω.':'Κάτι γυαλίζει κάτω από το γραφείο. Κάποιος το έσπρωξε εκεί για να μη φαίνεται.',r:[206,362,50,44],n:'Κάτω από το γραφείο',at:[264,440],go:bottle},
   {id:'argos',k:'talk',ex:S.f.argos==='kill'?'Η οθόνη είναι μαύρη. Βλέπω μόνο το είδωλό μου. Δεν είμαι σίγουρος ότι είναι μόνο αυτό.':'Μια οθόνη με ένα όνομα: ΑΡΓΟΣ. Το λαμπάκι από κάτω δεν αναβοσβήνει. Κοιτάζει.',r:[246,188,92,76],n:'ΑΡΓΟΣ',at:[292,434],go:argosConsole},
   {id:'box',k:'use',ex:lit()?'Ο πίνακας βουίζει χαμηλά, σαν κάτι που κοιμάται ελαφριά.':'Ο ηλεκτρικός πίνακας. Μυρίζει καμένο πλαστικό, κι ο αέρας γύρω του είναι πιο κρύος.',r:[352,182,116,124],n:'Ηλεκτρικός πίνακας',at:[410,432],go:fusebox,use:{fuse:putFuse}},
   /* Ε2: once the board gives power (S.f.power — or an old save already lit) the stair is the way up to the lamp room */
-  {id:'stairs',k:powered()?'exit':'look',sc:powered()?1:0,ex:powered()?(lit()?'Από πάνω ακούγεται ο μηχανισμός να χτυπάει σαν ρολόι. Εκατόν δεκαέξι σκαλιά ως το φως.':'Η σκάλα ανεβαίνει στο σκοτάδι. Από πάνω, ένα κόκκινο λαμπάκι — εκεί όπου έπρεπε να είναι το φως.'):'Σιδερένια σκάλα που χάνεται στο σκοτάδι. Κάθε σκαλί τρίζει μια στιγμή πριν το πατήσει κανείς.',r:[650,110,140,300],n:powered()?'Σκάλα (προς τη λυχνία)':'Σκάλα προς τη λυχνία',at:[630,440],go:stairsUp},
+  {id:'stairs',use:{lantern:stairLan,oil:stairOil},k:powered()?'exit':'look',sc:powered()?1:0,ex:powered()?(lit()?'Από πάνω ακούγεται ο μηχανισμός να χτυπάει σαν ρολόι. Εκατόν δεκαέξι σκαλιά ως το φως.':'Η σκάλα ανεβαίνει στο σκοτάδι. Από πάνω, ένα κόκκινο λαμπάκι — εκεί όπου έπρεπε να είναι το φως.'):'Σιδερένια σκάλα που χάνεται στο σκοτάδι. Κάθε σκαλί τρίζει μια στιγμή πριν το πατήσει κανείς.',r:[650,110,140,300],n:powered()?'Σκάλα (προς τη λυχνία)':'Σκάλα προς τη λυχνία',at:[630,440],go:stairsUp},
   {id:'win',k:'look',ex:beamOn()?'Έξω η δέσμη σαρώνει τα νερά. Μέσα, το τζάμι κρατάει το είδωλό μου λίγο περισσότερο απ\' όσο πρέπει.':'Το τζάμι είναι μαύρο σαν νερό. Αν κοιτάξω πολύ, κάτι θα κοιτάξει πίσω.',r:[548,124,86,120],n:'Παράθυρο',at:null,go:()=>typeof CYC!=='undefined'&&CYC.is('1.Λ','1.Α')&&!S.f.k1wave?CYC.waveNow():say(beamOn()?[[A,'Η δέσμη σαρώνει τη θάλασσα.']]:[['','Στο τζάμι, το είδωλό σου. Γυρίζεις το κεφάλι.'],['','Το είδωλο γυρίζει μισό δευτερόλεπτο αργότερα.'],[A,'Κούραση. Μόνο κούραση.']])},
   ...(k4Stair()?[{id:'nikos',k:'talk',ex:'Ο Νίκος, δίπλα στην πόρτα, με τη λάμπα θυέλλης. Σε ακολούθησε χωρίς να πει τίποτα.',r:[126,370,48,80],n:'Νίκος',at:[200,456],go:nikosStair}]:[]),   // Ζ7
+  ...(k4StairN()?[{id:'nikos',k:'talk',ex:S.f.stairLit?'Ο Νίκος, στο πρώτο σκαλί, με τη λάμπα θυέλλης αναμμένη. Περιμένει.':'Ο Νίκος, δίπλα στη σκάλα. Η λάμπα θυέλλης στο χέρι του, σβηστή.',r:[572,378,48,80],n:'Νίκος',at:[548,458],go:nikosDark,use:{lantern:nikosMatches,oil:nikosOil}}]:[]),   // Ζ9γ2 (Σ3)
+  /* Ζ9γ2 (Σ2): the drawer under the panel — the pliers; and, once the line «Β-1» is known (S.f.hatchUps), a roll of insulating tape */
+  {id:'drawer',k:drawerFull()?'take':'look',ex:drawerEx(),r:[370,308,80,34],n:'Συρτάρι',at:[410,432],go:drawer},
   {id:'out',k:'exit',sc:1,ex:'Η έξοδος. Ο αέρας απ\' έξω σπρώχνει την πόρτα, σαν να θέλει να μπει.',r:[0,420,80,70],n:'Έξοδος',at:[46,462],go:()=>goto('tower',462,446)}
  ]},
 store:{name:'Η αποθήκη',w:[24,750,418,490],s:[.8,1.12],
@@ -2089,7 +2112,7 @@ store:{name:'Η αποθήκη',w:[24,750,418,490],s:[.8,1.12],
   {id:'wall',k:'look',ex:S.f.walls?'Τα χαρτάκια του Μάρκου. Το κόκκινο φως από κάτω τα κάνει να μοιάζουν με σελίδες που καίγονται αργά.':'Πάνω από τα ράφια, ένας τοίχος χαρτάκια. Το ίδιο βιαστικό γράψιμο σε όλα.',r:[140,156,520,108],n:'Ο τοίχος του Μάρκου',at:[330,426],go:storeWall},
   {id:'racks',k:'look',ex:S.f.argos==='kill'?'Σκοτεινά ράφια. Για πρώτη φορά, κανένα μάτι δεν με κοιτάζει από μέσα τους.':S.f.cough?(S.f.vitals||S.f.vaultIn?'Τα λαμπάκια αναβοσβήνουν σε ζευγάρια. Από κάτω τους, πριν λίγο, ένας άνθρωπος έβηξε.':'Τα λαμπάκια αναβοσβήνουν σε ζευγάρια. Πίσω τους, πριν λίγο, κάτι σαν βήχας. Ή ένας ανεμιστήρας που κόμπιασε.'):'Τα λαμπάκια αναβοσβήνουν σε ζευγάρια. Αν τα κοιτάξεις αρκετά, κάποια ανοιγοκλείνουν μαζί σου.',r:[232,268,336,144],n:'Οι διακομιστές',at:[400,428],go:storeRacks},
   {id:'hatch',k:S.f.hatchOpen?'exit':'use',sc:S.f.hatchOpen?1:0,ex:S.f.hatchOpen?'Η καταπακτή στέκεται όρθια στους μεντεσέδες της. Από κάτω ανεβαίνει κρύος αέρας — φιλτραρισμένος, χωρίς αλάτι.':vaultReady()?'Ατσάλινη καταπακτή. Από κάτω, η ανάσα δεν μοιάζει πια με ανεμιστήρα.':'Ατσάλινη καταπακτή στο πάτωμα. Χωρίς χερούλι, χωρίς κλειδαρότρυπα. Μόνο ένα κόκκινο λαμπάκι που δεν κλείνει ποτέ.',r:[580,314,156,118],n:S.f.hatchOpen?'Καταπακτή (κάτω)':'Καταπακτή',at:[600,458],go:storeHatch,use:{lantern:storeHatchLamp}},   // Ε4: open, it is the way down to the vault
-  {id:'ups',k:S.f.hatchUps&&!S.f.hatchOpen?'use':'look',ex:S.f.hatchUps&&!S.f.hatchOpen?'Μέσα στο ντουλάπι, μια κόκκινη γραμμή με ετικέτα «Β-1». Τρέφει την κλειδαριά της καταπακτής, όχι τον φάρο.':'Ένα ντουλάπι με μπαταρίες. Ένας κόκκινος αριθμός μετράει ώρες, λεπτά, δευτερόλεπτα — προς τα πού;',r:[136,334,96,120],n:'Μπαταρίες',at:[186,472],go:storeUps},
+  {id:'ups',k:S.f.hatchUps&&!S.f.hatchOpen?'use':'look',ex:S.f.hatchUps&&!S.f.hatchOpen?'Μέσα στο ντουλάπι, μια κόκκινη γραμμή με ετικέτα «Β-1». Τρέφει την κλειδαριά της καταπακτής, όχι τον φάρο.':'Ένα ντουλάπι με μπαταρίες. Ένας κόκκινος αριθμός μετράει ώρες, λεπτά, δευτερόλεπτα — προς τα πού;',r:[136,334,96,120],n:'Μπαταρίες',at:[186,472],go:storeUps,use:{pliersW:storeUps,pliers:storeUps,tape:storeUps}},   // Ζ9γ2 (Σ2): the line «Β-1» only with the wrapped pliers
   /* Ε5: the green board of 08:00 (js/puzzle.js) */
   {id:'dash',k:'look',ex:S.f.green?'Η πράσινη σελίδα. Στο κινητό μου, οι λεπτομέρειές της.':'Μια οθόνη πάνω από τις μπαταρίες. Όλα πάνω της είναι πράσινα — το μόνο πράσινο φως σε όλη την αποθήκη.',r:[144,270,86,58],n:'Η πράσινη οθόνη',at:[250,446],go:dashOpen},
   {id:'toCape',k:'exit',sc:1,ex:'Η πόρτα προς τον κάβο. Έξω, ο αέρας είναι κρύος και καθαρός. Εδώ μέσα, ο αέρας είναι ζεστός και κάποιος τον έχει ήδη αναπνεύσει.',r:[0,282,74,190],n:'Έξοδος',at:[40,468],go:()=>goto('tower',660,448)}
@@ -2251,7 +2274,7 @@ cave:{name:'Η σπηλιά',w:[120,770,420,488],s:[.82,1.02],
 /* items: ic = pocket icon / held-item cursor (40x40, kept inside a r≈15 circle so it never spills over the cursor ring);
    big = the large drawing in the satchel screen (js/bag.js; 160x160, ids made unique per copy there) */
 /* Ζ9γ1 — Pantelis's lantern, burning and dry (the dry one: no halo, a dark sooty glass, a charred wick and a thread of smoke) */
-const lanOut=()=>!!(typeof S!=='undefined'&&S&&S.f&&S.f.lanDry&&!S.f.oiled);
+const lanOut=()=>!!(typeof S!=='undefined'&&S&&S.f&&((S.f.lanDry&&!S.f.oiled)||(S.f.lanDry2&&!S.f.lanRe)));   // Ζ9γ2: dry again at the stair (Σ3) until refilled (S.f.lanRe)
 const LAN={ic:'<svg viewBox="0 0 40 40"><circle cx="20" cy="21" r="12" fill="#ffd37a" opacity=".22"/><path d="M15.5 10.5Q20 3.5 24.5 10.5" stroke="#0b0f10" stroke-width="4" fill="none"/><path d="M15.5 10.5Q20 3.5 24.5 10.5" stroke="#d8bd78" stroke-width="1.8" fill="none"/><path d="M13 10.5h14l-2 3.5H15z" fill="#4a524f" stroke="#0b0f10" stroke-width="1.3" stroke-linejoin="round"/><rect x="14" y="14" width="12" height="13" rx="4" fill="#ffd37a" stroke="#0b0f10" stroke-width="1.6"/><path d="M20 25q-3.2-3 0-7.5q3.2 4.5 0 7.5z" fill="#fff6d8"/><path d="M12.5 27h15l-1.2 5H13.7z" fill="#4a524f" stroke="#0b0f10" stroke-width="1.3" stroke-linejoin="round"/><path d="M14.5 28.6h11" stroke="#d8bd78" stroke-width=".9" opacity=".8"/></svg>',
  big:`<svg viewBox="0 0 160 160" aria-hidden="true"><defs>
    <radialGradient id="lH" cx=".5" cy=".55" r=".5"><stop offset="0" stop-color="#ffd37a" stop-opacity=".5"/><stop offset="1" stop-color="#ffd37a" stop-opacity="0"/></radialGradient>
@@ -2357,3 +2380,62 @@ const ITEMS={
    <circle cx="56" cy="142" r="1.6" fill="#c9b48a" opacity=".8"/><circle cx="98" cy="143" r="1.3" fill="#c9b48a" opacity=".8"/><circle cx="112" cy="139" r="1.1" fill="#c9b48a" opacity=".7"/></svg>`}
 };
 
+/* Ζ9γ2 (SCENARIO «Συνδυασμοί», Σ2): the pliers for the line «Β-1» — bare steel handles (from the drawer under the lighthouse's panel,
+   or Pantelis's crate under the nets); the tape (Markos's «ΜΗΝ ΑΓΓΙΖΕΤΕ — ΜΑΘΑΙΝΕΙ» off the store's wall, S.f.tapeFrom 'wall'; or
+   a roll of insulating tape from the same drawer, 'roll'); and the two together: «Πένσα, τυλιγμένη» (S.f.tapeFrom says whose tape) */
+const PLI={
+ ic(w){const h=w?'#16191b':'#9aa3a4',o=w?'<path d="M18.2 24.6Q16.8 29.6 14.4 34.4M21.8 24.6Q23.2 29.6 25.6 34.4" stroke="#c9c2ad" stroke-width="4.6" stroke-dasharray=".7 2.1" fill="none" opacity=".55"/>':'';
+  return `<svg viewBox="0 0 40 40"><circle cx="20" cy="21" r="12" fill="${w?'#d8bd78':'#8fb3b8'}" opacity=".12"/><g transform="rotate(-28 20 20)">`
+  +`<path d="M17.6 21Q17.2 12 19.4 5.6Q20 4.6 20.6 5.6Q22.8 12 22.4 21Z" fill="#8d9598" stroke="#0b0f10" stroke-width="1.4" stroke-linejoin="round"/><path d="M20 7V20" stroke="#0b0f10" stroke-width=".9"/>`
+  +`<path d="M18.2 24.6Q16.8 29.6 14.4 34.4M21.8 24.6Q23.2 29.6 25.6 34.4" stroke="#0b0f10" stroke-width="4.6" stroke-linecap="round" fill="none"/><path d="M18.2 24.6Q16.8 29.6 14.4 34.4M21.8 24.6Q23.2 29.6 25.6 34.4" stroke="${h}" stroke-width="2.6" stroke-linecap="round" fill="none"/>${o}`
+  +`<circle cx="20" cy="22.6" r="2.8" fill="#6c7476" stroke="#0b0f10" stroke-width="1.2"/><circle cx="20" cy="22.6" r=".9" fill="#0b0f10"/></g></svg>`},
+ big(w,wall){const grip=w?`<path d="M74 92Q68 118 60 146M86 92Q92 118 100 146" stroke="#0b0f10" stroke-width="15" stroke-linecap="round" fill="none"/>`
+   +`<path d="M74 92Q68 118 60 146M86 92Q92 118 100 146" stroke="#1b1e20" stroke-width="12" stroke-linecap="round" fill="none"/>`
+   +`<path d="M74 92Q68 118 60 146M86 92Q92 118 100 146" stroke="#4a5052" stroke-width="12" stroke-dasharray="1.6 6.4" fill="none" opacity=".75"/>`
+   +`<path d="M71 96Q66 118 58.6 141" stroke="#cfe2e8" stroke-width="1.4" opacity=".25" fill="none"/>`
+   +(wall?`<text x="0" y="0" font-size="6.6" font-weight="700" letter-spacing=".6" font-family="Noto Sans, DejaVu Sans, sans-serif" fill="#ece4cf" opacity=".85" transform="translate(64 136) rotate(-75)">ΜΑΘΑΙΝΕΙ</text>`
+    +`<text x="0" y="0" font-size="6.6" font-weight="700" letter-spacing=".6" font-family="Noto Sans, DejaVu Sans, sans-serif" fill="#ece4cf" opacity=".85" transform="translate(91 100) rotate(75)">ΑΓΓΙΖΕΤΕ</text>`
+    :'')
+   +`<path d="M58 142Q51 150 46 149" stroke="#1b1e20" stroke-width="5" fill="none" stroke-linecap="round"/>`:'';
+  return `<svg viewBox="0 0 160 160" aria-hidden="true"><defs>
+   <linearGradient id="plM" x1="0" x2="1"><stop offset="0" stop-color="#2f3537"/><stop offset=".42" stop-color="#a3abac"/><stop offset=".6" stop-color="#6c7476"/><stop offset="1" stop-color="#22282a"/></linearGradient>
+   <radialGradient id="plH"><stop offset="0" stop-color="${w?'#d8bd78':'#8fb3b8'}" stop-opacity=".16"/><stop offset="1" stop-color="#8fb3b8" stop-opacity="0"/></radialGradient></defs>
+   <circle cx="80" cy="84" r="70" fill="url(#plH)"/><ellipse cx="82" cy="150" rx="44" ry="5" fill="#000" opacity=".42"/>
+   <g transform="rotate(-24 80 82)">
+    <path d="M70 74Q67 44 77 13Q80 8 83 13Q93 44 90 74Z" fill="url(#plM)" stroke="#0b0f10" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M80 15V72" stroke="#0b0f10" stroke-width="1.8"/><path d="M73 34h5M73 40h5M73 46h5M82 34h5M82 40h5M82 46h5" stroke="#3a4042" stroke-width="1.4"/>
+    <path d="M71.5 28Q71 50 72.5 70" stroke="#e6eef0" stroke-width="1.6" opacity=".45" fill="none"/>
+    <path d="M72 80Q66 112 56 146Q54 153 60 153Q65 151 67 144Q76 112 80 84Z" fill="url(#plM)" stroke="#0b0f10" stroke-width="2.4" stroke-linejoin="round"/>
+    <path d="M88 80Q94 112 104 146Q106 153 100 153Q95 151 93 144Q84 112 80 84Z" fill="url(#plM)" stroke="#0b0f10" stroke-width="2.4" stroke-linejoin="round"/>
+    ${w?'':'<path d="M70 100Q66 120 60 140" stroke="#e6eef0" stroke-width="1.2" opacity=".35" fill="none"/><circle cx="96" cy="128" r="1.6" fill="#6b3a22" opacity=".7"/><circle cx="63" cy="134" r="1.3" fill="#6b3a22" opacity=".6"/>'}
+    ${grip}
+    <circle cx="80" cy="78" r="9" fill="#5d6567" stroke="#0b0f10" stroke-width="2.4"/><circle cx="80" cy="78" r="3.2" fill="#1a1e1f"/><path d="M75 74.5A6 6 0 0 1 84 73.4" stroke="#e6eef0" stroke-width="1.2" opacity=".5" fill="none"/>
+   </g></svg>`}
+};
+const TAPE={
+ ic(wall){return `<svg viewBox="0 0 40 40"><circle cx="20" cy="21" r="12" fill="#cfe2e8" opacity=".1"/>`
+  +`<path d="M27 25Q31 30 29 34.5" stroke="#0b0f10" stroke-width="4.4" fill="none" stroke-linecap="round"/><path d="M27 25Q31 30 29 34.5" stroke="#26292b" stroke-width="2.6" fill="none" stroke-linecap="round"/>`
+  +`<circle cx="19" cy="19" r="10.2" fill="#1d2022" stroke="#0b0f10" stroke-width="1.6"/><circle cx="19" cy="19" r="8.4" fill="none" stroke="#4a5052" stroke-width=".8" opacity=".7"/>`
+  +(wall?`<path d="M12 17.5h14M13 21h11" stroke="#ece4cf" stroke-width="1.5" opacity=".8"/>`:`<circle cx="19" cy="19" r="4.2" fill="#b59a6a" stroke="#0b0f10" stroke-width="1.1"/><circle cx="19" cy="19" r="2.6" fill="#0d1011"/>`)+`</svg>`},
+ big(wall){return `<svg viewBox="0 0 160 160" aria-hidden="true"><defs>
+   <radialGradient id="tpH"><stop offset="0" stop-color="#cfe2e8" stop-opacity=".12"/><stop offset="1" stop-color="#cfe2e8" stop-opacity="0"/></radialGradient>
+   <linearGradient id="tpS" x1="0" x2="1"><stop offset="0" stop-color="#121516"/><stop offset=".45" stop-color="#3a3f42"/><stop offset="1" stop-color="#15181a"/></linearGradient></defs>
+   <circle cx="80" cy="84" r="70" fill="url(#tpH)"/><ellipse cx="80" cy="146" rx="48" ry="5" fill="#000" opacity=".42"/>
+   <path d="M104 98Q128 112 120 140Q117 147 108 146" stroke="#0b0f10" stroke-width="17" fill="none" stroke-linecap="round"/><path d="M104 98Q128 112 120 140Q117 147 108 146" stroke="url(#tpS)" stroke-width="13" fill="none" stroke-linecap="round"/>
+   ${wall?'<text x="0" y="0" font-size="7.4" font-weight="700" letter-spacing=".8" font-family="Noto Sans, DejaVu Sans, sans-serif" fill="#ece4cf" opacity=".86" transform="translate(110 108) rotate(62)">ΜΑΘΑΙΝΕΙ</text>':''}
+   <circle cx="76" cy="76" r="44" fill="#1d2022" stroke="#0b0f10" stroke-width="3"/>
+   <circle cx="76" cy="76" r="38" fill="none" stroke="#4a5052" stroke-width="1.2" opacity=".6"/><circle cx="76" cy="76" r="31" fill="none" stroke="#4a5052" stroke-width="1" opacity=".45"/>
+   <path d="M44 58Q52 40 72 35" stroke="#cfe2e8" stroke-width="3" opacity=".3" fill="none" stroke-linecap="round"/>
+   ${wall?`<g transform="rotate(-14 76 76)"><text x="76" y="66" font-size="9.5" font-weight="700" letter-spacing="1" font-family="Noto Sans, DejaVu Sans, sans-serif" text-anchor="middle" fill="#ece4cf" opacity=".88" textLength="62" lengthAdjust="spacingAndGlyphs">ΜΗΝ ΑΓΓΙΖΕΤΕ</text>
+     <path d="M52 74h48" stroke="#ece4cf" stroke-width="1.6" opacity=".7"/><text x="76" y="90" font-size="9.5" font-weight="700" letter-spacing="1" font-family="Noto Sans, DejaVu Sans, sans-serif" text-anchor="middle" fill="#ece4cf" opacity=".88" textLength="56" lengthAdjust="spacingAndGlyphs">ΜΑΘΑΙΝΕΙ</text>
+     <path d="M48 98Q60 104 70 100" stroke="#a8281d" stroke-width="2" fill="none" opacity=".7"/></g>`
+    :`<circle cx="76" cy="76" r="19" fill="#b59a6a" stroke="#0b0f10" stroke-width="2.4"/><circle cx="76" cy="76" r="14" fill="#0d1011"/><path d="M62 70Q66 61 76 59" stroke="#e9d9b4" stroke-width="1.4" opacity=".5" fill="none"/>
+     <text x="76" y="112" font-size="6.5" font-family="Noto Sans, DejaVu Sans, sans-serif" text-anchor="middle" fill="#9aa3a4" opacity=".7">19 mm</text>`}
+   </svg>`}
+};
+const tapeWall=()=>!!(typeof S!=='undefined'&&S&&S.f&&S.f.tapeFrom==='wall');
+Object.assign(ITEMS,{
+ pliers:{n:'Πένσα',d:'Μια πένσα. Γυμνό σίδερο ως τις λαβές.',get ic(){return PLI.ic(0)},get big(){return PLI.big(0)}},
+ tape:{get n(){return tapeWall()?'Ταινία «ΜΑΘΑΙΝΕΙ»':'Μονωτική ταινία'},get d(){return tapeWall()?'Η ταινία από τον τοίχο του Μάρκου.':'Ένα καρούλι μονωτική ταινία.'},get ic(){return TAPE.ic(tapeWall())},get big(){return TAPE.big(tapeWall())}},
+ pliersW:{n:'Πένσα, τυλιγμένη',d:'Η πένσα, με τις λαβές τυλιγμένες στη μονωτική.',get ic(){return PLI.ic(1)},get big(){return PLI.big(1,tapeWall())}}
+});
