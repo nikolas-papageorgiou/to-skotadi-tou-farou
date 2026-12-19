@@ -1085,4 +1085,4 @@ html.rm .stage::after{transition:none}
 @keyframes vhfw{0%{transform:scaleY(.15)}35%{transform:scaleY(.85)}60%{transform:scaleY(.35)}100%{transform:scaleY(1)}}
 .stage.cu-cam .vhf{opacity:0}
 @media (prefers-reduced-motion:reduce){.vhf.rx .vw{animation:none;transform:scaleY(.7)}}
-@media (max-width:430px){.vhf{left:4px;bottom:4px;width:46px;height:26px;padding:2px 4px;border-radius:6px}}   /* a phone: smaller, tighter to the corner (the exit signs) */
+@media (max-width:430px){.vhf{left:52px;bottom:4px;width:46px;height:26px;padding:2px 4px;border-radius:6px}}   /* a phone: smaller; Ζ9ε3 (μη-φραγμός 1 of Ζ9ε2): right of the left exit sign (js/art.js sign(36–42,…), ≤ 42px wide at 390), never over it */

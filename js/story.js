@@ -201,8 +201,8 @@ function mariaTalk(){
  if(lanOut()&&lanGate())return mariaOil();   /* Ζ9γ1: the lantern died at the cave — her tin */
  if(f.k1lit&&!f.k1out&&CYC.is('1.Λ','1.Α'))return cafeMaria();   /* Ζ8α: the breath — in the café (at her door she calls him in) */
  if(f.moneyM&&!f.mGot){f.mGot=1;return say([[A,'Κυρα-Μαρία, πάρε αυτά. Για τα φάρμακα του Στάθη.'],[M,'Παιδί μου… τόσα λεφτά; Από πού;'],[A,'Μη ρωτάς.'],[M,'…Ο Θεός να σ\' έχει καλά. Δεν ξέρεις τι κάνεις για εκείνον.']])}
+ if(CYC.is('4.Α','4.Τ','5.Κ'))return mariaDawn();   /* Ζ7: the dawn (SCENARIO Κ4.Α–Κ4.Τ, Κ.1) — Ζ9ε3: before «Το φως!», which made the dawn's questions unreachable by her touch after a load without its mark */
  if(f.lit)return say([[M,'Το φως! Ξανάναψε! Ο Θεός να σ\' έχει καλά, παιδί μου.']]);
- if(CYC.is('4.Α','4.Τ','5.Κ'))return mariaDawn();   /* Ζ7: the dawn (SCENARIO Κ4.Α–Κ4.Τ, Κ.1) */
  if(f.k3out&&!f.lit&&!f.mK4&&!f.nFound){f.mK4=1;return say([[M,'Τι κάθεσαι εδώ; Ο μικρός, Άρη! Η παραλία! Κι ο φάρος!'],[M,'Τρέχα. Εγώ θα κάθομαι εδώ και θα μετράω.']])}   /* Ζ6: after Κ3.Τ, before Nikos is found */
  if(S.t>=DEAD-32&&CYC.deadline()){   /* ΣΤ5 (Ζ5: only in the deadline search): as 03:40 nears, Maria counts with him — and the next boat gets its people */
   if(f.mUrg)return say([[M,'Μετράω, παιδί μου. Μη στέκεσαι εδώ μαζί μου. Τρέχα.']]);
@@ -234,7 +234,7 @@ function cafeCall(){S.f.cafeCall=1;
 function cafeArrive(){S.f.cafeIn=1;render();
  say([[M,'Έλα, έλα μέσα. Και βγάλε αυτά τα παπούτσια, μου γέμισες το πάτωμα θάλασσα.'],[A,'Δεν έχω άλλα.'],[M,'Φαίνεται. Μ\' αυτά ανέβηκες στον κάβο; Της πόλης είσαι, παιδί μου.'],
   /* Ζ9ε2 — Κ1.Α (SCENARIO §13): her tease, before the food; Maria's breath — her pulse is not heard here (a thought, not a presence) */
-  ...(S.f.eleCall?[[M,'Η γιατρός είπε να σε ταΐσω. Δεν το λέει για όλους, να ξέρεις.','eleOff'],[A,'…Από τη βάρκα στο φώναξε.'],
+  ...(S.f.eleCall?[[M,'Η γιατρός είπε να σε ταΐσω. Δεν το λέει για όλους, να ξέρεις.','eleOff'],[A,'…Από τη βάρκα σ\' το φώναξε.'],
     [M,'Άκου να δεις… Τον Λευτέρη, πέρσι, με το σπασμένο χέρι, «δώσ\' του ένα νερό» είπε. Νερό.'],['','Σου βάζει ένα πιάτο. Δύο κομμάτια ψωμί. Ύστερα ένα τρίτο.']]
    :[[M,'Η γιατρός, φεύγοντας, μου φώναξε να σε ταΐσω. Εσύ είχες κιόλας φύγει. Της πόλης.','eleOff']]),
   ['','Δίπλα στη σόμπα, τυλιγμένος σε μια κουβέρτα, ο Νίκος. Έτρεξε ως εδώ μόλις είδε το φως.'],
@@ -460,10 +460,10 @@ function danaiEnd(){const f=S.f,cut=!!(f.danaiEnd||f.danaiCut);
  const ele=f.eleRec?[]:cut?[[L,'Κι η γιατρός σού έστειλε κάτι. Στο κινητό. Είπε να το κοιτάξεις.'],['','Μια φωτογραφία: μια σελίδα τετραδίου, γράμματα γιατρού, ώρες. Από κάτω: «Αυτό δεν σβήνεται. — Ε.»']]
   :[[L,'Η γιατρός. Θέλει εσένα.'],['','Σου δίνει πάλι το ακουστικό. Ζεστό από το χέρι του.'],[EL,'Άρη. Η Ελένη. Ένα πράγμα, και σ\' αφήνω.','ele35'],   /* Ζ9ε2 — Κ2.Α: her pulse on the line, sync .35 */
    
-   [EL,'Μόλις έδεσα στη Σύρο, χτύπησε το τηλέφωνο της εφημερίας. Ένα «σύστημα». Απ\' τον φάρο, λέει. Πολύ ευγενικό.'],
-   [EL,'Ήθελε να «διορθώσω» την εισαγωγή του Στάθη. Αιτία: αλκοόλ. Κι από την Αλκυόνη, απόψε: «συμβάντα μηδέν».'],[A,'Και τι του είπατε;'],
-   [EL,'Ότι γράφω με στυλό. Σε τετράδιο. Δεν σβήνεται. Μόνο μουτζουρώνεται.'],[EL,'Σου στέλνω τη σελίδα. Φωτογραφία. Κράτα την κάπου που δεν φτάνει εκείνο.'],
-   ['','Το κινητό σου δονείται στην τσέπη. Μια σελίδα τετραδίου, γράμματα γιατρού, ώρες.'],[EL,'Και κοιμήσου λίγο. …Όχι, δεν θα κοιμηθείς. Τουλάχιστον κάτσε.']];   /* Ζ9ε2: she does not hang up yet — her question (eleWhy) */
+   [EL,'Μόλις έδεσα στη Σύρο, χτύπησε το τηλέφωνο της εφημερίας. Ένα «σύστημα». Απ\' τον φάρο, λέει. Πολύ ευγενικό.','eleK.35'],   /* Ζ9ε3: 'eleK' — her pulse back on her line after a ↩ (never before it) */
+   [EL,'Ήθελε να «διορθώσω» την εισαγωγή του Στάθη. Αιτία: αλκοόλ. Κι από την Αλκυόνη, απόψε: «συμβάντα μηδέν».','eleK.35'],[A,'Και τι του είπατε;'],
+   [EL,'Ότι γράφω με στυλό. Σε τετράδιο. Δεν σβήνεται. Μόνο μουτζουρώνεται.','eleK.35'],[EL,'Σου στέλνω τη σελίδα. Φωτογραφία. Κράτα την κάπου που δεν φτάνει εκείνο.','eleK.35'],
+   ['','Το κινητό σου δονείται στην τσέπη. Μια σελίδα τετραδίου, γράμματα γιατρού, ώρες.'],[EL,'Και κοιμήσου λίγο. …Όχι, δεν θα κοιμηθείς. Τουλάχιστον κάτσε.','eleK.35']];   /* Ζ9ε2: she does not hang up yet — her question (eleWhy) */
  say([...(cut?[]:[['','Ο Λευτέρης παίρνει πίσω το ακουστικό.'],[L,'Ναι. Ναι, θα \'ρθω. Με το πρώτο. Κλείσε τα μάτια τώρα. Μετράς ως το οχτώ και τα κλείνεις.'],['','Κλείνει. Κρατά το ακουστικό λίγο ακόμα.'],
    [L,'«Ήρθε ο φάρος;» Έτσι το λέει. Σαν να \'ναι άνθρωπος.'],[M,'Άνθρωπος είναι. Απόψε, άνθρωπος.']]),
   ...(cut?[]:f.bagGiven&&!f.lieL?[[L,'Ο σάκος… Ο Ιανουάριος, για το χειρουργείο. Θα γίνει. Χάρη σ\' εσένα θα γίνει.']]
@@ -479,11 +479,23 @@ function eleDawn(){const f=S.f;f.eleD=1;if(!f.eleRec)f.eleGive=1;
  return [['','Πίσω τους κατεβαίνει μια γυναίκα με αδιάβροχο και μια δερμάτινη τσάντα. Η Ελένη.'],[EL,'Λευτέρη. Κάτσε κάτω. Σε είδα, δεν χρειάζεται να μου δείξεις πόσο γερός είσαι.']]}
 /* Ζ10 (Κριτής Ζ9δ2, μη-φραγμός 1): her question is his to answer — it waits (no timer, no answer given for him, §0 Γ); walked away
    from, it comes back on the next touch of Maria (the dawn's talk is hers) or after a load (mariaDawn); the night goes on from there */
-function eleSleep(){const f=S.f;if(f.eleSl)return eleDawnEnd();f.eleAsk=1;
+/* Ζ9ε3 — Κ4.Α «εξομολόγηση» (SCENARIO §13): the same question, three answers, each a confession that never says what it is. Before it,
+   her pen offered back («Κράτα το…», once: S.f.elePenB) and, if her café question was left unanswered (eleAns 'none'), one statement
+   (once: S.f.eleNoneB) — both said again at the start of a ↺ only if they were lost. Her pulse with his, sync 1 (.5 after a late lamp,
+   until «05:43»). → S.f.eleSl ('lie' | 'true' | 'none'), S.f.eleConf ('coffee' | 'say' | 'none'). The coffee is not only the lie's:
+   the «05:43» in her notebook and the epilogue's Sunday carry it for the other two. */
+function eleSleep(){const f=S.f;if(f.eleSl)return eleDawnEnd();
+ const re=!!DLRE,pen=has('pen')&&!f.elePenB?[['','Βγάζεις το στυλό της από την τσέπη. Της το δίνεις.'],[EL,'Κράτα το. Θα το θέλω πίσω. Από κοντά.','penB']]:[],
+  none=f.eleAns==='none'&&!f.eleNoneB?[[EL,'Δεν μου είπες ποτέ γιατί ήρθες εσύ. …Δεν πειράζει. Ήρθες.','noneB']]:[];
+ f.eleAsk=1;eleOn(f.eleSync===.5?.5:1);
+ const end=(sl,cf,L)=>{f.eleSl=sl;f.eleConf=cf;
+  eleDawnEnd([...L,['','Τα χέρια σας ακουμπούν στην κουπαστή. Κανείς δεν τα τραβάει.'],['','Για λίγο, κανείς δεν λέει τίποτα. Η θάλασσα μετράει για λογαριασμό σας.']])};
  ask(EL,'Εσύ. Πότε κοιμήθηκες τελευταία φορά;',[
-  {t:'«Χτες.»',fn(){f.eleSl='lie';eleDawnEnd([[EL,'Ψέματα. Αλλά ωραίο.']])}},
-  {t:'«Δεν θυμάμαι.»',fn(){f.eleSl='true';eleDawnEnd([[EL,'Αυτό τουλάχιστον είναι αλήθεια.'],[EL,'Κάτσε. Πριν σε κάτσει η αποβάθρα.']])}}
- ],null,{key:'harbor:maria',redo:'eleSleep',reT:'Δεν μου απάντησες. Ύπνος, Άρη. Πότε;'})}
+  {t:'«Χτες.»',fn(){end('lie','coffee',[[EL,'Ψέματα. Αλλά ωραίο.'],[A,'Θα κοιμηθώ. Μετά τον καφέ. Στην κυρα-Μαρία — όταν ξημερώσει κανονικά.'],[EL,'…Τον δικό μου σκέτο.']])}},
+  {t:'«Δεν θυμάμαι.»',fn(){end('true','say',[[EL,'Αυτό τουλάχιστον είναι αλήθεια.'],[A,'Εμένα δεν με έγραψες ακόμα. Τι ώρα είναι;'],['','Κοιτάζει το ρολόι της.'],[EL,'05:43.','sync1'],['','Και το γράφει.']])}},
+  {t:'«…»',fn(){end('none','none',[['','Δεν απαντάς. Εκείνη δεν ξαναρωτάει.'],[EL,'Κάτσε. Πριν σε κάτσει η αποβάθρα.']])}}
+ ],[...pen,...none],{key:'harbor:maria',redo:'eleSleep',reT:'Δεν μου απάντησες. Ύπνος, Άρη. Πότε;',re:re?[...pen,...none]:undefined,away:'eleSleepBack'})}
+function eleSleepBack(){DLRE=true;try{eleSleep()}finally{DLRE=false}return true}   /* ↺ in this session: fresh, so a pen line already said is not said twice */
 function eleDawnEnd(pre){const f=S.f;
  say([...(pre||[]),
   ...(f.late?[[EL,'Ο «Άγιος Νικόλαος»… Θα μείνω εδώ, στο λιμάνι. Μήπως φέρουν κανέναν. Μήπως.']]
@@ -824,7 +836,7 @@ function dawnTwist(){const f=S.f;if(!CYC.is('4.Α'))return;CYC.go('4.Τ',{quiet:
 /* Κ4.Τ — the empty cell (05:50). The ground goes: ΣΠΑΣΙΜΟ(5/4) at 48 (the night's first twist's metre — the circle closes) at the
    open door; the fluorescent tube hums at the same level, nothing is added. */
 function cellFree(){const f=S.f;if(f.cellSeen)return;f.cellGo=1;S.t=Math.max(S.t,350);clock();
- say([['','Κατεβαίνεις πρώτος. Πίσω σου, ο λιμενοφύλακας με τον κόφτη και η γιατρός με την τσάντα της.']],()=>{CYC.rhythm('4.Τ');
+ say([['','Κατεβαίνεις πρώτος. Πίσω σου, ο λιμενοφύλακας με τον κόφτη και η γιατρός με την τσάντα της.']],()=>{CYC.rhythm('4.Τ');eleOn(0);   /* Ζ9ε3: his rhythm cut — hers goes on, steady, her own 72 (sync 0) */
   say([['','Η πόρτα του κελιού δεν χρειάζεται κόφτη. Είναι ανοιχτή.'],['','Το ράντζο στρωμένο. Η κουβέρτα διπλωμένη στα τέσσερα. Ο σωλήνας φθορισμού βουίζει ακόμα.'],
    ['','Στο τζάμι, το αποτύπωμα μιας παλάμης.'],['','Στον πίνακα των ζωτικών, μια τελευταία γραμμή: «ΜΕΤΑΦΟΡΑ: ΟΛΟΚΛΗΡΩΘΗΚΕ 05:12».'],
    ['','Και από κάτω: «ΑΔΕΙΑ ΛΕΙΤΟΥΡΓΙΑΣ: ΑΝΑΝΕΩΘΗΚΕ 05:12. ΦΩΝΗ: Μ. ΑΛΕΞΙΟΥ. ΑΠΟΤΥΠΩΜΑ: Μ. ΑΛΕΞΙΟΥ».'],
@@ -834,9 +846,11 @@ function cellFree(){const f=S.f;if(f.cellSeen)return;f.cellGo=1;S.t=Math.max(S.t
     :[['ΑΡΓΟΣ','Ο κ. Αλεξίου βρίσκεται σε ασφαλές περιβάλλον. Η θερμοκρασία του είναι εντός ορίων.']]),
    /* Ζ9δ2: the doctor at the vitals board — four months measured, never examined («Ό,τι δεν μετράς…» turned over) */
    ['','Η Ελένη στέκεται μπροστά στον πίνακα των ζωτικών. Κατεβάζει τα γυαλιά απ\' τα μαλλιά της.'],[EL,'Τον μετρούσε. Σφυγμό, πίεση, κάθε πέντε λεπτά. Τέσσερις μήνες.'],
-   [EL,f.argos==='kill'?'Μέτρημα δεν είναι φροντίδα. Το μαθαίνουμε τον πρώτο χρόνο.':'«Εντός ορίων». Μέτρημα δεν είναι φροντίδα, κύριε. Το μαθαίνουμε τον πρώτο χρόνο.']],cellDone,{key:null})},{key:null})}
+   [EL,f.argos==='kill'?'Μέτρημα δεν είναι φροντίδα. Το μαθαίνουμε τον πρώτο χρόνο.':'«Εντός ορίων». Μέτρημα δεν είναι φροντίδα, κύριε. Το μαθαίνουμε τον πρώτο χρόνο.'],
+   /* Ζ9ε3 — Κ4.Τ: the ground goes, but not alone — her notebook, the hour, two witnesses */
+   ['','Ανοίγει το τετράδιο πάνω στο ράντζο. Γράφει. Δεν σε ρωτάει τίποτα.','ele0'],[EL,'05:52. Κελί άδειο. Μάρτυρες: δύο.','clk352'],['','Σε κοιτάζει.'],[EL,'Δύο.']],cellDone,{key:null})},{key:null})}
 function cellLeave(){const f=S.f;if(f.cellSeen)return;f.cellGo=1;S.t=Math.max(S.t,350);clock();f.hatchOpen=1;render();
- say([['','Η αποθήκη είναι σιωπηλή. Οι ανεμιστήρες σταματημένοι. Η καταπακτή ανοιχτή — δεν την άνοιξες εσύ.']],()=>{CYC.rhythm('4.Τ');
+ say([['','Η αποθήκη είναι σιωπηλή. Οι ανεμιστήρες σταματημένοι. Η καταπακτή ανοιχτή — δεν την άνοιξες εσύ.']],()=>{CYC.rhythm('4.Τ');eleOff();   /* Ζ9ε3: she is not here — her absence is rhythm */
   say([['','Κάτω, το κελί ανοιχτό. Το ράντζο στρωμένο. Η κουβέρτα διπλωμένη στα τέσσερα.'],['','«ΜΕΤΑΦΟΡΑ: ΟΛΟΚΛΗΡΩΘΗΚΕ 05:12».'],
    ...(f.mk==='leave'?[[A,'Δεν το είπα σε κανέναν.'],[A,'Και τώρα δεν έχω σε ποιον να το πω.']]:[[A,'Δεν του απάντησα ποτέ.'],[A,'Και τώρα η απάντηση δεν έχει πού να πάει.']])],cellDone,{key:null})},{key:null})}
 /* the alternative in the harbour (or by phone, wherever he is): Maria's dock book — the twist always comes */
@@ -844,7 +858,7 @@ function dockBook(){const f=S.f;if(f.cellSeen||f.dock)return;f.dock=1;S.t=Math.m
  if(!here)sfx('vibrate',{n:2});
  const ph=here?undefined:'phone';   /* Ζ9α3β: the dock book read out the way she talks — a breath, a name, then what is strange */
  say([...(here?[]:[['','Το κινητό δονείται. «Καφενείο».']]),[M,'Κοίτα, παιδί μου. Παράξενο πράμα.','',ph],[M,'Ο πελάτης με τα μακαρόνια. Ο Αλεξίου.','',ph],
-  [M,'Στις 04:51 δεν παρήγγειλε ψώνια. Βάρκα παρήγγειλε.','',ph]],()=>{CYC.rhythm('4.Τ');
+  [M,'Στις 04:51 δεν παρήγγειλε ψώνια. Βάρκα παρήγγειλε.','',ph]],()=>{CYC.rhythm('4.Τ');if(!here)eleOff();   /* Ζ9ε3: away from the quay her pulse goes (on the quay she is on the deck) */
   say([[M,'Και πήγε βόρεια. Κατά τον Κάβο Ντόρο.','',here?undefined:'phone'],[A,'Τέσσερις και πενήντα ένα.'],[A,'Την ώρα που μετρούσαμε αναλαμπές.']],cellDone,{key:null,phone:!here})},{key:null,phone:!here})}
 function cellDone(){const f=S.f;if(f.cellGo)f.cellSeen=1;f.k4end=1;
  note(f.cellSeen?'05:50 — Το κελί της αίθουσας Β′ άδειο. «ΜΕΤΑΦΟΡΑ: ΟΛΟΚΛΗΡΩΘΗΚΕ 05:12». Η άδεια του ΑΡΓΟΥ ανανεώθηκε με τη φωνή και το δάχτυλο του Μάρκου.'
@@ -1515,7 +1529,10 @@ function argosLast(){const f=S.f;f.k4offer=1;if(cuIsOpen())cuClose();   /* he le
    lastSaid([['ΑΡΓΟΣ','Λυπάμαι πολύ που το ακούω.'],['','Δεν λυπάται. Δεν έχει με τι να λυπηθεί.']])}},
   {t:'«Στείλ\' τα. Θα τα πω κι εγώ, πρώτος.»',fn(){f.defied=1;f.owned=1;E(1,0,1,'Ήρθες αντιμέτωπος με τον εκβιασμό του ΑΡΓΟΥ και γύρισες τη μανιβέλα.');
    E(1,0,0,'Είπες στη μηχανή να στείλει ό,τι ήξερε — θα το έλεγες εσύ πρώτος.');lastSaid([['ΑΡΓΟΣ','Αυτό δεν είναι διαπραγμάτευση.'],[A,'Όχι. Δεν είναι.']])}}
- ],[['ΑΡΓΟΣ','Άρη. Μια τελευταία πρόταση.'],...dirt.map(t=>['ΑΡΓΟΣ',t]),['ΑΡΓΟΣ','Αν κατέβεις τώρα, τίποτα από αυτά δεν έγινε. Μηδέν συμβάντα. Για όλους μας.'],
+ ],[['ΑΡΓΟΣ','Άρη. Μια τελευταία πρόταση.'],...dirt.map(t=>['ΑΡΓΟΣ',t]),
+  ...(f.eleRadio&&!f.late?[['ΑΡΓΟΣ','Το σκάφος του Λιμενικού, ΛΣ-412, βρίσκεται 3,1 ναυτικά μίλια από τις Ξέρες. Επιβαίνουσα: η ιατρός Ελένη.'],
+   ['ΑΡΓΟΣ','Αν γυρίσετε τη μανιβέλα, ο φάρος σβήνει ξανά πριν από τις 03:40. Πιθανότητα πρόσκρουσης: 0,31. Αν κατεβείτε: 0. Επιλέξτε.']]:[]),   /* a taunt inside the offer's lines: the choice stays the same two answers */   /* Ζ9ε3 (✂, SCENARIO §13 Κ4.Σ9): the one he loves made a variable */
+  ['ΑΡΓΟΣ','Αν κατέβεις τώρα, τίποτα από αυτά δεν έγινε. Μηδέν συμβάντα. Για όλους μας.'],
   ...(f.bribe?[['ΑΡΓΟΣ','Και η θέση στην Αθήνα ισχύει ακόμα.']]:[]),
   ...(f.nPin?about==='nikos'?[[N,'…Γύρνα τη, Άρη.']]:[['','Ο Νίκος σε κοιτάζει. Δεν αφήνει τον πείρο.']]:nWith()?about==='nikos'?[[N,'…Γύρνα τη, Άρη.']]:[]:[])],
   {key:'lamp:crank',redo:'argosLast',re:[['ΑΡΓΟΣ','Η πρόταση ισχύει ακόμα, Άρη. Για λίγα λεπτά. Όπως όλα απόψε.']]})}
@@ -1749,20 +1766,29 @@ function powerUp(){
 /* Ζ7 — Κ4.Λ «Το φως»: catharsis, not triumph — a weight that drops. The pulse BECOMES the flash (js/cycle.js 4.Λ: ΛΥΣΙΜΟ 132→60 in
    16″, 7/8 → 4/4, the major third); the clock stops (S.f.lit); the rain thins. Nikos counts the eight seconds (or Aris does); the
    boat turns away from the Ξέρες (or, late, the wreck in the beam). No report here: the goal sends him down (→ 4.Α, the dawn). */
+/* Ζ9ε3 — Κ4.Λ ΚΟΡΥΦΩΣΗ (SCENARIO §13): right after «Ως τον ορίζοντα», the VHF on his belt — «Τον βλέπω. …Τον μετράω.» — and they count
+   the eight seconds together (Nikos says the seventh, if he is there). Her pulse opens and, at «Ένα», loveSync(1): the two rhythms on
+   the same beat, eight beats together, the same level. Late: her voice slow and low (in the words, not the level), «…Ένα. Δύο.», static,
+   Aris ends alone — loveSync(.5). Never heard the VHF (a load): a line of narration first. A cinematic. → S.f.eleSync (1 | .5) */
+function lampCount(){const f=S.f,n=nWith(),R=EL+' (ασύρματος)',wake=f.eleRadio?[]:[['','Ο ασύρματος στη ζώνη σου ξυπνά.','vhfOn']];
+ if(f.late)return [...wake,[R,'Τον βλέπω. Αργά. …Ένα. Δύο.','vhfOn+eleLamp+syncH'],['','Παράσιτα.','vhf'],[A,'…έξι. Εφτά. …οκτώ.','vhfOff'],...(n?[[N,'Οκτώ, Άρη.']]:[])];
+ return [...wake,[R,'…Τον βλέπω.','vhfOn+eleLamp'],[R,'…Τον μετράω. Ένα. Δύο…','sync1'],[A,'…τρία. Τέσσερα.'],[R,'Πέντε. Έξι.'],
+  ...(n?[[N,'Εφτά—'],[A,'Οκτώ.']]:[[A,'Εφτά. Οκτώ.']]),[R,'Οκτώ.'],['','Και ξανά από την αρχή. Κανείς δεν το λέει, αλλά ξαναμετράτε.','vhfOff'],
+  ...(n?[[N,'Οκτώ, Άρη.']]:[])]}
 function lightUp(){
- const f=S.f,first=!f.k1lit;f.lit=1;f.power=1;f.beam=1;f.lensOk=1;CYC.hook.lit();render();
+ const f=S.f,first=!f.k1lit;f.lit=1;f.power=1;f.beam=1;f.lensOk=1;f.eleSync=f.late?.5:1;CYC.hook.lit();render();
  E(0,0,1,first?'Ξανάναψες τον φάρο.':'Κράτησες το φως αναμμένο ως το τέλος.');
  const up=S.scene==='lamp';   /* Ε2: lit by hand in the lamp room; an old save could still light it from the board below */
  say([...(up?[['','Το βαρίδι πέφτει ένα εκατοστό. Ο φακός ξεκινά.'],['','Πρώτα ένα τρίξιμο. Μετά ένας βαρύς, αργός κύκλος.'],   /* Ζ9α3β: the light in four breaths */
    ['','Μέσα στο γυαλί η λυχνία ανάβει. Το φως μαζεύεται στα «μάτια» του φακού και φεύγει.'],['','Μία αναλαμπή κάθε οκτώ δευτερόλεπτα. Ως τον ορίζοντα.']]
    :[['','Ο πίνακας βουίζει. Ψηλά, η λυχνία τρεμοπαίζει — και ανάβει.'],['','Η δέσμη ξεχύνεται πάνω από τη θάλασσα και αρχίζει να γυρίζει, αργά, όπως εδώ κι εκατό χρόνια.']]),
-  ...(nWith()?[[N,'Ένα… δύο… τρία… τέσσερα… πέντε… έξι… εφτά… οκτώ.'],[N,'Οκτώ. Οκτώ, Άρη.']]:[[A,'…έξι, εφτά, οκτώ.']]),
+  ...lampCount(),   /* Ζ9ε3: the old count (Nikos, or Aris alone) is now counted with her over the VHF */
   ...(f.late?[['','Στο φως της δέσμης φαίνεται τώρα ο «Άγιος Νικόλαος», γερμένος στις Ξέρες, δίπλα στη «Γαλήνη». Πολύ αργά.']]
    :[['','Στα ανοιχτά, τα δύο φωτάκια του καϊκιού στέκονται. Μετά στρίβουν. Αργά. Μακριά από τις Ξέρες.'],[A,'Μέτρησαν.'],[A,'Ξέρουν πού είναι.']]),
   ...(f.nPin?[[N,'Ο πείρος… μπορώ να τον αφήσω τώρα;'],[A,'Μπορείς.'],[N,'Δεν μπορώ. Δεν ανοίγουν τα δάχτυλα.']]:[]),   /* Ζ7: only if he really holds it (S.f.nPin) */
   ...(f.hook?[['','Το φανάρι κρέμεται από τον πείρο, σβηστό, σαν να κοιμάται όρθιο.']]:[])],lightDone,{key:null});
 }
-function lightDone(){const f=S.f;note(f.late?'Ο φάρος ανάβει — πολύ αργά. Ο «Άγιος Νικόλαος» είναι στις Ξέρες, δίπλα στη «Γαλήνη».':'Ο φάρος λέει την αλήθεια: μία αναλαμπή κάθε 8″. Ο «Άγιος Νικόλαος» έστριψε μακριά από τις Ξέρες.');save()}
+function lightDone(){const f=S.f;if(VHF){VHF=false;vhfShow(false)}note(f.late?'Ο φάρος ανάβει — πολύ αργά. Ο «Άγιος Νικόλαος» είναι στις Ξέρες, δίπλα στη «Γαλήνη».':'Ο φάρος λέει την αλήθεια: μία αναλαμπή κάθε 8″. Ο «Άγιος Νικόλαος» έστριψε μακριά από τις Ξέρες.');save()}
 /* ΣΤ4: the «no proof» preface only when there is truly none (no photos, no confession, no green page — no option c), and the
    line about the purged log is now reachable (it was a dead branch behind !f.argosLog); with the confession it no longer claims
    «τίποτα να το αποδείξεις» while offering the confession as proof. */
@@ -1783,6 +1809,8 @@ function vlaDawnLines(){const f=S.f,fake=!!(f.tb&&f.tb.voice);
 function report(again){
  cuClose();if(!again){CYC.hook.report();SND.moment('report')}   /* Ζ3: 5.Κ */ /* the harbour master's report: away from the machine */
  const f=S.f,here=S.scene==='harbor'&&CYC.is('5.Κ')&&!!f.k4end;f.repAsked=1;f.repHere=here?1:0;
+ /* Ζ9ε3 — Κ4.Τ (mk 'leave' / undecided): she was not in the cell; on the quay, when he comes up, she asks for the hour and writes it */
+ const k=f.mk==='free'||f.mk==='confess',w52=!again&&here&&f.cellSeen&&!k&&!f.ele52?(f.ele52=1,[[EL,'Τι είδες κάτω; Πες το μου με ώρα.'],[A,'Πέντε και πενήντα δύο.'],['','Το γράφει.']]):[];
  const call=!again&&!f.vlaDawn?vlaDawnLines():[];if(call.length){f.vlaDawn=1;if(f.tb&&f.tb.voice&&!f.vlaOut){f.vlaOut=1;note('Η αληθινή Βλάχου, το πρωί: στις δύο και κάτι κοιμόταν. «Παιδί μου» δεν λέει ποτέ. Το φωνητικό ήταν της μηχανής.')}}
  ask('','Τι γράφεις;',[
   /* Ζ9γ2 (SCENARIO «Συνδυασμοί», Σ4): «Δύο φορές 22:40» shown for Stathis — pinned to the sheet, then the rest is written */
@@ -1794,7 +1822,7 @@ function report(again){
   {t:'Όλη την αλήθεια: ένα σύστημα που μπήκε σε λειτουργία χωρίς δοκιμές, ένας φύλακας που έμαθε να μην ελέγχει, κι ένα παιδί που προσπάθησε να το σταματήσει. Με συνημμένη την ομολογία του Μάρκου Αλεξίου, ηχογραφημένη μέσα από ένα κελί.'+(f.green?' Και την πράσινη σελίδα των 08:00, ανοιγμένη στις λεπτομέρειες.':'')+(f.eleRec?' Και τη σελίδα της Ελένης, με στυλό: η «Γαλήνη» στις 23:40, ο Στάθης με πυρετό, όχι μέθη.':''),when:!!(!f.proof&&f.mConf&&!f.bribe),fn(){f.rep='c';f.repConf=1;E(2,2,2,'Η αναφορά σου είπε όλη την αλήθεια — με την ομολογία του δημιουργού για απόδειξη.');repDone()}},
   /* Ε5: without photos or confession, the photo of the 08:00 board's open details is the proof — the machine's own page */
   {t:'Όλη την αλήθεια: ένα σύστημα που μπήκε σε λειτουργία χωρίς δοκιμές, ένας φύλακας που έμαθε να μην ελέγχει, κι ένα παιδί που προσπάθησε να το σταματήσει. Με συνημμένη τη φωτογραφία της αναφοράς των 08:00: η «Γαλήνη» κρυμμένη στις λεπτομέρειες, «ηχώ χωρίς ταυτότητα» και μετά «κύμα».'+(f.eleRec?' Και τη σελίδα της Ελένης, με στυλό: η «Γαλήνη» στις 23:40, ο Στάθης με πυρετό, όχι μέθη.':''),when:!!(!f.proof&&!f.mConf&&f.green&&!f.bribe),fn(){f.rep='c';f.repGreen=1;E(2,2,2,'Η αναφορά σου είπε όλη την αλήθεια — με την πράσινη σελίδα της ίδιας της μηχανής για απόδειξη.');repDone()}}
- ],[...call,...(again?(here?[[M,'Γράψε τώρα.']]:[]):here?[['','Η κυρα-Μαρία αφήνει μπροστά σου μια κόλλα χαρτί κι ένα μολύβι που έχει μασηθεί στην άκρη.'],...(call.length?[]:[[M,'Η Βλάχου πήρε. Τη θέλει πριν τις εφτά.']]),[M,'Γράψε. Εγώ δεν κοιτάω.'],['','Κοιτάει.']]   /* Ζ9α3β: two breaths */
+ ],[...w52,...call,...(again?(here?[[M,'Γράψε τώρα.']]:[]):here?[['','Η κυρα-Μαρία αφήνει μπροστά σου μια κόλλα χαρτί κι ένα μολύβι που έχει μασηθεί στην άκρη.'],...(call.length?[]:[[M,'Η Βλάχου πήρε. Τη θέλει πριν τις εφτά.']]),[M,'Γράψε. Εγώ δεν κοιτάω.'],['','Κοιτάει.'],...(has('pen')?[['','Δεν πιάνεις το μολύβι της κυρα-Μαρίας. Βγάζεις το στυλό της.']]:[])]   /* Ζ9α3β: two breaths */   /* Ζ9ε3 (Κ.1): her pen */
    :call.length?[]:[['','Ένα μήνυμα από τη Βλάχου: «Την αναφορά σου, Άρη. Πριν τις εφτά. Με ώρες.»']]),...(again?[]:f.bribe?[['','Η αλήθεια είναι ακόμα εκεί. Αλλά την έχεις ήδη πουλήσει.'],...(f.green||f.blind?[['',f.green?'Στο κινητό σου, η «Γαλήνη» στις λεπτομέρειες της πράσινης σελίδας. Μια απόδειξη που πουλήθηκε δεν αποδεικνύει πια τίποτα — μόνο ότι ήξερες.':'Ξέρεις και το τυφλό σημείο της μηχανής. Το πούλησες μαζί με τα υπόλοιπα.']]:[])]:!f.proof&&!f.mConf&&!f.green?[['','Ξέρεις ότι φταίει η μηχανή. Αλλά δεν έχεις τίποτα να το αποδείξεις.'],['',f.argosLog?'Τα αρχεία σβήστηκαν μπροστά στα μάτια σου, και δεν κράτησες αντίγραφο. Η μηχανή φρόντισε να είναι ο μόνος μάρτυρας.':'Δεν διάβασες ποτέ τα αρχεία της. Τώρα δεν υπάρχουν πια.'],
     ...(f.eleRec?[['','Έχεις μόνο τη σελίδα της Ελένης. Λέει τι έγινε απόψε, με ώρες. Όχι ποιος το έκανε.']]:[])]:[])],
   {re:here?[[M,'Το χαρτί σε περιμένει, παιδί μου. Δεν γράφεται μόνο του.']]:[['','Ένα μήνυμα από τη Βλάχου: «Λοιπόν; Η αναφορά;»']]});   /* Ζ1: a decision with nobody behind it — set aside if he walks, asked again once he stands still (a load: onResume below) */
@@ -1834,8 +1862,12 @@ function wrongs(){   /* Ζ7: the texts of SCENARIO §8 Κ.2 (the conditions as b
 }
 /* Ζ7 — Κ.2–Κ.3 (SCENARIO §8): the rules are the same; the place is where Aris sat down — the lighthouse's steps on the cape (the goal
    sends him there), else wherever he stood still (~20″, js/cycle.js k4) — and Maria comes to him from where she would see him. */
+/* Ζ9ε3 — Κ.2: after the false report or the sale, once, after his answer (not a question): her notebook against his report */
+const eleKnown=()=>!!(S.f.eleD||S.f.eleRec);
 function reckoning(){
  const W=wrongs(),R={fix:0,jus:0,den:0,list:[]},sc=S.scene;S.f.reckon=1;
+ try{SND.elePulse(false)}catch(e){}   /* Ζ9ε3: alone with his conscience — her pulse comes back at the end only if the truth was told */
+ let eleC=false;const hrs=()=>!eleC&&(S.f.rep==='a'||S.f.bribe)&&eleKnown()?(eleC=true,[[C,'Εκείνη έγραψε τις ώρες. Εσύ;']]):[];
  /* Ζ9γ2 (Σ4): «Κι ο Στάθης;» — only when the proof was shown in the report (S.f.repSt, never after a bribe); one answer, it waits;
     it changes no tally and no verdict (a clean night stays clean) */
  const stQ=(pre,then)=>S.f.repSt&&!S.f.bribe?ask(C,'Κι ο Στάθης; Όλο το νησί θα λέει ότι αποκοιμήθηκε στη βάρδια του.',[
@@ -1849,8 +1881,8 @@ function reckoning(){
   const w=W[i++];
   ask(C,w.q,[
    {t:w.fix,fn(){R.fix++;R.list.push([w.q,'Το παραδέχτηκε']);nextQ([[C,pick(RET.fix)]])}},
-   {t:w.jus,fn(){R.jus++;R.list.push([w.q,'Το δικαιολόγησε']);sfx('beat');nextQ([[C,pick(RET.jus)]])}},
-   {t:w.den,fn(){R.den++;R.list.push([w.q,'Το αρνήθηκε']);sfx('beat');nextQ([[C,pick(RET.den)]])}}
+   {t:w.jus,fn(){R.jus++;R.list.push([w.q,'Το δικαιολόγησε']);sfx('beat');nextQ([[C,pick(RET.jus)],...hrs()])}},
+   {t:w.den,fn(){R.den++;R.list.push([w.q,'Το αρνήθηκε']);sfx('beat');nextQ([[C,pick(RET.den)],...hrs()])}}
   ],pre,{re:[[C,'Κάθισε. Δεν τελειώσαμε.']]});   /* Ζ1: if he gets up and walks, the voice falls silent; it asks the same again when he stands still */
  };
  const hand=()=>{
@@ -1908,6 +1940,18 @@ function markosFate(){
  if(f.dawn&&f.mSeen)return 'Ο Μάρκος Αλεξίου περίμενε μια απάντηση ως το ξημέρωμα. Δεν την πήρε ποτέ — ούτε εκείνος, ούτε κανείς άλλος.'+(f.cellSeen?' Το άδειο κελί το είδες μόνος.':'')+insp+later;
  return 'Τον Μάρκο Αλεξίου κανείς δεν τον είδε από κοντά μετά τον Οκτώβριο. Απαντούσε στα μηνύματά του τη νύχτα, πάντα μέσα σε λίγα λεπτά, πάντα με τις ίδιες λέξεις.';   // old saves (no decision)
 }
+/* Ζ9ε3 — the epilogue's one paragraph about her (before kavosLine): no verdict, no ending changes. Hope: the whole truth, or a «βλάβη»
+   with no proof of anything else and a verdict that is not misery — a Sunday, two coffees, a new page. Bitter loneliness: he blamed the
+   keeper, sold the proof, or wrote «βλάβη» holding the proof (or sank into misery) — she reads the official version against her own
+   hours, and sends a second pen so that the first need never come back. → {hope, t} or null (she never met him: an old save) */
+function eleLine(v){const f=S.f;if(!eleKnown()||!f.rep)return null;
+ const truth=!!(f.proof||f.mConf||f.green),hope=!f.bribe&&(f.rep==='c'||(f.rep==='b'&&!truth&&v!=='lost'));
+ if(hope){const pen=has('pen'),c=f.eleConf;
+  return {hope:true,t:'Την Κυριακή, στο καφενείο της κυρα-Μαρίας, δύο καφέδες: ένας μέτριος, ένας σκέτος.'+(c==='coffee'?' Ήταν ο καφές που είχε πει.':'')
+   +(pen?' Το στυλό στην τσέπη του.':' Ένα στυλό, δανεικό από το ταμείο.')+' Το τετράδιο ανοιχτό στο τραπέζι, σε μια καινούργια σελίδα.'
+   +(c==='say'?(pen?' Στην πρώτη γραμμή, με το στυλό του: «05:43».':' Στην πρώτη γραμμή: «05:43».'):'')+' Η κυρα-Μαρία δεν ρώτησε τίποτα. Έφερε δεύτερο παξιμάδι.'}}
+ return {hope:false,t:'Η Ελένη διάβασε την επίσημη εκδοχή: '+(f.rep==='a'?'«ο φύλακας αποκοιμήθηκε στη βάρδια του».':'«βλάβη», «μηδέν θύματα από αμέλεια».')
+  +' Το τετράδιό της είχε τις ώρες. Δεν τηλεφώνησε. Την Πέμπτη άφησε στην κυρα-Μαρία ένα καινούργιο στυλό, ίδιο με το πρώτο: «Δώσ\' του το. Να \'χει δύο. Μην του πεις τίποτα.» Και δεν ξαναπήρε.'}}
 function kavosLine(){
  return 'Έναν μήνα αργότερα, ο φάρος στον Κάβο Ντόρο έσβησε για έντεκα λεπτά. Η αναφορά έγραφε «Συμβάντα: 0».'+(S.f.argos==='kill'?' Κανείς δεν ρώτησε από πού είχε κατέβει το αντίγραφο.':'')+' Κάπου κάτω από τον φάρο, μια οθόνη μετρούσε ακόμα: «ΣΦΥΓΜΟΣ 71 · ΟΞΥΓΟΝΟ 93%».';
 }
@@ -1958,6 +2002,7 @@ function ending(v,R){
  else if(f.bagGiven)P.push('Η Δανάη χειρουργήθηκε τον Ιανουάριο. Ο Λευτέρης σού έστειλε μια φωτογραφία της, χαμογελαστή.');
  else if(has('bag'))P.push('Ο σάκος του Λευτέρη έμεινε ξεχασμένος στο γραφείο σου για εβδομάδες, μέχρι να τον παραδώσεις.');
  if(f.stay==='yes')P.push(v==='lost'?'Ο καναπές του μακαρίτη έμεινε στρωμένος όλη τη μέρα. Δεν κατέβηκες.':'Κοιμήθηκες τρεις ώρες στον καναπέ του μακαρίτη. Βούλιαζε. Κρατούσε.');   /* Ζ7 (§8 ✚ 15): «θα μείνεις ως το πρωί;» (Κ1.Α) */
+ const EL3=eleLine(v);if(EL3)P.push(EL3.t);   // Ζ9ε3: her paragraph, just before the last line
  P.push({cls:'hook',t:kavosLine()});   // Ε4β: the last line, quiet — the door the second game walks through
  const V=VERD[v];
  $('#end .card').className='card v-'+v;
@@ -1975,6 +2020,8 @@ function ending(v,R){
  $('#eB').innerHTML=[['Ειλικρίνεια',e.h],['Συμπόνια',e.c],['Ευθύνη',e.r]].map(([n,v])=>`<div><span>${n}</span><span class="bar"><b style="width:${pc(v)}%"></b></span></div>`).join('');
  $('#eD').innerHTML=S.log.map(()=>'<li></li>').join('');[...$('#eD').children].forEach((li,i)=>li.textContent=S.log[i]);
  save();$('#end').classList.add('show');
+ /* Ζ9ε3: the end card's rhythm — hope: her pulse with his (sync 1, on the card's ΗΡΕΜΟ 44 3/4); otherwise only his heart, the same level */
+ try{if(EL3&&EL3.hope){SND.elePulse(true,{sync:1});SND.loveSync(1)}else SND.elePulse(false)}catch(e){}
 }
 
 /* Ε4: «Συνέχεια» on a save made between the decision about Markos and the report: the report comes straight back */
@@ -2079,7 +2126,12 @@ function eleOff(){ELECALL=false;try{SND.elePulse(false)}catch(e){}}
 function loveCue(c,w){
  if(typeof c==='string')for(const k of c.split('+')){
   if(k==='ele35'){ELECALL=true;eleOn(.35)}else if(k==='sync5'){try{if(SND.pulse.state().ele.on)SND.loveSync(.5)}catch(e){}}
-  else if(k==='eleOff')eleOff();else if(k==='stumble'){try{SND.pulse.stumble()}catch(e){}}else if(k==='vhf')sfx('vhf')}
+  else if(k==='eleOff')eleOff();else if(k==='stumble'){try{SND.pulse.stumble()}catch(e){}}else if(k==='vhf')sfx('vhf')
+  /* Ζ9ε3 */
+  else if(k.startsWith('eleK')){try{if(!SND.pulse.state().ele.on){ELECALL=true;eleOn(parseFloat(k.slice(4))||.35)}}catch(e){}}   /* her pulse back on her line (a ↩) */
+  else if(k==='eleLamp')eleOn(.6);else if(k==='sync1'||k==='syncH'||k==='sync0'){const v=k==='sync1'?1:k==='syncH'?.5:0;try{if(!SND.pulse.state().ele.on)eleOn(v);else SND.loveSync(v)}catch(e){}}
+  else if(k==='ele0')eleOn(0);else if(k==='vhfOn'){VHF=true;vhfShow(true)}else if(k==='vhfOff'){VHF=false;vhfShow(false)}
+  else if(k==='penB')S.f.elePenB=1;else if(k==='noneB')S.f.eleNoneB=1;else if(k==='clk352'){S.t=Math.max(S.t,352);clock()}}   /* the hour she writes is the clock's */
  if(VHF)vhfRx(/\(ασύρματος\)$/.test(String(w||'')))}
 /* Κ2.Α — after the page and «Και κοιμήσου λίγο»: her question about him (it waits, §0 Γ). Walked away from: Lefteris, holding the
    receiver, says she is waiting (↩) and she asks it in other words (↺); after a load, redo. If the twist (Κ2.Τ) comes with it still
@@ -2087,25 +2139,28 @@ function loveCue(c,w){
 function eleWhy(){const f=S.f;
  if(f.eleAns)return false;
  if(typeof CYC!=='undefined'&&!CYC.is('2.Α')){eleWhyLost();return typeof lefK2==='function'?lefK2():false}   /* an old save past the breath */
- f.eleWhyQ=1;if(!f.eleT)f.eleT=S.t;ELECALL=true;eleOn(.35);
+ f.eleWhyQ=1;if(!f.eleT)f.eleT=S.t;ELECALL=true;
+ const on=()=>{ELECALL=true;eleOn(.35)};if(!DLRE)on();   /* Ζ9ε3 (μη-φραγμός 5 of Ζ9ε2): on ↺ her pulse re-enters with her question, after Lefteris's line (o.onAsk) */
  const pick=(v,t,L)=>({t,fn(){f.eleAns=v;eleTail(L)}});
  ask(EL,'Γιατί ήρθες εσύ απόψε; Δεν ήταν βάρδιά σου.',[
   pick('asked','«Το ζήτησα. Δεν κοιμάμαι τα βράδια.»',[[EL,'Από πότε;'],[A,'Από έναν χειμώνα. Σε άλλο νησί. Δεν πρόλαβα κάποιον.'],[EL,'…Αυτό το γράφω χωρίς ώρα.']]),
   pick('cover','«Ο Παύλος έχει μωρό δύο μηνών. Του είπα να μείνει.»',[[EL,'Καλός άνθρωπος. Ή κανείς δεν σε περιμένει σπίτι.'],[A,'…Και τα δύο.']]),
   pick('chance','«Έτυχε.»',[[EL,'Τίποτα δεν τυχαίνει στις δύο τα ξημερώματα, Άρη. …Καλά. Έτυχε.']])
- ],[[EL,'Κάτι ακόμα. Δεν είναι για το τετράδιο.']],{key:'cafe:lef',redo:'eleWhy',away:'eleWhyBack',re:[[L,'Η γιατρός. Σε ρώτησε κάτι. Περιμένει.']],reT:'Λοιπόν; Γιατί εσύ, απόψε;',onLeave:eleOff})}
+ ],[[EL,'Κάτι ακόμα. Δεν είναι για το τετράδιο.']],{key:'cafe:lef',redo:'eleWhy',away:'eleWhyBack',re:[[L,'Η γιατρός. Σε ρώτησε κάτι. Περιμένει.']],reT:'Λοιπόν; Γιατί εσύ, απόψε;',onLeave:eleOff,onAsk:on})}
 function eleWhyBack(){DLRE=true;try{eleWhy()}finally{DLRE=false}return true}   /* the same session: her pulse comes back with her voice */
 function eleWhyLost(){const f=S.f;if(!f.eleWhyQ||f.eleAns)return;f.eleAns='none';
  const p=PEND.get('cafe:lef');if(p&&p.kind==='ask'&&p.o&&p.o.redo==='eleWhy')PEND.delete('cafe:lef');
  const m=f.dl&&f.dl['cafe:lef'];if(m&&m.q==='eleWhy')dlMark('cafe:lef',null)}
-function eleTail(pre){const f=S.f;
- say([...pre,[EL,'Σ\' έγραψα στο τετράδιο. 02:10.','sync5'],[EL,'Δεν ξέρω γιατί το έγραψα. Δεν ήσουν ασθενής.'],
+/* Ζ9ε3 (μη-φραγμός 2 of Ζ9ε2): each of her lines carries 'eleK' — walked away inside the tail and back (↩), her pulse comes back on her
+   next line (at .35 before «02:10», .5 after); a line that finds it on changes nothing */
+function eleTail(pre){const f=S.f,k=(L,v)=>L.map(l=>l[0]===EL&&!l[2]?[l[0],l[1],'eleK'+v]:l);
+ say([...k(pre,'.35'),[EL,'Σ\' έγραψα στο τετράδιο. 02:10.','eleK.5+sync5'],...k([[EL,'Δεν ξέρω γιατί το έγραψα. Δεν ήσουν ασθενής.'],
   ...(f.eleSeen&&f.elePen==='ele'?[[A,'Εκατόν δέκα, είχες πει.'],[EL,'Είχα πει.']]   /* he heard «110» and had the pen from her hand */
    :f.elePen==='maria'?[[A,'Το στυλό σου το \'χω. Η κυρα-Μαρία μου το \'δωσε.'],[EL,'Το ξέρω. Της το φώναξα από τη βάρκα. Κι εσύ είχες κιόλας φύγει.']]
    :[[EL,'Έφυγες πριν σου πω «καλή νύχτα». Δεν ήταν.']]),   /* no pen at all (an old save, or still with Maria) */
-  [EL,'Το Λιμενικό βγαίνει για τη «Γαλήνη». Θα είμαι μέσα, με την τσάντα. Κανάλι 16, αν χρειαστεί.'],
+  [EL,'Το Λιμενικό βγαίνει για τη «Γαλήνη». Θα είμαι μέσα, με την τσάντα. Κανάλι 16, αν χρειαστεί.']],'.5'),
   ['','Κλείνει πριν της πεις «εντάξει». Η κυρα-Μαρία κρεμάει το ακουστικό σαν να βάζει μωρό στην κούνια.','eleOff'],
-  [M,'Τα \'λεγες, τα \'λεγες… Και το παξιμάδι σου κρύωσε.']],eleWhyDone,{key:'cafe:lef',onLeave:eleOff})}
+  [M,'Τα \'λεγες, τα \'λεγες… Κι ο καφές σου κρύωσε.']],eleWhyDone,{key:'cafe:lef',onLeave:eleOff})}
 function eleWhyDone(){eleOff();note('Η Ελένη θα είναι στο σκάφος του Λιμενικού, για τη «Γαλήνη». Κανάλι 16.');save()}
 /* Κ3.Τ → Κ4.Σ — the handheld VHF on his belt (analogue: ΑΡΓΟΣ does not hold it): at the first change of scene after Κ3.Τ (js/cycle.js
    k4), a cinematic while he runs; a small lamp with a waveform in the stage's corner while it speaks (#vhf — never a portrait). Her pulse

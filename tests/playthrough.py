@@ -7764,6 +7764,11 @@ def run_path(browser, base_url, page_path, label, name, shots):
         vw = g.page.evaluate("() => ({d: S.f.vlaDawn, out: S.f.vlaOut, voice: !!(S.f.tb && S.f.tb.voice), danai: S.f.danai, late: S.f.late, dd: S.f.danaiD})")
         if vw["d"] != 1 or (vw["voice"] and vw["out"] != 1) or (vw["danai"] and not vw["late"] and vw["dd"] != 1):
             raise TestFailure(f"Ζ9δ1: Βλάχου's call at the report / the voicemail exposed / Danae at the dawn ({vw})")
+        # Ζ9ε3: the climax and the dawn's confession happened on the night (the dawn question answered «Χτες.» on the way → 'coffee')
+        lv = g.page.evaluate("() => ({sync: S.f.eleSync, conf: S.f.eleConf || null, sl: S.f.eleSl || null, late: S.f.late || 0})")
+        if name in ("clean", "dark", "late") and (lv["sync"] not in (1, .5) or lv["conf"] not in ("say", "coffee", "none") or (lv["sync"] == .5) != bool(lv["late"])):
+            raise TestFailure(f"Ζ9ε3: eleSync / eleConf set on the night ({lv})")
+        print(f"  [{name}] Ζ9ε3 love: {lv}")   # Κριτής Ζ9ε3: the late path too (eleSync .5)
         fired = g.page.evaluate("() => TNS.state().fired")   # ΣΤ5: the rhythm of dread on a real night
         print(f"  [{name}] beats: {[(b['id'], b['t'], b['scene']) for b in fired]}")
         # Ζ3: the beats belong to their phase (SCENARIO §9.6) — a quick player may pass the last third of 2.Σ (knows) by; the
@@ -7802,7 +7807,8 @@ QA_ALLOW_SIGMA = {
     ("portrait.js", "Ο Θεός να σ"),    # PEX: a prefix key matched against «Ο Θεός να σ' έχει καλά», not shown
 }
 QA_ALLOW_UNACCENTED = {"κυρα"}   # «κυρα-Μαρία»: the title-prefix is unaccented in standard grammar (like «μπαρμπα-Γιάννης») and in the project brief
-QA_ALLOW_DOUBLE = {"ένα ένα", "μία μία", "ένας ένας", "δίπλα δίπλα", "ζευγάρια ζευγάρια", "σιγά σιγά", "λίγο λίγο"}  # Greek reduplication idioms
+QA_ALLOW_DOUBLE = {"ένα ένα", "μία μία", "ένας ένας", "δίπλα δίπλα", "ζευγάρια ζευγάρια", "σιγά σιγά", "λίγο λίγο",
+                   "οχτώ οχτώ"}  # Greek reduplication idioms; Ζ9ε3: «Ένα οχτώ οχτώ εφτά» — 1887 read digit by digit (Κ1.Σ, the pen on the monument)
 QA_ALLOW_NU = {"μη εξουσιοδοτημένη"}  # «μη» as the negative prefix of an adjective, not the particle μη(ν)
 QA_NU_KEEP = re.compile(r"(?:[αεηιουωάέήίόύώΑΕΗΙΟΥΩΆΈΉΊΌΎΏκπτξψΚΠΤΞΨ]|γκ|μπ|ντ|τσ|τζ|Γκ|Μπ|Ντ|Τσ|Τζ)")
 
@@ -10029,7 +10035,7 @@ def check_k4(g):
         raise TestFailure("Κ4.Σ9: the clock runs meanwhile")
     g.choose(OPT["owned"], expect=None)
     said = through()
-    need(said, "Αυτό δεν είναι διαπραγμάτευση.", "Όχι. Δεν είναι.", "Οκτώ. Οκτώ, Άρη.", "Μέτρησαν.", "Ξέρουν πού είναι.", "Δεν ανοίγουν τα δάχτυλα.")
+    need(said, "Αυτό δεν είναι διαπραγμάτευση.", "Όχι. Δεν είναι.", "Οκτώ, Άρη.", "Μέτρησαν.", "Ξέρουν πού είναι.", "Δεν ανοίγουν τα δάχτυλα.")
     c = cyc()
     if not pg.evaluate("() => S.f.lit === 1 && S.f.defied === 1 && S.f.owned === 1 && S.f.lensOk === 1 && S.log.some(l => l.includes('θα το έλεγες εσύ πρώτος'))") or c["id"] != "4.Λ" or c["rate"] != 0 or c["goal"] != CYC_GOALS["4.Λ"]:
         raise TestFailure(f"Κ4.Λ: lit, owned, the goal ({c['id']}, {c['goal']!r})")
@@ -10139,7 +10145,7 @@ def check_k4(g):
     g.expect("opts")
     g.choose(OPT["turn"], expect=None)
     said = through()
-    need(said, "Λυπάμαι πολύ που το ακούω.", "…έξι, εφτά, οκτώ.", "Το φανάρι κρέμεται από τον πείρο")
+    need(said, "Λυπάμαι πολύ που το ακούω.", "Εφτά. Οκτώ.", "Το φανάρι κρέμεται από τον πείρο")   # Ζ9ε3: counted with her over the VHF (Aris says the seventh alone)
     g.hit("down", expect=None)
     pg.wait_for_function("() => CYC.id() === '4.Α' && DLC", timeout=STEP_TIMEOUT)
     s = g.advance()
@@ -11995,15 +12001,15 @@ def check_z10(g):
     said, end = _w_said(g)
     opts = pg.locator("#opts .opt").all_inner_texts()
     if end != "opts" or not _sleep_asked(g) or pg.evaluate("() => $('#who').textContent") != "Ελένη" or len(opts) < 2 \
-            or set(opts) != {"«Χτες.»", "«Δεν θυμάμαι.»"}:
-        raise TestFailure(f"z10: the dawn — Ελένη asks and waits, two answers in his voice ({end}, {g.dlg_text()!r}, {opts})")
+            or set(opts) != {"«Χτες.»", "«Δεν θυμάμαι.»", "«…»"}:   # Ζ9ε3: a third answer, the silence (eleConf)
+        raise TestFailure(f"z10: the dawn — Ελένη asks and waits, three answers in his voice ({end}, {g.dlg_text()!r}, {opts})")
     if said and said[-1][0] == "Άρης" or any(x[1] == "Χτες." for x in said):
         raise TestFailure(f"z10: no answer said for him before he chooses ({said[-3:]})")
     hold = pg.evaluate("() => { const h = window.__FAROS_HOLD; window.__FAROS_HOLD = 0; return h; }")   # the real timing: does it wait?
     pg.wait_for_timeout(5000)
     st = pg.evaluate("() => ({opts: document.querySelectorAll('#opts .opt').length, sl: S.f.eleSl || null, who: $('#who').textContent, t: S.t})")
     pg.evaluate("(h) => { window.__FAROS_HOLD = h; }", hold)
-    if st["opts"] != 2 or st["sl"] or st["who"] != "Ελένη":
+    if st["opts"] != 3 or st["sl"] or st["who"] != "Ελένη":
         raise TestFailure(f"z10: 5″ later the question still waits — no timer, no answer given for him ({st})")
     g.shoot("z10-ele-ask")
     # a walk away: the question vanishes, unanswered; the next touch of Maria (the dawn's talk is hers) asks it again (↺)
@@ -12439,7 +12445,7 @@ def check_love2(g):
         if no in j or j.index("Της πόλης είσαι") > j.index(want) or j.index(want) > j.index("Του Πειραιά"):
             raise TestFailure(f"love2: Κ1.Α — the tease after «Της πόλης είσαι», before the food ({call})")
         if call:
-            need(m, "…Από τη βάρκα στο φώναξε.", "«δώσ' του ένα νερό» είπε. Νερό.", "Ύστερα ένα τρίτο.")
+            need(m, "…Από τη βάρκα σ' το φώναξε.", "«δώσ' του ένα νερό» είπε. Νερό.", "Ύστερα ένα τρίτο.")
         if ele()["on"]:
             raise TestFailure("love2: Κ1.Α — her pulse is not heard in Maria's breath")
         if call:
@@ -12681,6 +12687,439 @@ def run_love2(browser, base_url, page_path, label):
         b2.close()
 
 
+# --- Ζ9ε3: the love story's climax, confession and judgement (docs/SCENARIO.md §13: Κ4.Λ, Κ4.Α, Κ4.Τ, Κρίση / Ε) ---
+LOVE3_LAMP_JS = """(o) => { busy = false; cuClose(1); dlReset(); idle(); SND.elePulse(false); VHF = false; vhfShow(false);
+  for (const k of ['eleSync', 'late', 'nHelp', 'prom', 'eleRadio']) delete S.f[k];
+  Object.assign(S.f, {lit: 1, k3out: 1, k4up: 1, lensPin: 1}, o || {}); CYC.go('4.Σ', {quiet: 1}); goto('lamp', 400, 452); render(); idle(); lightUp(); }"""
+LOVE3_SIGN_JS = """() => { const v = $('#vhf'); if (!v || !v.classList.contains('on')) return {on: false};
+  const r = v.getBoundingClientRect(), st = $('#stage').getBoundingClientRect(), s = $('#sub').getBoundingClientRect();
+  const hit = (a, b) => !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom);
+  const signs = [...document.querySelectorAll('#sv text')].filter(t => ['Παραλία', 'Λιμάνι', 'Έξοδος'].includes(t.textContent.trim())).map(t => t.parentNode.getBoundingClientRect())
+    .filter(b => b.width && b.left < st.left + st.width / 3);
+  return {on: true, inside: r.left >= st.left && r.right <= st.right && r.top >= st.top && r.bottom <= st.bottom,
+    sub: $('#sub').classList.contains('on') && hit(r, s), sign: signs.some(b => hit(r, b)), n: signs.length, left: Math.round(r.left - st.left)}; }"""
+
+
+def check_love3(g):
+    """Ζ9ε3 — the love story's last beats (SCENARIO §13): Κ4.Λ «Τον μετράω» over the VHF (with / without Nikos, without the radio
+    heard before, late → loveSync .5), S.f.eleSync; Κ4.Α the dawn question with three answers (each → eleSl / eleConf), the pen offered
+    back and the 'none' statement once, a walk away (↺ via Maria, the pen line again only if it was lost), after a load (redo); Κ4.Τ her
+    pulse steady while his is cut, «05:52… Δύο.» (free) or on the quay (leave, not a question); Κ.1 her pen at the report; Κ.2 «Εκείνη
+    έγραψε τις ώρες. Εσύ;» once after rep 'a' / bribe; the epilogue's paragraph (hope: say / coffee / no pen; loneliness: rep 'a', bribe,
+    'b' with proof) with every verdict and every other paragraph unchanged; the end card's rhythm. Also the Ζ9ε2 non-blockers: the VHF
+    lamp clear of the left exit sign at 390, her pulse back inside the tail after a ↩, and on her line after the ↺. Shots love3-*.png.
+    Run alone: --only love3"""
+    pg = g.page
+    g.path = "love3"
+    g.auto_why = False
+    g.auto_sleep = False
+    ele = lambda: pg.evaluate("() => SND.pulse.state().ele")
+    allL = []
+
+    def need(lines, *words):
+        j = " ".join(x[1] for x in lines)
+        miss = [w for w in words if w not in j]
+        if miss:
+            raise TestFailure(f"love3: missing {miss} in {[x[1] for x in lines][:16]}")
+
+    def lines(limit=80, watch=None):
+        """click through; watch(text) → True to record the pulse / VHF on that line (keyed by text)"""
+        out, seen, end = [], {}, None
+        for _ in range(limit):
+            st = g.state()
+            if st != "more":
+                end = st
+                break
+            r = pg.evaluate("() => [$('#who').textContent, $('#txt').textContent]")
+            if not out or out[-1][1] != r[1]:
+                out.append(tuple(r))
+                w = watch(r[1]) if watch else None
+                if w:
+                    pg.wait_for_timeout(120)
+                    seen[r[1]] = pg.evaluate("() => ({ele: SND.pulse.state().ele, vhf: !!(document.getElementById('vhf') && $('#vhf').classList.contains('on')), rx: !!(document.getElementById('vhf') && $('#vhf').classList.contains('rx')), pt: $('#pt').dataset.who || ''})")
+                    if isinstance(w, str):
+                        g.shoot(w)   # the line on screen
+            pg.click("#dlg", position={"x": 6, "y": 6})
+        else:
+            raise TestFailure(f"love3: the dialogue never ended ({out[-3:]})")
+        allL.extend(out)
+        return out, end, seen
+
+    def ground(x, y):
+        p = pg.evaluate(FREE_GROUND_JS, [x, y])
+        cx, cy = pg.evaluate(SVG_TO_CLIENT_JS, p)
+        pg.mouse.click(cx, cy)
+
+    scan = love_scan()
+    if scan:
+        raise TestFailure(f"love3: the subtext is broken — {scan}")
+    t0 = time.time()
+    pg.click("#bNew")
+    pg.wait_for_selector("#start", state="hidden")
+    pg.evaluate("() => { window.__FAROS_HOLD = 1; }")
+    _w_said(g)
+    # 7. Ζ9ε2 non-blockers: her pulse back inside the tail after a ↩; after the ↺ on HER line, not before Lefteris's
+    pg.evaluate(LOVE2_K2_JS, {"eleSeen": 1, "elePen": "ele"})
+    lines()
+    g.choose("«Ως το πρωί. Σ' το υπόσχομαι.»", expect=None)
+    lines()
+    g.choose("«Έτυχε.»", expect=None)
+    for _ in range(30):
+        if g.state() != "more" or "02:10" in pg.evaluate("() => $('#txt').textContent"):
+            break
+        pg.click("#dlg", position={"x": 6, "y": 6})
+    pg.click("#dlg", position={"x": 6, "y": 6})   # the next line («Δεν ξέρω γιατί…») on screen: walk away there
+    pg.wait_for_timeout(100)
+    ground(560, 470)
+    pg.wait_for_function("() => !DLC && !moving", timeout=STEP_TIMEOUT)
+    if ele()["on"] or not pg.evaluate("() => PEND.has('cafe:lef')"):
+        raise TestFailure("love3: the tail walked away from — her pulse gone, the rest kept")
+    g.hit("lef", expect=None)
+    m, end, seen = lines(watch=lambda t: True)
+    first_ele = next((x for x in m if x[0] == "Ελένη"), None)
+    before = [seen[x[1]]["ele"]["on"] for x in m[:m.index(first_ele)]] if first_ele else []
+    if not first_ele or not seen[first_ele[1]]["ele"]["on"] or any(before) or abs(seen[first_ele[1]]["ele"]["sync"] - .5) > .001:
+        raise TestFailure(f"love3: ↩ inside the tail — her pulse back on her line, at .5 ({[(x[0], x[1][:24], seen[x[1]]['ele']['on']) for x in m[:4]]})")
+    need(m, "Κι ο καφές σου κρύωσε.")
+    pg.evaluate(LOVE2_K2_JS, {})
+    lines()
+    g.choose("«Θα κάνω ό,τι μπορώ.»", expect=None)
+    lines()
+    ground(560, 470)
+    pg.wait_for_function("() => !DLC && !moving", timeout=STEP_TIMEOUT)
+    g.hit("lef", expect=None)
+    pg.wait_for_function("() => !!DLC", timeout=STEP_TIMEOUT)
+    st = pg.evaluate("() => ({t: $('#txt').textContent, on: SND.pulse.state().ele.on})")
+    if not st["t"].startswith("Η γιατρός. Σε ρώτησε κάτι.") or st["on"]:
+        raise TestFailure(f"love3: ↺ — Lefteris's line without her pulse ({st})")
+    m, end, _ = lines()
+    if end != "opts" or "Λοιπόν; Γιατί εσύ, απόψε;" not in g.dlg_text() or not ele()["on"] or abs(ele()["sync"] - .35) > .001:
+        raise TestFailure(f"love3: ↺ — her pulse with her question ({end}, {ele()})")
+    pg.evaluate("() => { busy = false; dlReset(); idle(); eleOff(); }")
+    print("  [love3] Ζ9ε2 non-blockers: ↩ inside the tail (pulse on her line, .5), ↺ (pulse with her question, not Lefteris's), «σ' το φώναξε» / «Κι ο καφές»")
+    pg.evaluate("() => { busy = false; cuClose(1); dlReset(); idle(); }")
+    pg.evaluate(K4_SETUP_JS, {"argos": "advisor", "mk": "free", "f": {"eleAns": "asked", "eleRec": 1, "eleRadio": 1}, "inv": ["lantern"]})
+    g.expect("idle")
+    # 1. Κ4.Λ — with the radio heard and Nikos at the pin: «Τον μετράω», eight together, loveSync(1)
+    pg.evaluate(LOVE3_LAMP_JS, {"eleRadio": 1, "nHelp": 1, "prom": "honest"})
+    m, end, seen = lines(watch=lambda t: "love3-lamp" if t == "…Τον μετράω. Ένα. Δύο…" else t in ("…Τον βλέπω.", "Οκτώ."))
+    need(m, "Μία αναλαμπή κάθε οκτώ δευτερόλεπτα. Ως τον ορίζοντα.", "…Τον βλέπω.", "…Τον μετράω. Ένα. Δύο…", "…τρία. Τέσσερα.", "Πέντε. Έξι.", "Εφτά—",
+         "Και ξανά από την αρχή. Κανείς δεν το λέει, αλλά ξαναμετράτε.", "Οκτώ, Άρη.")
+    tx = [x[1] for x in m]
+    if tx.index("Μία αναλαμπή κάθε οκτώ δευτερόλεπτα. Ως τον ορίζοντα.") + 1 != tx.index("…Τον βλέπω.") or any("ξυπνά" in t for t in tx) \
+            or any(t.startswith("Ένα… δύο… τρία") for t in tx):
+        raise TestFailure(f"love3: Κ4.Λ — her voice right after «Ως τον ορίζοντα», the old count gone ({tx[:10]})")
+    who = {x[1]: x[0] for x in m}
+    if who["…Τον βλέπω."] != "Ελένη (ασύρματος)" or who["Εφτά—"] != "Νίκος" or who["…τρία. Τέσσερα."] != "Άρης":
+        raise TestFailure(f"love3: Κ4.Λ — who counts ({who})")
+    a, b = seen.get("…Τον βλέπω."), seen.get("…Τον μετράω. Ένα. Δύο…")
+    if not a or not b or not a["vhf"] or not a["rx"] or a["pt"] or not a["ele"]["on"] or not b["ele"]["on"] or abs(b["ele"]["sync"] - 1) > .001:
+        raise TestFailure(f"love3: Κ4.Λ — the VHF lamp, no portrait, her pulse; loveSync(1) at «Ένα» ({a}, {b})")
+    e = ele()
+    if end != "idle" or pg.evaluate("() => S.f.eleSync") != 1 or not e["on"] or abs(e["sync"] - 1) > .001 or pg.evaluate("() => $('#vhf').classList.contains('on')"):
+        raise TestFailure(f"love3: Κ4.Λ — eleSync 1, the two rhythms together after it, the lamp off ({end}, {e})")
+    # eight beats together: her beats fall on his (the same period / phase) for the next few seconds
+    h0 = e["hits"]
+    pg.wait_for_timeout(4000)
+    e2 = ele()
+    if e2["hits"] <= h0 or abs(e2["sync"] - 1) > .001:
+        raise TestFailure(f"love3: Κ4.Λ — her pulse goes on with his ({e} → {e2})")
+    print(f"  [love3] Κ4.Λ: «Τον βλέπω. …Τον μετράω.», Νίκος «Εφτά—», sync 1 ({e2['hits'] - h0} hits in 4″), eleSync 1, the VHF lamp only while she speaks")
+    # the VHF lamp at 390x844 — inside the stage, clear of the subtitle and of the left exit sign (Ζ9ε2 μη-φραγμός 1)
+    pg.evaluate("() => { busy = false; dlReset(); idle(); CYC.go('4.Σ', {quiet: 1}); VHF = true; vhfShow(true); goto('harbor', 420, 450); render(); }")
+    for w, h in ((390, 844), (1280, 800)):
+        pg.set_viewport_size({"width": w, "height": h})
+        pg.wait_for_timeout(300)
+        for sc in ("harbor", "lamp", "tower"):
+            pg.evaluate("(s) => { goto(s, s === 'harbor' ? 420 : 400, 452); render(); }", sc)
+            pg.wait_for_timeout(150)
+            v = pg.evaluate(LOVE3_SIGN_JS)
+            if not v["on"] or not v["inside"] or v["sign"]:
+                raise TestFailure(f"love3: the VHF lamp at {w}x{h} in {sc} — inside the stage, clear of the left exit sign ({v})")
+    pg.set_viewport_size({"width": 1280, "height": 800})
+    pg.evaluate("() => { VHF = false; vhfShow(false); goto('lamp', 400, 452); render(); }")
+    # without the radio heard before (a load): one line of narration, then the same; alone: «Εφτά. Οκτώ.»
+    pg.evaluate(LOVE3_LAMP_JS, {})
+    pg.wait_for_timeout(100)
+    m, end, _ = lines()
+    need(m, "Ο ασύρματος στη ζώνη σου ξυπνά.", "…Τον βλέπω.", "…Τον μετράω. Ένα. Δύο…", "Εφτά. Οκτώ.")
+    tx = [x[1] for x in m]
+    if tx.index("Ο ασύρματος στη ζώνη σου ξυπνά.") + 1 != tx.index("…Τον βλέπω.") or "Εφτά—" in tx or "Οκτώ, Άρη." in tx or pg.evaluate("() => S.f.eleSync") != 1:
+        raise TestFailure(f"love3: Κ4.Λ without eleRadio / without Nikos ({tx[:12]})")
+    # late: slow, low (in the words), half a sync
+    pg.evaluate(LOVE3_LAMP_JS, {"late": 1, "eleRadio": 1})
+    m, end, seen = lines(watch=lambda t: t.startswith("Τον βλέπω. Αργά."))
+    need(m, "Τον βλέπω. Αργά. …Ένα. Δύο.", "Παράσιτα.", "…οκτώ.", "γερμένος στις Ξέρες")
+    s1 = list(seen.values())
+    e = ele()
+    if any(x[1] == "…Τον μετράω. Ένα. Δύο…" for x in m) or not s1 or abs(s1[0]["ele"]["sync"] - .5) > .001 or pg.evaluate("() => S.f.eleSync") != .5 or abs(e["sync"] - .5) > .001:
+        raise TestFailure(f"love3: Κ4.Λ late — «Αργά», Aris ends alone, loveSync .5, eleSync .5 ({s1}, {e})")
+    print("  [love3] Κ4.Λ: without the radio before (narration first), alone («Εφτά. Οκτώ.»), late (sync .5); the lamp clear of the exit sign at 390/1280")
+    # 2. the ✂ blackmail line at the crank (Κ4.Σ9): only with the radio heard, never late
+    r = pg.evaluate("""() => { busy = false; dlReset(); idle(); S.f.late = 0; S.f.eleRadio = 1; argosLast(); const a = DLC && DLC.lines ? DLC.lines.map(l => l[1]) : [];
+      busy = false; dlReset(); idle(); delete S.f.eleRadio; argosLast(); const b = DLC && DLC.lines ? DLC.lines.map(l => l[1]) : []; busy = false; dlReset(); idle();
+      try { SND.pulse.keep(false); SND.pulse.mech(null); SND.pulse.lone(null); } catch (e) {} return [a.some(t => t.startsWith('Το σκάφος του Λιμενικού, ΛΣ-412')), b.some(t => t.startsWith('Το σκάφος του Λιμενικού, ΛΣ-412'))]; }""")
+    if r != [True, False]:
+        raise TestFailure(f"love3: Κ4.Σ9 — the ΛΣ-412 line only after the radio ({r})")
+    # 3. Κ4.Α — the dawn: the pen offered back, the 'none' statement, the question waits with three answers; «Δεν θυμάμαι.» → 'say'
+    dawn = {"danai": 1, "danaiP": "prom", "eleRec": 1, "eleD": 0, "eleSl": 0, "eleAsk": 0, "eleConf": 0, "elePenB": 0, "eleNoneB": 0, "dawnDone": 0, "mk": "free", "eleAns": "none", "eleSync": 1, "late": 0}
+    pg.evaluate(DAWN_JS, {"sc": "harbor", "t": 340, "f": dawn})
+    pg.evaluate("() => { if (!has('pen')) give('pen'); drawInv(); SND.elePulse(false); dawnTalk(); }")
+    m, end, _ = lines()
+    need(m, "Βγάζεις το στυλό της από την τσέπη. Της το δίνεις.", "Κράτα το. Θα το θέλω πίσω. Από κοντά.", "Δεν μου είπες ποτέ γιατί ήρθες εσύ. …Δεν πειράζει. Ήρθες.")
+    opts = pg.locator("#opts .opt").all_inner_texts()
+    e = ele()
+    if end != "opts" or set(opts) != {"«Χτες.»", "«Δεν θυμάμαι.»", "«…»"} or "Πότε κοιμήθηκες" not in g.dlg_text() or not e["on"] or abs(e["sync"] - 1) > .001 \
+            or not pg.evaluate("() => has('pen') && S.f.elePenB === 1 && S.f.eleNoneB === 1"):
+        raise TestFailure(f"love3: Κ4.Α — the pen offered back (kept), the statement, three answers, her pulse sync 1 ({end}, {opts}, {e})")
+    if m[-1][0] == "Άρης":
+        raise TestFailure("love3: Κ4.Α — no answer said for him")
+    hold = pg.evaluate("() => { const h = window.__FAROS_HOLD; window.__FAROS_HOLD = 0; return h; }")
+    pg.wait_for_timeout(4000)
+    st = pg.evaluate("() => ({n: document.querySelectorAll('#opts .opt').length, sl: S.f.eleSl || null})")
+    pg.evaluate("(h) => { window.__FAROS_HOLD = h; }", hold)
+    if st != {"n": 3, "sl": None}:
+        raise TestFailure(f"love3: Κ4.Α — it waits (no timer) ({st})")
+    g.shoot("love3-ask")
+    # walk away at the question → Maria's touch: ↺ without the pen line (it was said)
+    ground(620, 470)
+    pg.wait_for_function("() => !document.querySelectorAll('#opts .opt').length && !moving", timeout=STEP_TIMEOUT)
+    g.expect("idle")
+    g.hit("maria", expect=None)
+    m, end, _ = lines()
+    if end != "opts" or "Ύπνος, Άρη. Πότε;" not in g.dlg_text() or any("στυλό" in x[1] or "Ήρθες." in x[1] for x in m) or len(pg.locator("#opts .opt").all_inner_texts()) != 3:
+        raise TestFailure(f"love3: Κ4.Α ↺ — the question in other words, the pen line not said twice ({[x[1] for x in m]}, {end})")
+    g.choose("«Δεν θυμάμαι.»", expect=None)
+    m, end, seen = lines(watch=lambda t: t == "05:43.")
+    need(m, "Αυτό τουλάχιστον είναι αλήθεια.", "Εμένα δεν με έγραψες ακόμα. Τι ώρα είναι;", "Κοιτάζει το ρολόι της.", "05:43.", "Και το γράφει.",
+         "Τα χέρια σας ακουμπούν στην κουπαστή. Κανείς δεν τα τραβάει.", "Για λίγο, κανείς δεν λέει τίποτα. Η θάλασσα μετράει για λογαριασμό σας.", "Η μικρή μέτραγε τον φάρο")
+    tx = [x[1] for x in m]
+    if tx.index("Και το γράφει.") > tx.index("Τα χέρια σας ακουμπούν στην κουπαστή. Κανείς δεν τα τραβάει.") or pg.evaluate("() => [S.f.eleSl, S.f.eleConf].join()") != "true,say" \
+            or "Κάτσε. Πριν σε κάτσει η αποβάθρα." in tx:
+        raise TestFailure(f"love3: Κ4.Α «Δεν θυμάμαι.» → eleSl 'true', eleConf 'say' ({tx[:8]})")
+    print("  [love3] Κ4.Α: pen offered back + 'none' statement, three answers wait; walk away → ↺ via Maria (no pen twice); «Δεν θυμάμαι.» → 05:43, 'say'")
+    # the pen line lost (walked away on it) → said at the start of the ↺; then a load (redo) → «…» → 'none'; late: sync .5 → 1 at «05:43»
+    pg.evaluate(DAWN_JS, {"sc": "harbor", "t": 340, "f": dict(dawn, eleAns="asked", eleSync=.5, danai=0)})
+    pg.evaluate("() => { busy = false; dlReset(); idle(); dawnTalk(); }")
+    for _ in range(60):
+        if "Βγάζεις το στυλό της" in pg.evaluate("() => $('#txt').textContent") or g.state() != "more":
+            break
+        pg.click("#dlg", position={"x": 6, "y": 6})
+    if "Βγάζεις το στυλό της" not in pg.evaluate("() => $('#txt').textContent"):
+        raise TestFailure("love3: Κ4.Α — the pen line comes before the question")
+    ground(620, 470)
+    pg.wait_for_function("() => !DLC && !moving", timeout=STEP_TIMEOUT)
+    if pg.evaluate("() => S.f.elePenB || 0"):
+        raise TestFailure("love3: Κ4.Α — walked away on the pen's narration: «Κράτα το» not said yet")
+    g.hit("maria", expect=None)
+    m, end, _ = lines()
+    tx = [x[1] for x in m]
+    if end != "opts" or "Κράτα το. Θα το θέλω πίσω. Από κοντά." not in tx or "Δεν μου είπες ποτέ" in " ".join(tx):
+        raise TestFailure(f"love3: Κ4.Α — the lost pen line said again before the question ({tx}, {end})")
+    pg.evaluate("() => { dlAway(); save(); resume(JSON.parse(localStorage.getItem('faros-z'))); }")
+    pg.wait_for_timeout(400)
+    g.expect("idle")
+    g.hit("maria", expect=None)
+    m, end, _ = lines()
+    if end != "opts" or "Ύπνος, Άρη. Πότε;" not in g.dlg_text() or any("Κράτα το" in x[1] for x in m):
+        raise TestFailure(f"love3: Κ4.Α after a load — asked again (redo), the pen not twice ({[x[1] for x in m]}, {end})")
+    e = ele()
+    if not e["on"] or abs(e["sync"] - .5) > .001:
+        raise TestFailure(f"love3: Κ4.Α after a late lamp — her pulse at .5 ({e})")
+    g.choose("«…»", expect=None)
+    m, end, _ = lines()
+    need(m, "Δεν απαντάς. Εκείνη δεν ξαναρωτάει.", "Κάτσε. Πριν σε κάτσει η αποβάθρα.", "Τα χέρια σας ακουμπούν στην κουπαστή.")
+    if pg.evaluate("() => [S.f.eleSl, S.f.eleConf].join()") != "none,none" or abs(ele()["sync"] - .5) > .001:
+        raise TestFailure(f"love3: Κ4.Α «…» → 'none' / 'none', the sync stays .5 ({pg.evaluate('() => [S.f.eleSl, S.f.eleConf]')})")
+    pg.evaluate(DAWN_JS, {"sc": "harbor", "t": 340, "f": dict(dawn, eleAns="asked", eleSync=.5, danai=0, elePenB=1)})
+    pg.evaluate("() => { busy = false; dlReset(); idle(); eleSleep(); }")
+    lines()
+    g.choose("«Δεν θυμάμαι.»", expect=None)
+    m, end, seen = lines(watch=lambda t: t == "05:43.")
+    if abs(list(seen.values())[0]["ele"]["sync"] - 1) > .001:
+        raise TestFailure(f"love3: Κ4.Α — «05:43» brings a late .5 to 1 ({seen})")
+    pg.evaluate(DAWN_JS, {"sc": "harbor", "t": 340, "f": dict(dawn, eleAns="asked", danai=0, elePenB=1)})
+    pg.evaluate("() => { busy = false; dlReset(); idle(); eleSleep(); }")
+    lines()
+    g.choose("«Χτες.»", expect=None)
+    m, end, _ = lines()
+    need(m, "Ψέματα. Αλλά ωραίο.", "Θα κοιμηθώ. Μετά τον καφέ. Στην κυρα-Μαρία — όταν ξημερώσει κανονικά.", "…Τον δικό μου σκέτο.")
+    if pg.evaluate("() => [S.f.eleSl, S.f.eleConf].join()") != "lie,coffee":
+        raise TestFailure("love3: Κ4.Α «Χτες.» → 'lie' / 'coffee'")
+    print("  [love3] Κ4.Α: the lost pen line again at the ↺; a load (redo) → «…» 'none'; late .5 → 1 at «05:43»; «Χτες.» → 'coffee'")
+    # 4. Κ4.Τ — free: his rhythm cut, hers steady (sync 0, ~72), «05:52… Δύο.»
+    pg.evaluate(DAWN_JS, {"sc": "vault", "x": 300, "y": 452, "ph": "4.Τ", "t": 345, "f": {"mk": "free", "dawnDone": 1, "eleD": 1, "eleSl": "true", "eleConf": "say", "cellGo": 0, "cellSeen": 0, "k4end": 0}})
+    pg.evaluate("() => { busy = false; dlReset(); idle(); SND.elePulse(true, {sync: 1}); SND.loveSync(1); window.__P3 = SND.pulse.state().breaks; cellFree(); }")
+    m, end, seen = lines(watch=lambda t: "love3-cell" if t.startswith("05:52") else t.startswith("Η πόρτα του κελιού"))
+    need(m, "Μέτρημα δεν είναι φροντίδα", "Ανοίγει το τετράδιο πάνω στο ράντζο. Γράφει. Δεν σε ρωτάει τίποτα.", "05:52. Κελί άδειο. Μάρτυρες: δύο.", "Σε κοιτάζει.", "Δύο.")
+    tx = [x[1] for x in m]
+    if tx.index("Ανοίγει το τετράδιο πάνω στο ράντζο. Γράφει. Δεν σε ρωτάει τίποτα.") < max(i for i, t in enumerate(tx) if "Μέτρημα δεν είναι φροντίδα" in t):
+        raise TestFailure("love3: Κ4.Τ — after «Μέτρημα δεν είναι φροντίδα»")
+    k = [v for t, v in seen.items() if t.startswith("05:52")]
+    d = [v for t, v in seen.items() if t.startswith("Η πόρτα")]
+    br = pg.evaluate("() => SND.pulse.state().breaks - window.__P3")
+    if not k or not k[0]["ele"]["on"] or k[0]["ele"]["sync"] != 0 or abs(k[0]["ele"]["bpm"] - 72) > 1.5 or k[0]["ele"]["stumbles"] != d[0]["ele"]["stumbles"] or br < 1 \
+            or not d[0]["ele"]["on"] or d[0]["ele"]["sync"] != 0:
+        raise TestFailure(f"love3: Κ4.Τ — his rhythm breaks (+{br}), hers goes on steady: sync 0, 72, no stumble ({d}, {k})")
+    # leave: she was not in the cell — on the quay, when he comes up, «Τι είδες κάτω;» — Aris answers with the hour (no waiting); her pen at the report
+    pg.evaluate(DAWN_JS, {"sc": "store", "x": 300, "y": 452, "ph": "4.Τ", "t": 345, "f": {"mk": "leave", "dawnDone": 1, "eleD": 1, "eleSl": "lie", "eleConf": "coffee", "cellGo": 0, "cellSeen": 0, "k4end": 0, "ele52": 0, "rep": 0, "repAsked": 0, "vlaDawn": 0}})
+    pg.evaluate("() => { busy = false; dlReset(); idle(); cellLeave(); }")
+    m, end, _ = lines()
+    if any("05:52" in x[1] for x in m):
+        raise TestFailure("love3: Κ4.Τ leave — she is not in the cell")
+    pg.evaluate("() => { busy = false; dlReset(); idle(); goto('harbor', 420, 450); render(); idle(); report(); }")
+    m, end, _ = lines()
+    need(m, "Τι είδες κάτω; Πες το μου με ώρα.", "Πέντε και πενήντα δύο.", "Το γράφει.", "Δεν πιάνεις το μολύβι της κυρα-Μαρίας. Βγάζεις το στυλό της.")
+    tx = [x[1] for x in m]
+    if end != "opts" or "Τι γράφεις;" not in g.dlg_text() or tx.index("Τι είδες κάτω; Πες το μου με ώρα.") + 1 != tx.index("Πέντε και πενήντα δύο.") \
+            or {x[0] for x in m if x[1] == "Τι είδες κάτω; Πες το μου με ώρα."} != {"Ελένη"}:
+        raise TestFailure(f"love3: Κ4.Τ leave — on the quay, answered with the hour, not a waiting question; then the report with her pen ({tx[:6]}, {end})")
+    pg.evaluate("() => { busy = false; dlReset(); idle(); report(1); }")
+    m2, _, _ = lines()
+    if any("Τι είδες κάτω" in x[1] or "Βγάζεις το στυλό" in x[1] for x in m2):
+        raise TestFailure("love3: the quay line and the pen line once")
+    print("  [love3] Κ4.Τ: free — ΣΠΑΣΙΜΟ for him, her pulse steady (sync 0, 72, no stumble), «05:52… Δύο.»; leave — on the quay «Πέντε και πενήντα δύο.»; Κ.1 her pen")
+    # 5. Κ.2 — «Εκείνη έγραψε τις ώρες. Εσύ;» once after rep 'a' (two wrongs justified/denied) → lost; the end without her pulse
+    pg.evaluate(DAWN_JS, {"sc": "tower", "x": 600, "y": 470, "ph": "5.Κ", "t": 370, "f": {"k4end": 1, "cellSeen": 1, "mk": "free", "rep": "a", "argosLog": 1, "lieL": 1, "eleD": 1, "eleConf": "coffee",
+        "verdict": 0, "reckon": 0, "bribe": 0, "proof": 0, "green": 0, "mConf": 0, "repSt": 0}})
+    pg.evaluate("() => { busy = false; dlReset(); idle(); $('#end').classList.remove('show'); SND.elePulse(true, {sync: 1}); reckoning(); }")
+    con = []
+    for _ in range(12):
+        m, end, _ = lines()
+        con += m
+        if end != "opts":
+            break
+        o = pg.locator("#opts .opt").all_inner_texts()
+        if "Έρχεσαι;" in g.dlg_text():
+            g.choose(o[1], expect=None)
+        else:
+            pg.locator("#opts .opt").nth(2 if len(con) % 2 else 1).click()
+            pg.wait_for_timeout(60)
+    if ele()["on"] and not pg.evaluate("() => document.querySelector('#end.show')"):
+        raise TestFailure("love3: Κ.2 — alone with his conscience, her pulse silent")
+    n = sum(1 for x in con if x[1] == "Εκείνη έγραψε τις ώρες. Εσύ;")
+    if n != 1 or {x[0] for x in con if x[1] == "Εκείνη έγραψε τις ώρες. Εσύ;"} != {"Η συνείδησή σου"}:
+        raise TestFailure(f"love3: Κ.2 — «Εκείνη έγραψε τις ώρες. Εσύ;» once, by the conscience ({n}, {[x[1] for x in con]})")
+    e = g.ending()
+    j = " ".join(e["after"])
+    if e["title"] != "Βυθισμένος στη μιζέρια" or "Η Ελένη διάβασε την επίσημη εκδοχή: «ο φύλακας αποκοιμήθηκε στη βάρδια του»." not in j or "Να 'χει δύο. Μην του πεις τίποτα.» Και δεν ξαναπήρε." not in j \
+            or e["after"][-2].startswith("Η Ελένη") is False or ele()["on"]:
+        raise TestFailure(f"love3: rep 'a' → lost, the loneliness paragraph before the last line, only his heart ({e['title']}, {e['after'][-2:]}, {ele()})")
+    g.shoot("love3-alone")
+    pg.click('#end [data-close="end"]')
+    # 6. the epilogue paragraph against the same ending without her: every verdict and every other paragraph unchanged
+    cases = [("clean", {"rep": "c", "proof": 1, "eleConf": "say"}, True, ["στο καφενείο της κυρα-Μαρίας, δύο καφέδες: ένας μέτριος, ένας σκέτος.", "Το στυλό στην τσέπη του.", "Στην πρώτη γραμμή, με το στυλό του: «05:43»."], ["Ήταν ο καφές"]),
+             ("forgiven", {"rep": "c", "proof": 1, "eleConf": "coffee"}, True, ["ένας σκέτος. Ήταν ο καφές που είχε πει.", "Το στυλό στην τσέπη του."], ["05:43"]),
+             ("clean", {"rep": "c", "mConf": 1, "eleConf": "say", "pen": 0}, True, ["Ένα στυλό, δανεικό από το ταμείο.", "Στην πρώτη γραμμή: «05:43»."], ["στην τσέπη του"]),
+             ("forgiven", {"rep": "b", "eleConf": "none"}, True, ["Έφερε δεύτερο παξιμάδι."], ["05:43", "Ήταν ο καφές"]),
+             ("lost", {"rep": "b"}, False, ["«βλάβη», «μηδέν θύματα από αμέλεια»."], []),
+             ("forgiven", {"rep": "b", "proof": 1}, False, ["«βλάβη»"], []),
+             ("forgiven", {"rep": "b", "bribe": 1}, False, ["«βλάβη»", "ένα καινούργιο στυλό, ίδιο με το πρώτο"], []),
+             ("lost", {"rep": "a", "bribe": 1}, False, ["«ο φύλακας αποκοιμήθηκε στη βάρδια του»"], []),
+             ("forgiven", {"rep": "a"}, False, ["Δεν τηλεφώνησε."], [])]
+    for v, f, hope, want, nott in cases:
+        r = pg.evaluate("""([v, f]) => { const base = {rep: 0, proof: 0, mConf: 0, green: 0, bribe: 0, eleConf: 0, mk: 'free', cellSeen: 1, eleD: 1, eleRec: 1, late: 0, verdict: 0};
+          const pen = f.pen !== 0; const o = Object.assign({}, base, f); delete o.pen;
+          const run = (ele) => { $('#end').classList.remove('show'); for (const k in o) { if (o[k] === 0) delete S.f[k]; else S.f[k] = o[k]; }
+            if (!ele) { delete S.f.eleD; delete S.f.eleRec; }
+            if (pen && !has('pen')) give('pen'); if (!pen && has('pen')) take('pen');
+            SND.elePulse(true, {sync: .3});
+            const R = {fix: 1, jus: v === 'lost' ? 1 : 0, den: 0, list: [['α', 'Το παραδέχτηκε']].concat(v === 'lost' ? [['β', 'Το δικαιολόγησε']] : [])};
+            if (v === 'clean') { R.fix = 0; R.list = []; }
+            ending(v, R);
+            return {t: $('#eT').textContent, s: $('#eV').textContent, after: [...document.querySelectorAll('#eP p')].map(p => p.textContent), lesson: $('#eL').textContent,
+              ele: SND.pulse.state().ele, verdict: S.f.verdict}; };
+          const a = run(false), b = run(true); return {a, b}; }""", [v, f])
+        a, b = r["a"], r["b"]
+        extra = [p for p in b["after"] if p not in a["after"]]
+        if a["t"] != b["t"] or a["s"] != b["s"] or a["lesson"] != b["lesson"] or a["verdict"] != b["verdict"] or len(b["after"]) != len(a["after"]) + 1 or len(extra) != 1 \
+                or b["after"][-2] != extra[0] or b["after"][-1] != a["after"][-1]:
+            raise TestFailure(f"love3: the epilogue ({v}, {f}) — only her paragraph added, before the last line; nothing else changes ({a['t']}/{b['t']}, {extra})")
+        if any(w not in extra[0] for w in want) or any(w in extra[0] for w in nott) or extra[0].startswith("Την Κυριακή") != hope:
+            raise TestFailure(f"love3: the epilogue ({v}, {f}) — {'hope' if hope else 'loneliness'}: {extra[0]!r}")
+        eh = b["ele"]
+        if hope and (not eh["on"] or abs(eh["sync"] - 1) > .001) or not hope and eh["on"]:
+            raise TestFailure(f"love3: the end card's rhythm ({v}, {f}) — hope: her pulse sync 1; loneliness: only his heart ({eh})")
+        if a["ele"]["on"]:
+            raise TestFailure(f"love3: no paragraph about her, no pulse of hers at the end ({v}, {f})")
+        bad = [p for p in qa_end_text(extra[0])]
+        if bad:
+            raise TestFailure(f"love3: the paragraph's typography {bad}")
+    g.shoot("love3-end")
+    pg.click('#end [data-close="end"]')
+    # the bribe: Κ.2 line once (after a denial)
+    pg.evaluate(DAWN_JS, {"sc": "tower", "x": 600, "y": 470, "ph": "5.Κ", "t": 370, "f": {"k4end": 1, "cellSeen": 1, "mk": "free", "rep": "b", "bribe": 1, "eleD": 1, "verdict": 0, "reckon": 0, "lieL": 0, "argosLog": 0, "proof": 0}})
+    pg.evaluate("() => { busy = false; dlReset(); idle(); $('#end').classList.remove('show'); reckoning(); }")
+    con = []
+    for _ in range(12):
+        m, end, _ = lines()
+        con += m
+        if end != "opts":
+            break
+        if "Έρχεσαι;" in g.dlg_text():
+            g.choose(pg.locator("#opts .opt").all_inner_texts()[0], expect=None)
+        else:
+            pg.locator("#opts .opt").nth(2).click()
+            pg.wait_for_timeout(60)
+    if sum(1 for x in con if x[1] == "Εκείνη έγραψε τις ώρες. Εσύ;") != 1:
+        raise TestFailure(f"love3: Κ.2 after the bribe — the line once ({[x[1] for x in con]})")
+    e = g.ending()
+    if "Και δεν ξαναπήρε." not in " ".join(e["after"]) or ele()["on"]:
+        raise TestFailure(f"love3: bribe — loneliness, only his heart ({e['title']})")
+    pg.click('#end [data-close="end"]')
+    # without rep 'a' / bribe: never
+    pg.evaluate(DAWN_JS, {"sc": "tower", "x": 600, "y": 470, "ph": "5.Κ", "t": 370, "f": {"k4end": 1, "cellSeen": 1, "mk": "free", "rep": "b", "bribe": 0, "eleD": 1, "verdict": 0, "reckon": 0, "lieL": 1}})
+    pg.evaluate("() => { busy = false; dlReset(); idle(); $('#end').classList.remove('show'); reckoning(); }")
+    con = []
+    for _ in range(12):
+        m, end, _ = lines()
+        con += m
+        if end != "opts":
+            break
+        pg.locator("#opts .opt").nth(1).click()
+        pg.wait_for_timeout(60)
+    if any(x[1] == "Εκείνη έγραψε τις ώρες. Εσύ;" for x in con):
+        raise TestFailure("love3: Κ.2 — only after rep 'a' or the bribe")
+    pg.evaluate("() => { $('#end').classList.remove('show'); }")
+    print(f"  [love3] Κ.2 once after rep 'a' / bribe; the epilogue: {len(cases)} cases — her paragraph only, verdicts and the rest unchanged; hope sync 1 / alone only his heart")
+    # saves: the new flags kept; an old save without them loads and plays
+    sv = pg.evaluate("() => { S.f.eleSync = 1; S.f.eleConf = 'say'; save(); const s = JSON.parse(localStorage.getItem('faros-z')); return [s.f.eleSync, s.f.eleConf]; }")
+    if sv != [1, "say"]:
+        raise TestFailure(f"love3: the new flags in the save ({sv})")
+    pg.evaluate("""() => { const s = JSON.parse(localStorage.getItem('faros-z')); for (const k of ['eleSync', 'eleConf', 'elePenB', 'eleNoneB', 'ele52', 'eleSl', 'eleAsk']) delete s.f[k];
+      busy = false; dlReset(); resume(s); }""")
+    pg.wait_for_timeout(500)
+    g.expect("idle")
+    # an old save at the dawn, before the question: it is asked, three answers
+    pg.evaluate(DAWN_JS, {"sc": "harbor", "t": 340, "f": {"eleRec": 1, "eleD": 1, "eleAsk": 1, "eleSl": 0, "dawnDone": 0, "mk": "free", "rep": 0, "verdict": 0, "k4end": 0, "cellGo": 0, "cellSeen": 0, "dock": 0, "reckon": 0, "bribe": 0}})
+    pg.evaluate("""() => { save(); const s = JSON.parse(localStorage.getItem('faros-z')); for (const k of ['eleSync', 'eleConf', 'elePenB', 'eleNoneB']) delete s.f[k];
+      busy = false; dlReset(); resume(s); }""")
+    pg.wait_for_timeout(400)
+    g.expect("idle")
+    g.hit("maria", expect=None)
+    m, end, _ = lines()
+    if end != "opts" or len(pg.locator("#opts .opt").all_inner_texts()) != 3 or not ele()["on"] or abs(ele()["sync"] - 1) > .001:
+        raise TestFailure(f"love3: an old save at the dawn — the question with three answers, sync 1 ({end}, {[x[1] for x in m]}, {pg.evaluate('() => [CYC.id(), S.scene, S.f.dawnDone, S.f.eleD, S.f.eleSl, S.f.prom, S.f.mk, JSON.stringify(S.f.dl||{})]')})")
+    g.choose("«Χτες.»", expect=None)
+    lines()
+    sub = [x for x in allL if any(w in x[1].lower() for w in LOVE_BANNED)]
+    if sub:
+        raise TestFailure(f"love3: the subtext is broken — {sub}")
+    print(f"  [love3] saves: eleSync/eleConf kept; old saves load (the dawn question asked again with three answers); {len(allL)} lines, subtext kept ({time.time() - t0:.0f}s)")
+
+
+def qa_end_text(t):
+    return _qa_text_rules("love3", t)
+
+
+def run_love3(browser, base_url, page_path, label):
+    b2 = browser.browser_type.launch(headless=True, args=AUDIO_FLAGS)
+    try:
+        return _run_simple(b2, base_url, page_path, label, "love3", check_love3)
+    finally:
+        b2.close()
+
+
 def run_pex(browser, base_url, page_path, label):
     t0 = time.time()
     r = {"label": label, "path": "pex", "ok": False, "ending": None, "errors": []}
@@ -12753,7 +13192,7 @@ def main():
                       ("title", run_title), ("endings", run_endings), ("epilogue", run_epilogue), ("omens", run_omens), ("puzzles", run_puzzles), ("audio", run_audio),
                       ("ambience", run_ambience), ("foley", run_foley), ("argos", run_argos),
                       ("music", run_music), ("menu", run_menu), ("a11y", run_a11y), ("perf", run_perf), ("qa", run_qa), ("tension", run_tension),
-                      ("walkaway", run_walkaway), ("loudness", run_loudness), ("cycles", run_cycles), ("k1", run_k1), ("k2", run_k2), ("k3", run_k3), ("k4", run_k4), ("cafe", run_cafe), ("rocks", run_rocks), ("combine", run_combine), ("women", run_women), ("eleni", run_eleni), ("z10", run_z10), ("love1", run_love1), ("love2", run_love2)]
+                      ("walkaway", run_walkaway), ("loudness", run_loudness), ("cycles", run_cycles), ("k1", run_k1), ("k2", run_k2), ("k3", run_k3), ("k4", run_k4), ("cafe", run_cafe), ("rocks", run_rocks), ("combine", run_combine), ("women", run_women), ("eleni", run_eleni), ("z10", run_z10), ("love1", run_love1), ("love2", run_love2), ("love3", run_love3)]
             for cname, fn in checks:
                 if (only and cname not in only) or (cname == "nav" and args.no_nav):
                     continue

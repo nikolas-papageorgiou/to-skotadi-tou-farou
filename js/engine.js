@@ -451,7 +451,8 @@ function ask(w,t,list,pre,o){
   shown.forEach(x=>{const b=document.createElement('button');b.className='opt'+(x.c?' '+x.c:'');b.textContent=x.t;   // Ε3: x.c = 'seen' (a question already asked: faded, still clickable)
    if(x.c==='seen')b.setAttribute('aria-description','ειπώθηκε ήδη');
    b.onclick=ev=>{ev.stopPropagation();if(DLC===c)dlPick(c,x)};opts.append(b)});
-  dlgView();if(typeof kbOpts==='function')kbOpts()};
+  dlgView();if(typeof kbOpts==='function')kbOpts();
+  if(typeof o.onAsk==='function')try{o.onAsk()}catch(e){console.warn('onAsk',e)}};   /* Ζ9ε3: what the world does as the question itself shows (her pulse with her voice) */
  if(o.redo)go.fin={fn:o.redo,re:1};   /* a cut before the question: after a load the question is asked again (with its ↺) */
  pre&&pre.length?say(pre,go,{key,phone:o.phone,onLeave:o.onLeave}):go();   /* Ζ9ε2: what the world does if he walks off during the lines before it */
 }
