@@ -13219,6 +13219,14 @@ def check_intro(g, touch=False):
     def S_():
         return pg.evaluate(INTRO_STATE_JS)
 
+    def wait_txt(part, ms, why):
+        """wait until the line on screen holds `part` (lines run by themselves)"""
+        for _ in range(ms // 100):
+            if part in (st().get("txt") or ""):
+                return
+            pg.wait_for_timeout(100)
+        raise TestFailure(f"intro ({tag}): {why}: {st()}")
+
     def press_at(x, y):
         if touch:
             cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y, "id": 1}]})
@@ -13378,16 +13386,15 @@ def check_intro(g, touch=False):
         raise TestFailure(f"intro ({tag}): the question should wait (no timer, no answer given): {d}")
     shot("ask")
     if touch:
-        # the three answers (each a «yes»; vlaQ)
-        for i, (want, reply) in enumerate([("go", "Καλά."), ("sleep", "Το ξέρω."), ("pavlos", "Αυτό δεν θα το γράψω")]):
+        # the three answers (a real choice: go / only with a written order / no; vlaQ)
+        for i, (want, reply) in enumerate([("go", "Ευχαριστώ, Άρη."), ("order", "Αν το θέλεις έτσι"), ("no", "Θα τον ξυπνήσω")]):
             if i:
                 pg.evaluate("() => { delete S.f.vlaQ; dlReset(); busy = false; idle(); vlaAsk(); }")
                 wait("() => DLC && DLC.kind === 'ask'")
             b = pg.locator("#opts .opt").nth(i).bounding_box()
             press_at(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2)
             wait(f"() => S.f.vlaQ === '{want}'", 4000, f"answer {i + 1}")
-            if reply not in st()["txt"]:
-                raise TestFailure(f"intro (390): the reply to answer {i + 1}: {st()}")
+            wait_txt(reply, 12000, f"the reply to answer {i + 1}")
         quiet(why="(her last lines)")
         if not S_()["f"].get("vla0"):
             raise TestFailure("intro (390): vla0 after the call")
@@ -13421,16 +13428,31 @@ def check_intro(g, touch=False):
     d = st()
     if d["txt"] != "Άρη; Είσαι ακόμα εκεί; Χρειάζομαι μια απάντηση. Μπορείς να πας;" or len(d["opts"]) != 3:
         raise TestFailure(f"intro: the ↺: {d}")
-    pg.locator("#opts .opt").nth(2).click()
-    wait("() => S.f.vlaQ === 'pavlos'", 4000, "the answer")
-    if "Αυτό δεν θα το γράψω πουθενά" not in st()["txt"]:
-        raise TestFailure(f"intro: her reply: {st()}")
-    if S_()["goal"] != "Στην αποβάθρα στη μιάμιση. Πρώτα η στολή και ο ασύρματος.":
-        raise TestFailure(f"intro: the goal after the call: {S_()['goal']!r}")
+    pg.locator("#opts .opt").nth(2).click()   # «Όχι. Πάρτε τον Παύλο» — the refusal, and its way back
+    wait("() => S.f.vlaQ === 'no'", 4000, "the answer")
+    wait_txt("Θα τον ξυπνήσω", 12000, "her reply to the «no»")
+    if S_()["goal"] != "Να κοιμηθώ. Ο Παύλος θα πάει.":
+        raise TestFailure(f"intro: the goal after the «no»: {S_()['goal']!r}")
     quiet(why="(her last lines)")
     s = S_()
     if not s["f"].get("vla0"):
         raise TestFailure(f"intro: vla0 after the call: {s['f']}")
+    hs("door")
+    wait("() => DLC && DLC.key === 'home:door'")
+    if st()["txt"] != "Είπα όχι. Ύπνος.":
+        raise TestFailure(f"intro: the door after the «no»: {st()}")
+    quiet()
+    wait("() => S.f.pavSms === 1", 40000, "Παύλος' message never came (20″ after the «no»)")
+    wait_txt("Παύλος: Ξεκινάω", 8000, "the message on screen")
+    quiet(why="(the message)")
+    if not S_()["goal"].startswith("Ο Παύλος ξεκίνησε"):
+        raise TestFailure(f"intro: the goal after the message: {S_()['goal']!r}")
+    hs("phone")
+    wait("() => S.f.vlaBack === 1", 6000, "he never called her back")
+    wait_txt("γυρίσει στο μωρό του", 12000, "his call back")
+    if S_()["goal"] != "Στην αποβάθρα στη μιάμιση. Πρώτα η στολή και ο ασύρματος.":
+        raise TestFailure(f"intro: the goal after the call back: {S_()['goal']!r}")
+    quiet(why="(her last lines, again)")
     # 7. the door without the uniform; the uniform; the door without the VHF; the VHF (on the belt, not in the satchel)
     hs("door")
     wait("() => DLC && DLC.key === 'home:door'")
@@ -13463,7 +13485,7 @@ def check_intro(g, touch=False):
     wait("() => S.scene === 'harbor' && __FAROS_CYC().id === '0.Π'", 8000, "the bridge to Π1")
     s = S_()
     f = s["f"]
-    want = {"vla0": 1, "vlaQ": "pavlos", "uniform": 1, "vhf": 1, "hLamp": 1, "hWin": 1, "hAlarm": 1, "hint0": 1, "elePenM": 1}
+    want = {"vla0": 1, "vlaQ": "no", "vlaBack": 1, "pavSms": 1, "uniform": 1, "vhf": 1, "hLamp": 1, "hWin": 1, "hAlarm": 1, "hint0": 1, "elePenM": 1}
     bad = {k: f.get(k) for k, v in want.items() if f.get(k) != v}
     if bad or s["t"] != 130 or "02:10" not in s["clk"] or "επόμενο σκάφος 03:40" not in s["clk"] or s["inv"]:
         raise TestFailure(f"intro: Π1 after the house: bad={bad} t={s['t']} clk={s['clk']!r} inv={s['inv']}")
@@ -13476,7 +13498,7 @@ def check_intro(g, touch=False):
     pg.evaluate("() => { dlReset(); busy = false; idle(); tick(1); }")
     if pg.evaluate("() => S.t") != 131:
         raise TestFailure(f"intro: the night's clock should run from 02:10 on: {pg.evaluate('() => S.t')}")
-    print(f"  [intro] home → lamp → ring → call (away ↩, away ↺ 15″) → «pavlos» → uniform, VHF → card 01:25 → Π1 02:10; lum {lum0:.0f}→{lum1:.0f}; glow {gl}")
+    print(f"  [intro] home → lamp → ring → call (away ↩, away ↺ 15″) → «no» → Παύλος' message → call back → uniform, VHF → card 01:25 → Π1 02:10; lum {lum0:.0f}→{lum1:.0f}; glow {gl}")
 
 
 def run_intro(browser, base_url, page_path, label):

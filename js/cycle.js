@@ -103,7 +103,7 @@ const CYC=(()=>{
      vlaPick); the rain on the glass; the light warm while the lamp burns. Sub-phases in S.cyc.sub: a (the house) — b, c in Ζ11β1. */
   '0.Π0':{rate:0,rain:[.55,.55],rs:10,light:()=>typeof hmLamp==='function'&&hmLamp()?'warm':'indoor',wh:0,rhy:['calm',46,'4/4'],human:1,
    get want(){const f=typeof S!=='undefined'&&S&&S.f||{};return {bpm:f.vlaOn?56:46,meter:'4/4',den:1,human:true}},
-   goal:()=>{const f=S.f;return f.vlaQ?(f.uniform&&f.vhf?'Στην αποβάθρα του νοσοκομείου, στη μιάμιση. Η πόρτα.':'Στην αποβάθρα στη μιάμιση. Πρώτα η στολή και ο ασύρματος.')
+   goal:()=>{const f=S.f;if(f.vlaQ==='no'&&!f.vlaBack)return f.pavSms?'Ο Παύλος ξεκίνησε, κι η Άννα έμεινε μόνη με το μωρό. Το κινητό.':'Να κοιμηθώ. Ο Παύλος θα πάει.';return f.vlaQ?(f.uniform&&f.vhf?'Στην αποβάθρα του νοσοκομείου, στη μιάμιση. Η πόρτα.':'Στην αποβάθρα στη μιάμιση. Πρώτα η στολή και ο ασύρματος.')
     :f.vlaRing?'Το κινητό. Η λιμενάρχισσα, η κυρία Βλάχου, στη γραμμή.':'Να σβήσω τη λάμπα και να κοιμηθώ. Αύριο, βάρδια στις οχτώ.'}},
   '0.Π':{rate:1,rain:[.35,.35],light:'moon',wh:0,rhy:['calm',52,'4/4'],want:{bpm:52,meter:'4/4',den:1},
    goal:'Τι έγινε απόψε; Κάποιος στο λιμάνι θα ξέρει.'},

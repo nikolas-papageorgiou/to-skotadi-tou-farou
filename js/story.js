@@ -2048,12 +2048,15 @@ function storyReset(){if(typeof HOME!=='undefined'){clearInterval(HOME.vib);HOME
    standing still (homeTick) — after her «↩». Her question «Μπορείς να πας;» WAITS (no timer, no answer for him); set aside, it comes
    back with its ↺ («Άρη; Είσαι ακόμα εκεί; …»). Her last lines after the answer are a cinematic (they go on while he dresses). Then the
    uniform (S.f.uniform), the VHF on the belt (S.f.vhf — never an item in the satchel: §13 Κ3.Τ), the door's refusals, and the door:
-   «Κλειδώνεις πίσω σου.» and the card «Μία και είκοσι πέντε…» (01:25). Flags: hLamp, hAlarm, hWin, hFrame, vla0, vlaQ ('go' | 'sleep'
-   | 'pavlos'), uniform, vhf (+ the working ones: hint0, hDark, vlaRing, vlaOn, homeOut). Tests and ?intro=0 skip all of it:
+   «Κλειδώνεις πίσω σου.» and the card «Μία και είκοσι πέντε…» (01:25). Flags: hLamp, hAlarm, hWin, hFrame, vla0, vlaQ ('go' | 'order' | 'no', + vlaBack, pavSms
+   ), uniform, vhf (+ the working ones: hint0, hDark, vlaRing, vlaOn, homeOut). Tests and ?intro=0 skip all of it:
    newGame({intro:false}) / window.skipIntro() / window.__FAROS_INTRO = 0 give the night that began at the quay before Ζ11α. */
 const INTRO=()=>{try{if(new URLSearchParams(location.search).get('intro')==='0')return false}catch(e){}const v=window.__FAROS_INTRO;return !(v===0||v==='0'||v===false)};
 window.skipIntro=()=>newGame({intro:false});
-const homeFresh=()=>({t:0,acts:new Set(),act2:null,lampAt:null,still:0,vib:0});
+const homeFresh=()=>({t:0,acts:new Set(),act2:null,lampAt:null,still:0,vib:0,noAt:null});
+/* Ζ11α (Νίκος): «Μπορείς να πας;» is a real choice — 'go', 'order' (only with a written order: he covers himself), 'no' (he refuses;
+   Παύλος goes instead — until Άρης calls her back himself, f.vlaBack). Going = answered, and not a standing «no». */
+function vlaGoing(f){f=f||S.f;return !!f.vlaQ&&(f.vlaQ!=='no'||!!f.vlaBack)}
 let HOME=homeFresh();
 /* the one note on how to play — small, bottom right, once (SCENARIO §3.0: moved here from Π1); a tap or ~16″ takes it away */
 function hintEl(){let e=document.getElementById('hint0');if(e)return e;e=document.createElement('div');e.id='hint0';e.className='hint0';e.setAttribute('role','status');
@@ -2088,6 +2091,8 @@ function homeAct(id){if(S.f.vlaRing)return;HOME.acts.add(id);if(HOME.acts.size>=
 /* every frame in 0.Π0 (js/cycle.js frame): the ring's three triggers, the call or its question coming back after 15″ standing still */
 function homeTick(dt){if(!S||S.scene!=='home')return;const f=S.f;HOME.t+=dt;
  const free=!busy&&!DLC&&!cuIsOpen()&&!document.querySelector('.ov.show')&&!(typeof bagIsOpen==='function'&&bagIsOpen());
+ if(f.vlaQ==='no'&&!f.vlaBack&&f.vla0&&!f.pavSms){if(HOME.noAt==null)HOME.noAt=HOME.t;
+  if(HOME.t-HOME.noAt>=20&&!busy&&!DLC&&!cuIsOpen())pavSms();return}
  if(!f.vlaRing){if(!f.hint0)return;
   const go=(HOME.lampAt!=null&&HOME.t-HOME.lampAt>=3)||(HOME.act2!=null&&HOME.t-HOME.act2>=20)||HOME.t>=90;
   if(go&&free)homeRing();return}
@@ -2095,6 +2100,16 @@ function homeTick(dt){if(!S||S.scene!=='home')return;const f=S.f;HOME.t+=dt;
  if(pend&&free&&!moving){HOME.still+=dt;if(HOME.still>=15){HOME.still=0;CTX='home:phone';try{dlResume('home:phone')}finally{CTX=null}}}else HOME.still=0}
 /* the buzz of the phone on the night table: a figure that comes back every 2.6 s (two pulses), at the level of the rest */
 function homeVib(on){clearInterval(HOME.vib);HOME.vib=0;if(!on)return;const b=()=>{try{sfx('vibrate',{n:2,x:387})}catch(e){}};b();HOME.vib=setInterval(()=>{if(!S||!S.f.vlaRing||S.f.vlaOn||S.scene!=='home'){clearInterval(HOME.vib);HOME.vib=0;return}b()},2600)}
+/* after the «no»: Παύλος writes — rhythm (a stumble, two buzzes at the level of the rest), never level */
+function pavSms(){const f=S.f;if(f.pavSms)return;f.pavSms=1;try{SND.pulse.stumble()}catch(e){}try{sfx('vibrate',{n:2,x:387})}catch(e){}render();CYC.paint();save();
+ say([['','Το κινητό δονείται δύο φορές. Μήνυμα.'],
+  ['','«Παύλος: Ξεκινάω για την αποβάθρα. Η μικρή ανέβασε πάλι πυρετό, η Άννα θα μείνει μόνη μαζί της. Μην ανησυχείς, θα τα καταφέρω.»'],
+  [A,'…'],[A,'Μισή ώρα δρόμο, μέσα στη βροχή. Και το μωρό με πυρετό.']],null,{key:null})}
+/* he calls her back: from here on the night is the same as a «yes» — but it was not his first answer */
+function vlaBackCall(){const f=S.f;if(f.vlaBack)return;f.vlaBack=1;render();CYC.paint();save();
+ say([['','Παίρνεις τη Βλάχου. Σηκώνει με το πρώτο χτύπημα.'],[VL,'Βλάχου.'],
+  [A,f.pavSms?'Εγώ, ο Άρης. Πείτε στον Παύλο να γυρίσει στο μωρό του. Πάω εγώ.':'Εγώ, ο Άρης. Το ξανασκέφτηκα. Πάω εγώ. Αφήστε τον Παύλο.'],
+  [VL,'…'],[VL,f.pavSms?'Του το λέω τώρα. Είχε ήδη βγει.':'Καλά. Δεν τον είχα πάρει ακόμα.'],...VLA_LAST],null,{key:null})}
 function homeRing(){const f=S.f,dark=!hmLamp();f.vlaRing=1;
  try{SND.pulse.stumble()}catch(e){}   /* one beat out of place — rhythm, never level (§0 Β) */
  homeVib(true);render();
@@ -2127,18 +2142,20 @@ function vlaTalk(){const f=S.f;
   [VL,'Δεν σε διατάζω, Άρη. Είσαι εκτός βάρδιας. Σε ρωτάω.']],vlaAsk,{key:'home:phone'})}
 const VLA_NOTE='00:40 — Η Βλάχου: ο φάρος της Αλκυόνης σβηστός από τις 23:10. Η «Γαλήνη» του Λευτέρη στις Ξέρες, ο Λευτέρης αγνοείται. Ο Στάθης με πυρετό, τον φέρνει η γιατρός στη Σύρο. Το σύστημα του φάρου λέει «καμία βλάβη». Ο «Άγιος Νικόλαος» περνά στις 03:40, χωρίς ασύρματο. Αποβάθρα στη 01:30.';
 /* «Μπορείς να πας;» — waits for the player (§0 Γ: no timer, no answer for him); set aside, back with its ↺ (the phone's touch, or 15″) */
+const VLA_LAST=[[VL,'Λοιπόν. Στη μιάμιση, στην αποβάθρα του νοσοκομείου, στην άκρη του λιμανιού. Η γιατρός λέγεται Ελένη.'],
+ [VL,'Στο νησί πήγαινε πρώτα στην κυρα-Μαρία, στο καφενείο. Τους ξέρει όλους. Θα σου πει πώς μπαίνεις στον φάρο.'],
+ [VL,'Θα ειδοποιήσω και το σύστημα του φάρου ότι έρχεσαι. Θα του δώσω και το κινητό σου, να σε βρίσκει αν δει κάτι.'],
+ [VL,'Πάρε και τον ασύρματο. Στο στενό το κινητό πιάνει όποτε θέλει.'],
+ [VL,'Κι όταν φτάσεις, κοίτα το ρολόι σου. Θέλω ώρες. Γραπτώς, το πρωί.'],
+ ['','Κλείνει πριν προλάβεις να πεις «καληνύχτα».'],[A,'Τρεις και σαράντα. …Εντάξει.']];
 function vlaAsk(){const f=S.f;note(VLA_NOTE);
- const pick=(v,lines)=>()=>{f.vlaQ=v;render();CYC.paint();
-  say([...lines,[VL,'Λοιπόν. Στη μιάμιση, στην αποβάθρα του νοσοκομείου, στην άκρη του λιμανιού. Η γιατρός λέγεται Ελένη.'],
-   [VL,'Στο νησί πήγαινε πρώτα στην κυρα-Μαρία, στο καφενείο. Τους ξέρει όλους. Θα σου πει πώς μπαίνεις στον φάρο.'],
-   [VL,'Θα ειδοποιήσω και το σύστημα του φάρου ότι έρχεσαι. Θα του δώσω και το κινητό σου, να σε βρίσκει αν δει κάτι.'],
-   [VL,'Πάρε και τον ασύρματο. Στο στενό το κινητό πιάνει όποτε θέλει.'],
-   [VL,'Κι όταν φτάσεις, κοίτα το ρολόι σου. Θέλω ώρες. Γραπτώς, το πρωί.'],
-   ['','Κλείνει πριν προλάβεις να πεις «καληνύχτα».'],[A,'Τρεις και σαράντα. …Εντάξει.']],vlaEnd,{key:null})};   /* a cinematic: it goes on while he dresses */
+ const pick=(v,lines,tail)=>()=>{f.vlaQ=v;render();CYC.paint();
+  say([...lines,...(tail||VLA_LAST)],vlaEnd,{key:null})};   /* a cinematic: it goes on while he dresses */
  ask(VL,'Μπορείς να πας;',[
-  {t:'«Πάω. Σε δέκα λεπτά είμαι κάτω.»',fn:pick('go',[[VL,'Καλά.']])},
-  {t:'«Έτσι κι αλλιώς δεν κοιμάμαι.»',fn:pick('sleep',[[VL,'Το ξέρω. Γι\' αυτό πήρα εσένα πρώτο.']])},
-  {t:'«Αφήστε τον Παύλο με το μωρό. Πάω εγώ.»',fn:pick('pavlos',[[VL,'Αυτό δεν θα το γράψω πουθενά. …Ευχαριστώ.']])}
+  {t:'«Πάω. Σε δέκα λεπτά είμαι κάτω.»',fn:pick('go',[[VL,'Καλά. Ευχαριστώ, Άρη.']])},
+  {t:'«Πάω — αν μου το δώσετε γραπτώς. Διαταγή, με ώρα.»',fn:pick('order',[[VL,'…'],[VL,'Λοιπόν. Αν το θέλεις έτσι. Θα την έχεις στο κινητό πριν φτάσεις στην αποβάθρα.']],
+   [...VLA_LAST,['','Το κινητό δονείται. «ΔΙΑΤΑΓΗ ΥΠΗΡΕΣΙΑΣ — 00:47. Λιμενοφύλακας Άρης: μετάβαση στην Αλκυόνη, έλεγχος του φάρου.»'],[A,'Με ώρα. Αν στραβώσει, δεν το αποφάσισα εγώ.']])},
+  {t:'«Όχι. Πάρτε τον Παύλο — η επιφυλακή είναι δική του.»',fn:pick('no',[[VL,'…'],[VL,'Έχεις δίκιο. Είναι δική του. Θα τον ξυπνήσω.'],[VL,'Καληνύχτα, Άρη.'],['','Κλείνει.']],[])}
  ],null,{key:'home:phone',redo:'vlaAsk',reT:'Άρη; Είσαι ακόμα εκεί; Χρειάζομαι μια απάντηση. Μπορείς να πας;'})}
 function vlaEnd(){const f=S.f;if(f.vla0)return;f.vla0=1;note(VLA_NOTE);render();CYC.paint();save()}
 /* the small acts (SCENARIO §3.0 Π0α), before and after the call */
@@ -2149,7 +2166,7 @@ function homeWin(){const f=S.f;
  say([['','Βροχή στο τζάμι. Κάτω, τα φώτα της Ερμούπολης και δύο καράβια δεμένα στο λιμάνι.'],['','Νότια, πέρα από το λιμάνι, η θάλασσα είναι μαύρη ως τον ορίζοντα.'],
   [A,'Κάθε βράδυ από εδώ φαίνεται ένα φως, μακριά, χαμηλά. Ο φάρος της Αλκυόνης.'],[A,'Μία αναλαμπή κάθε οχτώ δευτερόλεπτα. Τις μετράω ώσπου να με πάρει ο ύπνος.'],[A,'Απόψε δεν φαίνεται. Η βροχή, μάλλον.']])}
 function homeAlarm(){const f=S.f;
- if(f.vlaQ)return say([[A,'Εφτά. Δεν θα χρειαστεί.']]);
+ if(f.vlaQ)return say([[A,vlaGoing(f)?'Εφτά. Δεν θα χρειαστεί.':'Εφτά. Αν κλείσω μάτι.']]);
  if(f.hAlarm)return say([['','Κουρδισμένο για τις εφτά.']]);
  f.hAlarm=1;homeAct('alarm');try{sfx('key',{x:hx})}catch(e){}
  say([['','Ένα παλιό ξυπνητήρι με κλειδί. Το κουρδίζεις για τις εφτά.'],[A,'Εφτά. Έξι ώρες ύπνος — αν έρθει.']])}
@@ -2157,18 +2174,19 @@ function homeFrame(){const f=S.f;if(!f.hFrame){f.hFrame=1;homeAct('frame');
   return say([['','Στο ράφι, μια κορνίζα γυρισμένη ανάποδα. Από τον χειμώνα που ήρθες από τη Σχοινούσα δεν την έχεις γυρίσει.'],[A,'Όχι απόψε.']])}
  say([[A,'Όχι απόψε.']])}
 function homeUniform(){const f=S.f;
- if(!f.vlaQ){homeAct('uniform');return say([[A,'Η στολή. Για αύριο.']])}
+ if(!vlaGoing(f)){homeAct('uniform');return say([[A,'Η στολή. Για αύριο.']])}
  if(f.uniform)return say([['','Η καρέκλα, άδεια. Τη στολή τη φοράς.']]);
  f.uniform=1;render();try{sfx('paper',{x:hx})}catch(e){}save();
  say([['',hmLamp()?'Ντύνεσαι. Τα κουμπιά τα βρίσκεις από μνήμης.':'Ντύνεσαι στο σκοτάδι. Τα κουμπιά τα βρίσκεις από μνήμης.']])}
 function homeRadio(){const f=S.f;
- if(!f.vlaQ){homeAct('radio');return say([[A,'Ο φορητός ασύρματος της υπηρεσίας. Φορτίζει. Πέντε βατ· στη θάλασσα πιάνει μόνο λίγα μίλια, αλλά δεν κόβεται ποτέ.']])}
+ if(!vlaGoing(f)){homeAct('radio');return say([[A,'Ο φορητός ασύρματος της υπηρεσίας. Φορτίζει. Πέντε βατ· στη θάλασσα πιάνει μόνο λίγα μίλια, αλλά δεν κόβεται ποτέ.']])}
  if(f.vhf)return say([['','Η βάση, άδεια. Ο ασύρματος είναι στη ζώνη σου.']]);
  f.vhf=1;render();try{sfx('key',{x:hx})}catch(e){}save();   /* on the belt — never in the satchel (§13 Κ3.Τ) */
  say([['','Τον βγάζεις από τη βάση και τον κουμπώνεις στη ζώνη. Κανάλι 16, το κανάλι κινδύνου.'],[A,'Στη θάλασσα, μόνο αυτός δεν κόβεται.']])}
 function homePhone(){const f=S.f;
  if(f.vlaRing&&!f.vlaOn)return vlaPick();   /* he answers before the ring's lines are over */
  if(f.vlaOn&&!f.vlaQ){DLRE=true;try{vlaAsk()}finally{DLRE=false}return}   /* nothing left unsaid: her question again, with its ↺ */
+ if(f.vlaQ==='no'&&!f.vlaBack){if(f.vla0)return vlaBackCall();return}   /* her last words are still running, or: he calls her back */
  if(f.vla0)return say([[A,'Η Βλάχου έκλεισε. Στη μιάμιση, στην αποβάθρα.']]);
  if(f.vlaOn)return;   /* her last lines are still running */
  homeAct('phone');say([[A,'Δώδεκα και σαράντα. Κανένα μήνυμα. Καλά.']])}
@@ -2181,6 +2199,7 @@ function homeLamp(){const f=S.f;
 function homeDoor(){const f=S.f;
  if(!f.vlaRing){homeAct('door');return say([[A,'Πουθενά δεν πάω. Ύπνος.']])}
  if(!f.vlaQ)return say([[A,'Πρώτα να της απαντήσω.']]);
+ if(!vlaGoing(f))return say([[A,f.pavSms?'Πρώτα να ξαναπάρω τη Βλάχου.':'Είπα όχι. Ύπνος.']]);
  if(!f.uniform)return say([[A,'Με τις παντόφλες; Πρώτα η στολή.']]);
  if(!f.vhf)return say([[A,'Κι ο ασύρματος. Χωρίς αυτόν, στη θάλασσα είμαι κουφός.']]);
  homeLeave()}
