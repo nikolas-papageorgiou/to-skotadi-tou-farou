@@ -8610,14 +8610,26 @@ def check_walkaway(g, touch=False):
     #    then exactly the unsaid lines; the fuse only once they are really over; then his question waits, walking away never answers
     #    it, it comes back with «↺» and waits again
     touch_hs("toBeach")
-    for _ in range(80):   # Π3 (the figure on the path) plays on the way — a cinematic; the tap hurries it
+    # Ζ10 (Κριτής Ζ9ε3, μη-φραγμός 4): a deadline in wall time (it was 80 × 150 ms ≈ 12″ plus the evaluates, once too short under
+    # load) and one more tap on the exit if he stands idle in the harbour for 3″ (the walk to the exit never started, e.g. the tap
+    # landed while Π3 was taking the stage) — what is checked is the same: he gets to the beach, the lines on the way only hurried
+    t_end, idle_since, retaps = time.time() + 45, None, 0
+    while True:   # Π3 (the figure on the path) plays on the way — a cinematic; the tap hurries it
         if pg.evaluate("() => S.scene === 'beach' && !moving"):
             break
-        if st()["st"] == "line":
+        s = st()
+        if s["st"] == "line":
             hurry()
+        idle_now = s["st"] == "idle" and pg.evaluate("() => S.scene === 'harbor' && !moving && !busy")
+        idle_since = (idle_since or time.time()) if idle_now else None
+        if idle_since and time.time() - idle_since > 3 and retaps < 1:
+            retaps += 1
+            idle_since = None
+            print(f"  [walkaway {tag}] step 5: idle in the harbour — the exit tapped again")
+            touch_hs("toBeach")
+        if time.time() > t_end:
+            raise TestFailure(f"walkaway ({tag}): never reached the beach ({st()})")
         pg.wait_for_timeout(150)
-    else:
-        raise TestFailure(f"walkaway ({tag}): never reached the beach ({st()})")
     settle()
     pg.evaluate("() => { S.f.oiled = 1; }")   # Ζ9γ1: the lantern already filled (the combination: --only combine, the paths)
     pg.locator('#inv [data-k="lantern"]').click() if not touch else pg.locator('#inv [data-k="lantern"]').tap()
@@ -10713,11 +10725,11 @@ def check_rocks(g):
     pg.evaluate(DAWN_JS, {"sc": "vault", "ph": "4.Τ", "t": 350, "f": {"argos": "kill", "mk": "free", "cellGo": 1, "cellSeen": 1, "dawnDone": 1, "k4end": 0, "hatchOpen": 1, "vaultIn": 1, "mSeen": 1}})
     pg.wait_for_function("() => RND.ready()")
     pg.wait_for_timeout(500)
-    v = pg.evaluate("() => ({leds: RND.leds().n, bg: SC.vault.bg(), glass: SC.vault.occ().find(o => o.id === 'glass').m, npc: SC.vault.npc().length, cell: !!hsList().find(h => h.id === 'cell')})")
+    v = pg.evaluate("() => ({leds: RND.leds().n, bg: SC.vault.bg(), glass: SC.vault.occ().find(o => o.id === 'glass').m, npc: SC.vault.npc().filter(n => n.id !== 'ele').length, ele: SC.vault.npc().some(n => n.id === 'ele'), cell: !!hsList().find(h => h.id === 'cell')})")
     if v["leds"] or "vtRed" in v["bg"] or "ΑΝΤΙΓΡΑΦΟ: ΕΚΤΟΣ ΣΤΑΘΜΟΥ" not in v["bg"] or "ΜΕΤΑΦΟΡΑ" not in v["bg"]:
         raise TestFailure("empty cell (kill): the core dark but one green LED, the transfer line on the panel")
-    if "M622 250L668 238" not in v["glass"] or v["npc"] or not v["cell"]:
-        raise TestFailure("empty cell: the door open, the palm on the glass, nobody inside, the cell to look at")
+    if "M622 250L668 238" not in v["glass"] or v["npc"] or not v["cell"] or not v["ele"]:   # Ζ10: Ελένη stands outside, by the vitals board (free)
+        raise TestFailure("empty cell: the door open, the palm on the glass, nobody inside, the cell to look at (Ελένη outside it, with «free»)")
     _k1_said(g)
     g.shoot("cell-kill")
     pg.evaluate(DAWN_JS, {"sc": "vault", "ph": "4.Τ", "t": 350, "f": {"argos": "advisor", "mk": "leave", "cellGo": 1, "cellSeen": 1, "dawnDone": 1, "hatchOpen": 1, "vaultIn": 1, "mSeen": 1}})
@@ -12475,7 +12487,7 @@ def check_love2(g):
     if any("Κλείνει πριν" in x[1] or "κρεμάει το ακουστικό" in x[1] for x in m):
         raise TestFailure("love2: Κ2.Α — she does not hang up before her question")
     q = pg.evaluate("() => ({t: $('#txt').textContent, who: $('#who').textContent, pt: $('#pt').dataset.who, n: document.querySelectorAll('#opts .opt').length, ans: S.f.eleAns || null, q: S.f.eleWhyQ, rec: S.f.eleRec, call: ELECALL})")
-    if end != "opts" or "Γιατί ήρθες εσύ απόψε; Δεν ήταν βάρδιά σου." not in q["t"] or q["who"] != "Ελένη" or q["n"] != 3 or q["ans"] or q["q"] != 1 or q["rec"] != 1 or not q["call"]:
+    if end != "opts" or "Γιατί ήρθες εσύ απόψε; Δεν ήταν βάρδια σου." not in q["t"] or q["who"] != "Ελένη" or q["n"] != 3 or q["ans"] or q["q"] != 1 or q["rec"] != 1 or not q["call"]:
         raise TestFailure(f"love2: Κ2.Α — her question waits, three answers ({end}, {q})")
     e = ele()
     if not sy.get("call", {}).get("on") or not e["on"] or abs(e["sync"] - .35) > .001:
@@ -12955,6 +12967,9 @@ def check_love3(g):
     tx = [x[1] for x in m]
     if tx.index("Ανοίγει το τετράδιο πάνω στο ράντζο. Γράφει. Δεν σε ρωτάει τίποτα.") < max(i for i, t in enumerate(tx) if "Μέτρημα δεν είναι φροντίδα" in t):
         raise TestFailure("love3: Κ4.Τ — after «Μέτρημα δεν είναι φροντίδα»")
+    fig = pg.evaluate("() => ({npc: SC.vault.npc().map(n => n.id), a: eleAnchor(), sc: S.scene})")
+    if fig["sc"] != "vault" or fig["npc"] != ["ele"] or not fig["a"]:   # Ζ10 (Κριτής Ζ9ε3, μη-φραγμός 3): her figure in room Β′, her subtitle over it
+        raise TestFailure(f"love3: Κ4.Τ free — Ελένη's figure by the vitals board, her subtitle anchored to it ({fig})")
     k = [v for t, v in seen.items() if t.startswith("05:52")]
     d = [v for t, v in seen.items() if t.startswith("Η πόρτα")]
     br = pg.evaluate("() => SND.pulse.state().breaks - window.__P3")
@@ -12967,9 +12982,15 @@ def check_love3(g):
     m, end, _ = lines()
     if any("05:52" in x[1] for x in m):
         raise TestFailure("love3: Κ4.Τ leave — she is not in the cell")
+    if ele()["on"]:
+        raise TestFailure("love3: Κ4.Τ leave — her pulse goes with the empty cell (she is not there)")
     pg.evaluate("() => { busy = false; dlReset(); idle(); goto('harbor', 420, 450); render(); idle(); report(); }")
-    m, end, _ = lines()
-    need(m, "Τι είδες κάτω; Πες το μου με ώρα.", "Πέντε και πενήντα δύο.", "Το γράφει.", "Δεν πιάνεις το μολύβι της κυρα-Μαρίας. Βγάζεις το στυλό της.")
+    m, end, seen = lines(watch=lambda t: t == "Τι είδες κάτω; Πες το μου με ώρα.")
+    q52 = seen.get("Τι είδες κάτω; Πες το μου με ώρα.")
+    exp = pg.evaluate("() => S.f.eleSync === .5 ? .5 : 1")
+    if not q52 or not q52["ele"]["on"] or abs(q52["ele"]["sync"] - exp) > .001:   # Ζ10 (Κριτής Ζ9ε3, μη-φραγμός 2): 'eleK' on her line
+        raise TestFailure(f"love3: Κ4.Τ leave — her pulse back on «Τι είδες κάτω;», at the climax's sync ({q52})")
+    need(m, "Τι είδες κάτω; Πες το μου με ώρα.", "Πέντε και πενήντα δύο.", "Το γράφει.", "Δεν πιάνεις το μολύβι της κυρα-Μαρίας. Βγάζεις το στυλό της Ελένης.")
     tx = [x[1] for x in m]
     if end != "opts" or "Τι γράφεις;" not in g.dlg_text() or tx.index("Τι είδες κάτω; Πες το μου με ώρα.") + 1 != tx.index("Πέντε και πενήντα δύο.") \
             or {x[0] for x in m if x[1] == "Τι είδες κάτω; Πες το μου με ώρα."} != {"Ελένη"}:
@@ -12978,7 +12999,7 @@ def check_love3(g):
     m2, _, _ = lines()
     if any("Τι είδες κάτω" in x[1] or "Βγάζεις το στυλό" in x[1] for x in m2):
         raise TestFailure("love3: the quay line and the pen line once")
-    print("  [love3] Κ4.Τ: free — ΣΠΑΣΙΜΟ for him, her pulse steady (sync 0, 72, no stumble), «05:52… Δύο.»; leave — on the quay «Πέντε και πενήντα δύο.»; Κ.1 her pen")
+    print("  [love3] Κ4.Τ: free — ΣΠΑΣΙΜΟ for him, her pulse steady (sync 0, 72, no stumble), «05:52… Δύο.»; leave — on the quay «Πέντε και πενήντα δύο.» (her pulse back on her line); Κ.1 her pen")
     # 5. Κ.2 — «Εκείνη έγραψε τις ώρες. Εσύ;» once after rep 'a' (two wrongs justified/denied) → lost; the end without her pulse
     pg.evaluate(DAWN_JS, {"sc": "tower", "x": 600, "y": 470, "ph": "5.Κ", "t": 370, "f": {"k4end": 1, "cellSeen": 1, "mk": "free", "rep": "a", "argosLog": 1, "lieL": 1, "eleD": 1, "eleConf": "coffee",
         "verdict": 0, "reckon": 0, "bribe": 0, "proof": 0, "green": 0, "mConf": 0, "repSt": 0}})

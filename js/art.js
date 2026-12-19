@@ -64,7 +64,30 @@ const rim=(d,fill,o=.32,k=1.3,extra='')=>`<path d="${d}" fill="${PAL.moon}" opac
    the live part (no moon halo/veil, the beam pale and weak, sun glints instead of moon glints, a lighter night wash). */
 const dawnLit=()=>!!(typeof CYC!=='undefined'&&S&&S.f&&S.f.dawn&&CYC.is('4.Α','4.Τ','5.Κ'));
 /* Ζ10: where Ελένη's subtitle hangs at the dawn — over her head on the coastguard's deck (HB.dawnDeck, translated −30); null elsewhere */
-const eleAnchor=()=>{if(!S||S.scene!=='harbor')return null;
+/* Ζ10 (Κριτής Ζ9ε3, μη-φραγμός 3): in room Β′ at the dawn, once she has come down behind him (cellFree: S.f.cellGo with «free» /
+   «confess» — the same condition that takes her off the deck), Ελένη stands by the vitals board at ELE_V: a sprite, not a walker (it
+   blocks no path, no hotspot's `at`, not the ladder), drawn with the strip's cold light; her subtitle hangs over her head */
+const ELE_V=[728,430];
+/* her standing figure in room Β′ (local units, feet at 0,0, facing the cell on her left, ~118 tall — Aris's height less a little): the
+   same oilskin, bun, leather bag on its strap across her body and brass clasp as on the deck, the notebook open in her near hand; lit
+   by the strip from above and to her left (a cold rim on her head, shoulder and the coat's left edge), the far side in ink */
+const eleStand=()=>{const m=PAL.moon,md=PAL.moonDk;
+ return `<ellipse cx="0" cy="0" rx="20" ry="3.6" fill="${PAL.ink0}" opacity=".55"/>`
+  +`<path d="M-7 -31L-7.6 -1H-2.6L-2.4 -31ZM2.6 -31L2.4 -1H7.4L7 -31Z" fill="${PAL.ink3}"/><path d="M-7 -31L-7.6 -1" stroke="${md}" stroke-width=".6" opacity=".4"/><path d="M-9 -2.4H-2V0.6H-10ZM2 -2.4H8.6L9.6 0.6H2Z" fill="${PAL.ink0}"/>`
+  +`<path d="M-11.5 -93Q0 -99 11.5 -93L16.5 -29Q0 -25 -16.5 -29Z" fill="${PAL.patinaDk}"/>`
+  +`<path d="M0.6 -96L1.4 -27Q9 -27.6 16.5 -29L11.5 -93Q6 -96 0.6 -96Z" fill="${PAL.ink1}" opacity=".5"/>`
+  +`<path d="M-1.2 -95L-0.4 -27.4M-13.6 -60H14.4" stroke="${PAL.ink1}" stroke-width="1.3" opacity=".8"/>`
+  +`<path d="M-11.5 -93L-16.5 -29" stroke="${m}" stroke-width="1.2" fill="none" opacity=".55"/><path d="M-11.2 -93.2Q-5 -97.4 1 -97" stroke="${m}" stroke-width="1.4" fill="none" opacity=".7"/>`
+  +`<path d="M-10.4 -90Q-15.6 -78 -16.4 -64L-19 -60" stroke="${PAL.patinaDk}" stroke-width="5.6" stroke-linecap="round" fill="none"/><path d="M-11.4 -89.4Q-16.4 -78 -17.4 -65" stroke="${m}" stroke-width=".9" fill="none" opacity=".5"/>`
+  +`<path d="M-27 -66.6L-17.6 -64.8L-18.8 -57.6L-28.2 -59.4Z" fill="${PAL.paper}" opacity=".85"/><path d="M-22.4 -65.6L-23.4 -58.6" stroke="${PAL.paperRule}" stroke-width=".7"/><circle cx="-19.6" cy="-60.4" r="2.1" fill="${PAL.stoneDk}"/>`
+  +`<path d="M-9.4 -92.6L12.4 -52.4" stroke="${PAL.bronzeDeep}" stroke-width="1.8"/><path d="M-9.8 -93.2L12 -53" stroke="${md}" stroke-width=".5" opacity=".45"/>`
+  +`<path d="M8 -57H23L22 -43H9Z" fill="${PAL.bronzeDk}"/><path d="M8 -57H23" stroke="${m}" stroke-width=".9" opacity=".6"/><path d="M11.4 -57Q15.4 -62.4 19.6 -57" stroke="${PAL.bronzeDeep}" stroke-width="1.4" fill="none"/><circle cx="15.4" cy="-52" r="1.2" fill="${PAL.gold}"/>`
+  +`<path d="M-2.8 -99.4H2.8V-94H-2.8Z" fill="${PAL.ink2}"/>`
+  +`<ellipse cx="-0.6" cy="-107.6" rx="6.6" ry="8.2" fill="${PAL.ink2}"/><circle cx="6.4" cy="-110.4" r="4.4" fill="${PAL.ink2}"/><path d="M-6.9 -109Q-7.8 -104 -5.6 -100.6Q-3 -99.6 -1.6 -101.6Q-3.4 -105 -3.2 -110Z" fill="${PAL.stoneDk}" opacity=".6"/>`
+  +`<path d="M-6.8 -110Q-5.6 -116.4 0.4 -116Q5.4 -115.6 7.8 -113.4" stroke="${m}" stroke-width="1.2" fill="none" opacity=".75"/><path d="M-7 -108.4Q-7.6 -104 -6 -101" stroke="${m}" stroke-width=".8" fill="none" opacity=".4"/>`};
+const eleVault=()=>!!(S&&S.f&&S.f.dawn&&S.f.cellGo&&(S.f.mk==='free'||S.f.mk==='confess'));
+const eleAnchor=()=>{if(S&&S.scene==='vault')return eleVault()?[ELE_V[0]-1,ELE_V[1]-120]:null;
+ if(!S||S.scene!=='harbor')return null;
  /* Ζ9ε1: at Π1, over her head in the boat (wherever its drift has taken it) */
  if(typeof P1BOAT!=='undefined'&&P1BOAT===1){const d=HB.eleDrift(performance.now());if(d){const[dx,dy,k,ax,ay]=d;return [ax+dx+(536-ax)*k,ay+dy+(329-ay)*k]}return [536,329]}
  return dawnLit()&&S.t>=340&&HB.dawnDeck()?[513,322]:null};
@@ -276,22 +299,25 @@ const HB={
   const ease=k=>1-Math.exp(-k);
   if(st===1){const u=ease(s/30),bob=rm?0:Math.sin(s*1.25)*1.1;return [24*u,-5*u+bob,1-.1*u,520,377]}
   const u=Math.min(1,s/50),bob=rm?0:Math.sin(s*1.1)*.5;return [70*u,-9*u+bob,1-.45*u,536,322]},
+ /* Ζ10: Ελένη's figure on the deck alone, feet at (543,360) in deck units; hi/lo = the dawn's rim (room Β′ has its own, eleStand) */
+ eleFig(hi=PAL.lampHi,lo=PAL.lamp){
+  return `<path d="M532 360L534 340Q538 334 543 334Q548 334 551 340L553 360Z" fill="${PAL.patinaDk}"/>`
+   +`<path d="M532 360L534 340Q538 334 543 334L542.4 360Z" fill="${PAL.ink1}" opacity=".5"/><path d="M542.6 336.4L543.4 360M535.6 349H550.8" stroke="${PAL.ink1}" stroke-width=".9" opacity=".8"/>`
+   +`<path d="M532 360L534 340Q538 334 543 334" stroke="${PAL.ink1}" stroke-width="1" fill="none" opacity=".5"/>`
+   +`<path d="M543 334Q548.4 334.2 551.2 340.4L553.2 360" stroke="${hi}" stroke-width="1.3" fill="none" opacity=".85"/><path d="M532.6 359.6H553.4" stroke="${lo}" stroke-width=".7" opacity=".45"/>`
+   +`<circle cx="543" cy="329.4" r="3.8" fill="${PAL.ink2}"/><circle cx="539.4" cy="330.6" r="2.2" fill="${PAL.ink2}"/>`
+   +`<path d="M541 326.6Q544 325 546.6 327.4" stroke="${PAL.stone}" stroke-width=".8" fill="none" opacity=".6"/><path d="M543.2 325.6Q546.6 326 546.9 330.4" stroke="${hi}" stroke-width="1" fill="none" opacity=".8"/><path d="M537.6 329.2Q538.6 328 540.4 328.6" stroke="${lo}" stroke-width=".7" fill="none" opacity=".55"/>`
+   +`<path d="M551 342L555 350" stroke="${PAL.patinaDk}" stroke-width="2.4" stroke-linecap="round"/><path d="M551.8 341.4L555.6 349" stroke="${hi}" stroke-width=".6" opacity=".7"/>`
+   +`<path d="M536.4 336.6L554.6 350.4" stroke="${PAL.bronzeDeep}" stroke-width="1.1"/><path d="M536.4 336.2L554.6 350" stroke="${lo}" stroke-width=".4" opacity=".5"/>`
+   +`<path d="M551 350H561L560 358H552Z" fill="${PAL.bronzeDk}"/><path d="M551 350H561L560 358H552Z" stroke="${hi}" stroke-width=".7" fill="none" opacity=".75"/>`
+   +`<path d="M553 350Q556 346 559 350" stroke="${PAL.bronzeDeep}" stroke-width="1" fill="none"/><path d="M553.2 349.6Q556 346.6 558.8 349.6" stroke="${hi}" stroke-width=".5" fill="none" opacity=".6"/><path d="M551.4 352.6H560.6" stroke="${PAL.bronzeDeep}" stroke-width=".7"/><circle cx="556" cy="353.2" r=".9" fill="${PAL.gold}"/>`},
  /* Ζ9δ2 (Κ4.Α–Κ4.Τ): on the coastguard's aft deck, Ελένη with her bag, and the coastguard with the cutter — until they have gone down
     to room Β′ with Aris (S.f.cellGo after «free»/«confess»); with «leave» nobody asks, and they wait on the deck */
  dawnDeck(){const f=S.f;if(f.cellGo&&(f.mk==='free'||f.mk==='confess'))return '';
   /* Ζ10 (Κριτής Ζ9δ2, μη-φραγμός 3): she reads as a woman, not a green shape — the oilskin in two tones (the shadow side ink), the
      dawn on her back, shoulder and the crown of her head (a rim of light), the coat's opening and belt, the bun, her arm apart from the
      coat, and the leather bag outlined in the light, its strap across her body and its brass clasp */
-  return `<g transform="translate(-30,0)"><path d="M532 360L534 340Q538 334 543 334Q548 334 551 340L553 360Z" fill="${PAL.patinaDk}"/>`
-   +`<path d="M532 360L534 340Q538 334 543 334L542.4 360Z" fill="${PAL.ink1}" opacity=".5"/><path d="M542.6 336.4L543.4 360M535.6 349H550.8" stroke="${PAL.ink1}" stroke-width=".9" opacity=".8"/>`
-   +`<path d="M532 360L534 340Q538 334 543 334" stroke="${PAL.ink1}" stroke-width="1" fill="none" opacity=".5"/>`
-   +`<path d="M543 334Q548.4 334.2 551.2 340.4L553.2 360" stroke="${PAL.lampHi}" stroke-width="1.3" fill="none" opacity=".85"/><path d="M532.6 359.6H553.4" stroke="${PAL.lamp}" stroke-width=".7" opacity=".45"/>`
-   +`<circle cx="543" cy="329.4" r="3.8" fill="${PAL.ink2}"/><circle cx="539.4" cy="330.6" r="2.2" fill="${PAL.ink2}"/>`
-   +`<path d="M541 326.6Q544 325 546.6 327.4" stroke="${PAL.stone}" stroke-width=".8" fill="none" opacity=".6"/><path d="M543.2 325.6Q546.6 326 546.9 330.4" stroke="${PAL.lampHi}" stroke-width="1" fill="none" opacity=".8"/><path d="M537.6 329.2Q538.6 328 540.4 328.6" stroke="${PAL.lamp}" stroke-width=".7" fill="none" opacity=".55"/>`
-   +`<path d="M551 342L555 350" stroke="${PAL.patinaDk}" stroke-width="2.4" stroke-linecap="round"/><path d="M551.8 341.4L555.6 349" stroke="${PAL.lampHi}" stroke-width=".6" opacity=".7"/>`
-   +`<path d="M536.4 336.6L554.6 350.4" stroke="${PAL.bronzeDeep}" stroke-width="1.1"/><path d="M536.4 336.2L554.6 350" stroke="${PAL.lamp}" stroke-width=".4" opacity=".5"/>`
-   +`<path d="M551 350H561L560 358H552Z" fill="${PAL.bronzeDk}"/><path d="M551 350H561L560 358H552Z" stroke="${PAL.lampHi}" stroke-width=".7" fill="none" opacity=".75"/>`
-   +`<path d="M553 350Q556 346 559 350" stroke="${PAL.bronzeDeep}" stroke-width="1" fill="none"/><path d="M553.2 349.6Q556 346.6 558.8 349.6" stroke="${PAL.lampHi}" stroke-width=".5" fill="none" opacity=".6"/><path d="M551.4 352.6H560.6" stroke="${PAL.bronzeDeep}" stroke-width=".7"/><circle cx="556" cy="353.2" r=".9" fill="${PAL.gold}"/>`
+  return `<g transform="translate(-30,0)">${HB.eleFig()}`
    +`<path d="M562 360V340Q566 336 570 340V360Z" fill="${PAL.ink2}"/><circle cx="566" cy="332" r="3.6" fill="${PAL.ink2}"/><path d="M561 330.4H571M562.6 330.4Q566 326 569.4 330.4" stroke="${PAL.ink1}" stroke-width="1.6" fill="none"/>`
    +`<path d="M570 344L578 330M576 330l4 -3M578 333l3 1" stroke="${PAL.ink1}" stroke-width="1.6" stroke-linecap="round"/></g>`},
  net:`<path d="M650 398Q656 378 678 377Q702 375 714 398Z" fill="${PAL.ink2}"/><path d="M650 398Q656 378 678 377Q702 375 714 398Z" fill="url(#aX)"/><path d="M650 398Q656 378 678 377Q702 375 714 398Z" fill="url(#aH)" opacity=".8"/><path d="M656 384Q678 374 704 382" stroke="${PAL.moon}" stroke-width=".8" fill="none" opacity=".35"/><g fill="${PAL.bronzeDk}" opacity=".8"><ellipse cx="664" cy="391" rx="3" ry="2"/><ellipse cx="684" cy="386" rx="3" ry="2"/><ellipse cx="702" cy="393" rx="3" ry="2"/></g>`,
@@ -2192,7 +2218,7 @@ vault:{name:'Η αίθουσα Β′',w:[20,780,414,492],s:[1,1.2],
  strip:{x:400,y:58,a:.42},
  leds:VT.leds(),eye:[590,244.5,.5,1],dark:()=>.03,
  red:[{x:297,y:300,r:130,a:.16,k:1.3},{x:590,y:246,r:24,a:.12}],
- npc:()=>S.f.dawn?[]:[mkUp()?{id:'markos',x:498,y:392,box:[-36,-128,72,132],rig:'markos'}:{id:'markos',x:466,y:384,box:[-48,-100,100,104],rig:'markosSit'}],   // he sits on the cot, then stands at the glass (Ζ6: once Aris has come up to it — Κ3.Σ6); Ζ7: at dawn the cell is empty (Κ4.Τ)
+ npc:()=>S.f.dawn?(eleVault()?[{id:'ele',x:ELE_V[0],y:ELE_V[1],box:[-32,-122,60,126],m:eleStand()}]:[]):[mkUp()?{id:'markos',x:498,y:392,box:[-36,-128,72,132],rig:'markos'}:{id:'markos',x:466,y:384,box:[-48,-100,100,104],rig:'markosSit'}],   // he sits on the cot, then stands at the glass (Ζ6: once Aris has come up to it — Κ3.Σ6); Ζ7: at dawn the cell is empty (Κ4.Τ) — Ζ10: Ελένη by the vitals board (eleVault)
  occ:()=>[
   /* the cell's steel frame and glass: always behind Aris (base 400 < the floor's 414), always in front of Markos */
   {id:'glass',base:400,box:[400,128,260,278],m:VT.glass()+VT.frame()},
