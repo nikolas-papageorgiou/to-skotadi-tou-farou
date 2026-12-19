@@ -543,7 +543,8 @@ inv.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)retu
 const DEAD=220;
 const hm=t=>{t=Math.floor(t);return `0${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`};   // Ζ3: the clock runs in quarters in a breath
 function clock(){const c=$('#clk');if(!c||!S)return;const left=DEAD-S.t;
- c.textContent=S.f.lit?hm(Math.min(S.t,999)):S.f.late?hm(S.t)+' · πολύ αργά':`${hm(S.t)} · επόμενο σκάφος ${hm(DEAD)}`;
+ const p0=typeof CYC!=='undefined'&&CYC.is('0.Π0');   /* Ζ11α: before the island the corner shows the scene's hour — no deadline yet */
+ c.textContent=p0?hm(S.t):S.f.lit?hm(Math.min(S.t,999)):S.f.late?hm(S.t)+' · πολύ αργά':`${hm(S.t)} · επόμενο σκάφος ${hm(DEAD)}`;
  const dl=typeof CYC==='undefined'||CYC.deadline();   /* Ζ3: .hot / .crit only in the search that has the real deadline */
  c.classList.toggle('hot',dl&&!S.f.lit&&!S.f.late&&left<=25);c.classList.toggle('crit',dl&&!S.f.lit&&!S.f.late&&left<=7)}   /* ΣΤ5: the last seven minutes */
 /* Ζ3: an action's minutes × the phase's rate (×1 search, ×¼ breath, 0 a resolution/twist beat; soft limits in cycles 1–3 — js/cycle.js);

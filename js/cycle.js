@@ -90,7 +90,7 @@
    ── Tests: window.__FAROS_BREATH = seconds (0 = the twist follows its resolution at once, as before Ζ3 — the old suites run so),
    window.__FAROS_CYC_SPEED = real-time multiplier; window.__FAROS_CYC() → the state. */
 const CYC=(()=>{
- const ORDER=['0.Π','1.Σ','1.Λ','1.Α','1.Τ','2.Σ','2.Λ','2.Α','2.Τ','3.Σ','3.Λ','3.Α','3.Τ','4.Σ','4.Λ','4.Α','4.Τ','5.Κ'];
+ const ORDER=['0.Π0','0.Π','1.Σ','1.Λ','1.Α','1.Τ','2.Σ','2.Λ','2.Α','2.Τ','3.Σ','3.Λ','3.Α','3.Τ','4.Σ','4.Λ','4.Α','4.Τ','5.Κ'];
  const T=(h,m)=>h*60+m,DL=typeof DEAD!=='undefined'?DEAD:220;
  const BREATH=150,CAP=180;   // s of real time: ~2½′, never more than 3′
  const K1L=90;   // Ζ4: 1.Λ's longest stay (real s) before the breath begins wherever Aris is
@@ -98,6 +98,13 @@ const CYC=(()=>{
     progress; any other phase: over rs seconds); light; wh: whispers (1, or .5 = few); rhy: the entry code; want: the resting rhythm
     (bpm [a, b] over the search's real minutes `min`; den [a, b]); beam: S.f.beam on entry; goal (or a function); cap: breath cap */
  const P={
+  /* Ζ11α (SCENARIO §3.0 Π0α): Aris's room in Ermoupoli, 00:40 — the night's clock stands (rate 0; the corner shows the scene's
+     hour, no deadline), no whispers; ΗΡΕΜΟ 46 4/4 ΑΝΘΡΩΠΙΝΟ, then 56 once he has picked up the phone (the call's ΣΦΙΞΙΜΟ: js/story.js
+     vlaPick); the rain on the glass; the light warm while the lamp burns. Sub-phases in S.cyc.sub: a (the house) — b, c in Ζ11β1. */
+  '0.Π0':{rate:0,rain:[.55,.55],rs:10,light:()=>typeof hmLamp==='function'&&hmLamp()?'warm':'indoor',wh:0,rhy:['calm',46,'4/4'],human:1,
+   get want(){const f=typeof S!=='undefined'&&S&&S.f||{};return {bpm:f.vlaOn?56:46,meter:'4/4',den:1,human:true}},
+   goal:()=>{const f=S.f;return f.vlaQ?(f.uniform&&f.vhf?'Στην αποβάθρα του νοσοκομείου, στη μιάμιση. Η πόρτα.':'Στην αποβάθρα στη μιάμιση. Πρώτα η στολή και ο ασύρματος.')
+    :f.vlaRing?'Το κινητό. Η λιμενάρχισσα, η κυρία Βλάχου, στη γραμμή.':'Να σβήσω τη λάμπα και να κοιμηθώ. Αύριο, βάρδια στις οχτώ.'}},
   '0.Π':{rate:1,rain:[.35,.35],light:'moon',wh:0,rhy:['calm',52,'4/4'],want:{bpm:52,meter:'4/4',den:1},
    goal:'Τι έγινε απόψε; Κάποιος στο λιμάνι θα ξέρει.'},
   '1.Σ':{rate:1,lim:T(2,48),rain:[.4,.75],light:'moon',wh:1,min:12,rhy:['tighten',56,76],want:{bpm:[56,76],meter:'4/4',den:[1,3]},
@@ -170,7 +177,7 @@ const CYC=(()=>{
 
  /* ---------- the rain, the light ---------- */
  function rain(){if(!has())return .1;const r=row();const p=r.lim||dlOn()?progT():Math.min(1,st().rt/Math.max(1,r.rs||20));return lerp(r.rain,p)}
- function light(){return has()?row().light:'moon'}
+ function light(){if(!has())return 'moon';const l=row().light;return typeof l==='function'?l():l}   // Ζ11α: a phase's light may follow the room (the lamp at home)
  const OUTSIDE=['harbor','tower','beach','lamp','rocks'];   /* Ζ8β: and the breakwater */   /* Ζ7: the dawn's light reaches only where the sky is (not the vault, the store, inside) */
  function paint(){const sg=document.getElementById('stage');if(!sg||!has())return;let l=light();if((l==='dawn'||l==='morning')&&!OUTSIDE.includes(S.scene))l='indoor';if(sg.dataset.cyl!==l)sg.dataset.cyl=l;
   const b=document.documentElement;b.dataset.cyc=st().id}
@@ -219,6 +226,7 @@ const CYC=(()=>{
  function frame(now){const dt=lastF?Math.min(.25,(now-lastF)/1000):0;lastF=now;
   if(!has()||!started||paused())return;const c=st();if(c.id[0]==='4'||c.id==='5.Κ')paint();
   c.rt+=dt*speed();
+  if(c.id==='0.Π0'){if(typeof homeTick==='function')homeTick(dt*speed());return}   // Ζ11α: the ring, the call's way back (js/story.js)
   if(c.id==='0.Π'&&S.t>=T(2,14)&&S.scene==='harbor'&&!S.f.sawN&&!S.f.metN&&!DLC&&!busy&&ready()&&typeof sawN==='function'){reach('1.Σ');return sawN()}   // Π3 at 02:14
   if(c.id==='0.Π'&&((S.f.maria&&!busy&&(moving||S.scene!=='harbor'))||S.t>=T(2,14)))return reach('1.Σ');
   if(c.id==='1.Λ'&&c.rt>=K1L&&!busy)return go('1.Α');   // the fallback: he lingered up at the cape; the breath begins where he is
@@ -408,7 +416,8 @@ const CYC=(()=>{
  };
  /* after a load: a resolution or twist whose talk was cut by the save moves on; the light, the rhythm */
  function resume(){if(!has())return;const c=st();lastF=0;k1wave=!!S.f.k1wave;stillC=0;try{RND.hold(false);SND.pulse.hold(false)}catch(e){}
-  if(c.id==='1.Λ')go('1.Α',{quiet:1});
+  if(c.id==='0.Π0'&&typeof homeResume==='function')homeResume();   // Ζ11α: a save made at home goes on at home
+  else if(c.id==='1.Λ')go('1.Α',{quiet:1});
   else if(c.id==='1.Τ'){S.f.beam=0;S.f.k1out=1;go('2.Σ',{quiet:1})}   /* a save made while the beam was held: it has gone out */
   else if(c.id==='3.Λ')go('3.Α',{quiet:1});
   else if(c.id==='3.Τ'&&typeof k3Done==='function')k3Done();   /* Ζ6: a save in the middle of Κ3.Τ — its flags, then the last search */
@@ -425,9 +434,9 @@ const CYC=(()=>{
   if(st().id==='2.Τ'&&!S.f.vitals)setTimeout(()=>{if(!is('2.Τ')||S.f.vitals||busy)return;if(!S.f.stCall&&typeof stCall==='function')stCall();else if(S.scene!=='cafe'&&typeof reveal==='function')reveal()},0);   /* Ζ8α: in the café the screen waits for the door (k2) */
   if(typeof SND!=='undefined'&&SND.pulse)try{SND.pulse.auto()}catch(e){}
   paint()}
- function reset(){S.cyc={id:'0.Π',t0:S.t,rt:0,bt:0};k1wave=false;stillC=0;stillM=0;still5=0;dq=0;dr=0;k4sc=null;k2sc=null;k2t=0;try{RND.hold(false)}catch(e){}lastF=0;LOG.length=0;enterRhythm(P['0.Π']);paint()}
+ function reset(id){id=P[id]?id:'0.Π';S.cyc={id,t0:S.t,rt:0,bt:0};k1wave=false;stillC=0;stillM=0;still5=0;dq=0;dr=0;k4sc=null;k2sc=null;k2t=0;try{RND.hold(false)}catch(e){}lastF=0;LOG.length=0;enterRhythm(P[id]);paint()}   // Ζ11α: a night may begin at home (0.Π0)
  function state(){if(!has())return null;const c=st(),r=row();
-  return {id:c.id,c:+c.id[0],ph:c.id.slice(2),t0:c.t0,rt:Math.round(c.rt*10)/10,rate:rate(),rain:Math.round(rain()*1000)/1000,light:light(),beam:!!S.f.beam,
+  return {id:c.id,c:+c.id[0],ph:c.id.slice(2),sub:c.sub||null,t0:c.t0,rt:Math.round(c.rt*10)/10,rate:rate(),rain:Math.round(rain()*1000)/1000,light:light(),beam:!!S.f.beam,
    whispers:wh(),deadline:dlOn(),breath:!!r.breath,breathS:breathS(),cap:capS(),goal:goal(),want:want(),progT:Math.round(progT()*100)/100,log:LOG.slice()}}
  function goal(){if(!has())return '';if(st().id==='1.Τ'&&S.f.beam&&!S.f.k1out)return P['1.Α'].goal();   /* Ζ4: the held beam — the twist is not told before it is dark */
   const g=row().goal;return typeof g==='function'?g():g}

@@ -172,6 +172,10 @@ walking out of the door and taken up inside with «↩», the room (warm, no red
 clock = the game's clock, the flames on everyone), Tab round its hotspots, a save inside loads inside, Κ1.Τ held in its window then
 dark, Κ2.Σ12 (Lefteris by the stove), Κ2.Α (Danae on its telephone, Nikos asleep), Κ2.Τ (the «voice» from its telephone, no screen
 inside; the phone's screen out of the door → 3.Σ); shots cafe-*.png at 390x844 and 1280x800. Run alone: --only cafe
+check_intro (Ζ11α, SCENARIO §3.0 Π0α): «Νέο παιχνίδι» without the skip begins in Aris's room (`home`, 0.Π0, 00:40 standing), the lamp out
+→ the phone rings → the harbour master's call (walked away from: ↩ at the phone; her question waits, ↺ after 15″), the door's refusals,
+uniform, VHF, the card at 01:25 → Π1 at 02:10 with vla0/vlaQ/uniform/vhf; 390×844 touch: the three answers, ?intro=0, skipIntro(). Every
+other suite skips the intro (INTRO_JS). Shots intro-*.png. Run alone: --only intro
 
 Usage (from any directory):
     python3 tests/playthrough.py            # all paths against ./index.html
@@ -217,6 +221,10 @@ HOLD_JS = "window.__FAROS_HOLD = 1;"
 # check_cycles (--only cycles) sets its own.
 BREATH = os.environ.get("FAROS_BREATH", "0")
 BREATH_JS = "window.__FAROS_BREATH = %s;" % (float(BREATH) if BREATH else 0)
+# Ζ11α: «Νέο παιχνίδι» begins in Aris's room in Ermoupoli (SCENARIO §3.0 Π0α). Every suite written before it expects the night that
+# began at the quay (02:10, 0.Π), so every context skips the intro (window.__FAROS_INTRO = 0 — the same as ?intro=0 or skipIntro());
+# check_intro (--only intro) turns it back on in its own page.
+INTRO_JS = "window.__FAROS_INTRO = 0;"
 _pw_new_context = _PWBrowser.new_context
 def _new_context_with_opts(self, *a, **k):
     ctx = _pw_new_context(self, *a, **k)
@@ -225,6 +233,7 @@ def _new_context_with_opts(self, *a, **k):
     if HOLD:
         ctx.add_init_script(HOLD_JS)
     ctx.add_init_script(BREATH_JS)
+    ctx.add_init_script(INTRO_JS)
     return ctx
 _PWBrowser.new_context = _new_context_with_opts
 
@@ -1220,7 +1229,7 @@ def check_nav(g):
     if missing:
         raise TestFailure(f"nav: no spawn point found for scenes {sorted(missing)}")
     problems = []
-    for sc in ["harbor", "tower", "inside", "beach", "cave", "store", "lamp", "vault", "cafe", "rocks"]:
+    for sc in ["harbor", "tower", "inside", "beach", "cave", "store", "lamp", "vault", "cafe", "rocks", "home"]:   # Ζ11α: + home
         first = spawns[sc][0]
         g.page.evaluate("([sc, x, y]) => { busy = false; goto(sc, x, y); }", [sc, first[0], first[1]])
         g.check_canvas()
@@ -6263,7 +6272,7 @@ def check_ambience(g):
     a = _amb(pg)
     if a["scene"] is not None or a["beds"]:
         raise TestFailure(f"ambience: a bed before any gesture ({a})")
-    if sorted(a["places"]) != sorted(["title", "harbor", "tower", "inside", "store", "vault", "lamp", "beach", "cave", "end", "rocks", "cafe"]):
+    if sorted(a["places"]) != sorted(["title", "harbor", "tower", "inside", "store", "vault", "lamp", "beach", "cave", "end", "rocks", "cafe", "home"]):   # Ζ11α: + home
         raise TestFailure(f"ambience: places {a['places']}")
     pg.click("#bNew")
     pg.wait_for_selector("#start", state="hidden")
@@ -6470,7 +6479,7 @@ def check_foley(g):
     the sfx bus; story moments (door, keypad) play theirs; voices freed after use; nothing while muted; ambience beds capped at 2."""
     pg = g.page
     st = pg.evaluate("() => SND.foleyStats()")
-    if st["surfaces"] != ["stone", "sand", "wood", "water", "iron"] or st["map"] != {"rocks": "stone", "harbor": "stone", "tower": "stone", "beach": "sand", "inside": "wood", "cafe": "wood", "cave": "water", "store": "wood", "lamp": "iron", "vault": "iron"}:
+    if st["surfaces"] != ["stone", "sand", "wood", "water", "iron"] or st["map"] != {"home": "wood", "rocks": "stone", "harbor": "stone", "tower": "stone", "beach": "sand", "inside": "wood", "cafe": "wood", "cave": "water", "store": "wood", "lamp": "iron", "vault": "iron"}:
         raise TestFailure(f"foley: surfaces / map ({st})")
     pg.click("#bNew")
     pg.wait_for_selector("#start", state="hidden")
@@ -13178,6 +13187,310 @@ def run_pex(browser, base_url, page_path, label):
     return r
 
 
+# --- Ζ11α: Π0α — Aris's room in Ermoupoli and the harbour master's call (--only intro) -----------------------------------------
+INTRO_DLG_JS = """() => ({st: document.querySelector('#dlg').dataset.st, key: DLC ? DLC.key : null, kind: DLC ? DLC.kind : null,
+  who: document.querySelector('#who').textContent, txt: document.querySelector('#txt').textContent, pend: [...PEND.keys()],
+  opts: [...document.querySelectorAll('#opts .opt')].map(b => b.textContent), sub: document.querySelector('#sub').classList.contains('on')})"""
+INTRO_LUM_JS = """() => { const c = document.getElementById('cv'), x = c.getContext('2d'), d = x.getImageData(0, 0, c.width, c.height).data;
+  let s = 0, n = 0; for (let i = 0; i < d.length; i += 4 * 37) { s += .2126 * d[i] + .7152 * d[i + 1] + .0722 * d[i + 2]; n++; } return s / n; }"""
+INTRO_STATE_JS = """() => ({sc: S.scene, cyc: __FAROS_CYC(), t: S.t, clk: document.querySelector('#clk').textContent, goal: goal(),
+  f: JSON.parse(JSON.stringify(S.f)), inv: S.inv.slice(), notes: S.notes.slice()})"""
+
+
+def check_intro(g, touch=False):
+    """Ζ11α (docs/SCENARIO.md §3.0 Π0α): a new night WITHOUT the skip begins in Aris's room (scene `home`, phase 0.Π0, sub 'a'), the
+    corner clock fixed at 00:40 (the night's clock does not run, no deadline); the two lines of the opening (a tap hurries them), the note
+    on how to play once (#hint0); the window and the alarm clock (hWin, hAlarm); the lamp put out (hLamp — the frame really darker); the
+    phone rings by itself 3″ later (a stumble of the pulse, the screen's light and the square on the ceiling: RND.glow); the call runs
+    by itself over the phone, the portrait «Βλάχου»; walked away from in the middle it vanishes and the phone's touch brings it back after
+    her «↩»; «Μπορείς να πας;» waits (no timer); walked away from it, the door refuses («Πρώτα να της απαντήσω.») and the question comes
+    back by itself with its ↺ after 15″; the answer; the door without the uniform; the uniform, the VHF (on the belt: never in the
+    satchel); the door → «Κλειδώνεις πίσω σου.», the card at 01:25 → Π1 at 02:10 with vla0/vlaQ/uniform/vhf, the 00:40 note, and no
+    second note on how to play. A save in the room loads back into the room. At 390×844 (touch): the dark room, the call, the question,
+    the three answers, ?intro=0 and skipIntro(). Shots intro-*-1280.png / -390.png."""
+    pg = g.page
+    tag = "390" if touch else "1280"
+    cdp = g.ctx.new_cdp_session(pg) if touch else None
+    pg.evaluate("() => { window.__FAROS_INTRO = 1; window.__FAROS_HOLD = 0; }")   # no skip here; the real timing
+
+    def st():
+        return pg.evaluate(INTRO_DLG_JS)
+
+    def S_():
+        return pg.evaluate(INTRO_STATE_JS)
+
+    def press_at(x, y):
+        if touch:
+            cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y, "id": 1}]})
+            pg.wait_for_timeout(50)
+            cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+            pg.wait_for_timeout(450)
+        else:
+            pg.mouse.click(x, y)
+            pg.wait_for_timeout(60)
+
+    def hs(hid):
+        b = pg.locator(f'#hs [data-h="{hid}"]').bounding_box()
+        if not b:
+            raise TestFailure(f"intro: hotspot {hid} not on screen")
+        press_at(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2)
+
+    def ground(x, y):
+        p = pg.evaluate(FREE_GROUND_JS, [x, y])
+        cx, cy = pg.evaluate(SVG_TO_CLIENT_JS, p)
+        press_at(cx, cy)
+
+    def hurry():
+        if pg.evaluate("() => document.querySelector('#sub').classList.contains('on')"):
+            b = pg.locator("#sub").bounding_box()
+            if b:
+                press_at(b["x"] + 8, b["y"] + 6)
+                return
+        b = pg.locator("#dlg").bounding_box()
+        press_at(b["x"] + 6, b["y"] + 6)
+
+    def quiet(limit=60, why=""):
+        """hurry the talk on screen until nothing is said (a question stops it: returns 'ask')"""
+        for _ in range(limit):
+            s = st()
+            if s["kind"] is None:
+                return "idle"
+            if s["kind"] == "ask":
+                return "ask"
+            hurry()
+        raise TestFailure(f"intro ({tag}): the talk never ended {why}: {st()}")
+
+    def shot(name):
+        SHOTS.mkdir(exist_ok=True)
+        pg.wait_for_timeout(250)
+        pg.screenshot(path=str(SHOTS / f"intro-{name}-{tag}.png"))
+
+    def wait(js, ms=STEP_TIMEOUT, why=""):
+        try:
+            pg.wait_for_function(js, timeout=ms)
+        except Exception:
+            raise TestFailure(f"intro ({tag}): {why or js} — {st()} {S_()['f']}")
+
+    # 1. the new night begins at home, 00:40, the clock standing
+    pg.click("#bNew") if not touch else pg.locator("#bNew").tap()
+    pg.wait_for_selector("#start", state="hidden")
+    s = S_()
+    c = s["cyc"]
+    if s["sc"] != "home" or c["id"] != "0.Π0" or c["c"] != 0 or c["ph"] != "Π0" or c["sub"] != "a" or c["rate"] != 0 or c["deadline"] or c["whispers"]:
+        raise TestFailure(f"intro ({tag}): a new night should begin at home in 0.Π0 (sub a, rate 0, no deadline): {s['sc']} {c}")
+    if s["t"] != 40 or s["clk"] != "00:40":
+        raise TestFailure(f"intro ({tag}): the corner should show 00:40 with no deadline: t={s['t']} clk={s['clk']!r}")
+    if s["goal"] != "Να σβήσω τη λάμπα και να κοιμηθώ. Αύριο, βάρδια στις οχτώ.":
+        raise TestFailure(f"intro ({tag}): goal {s['goal']!r}")
+    wait("() => RND.ready()", why="the room never painted")
+    g.check_canvas()
+    d = st()
+    if d["kind"] != "say" or d["key"] is not None or "Ερμούπολη" not in d["txt"]:
+        raise TestFailure(f"intro ({tag}): the opening's first line: {d}")
+    quiet(why="(the opening)")
+    wait("() => S.f.hint0 === 1 && document.querySelector('#hint0.on')", 4000, "the note on how to play never showed")
+    hint = pg.evaluate("() => document.querySelector('#hint0').textContent")
+    if "περιμένουν εσένα" not in hint:
+        raise TestFailure(f"intro ({tag}): the note on how to play: {hint!r}")
+    if not touch:
+        shot("home")
+        # a save in the room loads back into the room (and the clock stays at 00:40)
+        pg.evaluate("() => resume(JSON.parse(localStorage.getItem(KEY)))")
+        s = S_()
+        if s["sc"] != "home" or s["cyc"]["id"] != "0.Π0" or s["clk"] != "00:40":
+            raise TestFailure(f"intro: a save at home should load at home at 00:40: {s['sc']} {s['cyc']['id']} {s['clk']!r}")
+        pg.wait_for_timeout(300)
+
+    # 2. the small acts: the window, the alarm clock (the clock does not move)
+    if not touch:
+        hs("window")
+        wait("() => DLC && DLC.key === 'home:window'", why="the window said nothing")
+        quiet(why="(the window)")
+        hs("alarm")
+        wait("() => S.f.hAlarm === 1", why="the alarm clock")
+        quiet(why="(the alarm clock)")
+        s = S_()
+        if not s["f"].get("hWin") or s["t"] != 40 or s["clk"] != "00:40" or s["f"].get("vlaRing"):
+            raise TestFailure(f"intro: after the window and the clock: hWin={s['f'].get('hWin')} t={s['t']} clk={s['clk']!r} ring={s['f'].get('vlaRing')}")
+    lum0 = pg.evaluate(INTRO_LUM_JS)
+    stum0 = pg.evaluate("() => SND.pulse.state().stumbles")
+    # 3. the lamp out: the room darker; then the phone rings (3″)
+    hs("lamp")
+    wait("() => S.f.hLamp === 1 && S.f.hDark === 1", why="the lamp never went out")
+    wait("() => RND.ready()")
+    pg.wait_for_timeout(500)
+    lum1 = pg.evaluate(INTRO_LUM_JS)
+    if not lum1 < lum0 * .8:
+        raise TestFailure(f"intro ({tag}): the room should be darker with the lamp out: {lum0:.1f} → {lum1:.1f}")
+    quiet(why="(the lamp)")
+    shot("dark")
+    wait("() => S.f.vlaRing === 1", 12000, "the phone never rang after the lamp")
+    pg.wait_for_timeout(400)
+    gl = pg.evaluate("() => RND.glow()")
+    if gl["n"] < 3:
+        raise TestFailure(f"intro ({tag}): in the dark the phone should light its screen and the ceiling: {gl}")
+    if pg.evaluate("() => SND.pulse.state().stumbles") <= stum0:
+        raise TestFailure(f"intro ({tag}): the ring should make the pulse stumble (rhythm, not level)")
+    d = st()
+    if "άσπρο τετράγωνο" not in d["txt"]:
+        raise TestFailure(f"intro ({tag}): the ring in the dark: {d}")
+    shot("ring")
+    for _ in range(40):
+        if st()["key"] == "home:phone":
+            break
+        hurry()
+    wait("() => DLC && DLC.key === 'home:phone' && S.f.vlaOn === 1", why="the call never began")
+    d = st()
+    if d["who"] != "Βλάχου" or "Λοιπόν. Άρη, η Βλάχου" not in d["txt"]:
+        raise TestFailure(f"intro ({tag}): the call's first line: {d}")
+    if not pg.evaluate("() => !!document.querySelector('#pt svg, #pt img, #pt canvas') || document.querySelector('#pt').innerHTML.length > 50"):
+        raise TestFailure(f"intro ({tag}): no portrait for the harbour master")
+    if not touch:
+        shot("call")
+        # 4. the call runs by itself (no click): a line moves on within its time
+        t0 = pg.evaluate("() => DLC.cur")
+        pg.wait_for_timeout(5200)
+        if pg.evaluate("() => DLC ? DLC.cur : -1") <= t0:
+            raise TestFailure(f"intro: the call should run by itself: {st()}")
+        # walk away in the middle: it vanishes at once; the phone's touch brings it back after her «↩»
+        ground(560, 470)
+        d = st()
+        if d["kind"] is not None or "home:phone" not in d["pend"]:
+            raise TestFailure(f"intro: a click on the ground should cut the call and keep the rest: {d}")
+        pg.wait_for_timeout(1500)
+        hs("phone")
+        wait("() => DLC && DLC.key === 'home:phone'", why="the phone's touch did not bring the call back")
+        d = st()
+        if "Μ' ακούς" not in d["txt"]:
+            raise TestFailure(f"intro: the call should come back with her «↩» line: {d}")
+    # 5. the question waits
+    if quiet(80, "(the call)") != "ask":
+        raise TestFailure(f"intro ({tag}): the call should end in her question: {st()}")
+    d = st()
+    if d["txt"] != "Μπορείς να πας;" or len(d["opts"]) != 3:
+        raise TestFailure(f"intro ({tag}): the question: {d}")
+    note = pg.evaluate("() => S.notes.find(n => n.startsWith('00:40 — Η Βλάχου')) || ''")
+    if "03:40" not in note or "«καμία βλάβη»" not in note:
+        raise TestFailure(f"intro ({tag}): the 00:40 note: {note!r}")
+    pg.wait_for_timeout(5000)
+    d = st()
+    if d["kind"] != "ask" or S_()["f"].get("vlaQ"):
+        raise TestFailure(f"intro ({tag}): the question should wait (no timer, no answer given): {d}")
+    shot("ask")
+    if touch:
+        # the three answers (each a «yes»; vlaQ)
+        for i, (want, reply) in enumerate([("go", "Καλά."), ("sleep", "Το ξέρω."), ("pavlos", "Αυτό δεν θα το γράψω")]):
+            if i:
+                pg.evaluate("() => { delete S.f.vlaQ; dlReset(); busy = false; idle(); vlaAsk(); }")
+                wait("() => DLC && DLC.kind === 'ask'")
+            b = pg.locator("#opts .opt").nth(i).bounding_box()
+            press_at(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2)
+            wait(f"() => S.f.vlaQ === '{want}'", 4000, f"answer {i + 1}")
+            if reply not in st()["txt"]:
+                raise TestFailure(f"intro (390): the reply to answer {i + 1}: {st()}")
+        quiet(why="(her last lines)")
+        if not S_()["f"].get("vla0"):
+            raise TestFailure("intro (390): vla0 after the call")
+        # ?intro=0 and skipIntro() give the night that began at the quay
+        pg.goto(g.base.scheme + "://" + g.base.netloc + "/index.html?intro=0")
+        pg.wait_for_selector("#start.show")
+        pg.evaluate("() => { window.__FAROS_INTRO = 1; }")
+        pg.locator("#bNew").tap()
+        pg.wait_for_selector("#start", state="hidden")
+        s = S_()
+        if s["sc"] != "harbor" or s["cyc"]["id"] != "0.Π" or s["t"] != 130:
+            raise TestFailure(f"intro (390): ?intro=0 should start at the quay: {s['sc']} {s['cyc']['id']} {s['t']}")
+        pg.evaluate("() => skipIntro()")
+        s = S_()
+        if s["sc"] != "harbor" or s["cyc"]["id"] != "0.Π" or s["f"] != {"elePenM": 1}:
+            raise TestFailure(f"intro (390): skipIntro() should give today's new night: {s['sc']} {s['cyc']['id']} {s['f']}")
+        return
+    # 6. walked away from the question: the door refuses; the question comes back by itself with its ↺ after 15″
+    ground(250, 476)
+    d = st()
+    if d["kind"] is not None or "home:phone" not in d["pend"]:
+        raise TestFailure(f"intro: walking away should set the question aside: {d}")
+    pg.wait_for_timeout(800)
+    hs("door")
+    wait("() => DLC && DLC.key === 'home:door'", why="the door said nothing")
+    if st()["txt"] != "Πρώτα να της απαντήσω.":
+        raise TestFailure(f"intro: the door with the question open: {st()}")
+    quiet(why="(the door)")
+    wait("() => !moving")
+    wait("() => DLC && DLC.kind === 'ask' && DLC.key === 'home:phone'", 22000, "the question never came back by itself (15″)")
+    d = st()
+    if d["txt"] != "Άρη; Είσαι ακόμα εκεί; Χρειάζομαι μια απάντηση. Μπορείς να πας;" or len(d["opts"]) != 3:
+        raise TestFailure(f"intro: the ↺: {d}")
+    pg.locator("#opts .opt").nth(2).click()
+    wait("() => S.f.vlaQ === 'pavlos'", 4000, "the answer")
+    if "Αυτό δεν θα το γράψω πουθενά" not in st()["txt"]:
+        raise TestFailure(f"intro: her reply: {st()}")
+    if S_()["goal"] != "Στην αποβάθρα στη μιάμιση. Πρώτα η στολή και ο ασύρματος.":
+        raise TestFailure(f"intro: the goal after the call: {S_()['goal']!r}")
+    quiet(why="(her last lines)")
+    s = S_()
+    if not s["f"].get("vla0"):
+        raise TestFailure(f"intro: vla0 after the call: {s['f']}")
+    # 7. the door without the uniform; the uniform; the door without the VHF; the VHF (on the belt, not in the satchel)
+    hs("door")
+    wait("() => DLC && DLC.key === 'home:door'")
+    if st()["txt"] != "Με τις παντόφλες; Πρώτα η στολή.":
+        raise TestFailure(f"intro: the door without the uniform: {st()}")
+    quiet()
+    hs("uniform")
+    wait("() => S.f.uniform === 1", why="the uniform")
+    quiet()
+    hs("door")
+    wait("() => DLC && DLC.key === 'home:door'")
+    if st()["txt"] != "Κι ο ασύρματος. Χωρίς αυτόν, στη θάλασσα είμαι κουφός.":
+        raise TestFailure(f"intro: the door without the VHF: {st()}")
+    quiet()
+    hs("radio")
+    wait("() => S.f.vhf === 1", why="the VHF")
+    if "Κανάλι 16" not in st()["txt"] or S_()["inv"]:
+        raise TestFailure(f"intro: the VHF goes on the belt, never in the satchel: {st()} inv={S_()['inv']}")
+    quiet()
+    # 8. the door: «Κλειδώνεις πίσω σου.», the card at 01:25, then Π1 at 02:10
+    hs("door")
+    wait("() => S.f.homeOut === 1", why="the door never opened")
+    wait("() => document.querySelector('#tcard.on')", 12000, "the card never showed")
+    card = pg.evaluate("() => document.querySelector('#tcard').textContent")
+    if "01:25" not in card or "Μία και είκοσι πέντε" not in card or pg.evaluate("() => document.querySelector('#clk').textContent") != "01:25":
+        raise TestFailure(f"intro: the card: {card!r}")
+    shot("card")
+    b = pg.locator("#tcard").bounding_box()
+    press_at(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2)   # a tap hurries it
+    wait("() => S.scene === 'harbor' && __FAROS_CYC().id === '0.Π'", 8000, "the bridge to Π1")
+    s = S_()
+    f = s["f"]
+    want = {"vla0": 1, "vlaQ": "pavlos", "uniform": 1, "vhf": 1, "hLamp": 1, "hWin": 1, "hAlarm": 1, "hint0": 1, "elePenM": 1}
+    bad = {k: f.get(k) for k, v in want.items() if f.get(k) != v}
+    if bad or s["t"] != 130 or "02:10" not in s["clk"] or "επόμενο σκάφος 03:40" not in s["clk"] or s["inv"]:
+        raise TestFailure(f"intro: Π1 after the house: bad={bad} t={s['t']} clk={s['clk']!r} inv={s['inv']}")
+    if not any(n.startswith("00:40 — Η Βλάχου") for n in s["notes"]):
+        raise TestFailure(f"intro: the 00:40 note should stay in the notes: {s['notes']}")
+    lines = pg.evaluate("() => DLC && DLC.lines ? DLC.lines.map(l => l[1]) : []")
+    if not lines or "Νησί Αλκυόνη" not in lines[0] or any("Πάτα για να περπατήσεις" in l for l in lines):
+        raise TestFailure(f"intro: Π1's opening (without a second note on how to play): {lines}")
+    # the clock runs again from 02:10 on (a walk between places is 3 minutes)
+    pg.evaluate("() => { dlReset(); busy = false; idle(); tick(1); }")
+    if pg.evaluate("() => S.t") != 131:
+        raise TestFailure(f"intro: the night's clock should run from 02:10 on: {pg.evaluate('() => S.t')}")
+    print(f"  [intro] home → lamp → ring → call (away ↩, away ↺ 15″) → «pavlos» → uniform, VHF → card 01:25 → Π1 02:10; lum {lum0:.0f}→{lum1:.0f}; glow {gl}")
+
+
+def run_intro(browser, base_url, page_path, label):
+    r = _run_simple(browser, base_url, page_path, label, "intro", check_intro)
+    if r["ok"]:
+        t = _run_simple(browser, base_url, page_path, label, "intro", lambda g: check_intro(g, touch=True), ctx_opts=TOUCH_CTX)
+        r["ok"] = t["ok"]
+        r["errors"] = r["errors"] + t["errors"]
+        if t.get("fail"):
+            r["fail"] = "390: " + t["fail"]
+        r["secs"] = round(r["secs"] + t["secs"], 1)
+    return r
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--paths", default="clean,dark,late", help="comma list of: " + ",".join(PATHS))
@@ -13213,7 +13526,7 @@ def main():
                       ("title", run_title), ("endings", run_endings), ("epilogue", run_epilogue), ("omens", run_omens), ("puzzles", run_puzzles), ("audio", run_audio),
                       ("ambience", run_ambience), ("foley", run_foley), ("argos", run_argos),
                       ("music", run_music), ("menu", run_menu), ("a11y", run_a11y), ("perf", run_perf), ("qa", run_qa), ("tension", run_tension),
-                      ("walkaway", run_walkaway), ("loudness", run_loudness), ("cycles", run_cycles), ("k1", run_k1), ("k2", run_k2), ("k3", run_k3), ("k4", run_k4), ("cafe", run_cafe), ("rocks", run_rocks), ("combine", run_combine), ("women", run_women), ("eleni", run_eleni), ("z10", run_z10), ("love1", run_love1), ("love2", run_love2), ("love3", run_love3)]
+                      ("walkaway", run_walkaway), ("loudness", run_loudness), ("cycles", run_cycles), ("k1", run_k1), ("k2", run_k2), ("k3", run_k3), ("k4", run_k4), ("cafe", run_cafe), ("rocks", run_rocks), ("combine", run_combine), ("women", run_women), ("eleni", run_eleni), ("z10", run_z10), ("love1", run_love1), ("love2", run_love2), ("love3", run_love3), ("intro", run_intro)]
             for cname, fn in checks:
                 if (only and cname not in only) or (cname == "nav" and args.no_nav):
                     continue

@@ -104,6 +104,7 @@ const TNS=(()=>{
  function track(){if(!S||typeof stepGoal!=='function')return;const g=stepGoal();   /* Ζ3: the step, not the phase's goal */if(g!==GS.g){GS.g=g;GS.t=S.t;GS.n=0}}
  function stuck(){track();return S.t-GS.t>=14||GS.n>=12}
  function hint2(){const f=S.f;
+  if(CYC.is('0.Π0'))return '';   /* Ζ11α: at home, before the island, nothing to be stuck on (the call comes by itself) */
   if(f.rep||CYC.is('4.Α','5.Κ'))return '';   /* Ζ7: the dawn and the judgement need no hint */
   /* Ζ7 — cycle 4 (SCENARIO §7) */
   if(CYC.is('4.Σ')){

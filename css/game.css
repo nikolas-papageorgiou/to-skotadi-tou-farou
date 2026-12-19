@@ -1086,3 +1086,20 @@ html.rm .stage::after{transition:none}
 .stage.cu-cam .vhf{opacity:0}
 @media (prefers-reduced-motion:reduce){.vhf.rx .vw{animation:none;transform:scaleY(.7)}}
 @media (max-width:430px){.vhf{left:52px;bottom:4px;width:46px;height:26px;padding:2px 4px;border-radius:6px}}   /* a phone: smaller; Ζ9ε3 (μη-φραγμός 1 of Ζ9ε2): right of the left exit sign (js/art.js sign(36–42,…), ≤ 42px wide at 390), never over it */
+
+/* Ζ11α (SCENARIO §3.0 Π0α): the one note on how to play — small, bottom right, once (js/story.js hintShow); a tap takes it away.
+   Out of the stage on a phone (the empty space under the satchel), never over an overlay. */
+.hint0{position:fixed;right:12px;bottom:12px;z-index:8;max-width:min(250px,calc(100vw - 24px));padding:8px 12px 9px;border-radius:8px;
+ background:#070b0ce8;border:1px solid #d8bd7855;color:#dfe3de;font:400 calc(12.5px*var(--ts,1))/1.45 "Noto Sans",sans-serif;
+ opacity:0;transform:translateY(6px);transition:opacity .8s,transform .8s;pointer-events:none;cursor:pointer}
+.hint0.on{opacity:1;transform:none;pointer-events:auto}
+body:has(.ov.show) .hint0,body:has(#dlg.ask) .hint0{opacity:0;pointer-events:none}   /* never over a question's choices */
+html.rm .hint0{transition:none}
+/* Ζ11α: the card between two places (01:25 — down the steps of Ermoupoli): black over the stage, the hour and one line; a tap hurries it */
+.tcard{position:absolute;inset:0;z-index:7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5em;padding:8%;
+ background:#020405;color:#dfe3de;text-align:center;opacity:0;pointer-events:none;transition:opacity 1.2s ease-in-out}
+.tcard.on{opacity:1;pointer-events:auto;cursor:pointer}
+.tcard .tc-t{margin:0;font:600 calc(15px*var(--ts,1)) "Noto Sans",sans-serif;letter-spacing:.14em;color:#d8bd78;font-variant-numeric:tabular-nums}
+.tcard .tc-x{margin:0;max-width:30em;font:400 calc(18px*var(--ts,1))/1.5 var(--f-lit);color:#dfe3de}
+@media (max-width:430px){.tcard .tc-x{font-size:calc(14px*var(--ts,1))}}
+html.rm .tcard{transition:none}

@@ -1233,6 +1233,15 @@ const RND=(()=>{
   for(const F of sc.fire){const d=Math.hypot(F.x-x,(F.y-y)*.6),k=Math.max(0,1-d/F.r)*F.a*(RMQ.matches?.9:.82+.18*Math.sin(t*9.3+F.x)*Math.sin(t*3.7+F.y));
    if(k>0){a+=k;dx+=(F.x-x)*k;dy+=(F.y-y)*k}}
   const n=Math.hypot(dx,dy)||1;FIRE.a=Math.min(1,a);FIRE.dx=dx/n;FIRE.dy=dy/n;return FIRE}
+ /* Ζ11α (SCENARIO §3.0 Π0α): a screen's cold, steady light (sc.glow — null when off): [{x,y,rx,ry,a}] soft ellipses, and
+    {rect:1,x,y,w,h,a} a soft-edged square (the phone face up on the night table throws one on the ceiling). Not a flicker, not red. */
+ let GLR=null;const GLW={n:0,a:0};
+ function glowLive(t,list){GLW.n=0;GLW.a=0;if(!list)return;ctx.globalCompositeOperation='lighter';
+  for(const g of list){ctx.globalAlpha=Math.min(1,g.a);GLW.n++;GLW.a=Math.max(GLW.a,g.a);
+   if(g.rect){if(!GLR){GLR=mk(160,100);const x=GLR.getContext('2d');x.filter='blur(9px)';x.fillStyle='#e8f0f2';x.fillRect(28,24,104,52)}
+    ctx.drawImage(GLR,g.x-g.w*28/104,g.y-g.h*24/52,g.w*160/104,g.h*100/52)}
+   else{ctx.save();ctx.translate(g.x,g.y);ctx.scale(g.rx,g.ry);const gr=ctx.createRadialGradient(0,0,0,0,0,1);gr.addColorStop(0,'rgba(232,240,242,1)');gr.addColorStop(1,'rgba(232,240,242,0)');ctx.fillStyle=gr;ctx.fillRect(-1,-1,2,2);ctx.restore()}}
+  ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1}
  const FL={g:0,ray:0};let FLP=null,FLs='';
  function farLamp(t,Q){FL.g=0;FL.ray=0;if(!beamOn())return;
   if(FLs!==Q.ap){FLs=Q.ap;FLP=new Path2D(Q.ap)}
@@ -1541,6 +1550,7 @@ const RND=(()=>{
   /* 4. light & fx */
   if(beamOn()){if(sc.lamp){ctx.save();ctx.translate(ox,0);const b=beam(t,sc.lamp);ctx.restore();spill(sc.lamp,b,ox);if(sc.sea)seaSpot(b,sc.lamp,sc.sea[0],sc.sea[1],ox)}if(sc.win)windowLight(t,sc.win)}
   const dk=sc.dark&&sc.dark();if(dk){ctx.globalAlpha=dk;ctx.fillStyle='#000';ctx.fillRect(0,0,800,500)}
+  if(sc.glow!==undefined)glowLive(t,sc.glow);else GLW.n=0;   // Ζ11α: the phone's screen in Aris's room (after the dark: the one light there)
   if(sc.shaft){shaft(t,cur.scene,sc.shaft);legShade()}else SW.n=0;
   ctx.globalAlpha=DW?.07:.22;ctx.fillStyle='#050101';ctx.fillRect(0,0,800,500);ctx.globalAlpha=1;   // Ζ8β: the night's wash lifts at dawn
   if(sc.lantern){cave(t,sc);if(HASA){E.lx=CVD.lx;E.ly=CVD.ly;ATMO.cave(E)}}
@@ -1590,6 +1600,7 @@ const RND=(()=>{
   par:()=>({...PX}),moonLight:()=>ML,moonGlow:()=>MG,
   cafe:()=>({far:{...FL},clock:{...CLK},fire:{...FIRE},hero:RIG.lit.fire||0}),   // Ζ8α tests: the far lamp's flare / ray, the clock's hands and pendulum, the flames' reach
   spill:()=>({...SP}),
+  glow:()=>({...GLW}),   // Ζ11α tests: how many screen lights were drawn last frame, and the strongest
   foam:()=>({n:FOAM.n,per:FOAM.per,bpm:FOAM.bpm}),dawn:()=>DW,   // Ζ8β tests
   motes:()=>({...SW}),
   leds:()=>({...LED}),

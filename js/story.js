@@ -21,6 +21,8 @@ function dlBack(key,rest){
  /* Ζ9δ2: walked away while the doctor was talking to him on the café's telephone (Κ2.Α) — she is still on the line */
  const nx=Array.isArray(rest)?rest.find(l=>l&&l[0]):null;
  if(sc==='cafe'&&k.endsWith(':lef')&&nx&&nx[0]===EL)return [L,'Η γιατρός. Είναι ακόμα στη γραμμή. Για σένα.'];
+ /* Ζ11α: walked away from the harbour master's call at home — she is still on the line, and goes on where she stopped */
+ if(k==='home:phone')return [VL,'Άρη; Μ\' ακούς; …Λοιπόν. Συνεχίζω.'];
  /* Ζ4: the scenario's own «↩» where it has one (Π2, Κ1.Σ9, Κ1.Σ11; Ζ8α: the café, Κ1.Α) */
  if((sc==='cafe'||sc==='harbor')&&f.k1lit&&!f.k1out&&k.endsWith(':maria'))return [M,'Πού πήγες; Έλα, έλα στη ζέστη. Δεν δαγκώνω.'];
  if(sc==='cafe'&&f.k1out&&k.endsWith(':nikos'))return [N,'Α, εσύ. …Τι έλεγα;'];
@@ -2031,10 +2033,175 @@ function ending(v,R){
 /* Ζ1: a save made while the reckoning's question was set aside (he walked off the steps): the reckoning starts again */
 
 /* ΣΤ1: what a night leaves behind outside S — cleared before a new game and before a load in the middle of another night */
-function storyReset(){ARGT=0;P3FIG=false;P1BOAT=0;P1GLANCE=false;P1NARR=false;try{SND.elePulse(false);SND.loveSync(0)}catch(e){}ELECALL=false;VHF=false;vhfShow(false);   /* Ζ9ε2: the call and the VHF never survive a reset or a load */if(typeof dlReset==='function')dlReset();if(typeof TNS!=='undefined')TNS.reset();SND.mood(null);$('#stage').classList.remove('judge','dark')}
-function newGame(){
+function storyReset(){if(typeof HOME!=='undefined'){clearInterval(HOME.vib);HOME=homeFresh()}if(typeof hintShow==='function')hintShow(null);if(typeof CARDT!=='undefined'){clearTimeout(CARDT);CARDF=null;const e=document.getElementById('tcard');if(e)e.classList.remove('on')}   /* Ζ11α: the room's buzz, the note on how to play, the card */
+ ARGT=0;P3FIG=false;P1BOAT=0;P1GLANCE=false;P1NARR=false;try{SND.elePulse(false);SND.loveSync(0)}catch(e){}ELECALL=false;VHF=false;vhfShow(false);   /* Ζ9ε2: the call and the VHF never survive a reset or a load */if(typeof dlReset==='function')dlReset();if(typeof TNS!=='undefined')TNS.reset();SND.mood(null);$('#stage').classList.remove('judge','dark')}
+/* ---------- Ζ11α — Π0α «Το σπίτι του Άρη, Ερμούπολη (00:40)» (docs/SCENARIO.md §3.0 Π0α; PROGRESS.md §0 Ι) ----------
+   A new night begins in Aris's room (scene `home`, js/art.js HM), phase 0.Π0 (S.cyc.sub 'a'; js/cycle.js): the night's clock S.t does
+   not run (the corner shows 00:40, no deadline), the 90 minutes start at the arrival (02:10), as before. Two lines of narration (a tap
+   hurries them), then the one note on how to play (small, bottom right: hintShow — no longer said at the quay when it was said here,
+   S.f.hint0). The goal: put the lamp out and sleep. The small acts (all optional): the window (hWin), the alarm clock (hAlarm), the
+   frame turned to the wall (hFrame), the uniform, the VHF, the phone, the door; the lamp (hLamp: the room really goes dark, S.f.hDark).
+   The phone rings 3″ after the lamp goes out, or 20″ after two other acts, or 90″ into the room — whichever first (homeTick). Its
+   ring is a rhythm (the pulse stumbles one beat; the buzz comes back as a figure, at the level of everything else — §0 Β), the call
+   tightens the pulse 46 → 56 over a minute. The harbour master's call is not a cinematic: it belongs to the phone (key 'home:phone'),
+   Aris walks freely, a click elsewhere cuts it and what was not said comes back at the phone's next touch — or by itself after 15″ of
+   standing still (homeTick) — after her «↩». Her question «Μπορείς να πας;» WAITS (no timer, no answer for him); set aside, it comes
+   back with its ↺ («Άρη; Είσαι ακόμα εκεί; …»). Her last lines after the answer are a cinematic (they go on while he dresses). Then the
+   uniform (S.f.uniform), the VHF on the belt (S.f.vhf — never an item in the satchel: §13 Κ3.Τ), the door's refusals, and the door:
+   «Κλειδώνεις πίσω σου.» and the card «Μία και είκοσι πέντε…» (01:25). Flags: hLamp, hAlarm, hWin, hFrame, vla0, vlaQ ('go' | 'sleep'
+   | 'pavlos'), uniform, vhf (+ the working ones: hint0, hDark, vlaRing, vlaOn, homeOut). Tests and ?intro=0 skip all of it:
+   newGame({intro:false}) / window.skipIntro() / window.__FAROS_INTRO = 0 give the night that began at the quay before Ζ11α. */
+const INTRO=()=>{try{if(new URLSearchParams(location.search).get('intro')==='0')return false}catch(e){}const v=window.__FAROS_INTRO;return !(v===0||v==='0'||v===false)};
+window.skipIntro=()=>newGame({intro:false});
+const homeFresh=()=>({t:0,acts:new Set(),act2:null,lampAt:null,still:0,vib:0});
+let HOME=homeFresh();
+/* the one note on how to play — small, bottom right, once (SCENARIO §3.0: moved here from Π1); a tap or ~16″ takes it away */
+function hintEl(){let e=document.getElementById('hint0');if(e)return e;e=document.createElement('div');e.id='hint0';e.className='hint0';e.setAttribute('role','status');
+ e.addEventListener('click',()=>hintShow(null));document.body.appendChild(e);return e}
+let HINTT=0;
+function hintShow(t){const e=t?hintEl():document.getElementById('hint0');if(!e)return;clearTimeout(HINTT);
+ if(!t){e.classList.remove('on');return}e.textContent=t;e.classList.add('on');HINTT=setTimeout(()=>e.classList.remove('on'),RM.matches?22000:16000)}
+const HINT0='Πάτα κάπου για να περπατήσεις· διπλό πάτημα για να τρέξεις. Πάτα ένα πράγμα για να το χρησιμοποιήσεις· στην αφή, κράτα το πατημένο για να το κοιτάξεις. Οι κουβέντες προχωρούν μόνες τους — ένα πάτημα πάνω τους τις επιταχύνει. Όταν σε ρωτούν κάτι, περιμένουν εσένα.';
+/* the transition card (01:25 — «Κατεβαίνεις τα σκαλιά…»): over the stage, a few seconds; a tap hurries it */
+let CARDT=0,CARDF=null;
+function cardShow(when,t,done){const st=document.getElementById('stage');let e=document.getElementById('tcard');
+ if(!e){e=document.createElement('div');e.id='tcard';e.className='tcard';e.innerHTML='<p class="tc-t"></p><p class="tc-x"></p>';e.addEventListener('click',()=>cardEnd());st.appendChild(e)}
+ e.querySelector('.tc-t').textContent=when;e.querySelector('.tc-x').textContent=t;CARDF=done;e.classList.add('on');
+ clearTimeout(CARDT);CARDT=setTimeout(cardEnd,Math.max(4200,lineMs(t)))}
+function cardEnd(){clearTimeout(CARDT);const e=document.getElementById('tcard');if(e)e.classList.remove('on');const f=CARDF;CARDF=null;if(f)f()}
+function newGame(o){
+ o=o||{};
  storyReset();started=true;
- cuClose(1);if(typeof bagIsOpen==='function'&&bagIsOpen())bagClose();S=fresh();S.f.elePenM=1;   /* Ζ9ε1: the doctor's pen is «with Maria» until Ελένη's own hand gives it (elePenMaria) */CYC.reset();hx=482;hy=418;face=1;busy=false;goto('harbor',482,418);face=1;place();   /* Ζ9ε1 (Κριτής): he lands at the quay's end, by her boat — the wrist is within reach */S.t=130;clock();save();   /* Ζ3: the night begins at 02:10 (§1: Π 02:10–02:13) — arriving costs no minutes */drawInv();$('#start').classList.remove('show');
+ cuClose(1);if(typeof bagIsOpen==='function'&&bagIsOpen())bagClose();S=fresh();
+ if(o.intro!==false&&(o.intro===true||INTRO()))return homeStart();
+ p1Start();
+}
+function homeStart(){
+ HOME=homeFresh();hintShow(null);
+ S.t=40;CYC.reset('0.Π0');S.cyc.sub='a';busy=false;
+ goto('home',470,452);face=-1;place();clock();save();drawInv();$('#start').classList.remove('show');
+ say([['','Σύρος, Ερμούπολη. Δώδεκα και σαράντα τη νύχτα.'],
+  ['','Ο Άρης είναι λιμενοφύλακας στο Λιμεναρχείο της Σύρου. Γύρισε από τη βάρδια στις δέκα. Αύριο πιάνει πάλι στις οχτώ.']],homeHint,{key:null})}
+function homeHint(){if(S.f.hint0)return;S.f.hint0=1;hintShow(HINT0);save()}
+/* one of the small acts (the ring's second trigger counts them) */
+function homeAct(id){if(S.f.vlaRing)return;HOME.acts.add(id);if(HOME.acts.size>=2&&HOME.act2==null)HOME.act2=HOME.t}
+/* every frame in 0.Π0 (js/cycle.js frame): the ring's three triggers, the call or its question coming back after 15″ standing still */
+function homeTick(dt){if(!S||S.scene!=='home')return;const f=S.f;HOME.t+=dt;
+ const free=!busy&&!DLC&&!cuIsOpen()&&!document.querySelector('.ov.show')&&!(typeof bagIsOpen==='function'&&bagIsOpen());
+ if(!f.vlaRing){if(!f.hint0)return;
+  const go=(HOME.lampAt!=null&&HOME.t-HOME.lampAt>=3)||(HOME.act2!=null&&HOME.t-HOME.act2>=20)||HOME.t>=90;
+  if(go&&free)homeRing();return}
+ const pend=PEND.has('home:phone')||!!(f.dl&&f.dl['home:phone']);
+ if(pend&&free&&!moving){HOME.still+=dt;if(HOME.still>=15){HOME.still=0;CTX='home:phone';try{dlResume('home:phone')}finally{CTX=null}}}else HOME.still=0}
+/* the buzz of the phone on the night table: a figure that comes back every 2.6 s (two pulses), at the level of the rest */
+function homeVib(on){clearInterval(HOME.vib);HOME.vib=0;if(!on)return;const b=()=>{try{sfx('vibrate',{n:2,x:387})}catch(e){}};b();HOME.vib=setInterval(()=>{if(!S||!S.f.vlaRing||S.f.vlaOn||S.scene!=='home'){clearInterval(HOME.vib);HOME.vib=0;return}b()},2600)}
+function homeRing(){const f=S.f,dark=!hmLamp();f.vlaRing=1;
+ try{SND.pulse.stumble()}catch(e){}   /* one beat out of place — rhythm, never level (§0 Β) */
+ homeVib(true);render();
+ say([...(dark?[['','Στο σκοτάδι, το κινητό ανάβει πάνω στο κομοδίνο. Ένα άσπρο τετράγωνο φως στο ταβάνι.']]:[['','Το κινητό δονείται πάνω στο κομοδίνο.']]),
+  ['','Στην οθόνη: «ΛΙΜΕΝΑΡΧΕΙΟ ΣΥΡΟΥ — Χ. ΒΛΑΧΟΥ».'],[A,'Η λιμενάρχισσα. Μεσάνυχτα. Δεν παίρνει για καλό.'],['','Το σηκώνεις.']],vlaPick,{key:null})}
+function vlaPick(){const f=S.f;if(f.vlaOn)return;f.vlaOn=1;homeVib(false);
+ try{SND.pulse.tighten(46,56,1,{den:1})}catch(e){}   /* ΣΦΙΞΙΜΟ 46 → 56 over a minute (the phase's want stays at 56 after it) */
+ render();vlaTalk()}
+function vlaTalk(){const f=S.f;
+ say([[VL,'Λοιπόν. Άρη, η Βλάχου. Σε ξύπνησα;'],[A,'Όχι ακόμα.'],[VL,'Καλά. Άκου με, γιατί θα σ\' το πω μία φορά, με τη σειρά.'],
+  [VL,'Ο φάρος της Αλκυόνης είναι σβηστός από τις έντεκα και δέκα.'],
+  f.hWin?[A,'Γι\' αυτό δεν τον έβλεπα από το παράθυρο. Νόμιζα πως έφταιγε η βροχή.']:[A,'Σβηστός; Από τις έντεκα;'],
+  [VL,'Στις έντεκα και σαράντα, η κυρα-Μαρία, που κρατάει το καφενείο στο λιμάνι του νησιού, άκουσε έναν γδούπο από τις Ξέρες. Είναι τα βράχια κάτω από τον φάρο.'],
+  [VL,'Ήταν η «Γαλήνη», το καΐκι του Λευτέρη, ψαρά από την Αλκυόνη. Είχε ξεκινήσει για εδώ, για τη Σύρο. Ο καιρός χάλασε και γύρισε πίσω — και φάρο δεν βρήκε.'],
+  [VL,'Το καΐκι κάθεται στα βράχια. Ο Λευτέρης αγνοείται.'],[A,'Κι ο φαροφύλακας;'],
+  [VL,'Ο Στάθης. Τον πήρα στο κινητό του στις έντεκα και μισή· δεν σήκωνε. Η γιατρός του νησιού ανέβηκε στον φάρο να δει γιατί είναι σβηστός, και τον βρήκε στις δώδεκα και είκοσι στο γραφείο, με πυρετό σχεδόν σαράντα. Δεν ήξερε πού βρίσκεται.'],
+  [VL,'Τον φέρνει τώρα εδώ, στο νοσοκομείο της Σύρου, με τη βάρκα του ιατρείου. Φτάνουν στην αποβάθρα του νοσοκομείου γύρω στη μιάμιση.'],
+  [A,'Και τον φάρο ποιος τον ανάβει;'],
+  [VL,'Εδώ είναι το περίεργο. Από τον Ιούνιο ο φάρος έχει ένα αυτόματο σύστημα, μιας εταιρείας από την Αθήνα. Το ανάβει και το σβήνει μόνο του.'],
+  [VL,'Πήρα τον φάρο στις δώδεκα και μισή, να βρω άνθρωπο. Απάντησε το σύστημα. «Λυχνία λειτουργική. Καμία βλάβη.»'],
+  [VL,'Η κυρα-Μαρία τον βλέπει σβηστό από το παράθυρό της. Το σύστημα λέει ότι ανάβει. Κάποιος από τους δύο κάνει λάθος.'],
+  [VL,'Κι εγώ, από ένα γραφείο στη Σύρο, δεν ξέρω ποιος. Θέλω άνθρωπο εκεί, να το δει με τα μάτια του.'],
+  [A,'Υπάρχει κανένα σκάφος έξω απόψε;'],
+  [VL,'Ένα. Ο «Άγιος Νικόλαος», ψαροκάικο της Αλκυόνης. Βγήκε για ψάρεμα στις έξι το απόγευμα. Γυρίζει από το στενό, ακριβώς δίπλα στις Ξέρες, γύρω στις τρεις και σαράντα.'],
+  [VL,'Ασύρματο δεν έχει, κι εκεί έξω το κινητό δεν πιάνει. Δεν μπορώ να τον ειδοποιήσω. Ο φάρος είναι ο μόνος τρόπος να ξέρει πού βρίσκεται.'],
+  [A,'Το περιπολικό;'],
+  [VL,'Το ΛΣ-412 είναι νότια της Νάξου. Ρυμουλκεί ένα φορτηγό που έμεινε χωρίς μηχανή. Δεν γυρίζει πριν από τις τρεις.'],
+  [VL,'Πλοίο της γραμμής δεν υπάρχει τέτοια ώρα. Το μόνο σκάφος που πάει απόψε στην Αλκυόνη είναι η βάρκα της γιατρού, όταν γυρίσει άδεια. Της μίλησα. Θα σε πάρει.'],
+  [VL,'Την επιφυλακή την έχει ο Παύλος. Αλλά ο Παύλος έχει μωρό δύο μηνών και μένει στην Άνω Σύρο, μισή ώρα δρόμο. Εσύ μένεις πάνω από την αποβάθρα.'],
+  [VL,'Δεν σε διατάζω, Άρη. Είσαι εκτός βάρδιας. Σε ρωτάω.']],vlaAsk,{key:'home:phone'})}
+const VLA_NOTE='00:40 — Η Βλάχου: ο φάρος της Αλκυόνης σβηστός από τις 23:10. Η «Γαλήνη» του Λευτέρη στις Ξέρες, ο Λευτέρης αγνοείται. Ο Στάθης με πυρετό, τον φέρνει η γιατρός στη Σύρο. Το σύστημα του φάρου λέει «καμία βλάβη». Ο «Άγιος Νικόλαος» περνά στις 03:40, χωρίς ασύρματο. Αποβάθρα στη 01:30.';
+/* «Μπορείς να πας;» — waits for the player (§0 Γ: no timer, no answer for him); set aside, back with its ↺ (the phone's touch, or 15″) */
+function vlaAsk(){const f=S.f;note(VLA_NOTE);
+ const pick=(v,lines)=>()=>{f.vlaQ=v;render();CYC.paint();
+  say([...lines,[VL,'Λοιπόν. Στη μιάμιση, στην αποβάθρα του νοσοκομείου, στην άκρη του λιμανιού. Η γιατρός λέγεται Ελένη.'],
+   [VL,'Στο νησί πήγαινε πρώτα στην κυρα-Μαρία, στο καφενείο. Τους ξέρει όλους. Θα σου πει πώς μπαίνεις στον φάρο.'],
+   [VL,'Θα ειδοποιήσω και το σύστημα του φάρου ότι έρχεσαι. Θα του δώσω και το κινητό σου, να σε βρίσκει αν δει κάτι.'],
+   [VL,'Πάρε και τον ασύρματο. Στο στενό το κινητό πιάνει όποτε θέλει.'],
+   [VL,'Κι όταν φτάσεις, κοίτα το ρολόι σου. Θέλω ώρες. Γραπτώς, το πρωί.'],
+   ['','Κλείνει πριν προλάβεις να πεις «καληνύχτα».'],[A,'Τρεις και σαράντα. …Εντάξει.']],vlaEnd,{key:null})};   /* a cinematic: it goes on while he dresses */
+ ask(VL,'Μπορείς να πας;',[
+  {t:'«Πάω. Σε δέκα λεπτά είμαι κάτω.»',fn:pick('go',[[VL,'Καλά.']])},
+  {t:'«Έτσι κι αλλιώς δεν κοιμάμαι.»',fn:pick('sleep',[[VL,'Το ξέρω. Γι\' αυτό πήρα εσένα πρώτο.']])},
+  {t:'«Αφήστε τον Παύλο με το μωρό. Πάω εγώ.»',fn:pick('pavlos',[[VL,'Αυτό δεν θα το γράψω πουθενά. …Ευχαριστώ.']])}
+ ],null,{key:'home:phone',redo:'vlaAsk',reT:'Άρη; Είσαι ακόμα εκεί; Χρειάζομαι μια απάντηση. Μπορείς να πας;'})}
+function vlaEnd(){const f=S.f;if(f.vla0)return;f.vla0=1;note(VLA_NOTE);render();CYC.paint();save()}
+/* the small acts (SCENARIO §3.0 Π0α), before and after the call */
+function homeWin(){const f=S.f;
+ if(f.vlaQ)return say([[A,'Δεν ήταν η βροχή. Ήταν σβηστός.']]);
+ if(f.hWin)return say([[A,'Ένα. Δύο. Τρία… οχτώ. Τίποτα. Πολλή βροχή απόψε.']]);
+ f.hWin=1;homeAct('window');
+ say([['','Βροχή στο τζάμι. Κάτω, τα φώτα της Ερμούπολης και δύο καράβια δεμένα στο λιμάνι.'],['','Νότια, πέρα από το λιμάνι, η θάλασσα είναι μαύρη ως τον ορίζοντα.'],
+  [A,'Κάθε βράδυ από εδώ φαίνεται ένα φως, μακριά, χαμηλά. Ο φάρος της Αλκυόνης.'],[A,'Μία αναλαμπή κάθε οχτώ δευτερόλεπτα. Τις μετράω ώσπου να με πάρει ο ύπνος.'],[A,'Απόψε δεν φαίνεται. Η βροχή, μάλλον.']])}
+function homeAlarm(){const f=S.f;
+ if(f.vlaQ)return say([[A,'Εφτά. Δεν θα χρειαστεί.']]);
+ if(f.hAlarm)return say([['','Κουρδισμένο για τις εφτά.']]);
+ f.hAlarm=1;homeAct('alarm');try{sfx('key',{x:hx})}catch(e){}
+ say([['','Ένα παλιό ξυπνητήρι με κλειδί. Το κουρδίζεις για τις εφτά.'],[A,'Εφτά. Έξι ώρες ύπνος — αν έρθει.']])}
+function homeFrame(){const f=S.f;if(!f.hFrame){f.hFrame=1;homeAct('frame');
+  return say([['','Στο ράφι, μια κορνίζα γυρισμένη ανάποδα. Από τον χειμώνα που ήρθες από τη Σχοινούσα δεν την έχεις γυρίσει.'],[A,'Όχι απόψε.']])}
+ say([[A,'Όχι απόψε.']])}
+function homeUniform(){const f=S.f;
+ if(!f.vlaQ){homeAct('uniform');return say([[A,'Η στολή. Για αύριο.']])}
+ if(f.uniform)return say([['','Η καρέκλα, άδεια. Τη στολή τη φοράς.']]);
+ f.uniform=1;render();try{sfx('paper',{x:hx})}catch(e){}save();
+ say([['',hmLamp()?'Ντύνεσαι. Τα κουμπιά τα βρίσκεις από μνήμης.':'Ντύνεσαι στο σκοτάδι. Τα κουμπιά τα βρίσκεις από μνήμης.']])}
+function homeRadio(){const f=S.f;
+ if(!f.vlaQ){homeAct('radio');return say([[A,'Ο φορητός ασύρματος της υπηρεσίας. Φορτίζει. Πέντε βατ· στη θάλασσα πιάνει μόνο λίγα μίλια, αλλά δεν κόβεται ποτέ.']])}
+ if(f.vhf)return say([['','Η βάση, άδεια. Ο ασύρματος είναι στη ζώνη σου.']]);
+ f.vhf=1;render();try{sfx('key',{x:hx})}catch(e){}save();   /* on the belt — never in the satchel (§13 Κ3.Τ) */
+ say([['','Τον βγάζεις από τη βάση και τον κουμπώνεις στη ζώνη. Κανάλι 16, το κανάλι κινδύνου.'],[A,'Στη θάλασσα, μόνο αυτός δεν κόβεται.']])}
+function homePhone(){const f=S.f;
+ if(f.vlaRing&&!f.vlaOn)return vlaPick();   /* he answers before the ring's lines are over */
+ if(f.vlaOn&&!f.vlaQ){DLRE=true;try{vlaAsk()}finally{DLRE=false}return}   /* nothing left unsaid: her question again, with its ↺ */
+ if(f.vla0)return say([[A,'Η Βλάχου έκλεισε. Στη μιάμιση, στην αποβάθρα.']]);
+ if(f.vlaOn)return;   /* her last lines are still running */
+ homeAct('phone');say([[A,'Δώδεκα και σαράντα. Κανένα μήνυμα. Καλά.']])}
+function homeLamp(){const f=S.f;
+ if(!f.hDark){f.hDark=1;f.hLamp=1;if(HOME.lampAt==null)HOME.lampAt=HOME.t;
+  try{SND.pulse.thin(1)}catch(e){}   /* one bar thinner, the same level (§0 Β) */
+  render();CYC.paint();save();
+  return say([['','Σβήνεις τη λάμπα. Το δωμάτιο γεμίζει με τον ήχο της βροχής.']])}
+ f.hDark=0;render();CYC.paint();save();say([['','Ανάβεις ξανά τη λάμπα.']])}
+function homeDoor(){const f=S.f;
+ if(!f.vlaRing){homeAct('door');return say([[A,'Πουθενά δεν πάω. Ύπνος.']])}
+ if(!f.vlaQ)return say([[A,'Πρώτα να της απαντήσω.']]);
+ if(!f.uniform)return say([[A,'Με τις παντόφλες; Πρώτα η στολή.']]);
+ if(!f.vhf)return say([[A,'Κι ο ασύρματος. Χωρίς αυτόν, στη θάλασσα είμαι κουφός.']]);
+ homeLeave()}
+function homeLeave(){const f=S.f;if(f.homeOut)return;f.homeOut=1;vlaEnd();homeVib(false);hintShow(null);try{sfx('door',{x:hx})}catch(e){}
+ say([['','Κλειδώνεις πίσω σου.']],()=>{S.t=85;clock();save();
+  cardShow('01:25','Μία και είκοσι πέντε. Κατεβαίνεις τα σκαλιά της Ερμούπολης προς το λιμάνι, μέσα στη βροχή.',p0Bridge)},{key:null})}
+/* Ζ11α → Π1: until Ζ11β1 the way out of the house goes straight on to today's arrival (02:10) — the Π0β quay of the hospital
+   (`syrosQuay`) and the Π0γ crossing (`crossing`) go HERE in Ζ11β1. The night from there is the one newGame() gave before Ζ11α, plus
+   the flags of Π0 (vla0, vlaQ, uniform, vhf, hLamp…) and the 00:40 note. */
+function p0Bridge(){const f=S.f;if(!f.homeOut)return;cardEnd();homeVib(false);clearTimeout(CARDT);if(!f.vla0){f.vla0=1;note(VLA_NOTE)}
+ ['hDark','vlaRing','vlaOn','homeOut'].forEach(k=>delete f[k]);if(f.dl)delete f.dl['home:phone'];
+ p1Start()}
+/* after a load in 0.Π0 (js/cycle.js resume): the timers again; a ring or a question cut by the save comes back */
+function homeResume(){const f=S.f;HOME=homeFresh();homeVib(false);
+ if(f.homeOut)return setTimeout(()=>{if(CYC.is('0.Π0'))p0Bridge()},0);
+ if(f.vlaQ&&!f.vla0){f.vla0=1;note(VLA_NOTE)}
+ if(f.vlaRing&&!f.vlaOn)return setTimeout(()=>{if(CYC.is('0.Π0')&&!f.vlaOn)vlaPick()},400);
+ if(f.vlaOn&&!f.vlaQ&&!(f.dl&&f.dl['home:phone']))dlMark('home:phone',{q:'vlaAsk'})}
+/* the arrival at 02:10 (Π1): what newGame() did before Ζ11α — from the intro's bridge, or straight away when the intro is skipped */
+function p1Start(){
+ S.f.elePenM=1;S.t=130;CYC.reset();hx=482;hy=418;face=1;busy=false;goto('harbor',482,418);face=1;place();   /* Ζ9ε1 (Κριτής): he lands at the quay's end, by her boat — the wrist is within reach */S.t=130;clock();save();   /* Ζ3: the night begins at 02:10 (§1: Π 02:10–02:13) — arriving costs no minutes */drawInv();$('#start').classList.remove('show');
  /* Ζ4 — Π1 (SCENARIO §3): the doctor's boat goes back to Syros; the lighthouse is dark; ninety minutes. One small line of how to play
     (the rest is in «Βοήθεια»). The boat's engine thins into the swell — a sound for Ζ9 (no engine voice in js/audio.js yet). */
  /* Ζ9δ2: Ελένη first, from her boat at the quay's end (P1BOAT 1: her figure at the helm, the lamp on its pole); then the boat out on the
@@ -2042,7 +2209,8 @@ function newGame(){
  P1BOAT=1;P1T0=performance.now();render();
  say([['','Νησί Αλκυόνη. Δύο και δέκα τα ξημερώματα.'],[EL,'Πήδα. Τώρα, με το κύμα.'],['','Πηδάς. Η πέτρα γλιστράει, αλλά κρατάει.'],
   /* Ζ9ε1 (Κριτής): the one line of how to play comes as soon as he stands on the quay, not after the departure */
-  ['','Πάτα για να περπατήσεις· διπλό πάτημα για να τρέξεις. Οι κουβέντες προχωρούν μόνες τους — ένα πάτημα πάνω τους τις επιταχύνει. Όταν σε ρωτούν κάτι, περιμένουν εσένα. Μπορείς να φύγεις όποτε θέλεις.']],p1Ele,{key:null});
+  /* Ζ11α: not again if it was said at home (S.f.hint0) */
+  ...(S.f.hint0?[]:[['','Πάτα για να περπατήσεις· διπλό πάτημα για να τρέξεις. Οι κουβέντες προχωρούν μόνες τους — ένα πάτημα πάνω τους τις επιταχύνει. Όταν σε ρωτούν κάτι, περιμένουν εσένα. Μπορείς να φύγεις όποτε θέλεις.']])],p1Ele,{key:null});
 }
 /* ---------- Ζ9ε1 — Π1 «η πρώτη ματιά» (docs/SCENARIO.md §13; PROGRESS.md §10) ----------
    After the jump: the bow lamp swings on the swell and lights her face (P1GLANCE: a warm glow on her figure in the boat, her portrait

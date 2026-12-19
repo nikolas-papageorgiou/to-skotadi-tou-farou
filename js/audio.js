@@ -307,6 +307,12 @@ const SND=(()=>{
    waves(B,sea,r=>{const[a,b]=side(r);return {dur:between(r,6,9),att:between(r,1.5,2.5),g:between(r,.06,.09),f0:100,f1:between(r,260,360),pan0:a*.4,pan1:b*.4,s:[3,5],l:[7,12]}});
    wind(B,B.out,{g:.008,broad:640,whistle:[1480],q:22,wh:.35});   // at the door's gap
    stove(B,layer(B,'stove',1));tickTock(B,layer(B,'clock',1));rain(B,B.out,'glass',.034)},
+  /* Ζ11α Aris's room in Ermoupoli (SCENARIO §3.0 Π0α): the rain on the balcony door's glass is the texture of the room; the harbour
+     below, low through the wall and the glass; a little wind at the door's frame — every layer at a constant level (§0 Β) */
+  home(B){const wall=AC.createBiquadFilter();wall.type='lowpass';wall.frequency.value=260;wall.connect(B.out);B.nodes.push(wall);
+   swell(B,wall,.05,80);const sea=layer(B,'sea',1,wall);
+   waves(B,sea,r=>{const[a,b]=side(r);return {dur:between(r,7,10),att:between(r,1.6,2.6),g:between(r,.05,.08),f0:90,f1:between(r,220,320),pan0:a*.3-.3,pan1:b*.3-.3,s:[4,6],l:[8,13]}});   // the harbour, to the left (the balcony)
+   wind(B,B.out,{g:.007,broad:600,whistle:[1360],q:22,wh:.3});rain(B,B.out,'glass',.05)},
   title(B){swell(B,B.out,.06,100);const sea=layer(B,'sea',1);
    waves(B,sea,r=>{const[a,b]=side(r);return {dur:between(r,6,10),att:between(r,1.2,2.4),g:between(r,.06,.1),f0:170,f1:between(r,800,1300),hiss:1900,hissG:.015,pan0:a,pan1:b,s:[2.5,4.5],l:[6,11]}});
    wash(B,B.out,.06,480);wind(B,B.out,{g:.032,broad:400,whistle:[910],q:12,wh:.6});rain(B,B.out,'out',.05)},
@@ -314,7 +320,7 @@ const SND=(()=>{
    waves(B,sea,r=>{const[a,b]=side(r);return {dur:between(r,8,12),att:between(r,1.5,2.5),g:between(r,.05,.08),f0:200,f1:between(r,700,1100),hiss:2600,hissG:.025,pan0:a,pan1:b,s:[4,6],l:[8,13]}});
    wash(B,B.out,.06,520);wind(B,B.out,{g:.014,broad:340});rain(B,B.out,'out',v==='lost'?.07:.02)}   // dawn after the storm; for «lost», still night and rain
  };
- const TRIM={rocks:1.1,harbor:2.4,inside:2.4,cafe:2.25,cave:5,title:1.2,end:1.3,store:1.2,lamp:1.3,vault:1.25,tower:1,beach:1};   // Ζ2: each bed at the amb reference (≈ −30 dBFS short-term) so the rider has little to do   // bed loudness, matched by ear-ish (RMS on the amb bus ≈ −27…−30 dBFS, peaks under the limiter)
+ const TRIM={home:2.3,rocks:1.1,harbor:2.4,inside:2.4,cafe:2.25,cave:5,title:1.2,end:1.3,store:1.2,lamp:1.3,vault:1.25,tower:1,beach:1};   // Ζ2: each bed at the amb reference (≈ −30 dBFS short-term) so the rider has little to do   // bed loudness, matched by ear-ish (RMS on the amb bus ≈ −27…−30 dBFS, peaks under the limiter)
  const PLACES=Object.keys(BEDS);
  function wantAmb(){if(document.querySelector('#start.show'))return 'title';if(document.querySelector('#end.show'))return 'end';
   const id=st.scene||(typeof S!=='undefined'&&S&&S.scene);return BEDS[id]?id:'harbor'}
@@ -461,7 +467,7 @@ const SND=(()=>{
   if(typeof CYC!=='undefined'&&CYC.breath()&&id!=='vault'&&id!=='store')return 'calm';   // Ζ3: a breath is warm
   if(f.lit)return id==='inside'&&f.argos!=='kill'?'mystery':'calm';
   if(f.late||(t>=PRESS&&id!=='inside'))return 'drama';
-  return {beach:'calm',cafe:'calm'}[id]||'mystery'}   // Ζ8α: the café is the human room of the night
+  return {beach:'calm',cafe:'calm',home:'calm'}[id]||'mystery'}   // Ζ11α: Aris's room — calm, human   // Ζ8α: the café is the human room of the night
  function musWant(){if(document.querySelector('#start.show')){MM.ov=null;return ['mystery','title']}
   const s=SS();if(document.querySelector('#end.show')){const v=s&&s.f&&s.f.verdict;return [{clean:'happy',forgiven:'calm',lost:'drama'}[v]||'calm','end']}
   const sg=$id('stage');if(sg&&sg.classList.contains('judge'))return ['drama','judge'];
@@ -550,7 +556,7 @@ const SND=(()=>{
    every node is disconnected (F.live counts the voices alive). Footsteps: one per heel strike of the rig (js/render.js), the
    surface from the place (harbor/tower stone, beach sand, inside wood, cave water), a seeded variation per step (pitch, filter,
    level, timing) and a run variant (harder, shorter, brighter); in the cave ~35% of each step also goes into the cave's convolver. */
- const PAN_MAX=.6,SURF={rocks:'stone',harbor:'stone',tower:'stone',beach:'sand',inside:'wood',cafe:'wood',cave:'water',store:'wood',lamp:'iron',vault:'iron'};
+ const PAN_MAX=.6,SURF={home:'wood',rocks:'stone',harbor:'stone',tower:'stone',beach:'sand',inside:'wood',cafe:'wood',cave:'water',store:'wood',lamp:'iron',vault:'iron'};
  const F={count:{},steps:0,bySurf:{},last:null,live:0,made:0,rev:0,crackle:null,r:null};
  const panOf=x=>typeof x==='number'&&isFinite(x)?Math.round(Math.max(-PAN_MAX,Math.min(PAN_MAX,(x-400)/400*PAN_MAX))*1000)/1000:0;
  function fBufs(){if(F.crackle)return;noiseBufs();F.r=rng(hash('foley')+((Date.now()/1000)|0));

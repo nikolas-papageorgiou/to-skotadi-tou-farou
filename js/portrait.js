@@ -96,6 +96,7 @@ const PT=(()=>{
   const sc=typeof S==='object'&&S?S.scene:'harbor';
   if(sc==='cave')return {c:P.lamp,k:.8,warm:1};
   if(sc==='cafe')return {c:P.lamp,k:.74,warm:1};   // Ζ8α: the stove and the paraffin lamp
+  if(sc==='home')return typeof hmLamp==='function'&&hmLamp()?{c:P.lamp,k:.7,warm:1}:{c:P.moon,k:.66,warm:0};   // Ζ11α: the opal lamp — or, put out, the phone's cold screen
   if(sc==='inside'&&S.f&&S.f.lit)return {c:P.lampHi,k:.78,warm:1};
   if(typeof dawnLit==='function'&&dawnLit()&&['harbor','tower','beach','lamp','rocks'].includes(sc))return {c:P.lampHi,k:.7,warm:1};   // Ζ8β: the low sun of the dawn
   return {c:P.moon,k:.78,warm:0};
