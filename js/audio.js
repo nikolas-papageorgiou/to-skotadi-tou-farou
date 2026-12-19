@@ -682,7 +682,7 @@ const SND=(()=>{
   photo(V,t){ping(V,t,{f:2900,g:.008,len:.04});grain(V,t+.05,{type:'highpass',f:3000,q:.7,g:.28,a:.001,len:.022});grain(V,t+.052,{type:'lowpass',f:700,q:.8,g:.18,a:.002,len:.03});
    grain(V,t+.11,{type:'highpass',f:2400,q:.7,g:.2,a:.001,len:.025})}
  };
- const FGAIN={vibrate:.36,maglock:.9,hatch:.9,ladder:.7,rec:.8,fuse:1.6,rattle:.35,photo:.5,print:.75,dial:.8,chain:.7,pin:.9,louvre:1,crank:.9,lensgo:.55,clunk:.8,stairs:.7};   // matched to the old foley (key, paper, lever: peaks ≈ −22…−15 dB on the sfx bus)
+ const FGAIN={vibrate:.36,maglock:.9,hatch:.9,ladder:.7,rec:.8,fuse:1.6,rattle:.35,photo:.5,print:.75,dial:.8,chain:.7,pin:.76,louvre:.84,crank:.76,lensgo:.46,clunk:.67,stairs:.7};   // matched to the old foley (key, paper, lever: peaks ≈ −22…−15 dB on the sfx bus); Ζ10: the lens's five −1.5 dB (the lamp room's sfx level in 4.Σ stays within ±1.5 dB of the reference)
  function foley(k,o){if(!FOLEY[k])return false;F.count[k]=(F.count[k]||0)+1;if(!ready())return false;fBufs();
   const V=voice({x:o&&o.x,g:FGAIN[k]||1});try{FOLEY[k](V,AC.currentTime+.01,o||{})}catch(e){}if(!V.src)vEnd(Object.assign(V,{src:1}));return true}
  /* Ζ8β (SCENARIO Κ4.Λ «αν late», §0 Β): the horn from the open sea and the wood that breaks — far events of the island, so they go

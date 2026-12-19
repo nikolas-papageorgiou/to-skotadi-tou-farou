@@ -402,7 +402,8 @@ function subPlace(){if(!SUB.on)return;const R=stage.getBoundingClientRect();if(!
   y=cuK==='argos'||cuK==='phone'?R.height-bh-4:(bt?bt.offsetHeight:R.height*.09)+4}   /* Ζ6 (Κριτής Ζ5 note 1): the phone's lines start at its top — the subtitle goes to the foot */
  else{let p=null;
   if(w&&(w===A||(typeof C==='string'&&w===C)||SUB.ph))p=heroTop();
-  else if(w&&!farV(w)){const h=spkHs(w);if(h)p=[h.r[0]+h.r[2]/2,h.r[1]];else if(w!=='ΑΡΓΟΣ')p=heroTop()}
+  else if(w&&!farV(w)){const h=spkHs(w),ea=w==='Ελένη'&&typeof eleAnchor==='function'?eleAnchor():null;   /* Ζ10: at the dawn, over her figure on the deck */
+   if(ea)p=ea;else if(h)p=[h.r[0]+h.r[2]/2,h.r[1]];else if(w!=='ΑΡΓΟΣ')p=heroTop()}
   if(p){const m=sv.getScreenCTM();if(m){ax=m.a*p[0]+m.c*p[1]+m.e-R.left;const ay=m.b*p[0]+m.d*p[1]+m.f-R.top;x=ax-bw/2;y=ay-bh-12}}
   if(x==null){x=(R.width-bw)/2;y=top0}}
  x=Math.max(6,Math.min(x,R.width-bw-6));const yc=Math.max(top0,Math.min(y,R.height-bh-6));

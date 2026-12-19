@@ -124,7 +124,7 @@ const RND=(()=>{
    else{const P=(sc.par&&sc.par[tag])||{k:0,box:[0,0,800,500]};b.par.push({tag,k:P.k,box:P.box,s:sprite(mk2,P.box)})}}
   b.touch=(sc.touch?sc.touch():[]).map(o=>({id:o.id,occ:o.occ||null,flat:!!o.flat,w:o.w||1,box:o.box,base:o.base,x:o.box[0]+o.box[2]/2,hw:o.box[2]/2,s:sprite(o.m,o.box),a:0}));
   b.npc=(sc.npc?sc.npc():[]).map(n=>{const o={id:n.id,x:n.x,base:n.y,box:n.box,k:n.k||1,br:n.br||.014,ph:n.x*.37,rig:n.rig||null,down:!!n.down};   /* Ζ8β: down — the head bowed (Nikos at dawn after «harsh») */   /* Ζ8α: k — a rig drawn bigger (the café is nearer the camera); its box is in world units */o.s=o.rig?rigSprite(o):sprite(n.m,n.box);return o});   // Γ4β: rigs (live) or SVG sprites
-  b.occ=(sc.occ?sc.occ():[]).map(o=>({id:o.id,base:o.base,box:o.box,s:sprite(o.m,o.box)}));
+  b.occ=(sc.occ?sc.occ():[]).map(o=>({id:o.id,base:o.base,box:o.box,s:sprite(o.m,o.box),drift:o.drift||null}));   /* Ζ10: drift(t) → [dx,dy,k,ax,ay] — a sprite that moves (the doctor's boat leaving, Π1) */
   b.hero={id:'hero',base:0,h:1};
   b.list=[...b.npc.map(n=>({id:n.id,base:n.base,n})),...b.occ.map(o=>({id:o.id,base:o.base,o})),b.hero].sort(byBase);
   const all=[b.bg,...(b.front?[b.front]:[]),...b.par.map(p=>p.s),...b.npc.map(n=>n.s),...b.occ.map(o=>o.s)];
@@ -400,6 +400,11 @@ const RND=(()=>{
  function scaleAt(y){const sc=SC[S.scene],w=sc.w,k=Math.max(0,Math.min(1,(y-w[2])/(w[3]-w[2])));return sc.s[0]+k*(sc.s[1]-sc.s[0])}
  function heroScale(){return scaleAt(hy)}
  function drawSprite(s,x,y){if(s&&s.ok)ctx.drawImage(s.c,x+s.box[0],y+s.box[1],s.box[2],s.box[3])}
+ /* Ζ10: a sprite drawn where its drift puts it this frame (scaled about its anchor); DRIFT: tests read where it was last drawn */
+ const DRIFT={};
+ function driftSprite(t,o){const d=o.drift(t);if(!d){drawSprite(o.s,0,0);return}const[dx,dy,k,ax,ay]=d;
+  ctx.save();ctx.translate(ax+dx,ay+dy);ctx.scale(k,k);ctx.translate(-ax,-ay);drawSprite(o.s,0,0);ctx.restore();
+  DRIFT[o.id]={dx,dy,k,x:o.box[0]+o.box[2]/2+dx,t:performance.now()}}
  /* ---------- Γ4α Aris: an articulated rig, drawn live (no sprites) ----------
     §5.5: vertical, narrow, a little stooped forward (curiosity, guilt); a long coat with a cut hem, a satchel on a strap.
     Parts, back to front: far arm, far leg, near leg (thighs under the coat), the coat (torso + a hem panel that opens over
@@ -1530,7 +1535,7 @@ const RND=(()=>{
   if(sc.eye)eye(t,sc.eye);
   /* 3. depth-sorted characters + foreground occluders */
   const showHero=cur.scene===S.scene,L=depth(cur,hy,showHero);heroDrawn=false;
-  for(let i=0;i<L.length;i++){const it=L[i];if(it.h){if(showHero)hero(t,dt)}else if(it.n){if(it.n.rig)npcRig(t,dt,it.n);else npc(t,it.n)}else{drawSprite(it.o.s,0,0);if(cur.touch.length)for(const o of cur.touch)if(o.occ===it.o.id)touchDraw(o)}}
+  for(let i=0;i<L.length;i++){const it=L[i];if(it.h){if(showHero)hero(t,dt)}else if(it.n){if(it.n.rig)npcRig(t,dt,it.n);else npc(t,it.n)}else{if(it.o.drift)driftSprite(t,it.o);else drawSprite(it.o.s,0,0);if(cur.touch.length)for(const o of cur.touch)if(o.occ===it.o.id)touchDraw(o)}}
   if(HASA){E.mg=MG;ATMO.front(E)}   // Γ5: the near rain in front of the figures, a faint low sea-mist at the very bottom
   if(sc.moon&&ML<1){ctx.globalAlpha=(1-ML)*.2;ctx.fillStyle=PAL.ink0;ctx.fillRect(0,0,800,500);ctx.globalAlpha=1}  // a cloud on the moon: the night closes in
   /* 4. light & fx */
@@ -1580,6 +1585,7 @@ const RND=(()=>{
   ready:()=>!!(cur&&S&&cur.scene===S.scene&&cur.bg.ok),
   signal:()=>({y:SIG.y,a:SIG.a}),   // Ζ7 tests: the storm lamp's height and flicker now
   order:y=>order(y).map(i=>i.id),feetCovered,
+  drift:id=>DRIFT[id]?{...DRIFT[id]}:null,   // Ζ10 tests: where a drifting sprite (the doctor's boat) was last drawn
   touch:id=>{const o=cur&&cur.touch.find(o=>o.id===id);return o?o.a:0},   // tests: how strongly the beam lights `id` now
   par:()=>({...PX}),moonLight:()=>ML,moonGlow:()=>MG,
   cafe:()=>({far:{...FL},clock:{...CLK},fire:{...FIRE},hero:RIG.lit.fire||0}),   // Ζ8α tests: the far lamp's flare / ray, the clock's hands and pendulum, the flames' reach

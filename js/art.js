@@ -63,6 +63,8 @@ const rim=(d,fill,o=.32,k=1.3,extra='')=>`<path d="${d}" fill="${PAL.moon}" opac
    human, never red) sits half under the horizon where the moon was; the sea takes the sky's colour. js/render.js reads dawnLit() for
    the live part (no moon halo/veil, the beam pale and weak, sun glints instead of moon glints, a lighter night wash). */
 const dawnLit=()=>!!(typeof CYC!=='undefined'&&S&&S.f&&S.f.dawn&&CYC.is('4.Α','4.Τ','5.Κ'));
+/* Ζ10: where Ελένη's subtitle hangs at the dawn — over her head on the coastguard's deck (HB.dawnDeck, translated −30); null elsewhere */
+const eleAnchor=()=>S&&S.scene==='harbor'&&dawnLit()&&S.t>=340&&HB.dawnDeck()?[513,322]:null;
 const seaF=()=>dawnLit()?'url(#aDawnSea)':'url(#gSea)';   // Ζ8β: the sea's fill (night / dawn)
 const dawnSky=(h,mx)=>{const hy=h-31;return `<rect width="800" height="${h}" fill="url(#aDawnSky)"/><circle cx="${mx}" cy="${hy}" r="230" fill="url(#aSun)" opacity=".55"/>`
  +`<path d="M${mx-260} ${hy-58}Q${mx-120} ${hy-70} ${mx+10} ${hy-62}Q${mx+150} ${hy-54} ${mx+300} ${hy-66}" stroke="${PAL.lampHi}" stroke-width="3" fill="none" opacity=".22"/>`
@@ -244,7 +246,7 @@ const HB={
   return s},
  /* Ζ9δ2 (Π1, αρχή Η): the doctor's boat — st 1: by the quay's end, Ελένη at the helm, the lamp on its pole at the bow and its gold
     broken in the water; st 2: out on the water, small, only the lamp and the figure left to read (js/story.js P1BOAT) */
- eleBoat(st){const near=st===1,t=near?'translate(520,377)':'translate(536,322) scale(.42)';
+ eleBoat(st){const near=st===1,t=near?'translate(520,377)':'translate(536,322) scale(.5)';
   return `<g transform="${t}"><ellipse cx="-36" cy="7" rx="3.4" ry="9" fill="${PAL.lamp}" opacity=".22"/><ellipse cx="-36" cy="4" rx="1.2" ry="4" fill="${PAL.lampHi}" opacity=".35"/>`
    +`<circle cx="-36" cy="-38" r="22" fill="url(#gGlow)" opacity=".75"/><path d="M-36 -12V-34" stroke="${PAL.ink1}" stroke-width="1.6"/>`
    +`<rect x="-39" y="-41" width="6" height="7" rx="1" fill="${PAL.lampHi}" stroke="${PAL.ink2}" stroke-width="1"/><path d="M-36 -36q-1.4 -2 0 -4q1.4 2 0 4z" fill="${PAL.lampCore}"/>`
@@ -256,13 +258,31 @@ const HB={
    +`<path d="M-42 -12H40Q47 -12 45 -6L39 0H-36Q-42 -4 -42 -12Z" fill="${PAL.ink1}"/><path d="M-41 -10.6H43" stroke="${PAL.lime}" stroke-width="1.6" opacity=".5"/>`
    +`<path d="M-42 -12H40Q47 -12 45 -6" stroke="${PAL.moon}" stroke-width=".8" fill="none" opacity=".45"/><text x="-26" y="-3" font-size="5.4" font-weight="700" font-family="${FONT}" fill="${PAL.paper}" opacity=".5">ΙΑΤΡΕΙΟ</text>`
    +(near?`<path d="M-48 1Q-20 -2 0 2Q24 -1 50 2" stroke="${PAL.salt}" stroke-width="1" fill="none" opacity=".35"/>`:'')+`</g>`},
+ /* Ζ10 (Κριτής Ζ9δ2, μη-φραγμός 2): the boat is not a picture — it leaves. Drawn every frame with an offset from the time since its
+    stage began (P1T0, js/story.js): by the quay it rocks on the swell and eases off the stone (≈ 22 units in 40″, a little smaller);
+    out on the water it keeps going towards Syros (≈ 70 units in 50″, smaller still, the lamp last). [dx, dy, scale, anchor x, anchor y].
+    Under reduced motion: the same slow drift, no rocking. Slow on purpose: a departure, not a chase (§0 Δ). */
+ eleDrift(t){const st=typeof P1BOAT!=='undefined'?P1BOAT:0;if(!st)return null;
+  const s=Math.max(0,(performance.now()-(typeof P1T0!=='undefined'?P1T0:0))/1000),rm=typeof RM!=='undefined'&&RM.matches;
+  const ease=k=>1-Math.exp(-k);
+  if(st===1){const u=ease(s/30),bob=rm?0:Math.sin(s*1.25)*1.1;return [24*u,-5*u+bob,1-.1*u,520,377]}
+  const u=Math.min(1,s/50),bob=rm?0:Math.sin(s*1.1)*.5;return [70*u,-9*u+bob,1-.45*u,536,322]},
  /* Ζ9δ2 (Κ4.Α–Κ4.Τ): on the coastguard's aft deck, Ελένη with her bag, and the coastguard with the cutter — until they have gone down
     to room Β′ with Aris (S.f.cellGo after «free»/«confess»); with «leave» nobody asks, and they wait on the deck */
  dawnDeck(){const f=S.f;if(f.cellGo&&(f.mk==='free'||f.mk==='confess'))return '';
-  return `<g transform="translate(-30,0)"><path d="M532 360L534 340Q538 334 543 334Q548 334 551 340L553 360Z" fill="${PAL.patinaDk}"/><path d="M532 360L534 340Q538 334 543 334" stroke="${PAL.ink1}" stroke-width="1" fill="none" opacity=".5"/>`
-   +`<path d="M543 334Q548 334 551 340L553 360" stroke="${PAL.lampHi}" stroke-width=".8" fill="none" opacity=".55"/><circle cx="543" cy="329.4" r="3.8" fill="${PAL.ink2}"/><circle cx="539.4" cy="330.6" r="2.2" fill="${PAL.ink2}"/>`
-   +`<path d="M541 326.6Q544 325 546.6 327.4" stroke="${PAL.stone}" stroke-width=".8" fill="none" opacity=".6"/><path d="M551 342L555 350" stroke="${PAL.patinaDk}" stroke-width="2.4" stroke-linecap="round"/>`
-   +`<path d="M551 350H561L560 358H552Z" fill="${PAL.bronzeDk}"/><path d="M553 350Q556 346 559 350" stroke="${PAL.bronzeDeep}" stroke-width="1" fill="none"/><path d="M551.4 350.6H560.6" stroke="${PAL.lampHi}" stroke-width=".6" opacity=".6"/>`
+  /* Ζ10 (Κριτής Ζ9δ2, μη-φραγμός 3): she reads as a woman, not a green shape — the oilskin in two tones (the shadow side ink), the
+     dawn on her back, shoulder and the crown of her head (a rim of light), the coat's opening and belt, the bun, her arm apart from the
+     coat, and the leather bag outlined in the light, its strap across her body and its brass clasp */
+  return `<g transform="translate(-30,0)"><path d="M532 360L534 340Q538 334 543 334Q548 334 551 340L553 360Z" fill="${PAL.patinaDk}"/>`
+   +`<path d="M532 360L534 340Q538 334 543 334L542.4 360Z" fill="${PAL.ink1}" opacity=".5"/><path d="M542.6 336.4L543.4 360M535.6 349H550.8" stroke="${PAL.ink1}" stroke-width=".9" opacity=".8"/>`
+   +`<path d="M532 360L534 340Q538 334 543 334" stroke="${PAL.ink1}" stroke-width="1" fill="none" opacity=".5"/>`
+   +`<path d="M543 334Q548.4 334.2 551.2 340.4L553.2 360" stroke="${PAL.lampHi}" stroke-width="1.3" fill="none" opacity=".85"/><path d="M532.6 359.6H553.4" stroke="${PAL.lamp}" stroke-width=".7" opacity=".45"/>`
+   +`<circle cx="543" cy="329.4" r="3.8" fill="${PAL.ink2}"/><circle cx="539.4" cy="330.6" r="2.2" fill="${PAL.ink2}"/>`
+   +`<path d="M541 326.6Q544 325 546.6 327.4" stroke="${PAL.stone}" stroke-width=".8" fill="none" opacity=".6"/><path d="M543.2 325.6Q546.6 326 546.9 330.4" stroke="${PAL.lampHi}" stroke-width="1" fill="none" opacity=".8"/><path d="M537.6 329.2Q538.6 328 540.4 328.6" stroke="${PAL.lamp}" stroke-width=".7" fill="none" opacity=".55"/>`
+   +`<path d="M551 342L555 350" stroke="${PAL.patinaDk}" stroke-width="2.4" stroke-linecap="round"/><path d="M551.8 341.4L555.6 349" stroke="${PAL.lampHi}" stroke-width=".6" opacity=".7"/>`
+   +`<path d="M536.4 336.6L554.6 350.4" stroke="${PAL.bronzeDeep}" stroke-width="1.1"/><path d="M536.4 336.2L554.6 350" stroke="${PAL.lamp}" stroke-width=".4" opacity=".5"/>`
+   +`<path d="M551 350H561L560 358H552Z" fill="${PAL.bronzeDk}"/><path d="M551 350H561L560 358H552Z" stroke="${PAL.lampHi}" stroke-width=".7" fill="none" opacity=".75"/>`
+   +`<path d="M553 350Q556 346 559 350" stroke="${PAL.bronzeDeep}" stroke-width="1" fill="none"/><path d="M553.2 349.6Q556 346.6 558.8 349.6" stroke="${PAL.lampHi}" stroke-width=".5" fill="none" opacity=".6"/><path d="M551.4 352.6H560.6" stroke="${PAL.bronzeDeep}" stroke-width=".7"/><circle cx="556" cy="353.2" r=".9" fill="${PAL.gold}"/>`
    +`<path d="M562 360V340Q566 336 570 340V360Z" fill="${PAL.ink2}"/><circle cx="566" cy="332" r="3.6" fill="${PAL.ink2}"/><path d="M561 330.4H571M562.6 330.4Q566 326 569.4 330.4" stroke="${PAL.ink1}" stroke-width="1.6" fill="none"/>`
    +`<path d="M570 344L578 330M576 330l4 -3M578 333l3 1" stroke="${PAL.ink1}" stroke-width="1.6" stroke-linecap="round"/></g>`},
  net:`<path d="M650 398Q656 378 678 377Q702 375 714 398Z" fill="${PAL.ink2}"/><path d="M650 398Q656 378 678 377Q702 375 714 398Z" fill="url(#aX)"/><path d="M650 398Q656 378 678 377Q702 375 714 398Z" fill="url(#aH)" opacity=".8"/><path d="M656 384Q678 374 704 382" stroke="${PAL.moon}" stroke-width=".8" fill="none" opacity=".35"/><g fill="${PAL.bronzeDk}" opacity=".8"><ellipse cx="664" cy="391" rx="3" ry="2"/><ellipse cx="684" cy="386" rx="3" ry="2"/><ellipse cx="702" cy="393" rx="3" ry="2"/></g>`,
@@ -1899,7 +1919,7 @@ harbor:{name:'Το λιμάνι',w:[30,770,405,488],s:[.78,1.05],
     +`<path d="M-14 -40Q0 -47 14 -40" stroke="${PAL.lampHi}" stroke-width=".8" fill="none" opacity=".35"/><circle cy="-63" r="7" fill="${PAL.ink0}"/>`
     +`<path d="M-7 -66Q0 -71 7 -66" stroke="${PAL.paper}" stroke-width="2.2" fill="none" opacity=".7"/><path d="M-5 -31H5V-27H-5Z" fill="${PAL.paper}" opacity=".55"/></g>`}]:[]),
   /* Ζ9δ2 (Π1): the doctor's boat leaving — by the quay, then out on the water (behind everything on the quay) */
-  ...(typeof P1BOAT!=='undefined'&&P1BOAT?[P1BOAT===1?{id:'eleBoat',base:380,box:[468,312,98,80],m:HB.eleBoat(1)}:{id:'eleBoat',base:324,box:[514,298,42,30],m:HB.eleBoat(2)}]:[]),
+  ...(typeof P1BOAT!=='undefined'&&P1BOAT?[P1BOAT===1?{id:'eleBoat',base:380,box:[468,312,98,80],m:HB.eleBoat(1),drift:HB.eleDrift}:{id:'eleBoat',base:324,box:[506,288,62,42],m:HB.eleBoat(2),drift:HB.eleDrift}]:[]),
   /* Ζ4 (Π3): far down the beach path, a small figure with something yellow on its shoulders — for a moment */
   ...(typeof P3FIG!=='undefined'&&P3FIG?[{id:'p3fig',base:396,box:[2,358,26,40],m:`<path d="M10 396V384L8 378Q9 370 14 369Q19 370 20 378L18 384V396H15.5V386H12.5V396Z" fill="${PAL.ink0}"/><circle cx="14" cy="365" r="3.4" fill="${PAL.ink0}"/>`
     +`<path d="M9 371Q14 368 19 371L19.5 379Q14 381 8.5 379Z" fill="${PAL.lamp}" opacity=".8"/><path d="M9.5 372Q14 369.5 18.5 372" stroke="${PAL.lampHi}" stroke-width=".6" fill="none" opacity=".7"/>`}]:[]),

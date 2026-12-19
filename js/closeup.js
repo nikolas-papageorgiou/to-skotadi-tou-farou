@@ -8,6 +8,7 @@
            argos — the ARGOS console: CRT screen, red eye, log lines typed and purged in step with the dialogue (passive)
            lock  — Ε1: the store's four-wheel padlock (interactive: [data-w] wheels, [data-wu]/[data-wd] arrows, [data-pull])
            wall  — Ε1: Markos's notes above the racks, lit red from below (passive)
+           danai — Ζ10: Danae's photo by the café's telephone and the village's jar under it (passive)
            lens  — Ε2: the lamp room's lens and its 1931 mechanism (interactive: [data-sh] shutters, [data-pin], [data-crank])
            plot, dash — Ε5: ΑΡΓΟΣ's traffic picture and the 08:00 board (interactive; registered by js/puzzle.js via CU.reg)
    Interactive close-ups wait for the player; passive ones run beside the dialogue in #dlg and close themselves when
@@ -22,8 +23,8 @@ const CU=(()=>{
  const RMQ=RMOT;   // ΣΤ2: the shared reduced-motion switch (js/a11y.js)
  let kind=null,tok=0,typeQ=[],typing=0,qgen=0,scrMode='',lastTouch=-1e9,retFocus=null,pend=null,amode='';
  const ACT={pad:1,sw:1,lock:1,lens:1};
- const HS={phone:['',''],pad:['tower','door'],sw:['inside','box'],argos:['inside','argos'],stone:['harbor','plaque'],lock:['tower','shed'],wall:['store','wall'],lens:['lamp','mech']};
- const TTL={phone:'Το κινητό σου',pad:'Η κλειδαριά της πόρτας',sw:'Ο ηλεκτρικός πίνακας',stone:'Το μνημείο των πνιγμένων',argos:'ΑΡΓΟΣ',lock:'Το λουκέτο της αποθήκης',wall:'Ο τοίχος του Μάρκου',lens:'Ο φακός και ο μηχανισμός'};
+ const HS={danai:['cafe','danaiPh'],phone:['',''],pad:['tower','door'],sw:['inside','box'],argos:['inside','argos'],stone:['harbor','plaque'],lock:['tower','shed'],wall:['store','wall'],lens:['lamp','mech']};
+ const TTL={danai:'Η φωτογραφία της Δανάης',phone:'Το κινητό σου',pad:'Η κλειδαριά της πόρτας',sw:'Ο ηλεκτρικός πίνακας',stone:'Το μνημείο των πνιγμένων',argos:'ΑΡΓΟΣ',lock:'Το λουκέτο της αποθήκης',wall:'Ο τοίχος του Μάρκου',lens:'Ο φακός και ο μηχανισμός'};
  const P=(x,y,w,h)=>`left:${(x/8).toFixed(3)}%;top:${(y/5).toFixed(3)}%;width:${(w/8).toFixed(3)}%;height:${(h/5).toFixed(3)}%`;
  /* deterministic noise for specks, so a close-up looks the same every time */
  const mb=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -640,6 +641,56 @@ const CU=(()=>{
   if(o.say!=null){sub.textContent=o.say;sub.classList.toggle('hint',st==='stuck'||st==='stop')}
  }
 
+
+ /* ================= Ζ10: Danae's photo on the café's wall (passive — hotspot cafe:danaiPh; Κριτής Ζ9δ2, μη-φραγμός 4) =================
+    The whitewashed wall by the black telephone, warm from the stove; the print pinned with a drawing pin, a summer at the quay: a girl
+    of nine laughing at someone outside the frame — the straight fringe, two short plaits, the bronze star clip (as in her portrait,
+    js/portrait.js). Under it, on the counter, the village's jar: coins, folded notes, «ΓΙΑ ΤΗ ΔΑΝΑΗ» in Maria's hand. The photo itself
+    is the .dev (a tap hurries the line); a tap anywhere else closes the close-up and the talk with it (§0 Γ). */
+ function danaiArt(){
+  const R=mb(902),hand='Noto Sans,DejaVu Sans,sans-serif';
+  let coins='';for(let i=0;i<26;i++){const x=356+R()*88,y=446-R()*58*(.4+R()*.6);coins+=`<ellipse cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" rx="${(7+R()*4).toFixed(1)}" ry="${(2.4+R()*1.6).toFixed(1)}" fill="${R()<.6?'#b89350':'#9a9a92'}" opacity="${(.55+R()*.4).toFixed(2)}"/>`}
+  let plaster='';for(let i=0;i<14;i++){const x=R()*800,y=R()*360;plaster+=`<path d="M${x.toFixed(0)} ${y.toFixed(0)}q${(R()*40-20).toFixed(0)} ${(R()*20).toFixed(0)} ${(R()*60-30).toFixed(0)} ${(R()*30).toFixed(0)}" stroke="#8a7a5c" stroke-width="${(.6+R()*1.4).toFixed(1)}" fill="none" opacity=".25"/>`}
+  const defs=commonDefs+grain('cuGritD','.9',.16)+
+   `<linearGradient id="cuWallD" x1="0" y1="0" x2="1" y2=".3"><stop offset="0" stop-color="#e6d6b4"/><stop offset=".55" stop-color="#bfa982"/><stop offset="1" stop-color="#5e5038"/></linearGradient>
+   <radialGradient id="cuStoveD" cx="0" cy=".9" r="1"><stop offset="0" stop-color="#ffb860" stop-opacity=".42"/><stop offset="1" stop-color="#ffb860" stop-opacity="0"/></radialGradient>
+   <linearGradient id="cuSkyD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9cc3c8"/><stop offset=".62" stop-color="#d8dcc8"/><stop offset=".63" stop-color="#3f7d86"/><stop offset="1" stop-color="#2a5a62"/></linearGradient>
+   <linearGradient id="cuFade" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff2d0" stop-opacity=".28"/><stop offset=".6" stop-color="#fff2d0" stop-opacity="0"/><stop offset="1" stop-color="#3a2a10" stop-opacity=".25"/></linearGradient>
+   <linearGradient id="cuGlassD" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".05"/><stop offset=".25" stop-color="#fff" stop-opacity=".3"/><stop offset=".4" stop-color="#fff" stop-opacity=".04"/><stop offset="1" stop-color="#fff" stop-opacity=".1"/></linearGradient>
+   <radialGradient id="cuVigD" cx=".5" cy=".42" r=".72"><stop offset=".4" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".82"/></radialGradient>`;
+  /* the girl in the print (its own 200 x 236 frame): face, fringe, plaits, the star clip, a laugh, a striped summer top */
+  const girl=`<rect x="0" y="0" width="200" height="236" rx="3" fill="#efe6cf"/><rect x="12" y="12" width="176" height="180" fill="url(#cuSkyD)"/>
+   <path d="M12 122Q60 116 100 121T188 118" stroke="#f4f6f2" stroke-width="1.4" fill="none" opacity=".6"/><path d="M150 118l8 -10 6 10Z" fill="#e9e1cf" opacity=".55"/>
+   <g transform="translate(100 120)">
+    <path d="M-60 72Q-56 30 0 24Q56 30 60 72Z" fill="#e9e1cf"/>${[0,1,2,3].map(i=>`<path d="M${-58+i*2} ${46+i*8}Q0 ${36+i*8} ${58-i*2} ${46+i*8}" stroke="#3f8f7b" stroke-width="4.4" fill="none" opacity=".8"/>`).join('')}
+    <path d="M-34 -18Q-40 -62 0 -64Q40 -62 34 -18L40 6Q42 18 36 22L32 -6Q24 -30 0 -32Q-24 -30 -32 -6L-36 22Q-42 18 -40 6Z" fill="#2a1a10"/>
+    <path d="M-40 4q-8 12-4 26q4 8 10 3q-4-12-2-26Z" fill="#2a1a10"/><path d="M40 4q8 12 4 26q-4 8-10 3q4-12 2-26Z" fill="#2a1a10"/>
+    <path d="M-38 16h8M30 16h8" stroke="#a8281d" stroke-width="3"/>
+    <ellipse cx="0" cy="-12" rx="28" ry="32" fill="#e4b48c"/><ellipse cx="12" cy="-6" rx="14" ry="20" fill="#f2c9a0" opacity=".5"/>
+    <path d="M-30 -24Q-30 -60 0 -58Q30 -60 30 -24L26 -30H-26Z" fill="#2a1a10"/><path d="M-26 -30Q-12 -34 0 -33Q14 -34 26 -30" stroke="#5a3a20" stroke-width="1.2" fill="none"/>
+    <path d="M22 -44l3 5.6 6 .8-4.4 4.2 1 6-5.6-2.8-5.4 2.8 1-6-4.4-4.2 6-.8Z" fill="#b89350" stroke="#7c602c" stroke-width=".8"/><path d="M22 -42l1.4 3" stroke="#ffe6a8" stroke-width="1" opacity=".8"/>
+    <path d="M-15 -14q5 -5 10 0M5 -14q5 -5 10 0" stroke="#2a1a10" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    <path d="M-12 6Q0 20 12 6Q0 12 -12 6Z" fill="#7a1c14"/><path d="M-9 7.4Q0 11 9 7.4" stroke="#fffaf0" stroke-width="2" fill="none"/>
+    <ellipse cx="-18" cy="2" rx="6" ry="3.4" fill="#d9776a" opacity=".35"/><ellipse cx="18" cy="2" rx="6" ry="3.4" fill="#d9776a" opacity=".35"/>
+   </g>
+   <rect x="12" y="12" width="176" height="180" fill="url(#cuFade)"/><rect x="0" y="0" width="200" height="236" rx="3" fill="#000" filter="url(#cuGritD)" opacity=".35"/>
+   <text x="100" y="220" font-size="14" text-anchor="middle" font-family="${hand}" font-style="italic" fill="#2a2219" opacity=".75">Αύγουστος, στο μώλο</text>
+   <path d="M2 2H198V234" stroke="#fffaf0" stroke-width="1.2" fill="none" opacity=".5"/>`;
+  const body=`<rect width="800" height="500" fill="url(#cuWallD)"/>${plaster}<rect width="800" height="500" fill="#000" filter="url(#cuGritD)" opacity=".5"/>
+   <rect width="800" height="500" fill="url(#cuStoveD)" style="mix-blend-mode:screen"/>
+   <g transform="translate(150 196) scale(.8)"><rect x="0" y="0" width="80" height="120" rx="8" fill="#0c0c0c"/><circle cx="40" cy="64" r="26" fill="#1a1a1a" stroke="#3a3a3a" stroke-width="2"/>${[0,1,2,3,4,5,6,7,8,9].map(i=>`<circle cx="${(40+18*Math.cos(i*.56-2.2)).toFixed(1)}" cy="${(64+18*Math.sin(i*.56-2.2)).toFixed(1)}" r="3.4" fill="#d9cfb6" opacity=".55"/>`).join('')}
+    <path d="M-6 -6Q40 -30 86 -6L80 8Q40 -8 0 8Z" fill="#050505"/><path d="M-4 -6Q40 -28 84 -6" stroke="#ffd37a" stroke-width="1" fill="none" opacity=".35"/><path d="M76 110Q120 140 150 230" stroke="#050505" stroke-width="3" fill="none"/></g>
+   <g transform="rotate(-3 400 275)"><rect x="320" y="182" width="168" height="198" rx="3" fill="#000" opacity=".45" filter="url(#cuSoft)"/><g transform="translate(316 176) scale(.84)">${girl}</g>
+    <circle cx="400" cy="180" r="6.4" fill="${PAL.oxbloodDk}"/><circle cx="398.4" cy="178.4" r="2.2" fill="#ffe6a8" opacity=".5"/></g>
+   <rect x="0" y="380" width="800" height="120" fill="#3a2a10"/><path d="M0 380H800" stroke="#ffd37a" stroke-width="2" opacity=".35"/><rect x="0" y="380" width="800" height="120" fill="#000" filter="url(#cuGritD)" opacity=".5"/>
+   <g transform="translate(560 402) scale(.8) translate(-400 -460)"><path d="M352 452V376Q352 366 362 364H438Q448 366 448 376V452Q448 460 440 460H360Q352 460 352 452Z" fill="#1d2a28" opacity=".55"/>${coins}
+    <path d="M372 404l18 -10 14 8 -16 10Z" fill="#9fb07c" opacity=".75"/><path d="M404 420l20 -6 6 12 -20 6Z" fill="#c7a07a" opacity=".7"/><path d="M366 430l16 4 -4 12 -16 -4Z" fill="#8fa0b0" opacity=".7"/>
+    <path d="M352 452V376Q352 366 362 364H438Q448 366 448 376V452Q448 460 440 460H360Q352 460 352 452Z" fill="url(#cuGlassD)" stroke="#d9e4e2" stroke-width="1.4" stroke-opacity=".45"/>
+    <rect x="356" y="350" width="88" height="14" rx="3" fill="#2a3134"/><rect x="360" y="394" width="80" height="30" fill="#efe6cf" transform="rotate(2 400 409)"/>
+    <text x="400" y="414" font-size="12.5" text-anchor="middle" font-family="${hand}" font-weight="700" fill="#2a2219" transform="rotate(2 400 409)" textLength="70" lengthAdjust="spacingAndGlyphs">ΓΙΑ ΤΗ ΔΑΝΑΗ</text></g>
+   <rect width="800" height="500" fill="url(#cuVigD)"/>`;
+  return svg('cu-bg',body,defs)+`<div class="dev cu-photo" style="position:absolute;${P(308,168,184,218)}" aria-hidden="true"></div>`}
+
  /* ---------- open / close ---------- */
  /* Ζ5 (Κ2.Τ, away from the console): his phone in his hand, lit by itself — the same typing screen as the console's, small and cold */
  function phoneArt(){
@@ -648,7 +699,7 @@ const CU=(()=>{
   const body=`<rect width="800" height="500" fill="#050708"/><ellipse cx="400" cy="250" rx="300" ry="230" fill="#7a2a20" opacity=".07"/>
    <path d="M250 520Q262 420 300 392L320 470Z" fill="#141a1c"/><path d="M548 520Q540 430 500 400L482 470Z" fill="#141a1c"/>`;
   return svg('cu-bg',body,'')+`<div class="cu-scr dev m-phone" id="cuScr" style="${P(272,52,256,340)}"><div class="scr-hd">ΚΙΝΗΤΟ · ${hm(S.t)}</div><div class="scr-in" id="cuLines"></div><div class="scr-glass"></div></div>`}
- const BUILD={phone:phoneArt,pad:padArt,sw:swArt,stone:stoneArt,argos:()=>argosArt(amode),lock:lockArt,wall:wallArt,lens:lensArt};
+ const BUILD={phone:phoneArt,pad:padArt,sw:swArt,stone:stoneArt,argos:()=>argosArt(amode),lock:lockArt,wall:wallArt,lens:lensArt,danai:danaiArt};
  /* Ε5: other scripts add their own close-ups (js/puzzle.js: plot, dash) — {build, hs:[scene,hotspot], ttl, act, sub(o), ready()} */
  const REG={};
  function reg(k,o){BUILD[k]=o.build;HS[k]=o.hs;TTL[k]=o.ttl;if(o.act)ACT[k]=1;REG[k]=o} /* the ARGOS mode is read once, when the console opens */
@@ -672,6 +723,7 @@ const CU=(()=>{
   if(k==='argos'||k==='phone')sub.textContent='';
   if(k==='lock')sub.textContent='Τέσσερις ροδέλες. Γύρισέ τις (πάτα, σύρε ή βέλη) και τράβα τον κρίκο.';
   if(k==='wall')sub.textContent='Το ίδιο βιαστικό γράψιμο παντού. Υπογραφή: Μ.Α.';
+  if(k==='danai')sub.textContent=S.f.danai?'Γελάει ακόμα σε κάποιον που δεν φαίνεται.':'Μια πινέζα, ένα καλοκαίρι στο μώλο.';   /* Ζ10: the jar is in the lines — not twice on screen */
   if(REG[k]&&REG[k].sub)sub.textContent=REG[k].sub(o||{});
   if(k==='lens')sub.textContent='Οκτώ φατνώματα, ένα παραπέτασμα στο καθένα. Κάθε μοχλός ανοίγει ή κλείνει το δικό του. Μετά, κούρδισε το βαρίδι.';
   el.setAttribute('aria-hidden','false');el.inert=false;   /* ΣΤ2: closed, the close-up is inert (its «Πίσω» is out of the Tab order) */
@@ -681,7 +733,7 @@ const CU=(()=>{
   later(cross?90:430,()=>{
    el.classList.add('art');
    if(k==='stone')sfx('grit');
-   if(k==='wall')sfx('paper');
+   if(k==='wall'||k==='danai')sfx('paper');
    if(REG[k]&&REG[k].ready)REG[k].ready();
    if(k==='argos'||k==='phone'){const m=amode;scrMode=m;if(m!=='dead'){sfx('crt');later(260,()=>{scrReset(m);if(S.f.vitals)watchRow(94);const q=pend;pend=null;q&&q.forEach(a=>line(...a))})}else{scrReset('dead')}}
    later(320,()=>{el.classList.add('ready');

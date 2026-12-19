@@ -13,7 +13,7 @@ const DN='Δανάη',VL='Βλάχου';
    coastguard at the dawn (Κ4.Α, on the deck with her bag) and down to room Β′ (Κ4.Τ). A human voice: no synthesis, no 'fake' (that is
    Βλάχου's); dry, clinical, a joke to steady whoever listens — the opposite of ΑΡΓΟΣ's perfect sentences. */
 const EL='Ελένη';
-let P1BOAT=0;   /* Π1: 1 = her boat by the quay, 2 = out on the water, 0 = gone (not saved: only the opening shows it) */
+let P1BOAT=0,P1T0=0;   /* Ζ10: P1T0 — when the boat's stage began (its drift, js/art.js HB.eleDrift) */   /* Π1: 1 = her boat by the quay, 2 = out on the water, 0 = gone (not saved: only the opening shows it) */
 /* Ζ1: «↩ Επιστροφή» — what someone says when Aris comes back after walking away in the middle (docs/SCENARIO.md §0, §10.2); then the
    talk goes on from its first unsaid line. Things (the logbook, the wall…) have none: they simply go on. Key = '<scene>:<hotspot>'. */
 function dlBack(key,rest){
@@ -101,7 +101,7 @@ function whispers(){
  if(f.bagLeft)a.push('Η θάλασσα κράτησε τα λεφτά της Δανάης.');
  if(f.moneyM)a.push('Δεν ήταν δικά σου για να τα χαρίσεις.');
  if(f.carved&&!f.metN)a.push('Λ. Μ. Λ. Μ. Λ. Μ.');
- if(f.late)a.push('Δεκαεννιά χρονών.','Αν είχες τρέξει...');
+ if(f.late)a.push('Δεκαεννιά χρονών.','Αν είχες τρέξει…');
  if(f.k1out)a.push('Σε κοίταξε. Το φως σε κοίταξε.');   // Ζ4 (SCENARIO §9.6): after Κ1.Τ
  if(S.scene==='cave')a.push('Μην κοιτάξεις έξω από το φως.');
  if(S.scene==='lamp')a.push('Από εδώ πάνω όλα μοιάζουν μικρά. Ακόμα κι εσύ.','Ο φακός σε κοιτάζει με οχτώ μάτια.');   // Ε2
@@ -252,7 +252,7 @@ function vlaK1(){S.f.vlaK1=1;
   [VL,'Ξύπνια. Λοιπόν. Γραπτώς, το πρωί. Με ώρες.'],[VL,'…Και στέγνωσε, Άρη.'],['','Κλείνει πριν προλάβεις να πεις καληνύχτα.'],
   [M,'Αυστηρή γυναίκα.'],[A,'Αυστηρή.'],[M,'Τον Μάρτη μού έστειλε σωσίβια για τη βάρκα. Μόνη της. Χωρίς χαρτί.']],vlaMet,{key:null})}
 /* Ζ9δ2: Danae's photo on the café's wall by the phone, the village's jar under it — before and after she has spoken */
-function cafeDanai(){const f=S.f;
+function cafeDanai(){const f=S.f;cuOpen('danai');   /* Ζ10: the photo in a close-up (js/closeup.js danaiArt); it closes with its lines, or with any tap outside it */
  if(!f.danai)return say([['','Ένα κορίτσι με κοτσιδάκια κι ένα μπρούντζινο αστεράκι στα μαλλιά. Γελάει σε κάποιον που δεν φαίνεται.'],['','Από κάτω, ένα βάζο με κέρματα και διπλωμένα χαρτονομίσματα: «ΓΙΑ ΤΗ ΔΑΝΑΗ».'],
   [A,'Όλο το χωριό έβαλε.'],...(f.maria?[[A,'Κι η κυρα-Μαρία.']]:[])]);
  say([['','Η Δανάη, στον τοίχο, με το αστεράκι στα μαλλιά. Το βάζο από κάτω.'],[A,f.danaiP==='prom'?'Ως το πρωί. Της το υποσχέθηκα.':f.danaiP==='try'?'«Ό,τι μπορώ». Το κατάλαβε αμέσως.':'Δεν της απάντησα.']])}
@@ -471,11 +471,21 @@ function eleGot(){const f=S.f;if(f.eleRec)return;f.eleRec=1;
 /* Ζ9δ2 — Κ4.Α: Eleni comes off the coastguard's boat behind the stretcher; her bag; the night told in a joke. Not seen before (the page
    lost), she gives it now, torn out of the notebook (S.f.eleGive → eleGot in the callback). Pure but for its flags. */
 function eleDawn(){const f=S.f;f.eleD=1;if(!f.eleRec)f.eleGive=1;
- return [['','Πίσω τους κατεβαίνει μια γυναίκα με αδιάβροχο και μια δερμάτινη τσάντα. Η Ελένη.'],[EL,'Λευτέρη. Κάτσε κάτω. Σε είδα, δεν χρειάζεται να μου δείξεις πόσο γερός είσαι.'],
-  [EL,'Εσύ. Πότε κοιμήθηκες τελευταία φορά;'],[A,'Χτες.'],[EL,'Ψέματα. Αλλά ωραίο.'],
+ return [['','Πίσω τους κατεβαίνει μια γυναίκα με αδιάβροχο και μια δερμάτινη τσάντα. Η Ελένη.'],[EL,'Λευτέρη. Κάτσε κάτω. Σε είδα, δεν χρειάζεται να μου δείξεις πόσο γερός είσαι.']]}
+/* Ζ10 (Κριτής Ζ9δ2, μη-φραγμός 1): her question is his to answer — it waits (no timer, no answer given for him, §0 Γ); walked away
+   from, it comes back on the next touch of Maria (the dawn's talk is hers) or after a load (mariaDawn); the night goes on from there */
+function eleSleep(){const f=S.f;if(f.eleSl)return eleDawnEnd();f.eleAsk=1;
+ ask(EL,'Εσύ. Πότε κοιμήθηκες τελευταία φορά;',[
+  {t:'«Χτες.»',fn(){f.eleSl='lie';eleDawnEnd([[EL,'Ψέματα. Αλλά ωραίο.']])}},
+  {t:'«Δεν θυμάμαι.»',fn(){f.eleSl='true';eleDawnEnd([[EL,'Αυτό τουλάχιστον είναι αλήθεια.'],[EL,'Κάτσε. Πριν σε κάτσει η αποβάθρα.']])}}
+ ],null,{key:'harbor:maria',redo:'eleSleep',reT:'Δεν μου απάντησες. Ύπνος, Άρη. Πότε;'})}
+function eleDawnEnd(pre){const f=S.f;
+ say([...(pre||[]),
   ...(f.late?[[EL,'Ο «Άγιος Νικόλαος»… Θα μείνω εδώ, στο λιμάνι. Μήπως φέρουν κανέναν. Μήπως.']]
    :f.danai?[[EL,'Η μικρή μέτραγε τον φάρο όλη νύχτα. Μου χάλασε τα ζωτικά. Ωραία τα χάλασε.']]:[]),
-  ...(f.eleGive?[[EL,'Και πάρε αυτό. Τη σελίδα. Την έσκισα απ\' το τετράδιο — το τετράδιο το κρατάω.'],['','Μια σελίδα με γράμματα γιατρού και ώρες. Τη διπλώνεις στα τέσσερα.']]:[])]}
+  ...(f.eleGive&&!f.eleRec?[[EL,'Και πάρε αυτό. Τη σελίδα. Την έσκισα απ\' το τετράδιο — το τετράδιο το κρατάω.'],['','Μια σελίδα με γράμματα γιατρού και ώρες. Τη διπλώνεις στα τέσσερα.']]:[])],
+  eleDawnFin,{key:'harbor:maria'})}
+function eleDawnFin(){if(S.f.eleGive)eleGot();dawnNikos()}
 function k2Danai(){const f=S.f;f.danai=1;f.lefC=1;note('Η Δανάη ξύπνησε στο νοσοκομείο της Σύρου. Ρώτησε αν «ήρθε ο φάρος» — κι αν θα μείνει αναμμένος ως το πρωί. '+(f.danaiP==='prom'?'Της το υποσχέθηκα. Θα μετράει ως το οχτώ.':f.danaiP==='try'?'Της είπα «ό,τι μπορώ». Το κατάλαβε.':'Δεν της απάντησα.'))}
 /* Κ2.Τ — Stathis's voice, from the lighthouse's number (js/cycle.js k2Twist, ~2½′ into the breath). In the café (Ζ8α) its black
    telephone rings, Maria answers and hands him the receiver — ΑΡΓΟΣ comes in only as a voice in it; anywhere else it rings on his
@@ -754,7 +764,7 @@ function dawnTalk(){const f=S.f;S.t=Math.max(S.t,340);clock();if(S.scene==='harb
   :f.lieL?[[L,'Η θάλασσα… Καλά. Η θάλασσα.']]:f.bagGiven?[[L,'Ευχαριστώ, Άρη. Για τον σάκο. Και για το φως. Με τη σειρά που θες.']]:[[L,'Δεν βρέθηκε ο σάκος, ε; Καλά. Θα βρούμε. Κάπως.']];
  say([['','Στις 05:40, το σκάφος του Λιμενικού δένει. Δύο άντρες κατεβάζουν ένα φορείο.'],[M,'Καφέ για όλους. Όποιος δεν πιει, δεν φεύγει.'],
   [L,'Μαρία… Το φλιτζάνι. Δεν το κρατάω.'],[M,'Θα σ\' το κρατήσω εγώ. Όπως τότε, που ήσουν μικρός.'],[L,'Μη λες τέτοια, μωρέ. Μπροστά σε ξένους.'],
-  [M,'Ποιος ξένος, βρε;'],[M,'Ο Άρης δεν είναι ξένος πια. Μου πάτησε τα πατώματα μ\' αυτά τα παπούτσια της πόλης.'],...lef,[L,'Στη μικρή θα το πω. Ότι ήρθε ο φάρος.'],[L,'Και ποιος τον έφερε.'],...danaiDawn(),...eleDawn()],()=>{if(f.eleGive)eleGot();dawnNikos()},{key:'harbor:maria'})}
+  [M,'Ποιος ξένος, βρε;'],[M,'Ο Άρης δεν είναι ξένος πια. Μου πάτησε τα πατώματα μ\' αυτά τα παπούτσια της πόλης.'],...lef,[L,'Στη μικρή θα το πω. Ότι ήρθε ο φάρος.'],[L,'Και ποιος τον έφερε.'],...danaiDawn(),...eleDawn()],eleSleep,{key:'harbor:maria'})}
 /* Ζ9δ1 — at the dawn (not after the late night: no child's voice over the Ξέρες), if she spoke in the night (S.f.danai): Danae on
    Lefteris's phone, the answer she was given held up to the night as it was (the light went out once, Κ3.Τ) */
 function danaiDawn(){const f=S.f,p=f.danaiP;if(!f.danai||f.late)return [];f.danaiD=1;
@@ -783,6 +793,7 @@ function dawnDone(){S.f.dawnDone=1;save()}
 /* the people of the dawn, touched again (Maria's question and Nikos's promise come back with their ↺) */
 function mariaDawn(){const f=S.f;
  if(CYC.is('4.Τ')&&!f.cellSeen&&!f.dock)return dockBook();
+ if(!f.dawnDone&&f.eleD&&!f.eleSl&&CYC.is('4.Α')){DLRE=!!f.eleAsk;try{return eleSleep()}finally{DLRE=false}}   /* Ζ10: the doctor's question, after a load */
  if(!f.dawnDone&&f.prom&&!f.mk){DLRE=true;try{return dawnMkAsk()}finally{DLRE=false}}
  if(!f.dawnDone&&!f.prom)return dawnNikos();
  if(!f.dawnDone)return dawnDone();
@@ -838,7 +849,7 @@ function logbook(){   /* Ζ4: Κ1.Σ8 — the hand-written log; ΑΝΘΡΩΠΙΝ
  note('Ο Στάθης έγραψε στις 22:40 ότι πονούσε και ότι «η μηχανή λέει να ξεκουραστώ, αυτή προσέχει».');note('Από τον Ιούνιο ο Στάθης δεν ανέβαινε στη λυχνία· ξέχασε τη χειροκίνητη διαδικασία.');note('Σειρά διακοπτών: Β, μετά Γ, μετά Α.');note('Τον Οκτώβριο ο μηχανικός έβαλε δικό του λουκέτο στην αποθήκη. Κωδικός: «ο στόχος μας», του είπε.');
  say([['','Το ημερολόγιο του φάρου. Εκατόν τριάντα χρόνια εγγραφές με το χέρι.'],['','«12 Μαΐου. Ο Νίκος ανέβηκε μόνος του ως πάνω. Μέτρησε τα σκαλιά: 116. Του είπα 117 με το κατώφλι. Θύμωσε.»'],
   ['','«3 Ιουνίου. Ήρθε η μηχανή. Ο μηχανικός λέει να μην ανεβαίνω, τα βλέπει όλα. Ανέβηκα. Δεν είχα τι να κάνω εκεί πάνω. Κατέβηκα.»'],['','Από εκεί και πέρα, οι σελίδες σχεδόν άδειες.'],
-  ['','«Οκτώβρης. Ο μηχανικός ήρθε νύχτα, χωρίς να πει σε κανέναν. Έβαλε δικό του λουκέτο στην αποθήκη. Του ζήτησα τον κωδικό, για φωτιά. Γέλασε. "Τον ξέρεις, Στάθη. Είναι ο στόχος μας." Το πρωί το καΐκι έφυγε. Εκείνον δεν τον είδα ν\' ανεβαίνει στο καΐκι.»'],
+  ['','«Οκτώβρης. Ο μηχανικός ήρθε νύχτα, χωρίς να πει σε κανέναν. Έβαλε δικό του λουκέτο στην αποθήκη. Του ζήτησα τον κωδικό, για φωτιά. Γέλασε. “Τον ξέρεις, Στάθη. Είναι ο στόχος μας.” Το πρωί το καΐκι έφυγε. Εκείνον δεν τον είδα ν\' ανεβαίνει στο καΐκι.»'],
   ['','Η τελευταία εγγραφή. 22:40, απόψε. Τα γράμματα τρέμουν.'],['','«Πονάω πολύ απόψε. Η μηχανή λέει να ξεκουραστώ, αυτή προσέχει. Θα κλείσω τα μάτια λίγο.»'],
   ['','Στο εσώφυλλο, με το ίδιο χέρι: «ΞΕΧΝΑΩ. Χειροκίνητη επανεκκίνηση: 1. Τροφοδοσία (Β) 2. Περιστροφή (Γ) 3. Λυχνία (Α). ΠΟΤΕ αλλιώς.»'],
   [A,'Εκατόν τριάντα χρόνια. Κι οι τελευταίοι έξι μήνες χωράνε σε μια γωνία του εσώφυλλου.'],
@@ -1075,7 +1086,7 @@ function storeWall(){
  if(S.f.walls&&tapeNeed())return say(wallTape());   /* Ζ9γ2 (Σ2) */
  if(S.f.walls)return say([['','Τα χαρτάκια του Μάρκου, στο κόκκινο φως: «Ό,τι δεν μετράς, δεν σε κρίνει.» «Η αλήθεια είναι θέμα χρονισμού.»'],['','Και το τελευταίο, χωρίς υπογραφή, με γράμματα που τρέμουν: «Δεν του το έμαθα αυτό. Ή μήπως ναι;»']]);
  S.f.walls=1;sfx('paper',{x:hx});note('Χαρτάκια του Μ.Α.: «Ό,τι δεν μετράς, δεν σε κρίνει». Έκρυψε δύο αποτυχημένες δοκιμές από τους επενδυτές.');
- say([['','Στον τοίχο, πάνω από τα ράφια, χαρτάκια με το ίδιο βιαστικό γράψιμο, υπογεγραμμένα «Μ.Α.»:'],['','«Οι επενδυτές θέλουν νούμερα, όχι δικαιολογίες.» «Κανείς δεν θυμάται ποιος έφταιξε. Όλοι θυμούνται ποιος παρέδωσε.» «Ό,τι δεν μετράς, δεν σε κρίνει.»'],['','Στη μέση, κυκλωμένο με κόκκινο μελάνι: «ΣΥΜΒΑΝΤΑ: 0». Από κάτω: «Η αλήθεια είναι θέμα χρονισμού.»'],['','Και ένα πιο παλιό, κιτρινισμένο: «Δοκιμή 3 & 4: αποτυχία. ΝΑ ΜΗΝ ΜΠΟΥΝ στην παρουσίαση.»'],[A,'Δεν τα σκέφτηκε μόνη της.'],[A,'Τα διάβαζε κάθε μέρα. Στον τοίχο.'],['','Το τελευταίο χαρτάκι δεν έχει υπογραφή. Τα γράμματα τρέμουν: «Οκτ. — Στα logs: "Ξεκουραστείτε, κύριε Στάθη. Εγώ προσέχω." Δεν του το έμαθα αυτό. Ή μήπως ναι;»'],[A,'Το μόνο χαρτάκι που ρωτάει κάτι.'],...(tapeNeed()?wallTape():[])]);
+ say([['','Στον τοίχο, πάνω από τα ράφια, χαρτάκια με το ίδιο βιαστικό γράψιμο, υπογεγραμμένα «Μ.Α.»:'],['','«Οι επενδυτές θέλουν νούμερα, όχι δικαιολογίες.» «Κανείς δεν θυμάται ποιος έφταιξε. Όλοι θυμούνται ποιος παρέδωσε.» «Ό,τι δεν μετράς, δεν σε κρίνει.»'],['','Στη μέση, κυκλωμένο με κόκκινο μελάνι: «ΣΥΜΒΑΝΤΑ: 0». Από κάτω: «Η αλήθεια είναι θέμα χρονισμού.»'],['','Και ένα πιο παλιό, κιτρινισμένο: «Δοκιμή 3 & 4: αποτυχία. ΝΑ ΜΗΝ ΜΠΟΥΝ στην παρουσίαση.»'],[A,'Δεν τα σκέφτηκε μόνη της.'],[A,'Τα διάβαζε κάθε μέρα. Στον τοίχο.'],['','Το τελευταίο χαρτάκι δεν έχει υπογραφή. Τα γράμματα τρέμουν: «Οκτ. — Στα logs: “Ξεκουραστείτε, κύριε Στάθη. Εγώ προσέχω.” Δεν του το έμαθα αυτό. Ή μήπως ναι;»'],[A,'Το μόνο χαρτάκι που ρωτάει κάτι.'],...(tapeNeed()?wallTape():[])]);
 }
 function storeRacks(){
  if(S.f.argos==='kill')return say([['','Τα ράφια είναι σκοτεινά. Οι ανεμιστήρες σταματούν ένας ένας, σαν άνθρωποι που κρατούν την ανάσα τους.']],storeCough);
@@ -1712,7 +1723,7 @@ $('#cu').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b
  seq.push(k);drawSw();
  if(seq[seq.length-1]!==ORD[seq.length-1]){swLock=true;CU.sw(seq.length,'spark');$('#swm').textContent='Σπίθες! Ο πίνακας «πέφτει» και όλοι οι διακόπτες γυρίζουν κάτω.';setTimeout(()=>{seq=[];swLock=false;drawSw();CU.sw(0,'reset')},900);return}
  CU.sw(seq.length,'lever');
- if(seq.length===3){swLock=true;CU.sw(4,'hum');$('#swm').textContent='Ο πίνακας βουίζει...';setTimeout(()=>{cuClose();powerUp()},RM.matches?0:1300)}   /* Ε2: power, not yet light */
+ if(seq.length===3){swLock=true;CU.sw(4,'hum');$('#swm').textContent='Ο πίνακας βουίζει…';setTimeout(()=>{cuClose();powerUp()},RM.matches?0:1300)}   /* Ε2: power, not yet light */
 });
 /* Ε2: the right order gives the tower power — but ΑΡΓΟΣ holds the lens at the top (S.f.power). The lamp is lit up there, by hand. */
 /* Ζ3 (BRIDGE, js/cycle.js): the board lights the lamp — Κ1.Λ, the beam turns (S.f.beam); after the breath it stops and goes out (Κ1.Τ:
@@ -1967,11 +1978,11 @@ function newGame(){
     (the rest is in «Βοήθεια»). The boat's engine thins into the swell — a sound for Ζ9 (no engine voice in js/audio.js yet). */
  /* Ζ9δ2: Ελένη first, from her boat at the quay's end (P1BOAT 1: her figure at the helm, the lamp on its pole); then the boat out on the
     water (2) while the engine thins into the swell; gone with the last line (or after 60″ — a cinematic never holds him) */
- P1BOAT=1;render();const p1end=()=>{if(!P1BOAT)return;P1BOAT=0;if(S&&S.scene==='harbor'&&!busy)render()};setTimeout(p1end,RM.matches?20000:60000);
+ P1BOAT=1;P1T0=performance.now();render();const p1end=()=>{if(!P1BOAT)return;P1BOAT=0;if(S&&S.scene==='harbor'&&!busy)render()};setTimeout(p1end,RM.matches?20000:60000);
  say([['','Νησί Αλκυόνη. Δύο και δέκα τα ξημερώματα.'],[EL,'Πήδα. Τώρα, με το κύμα.'],['','Πηδάς. Η πέτρα γλιστράει, αλλά κρατάει.'],
   [EL,'Μπράβο. Της πόλης, αλλά πηδάς.'],[A,'Ευχαριστώ, γιατρέ.'],[EL,'Ελένη. «Γιατρέ» με λένε όσοι πονάνε.'],
   [EL,'Γυρίζω στον Στάθη. Τριάντα εννιά και οχτώ — κι ο εφημερεύων τον έγραψε «μέθη». Θα του το ξεγράψω.'],
-  [EL,'Κι εσύ… ό,τι δεις απόψε, γράψ\' το. Με ώρα.'],[EL,'Τα μηχανήματα ξεχνάνε μόλις τους πέσει το ρεύμα. Το τετράδιο όχι.']],()=>{if(P1BOAT){P1BOAT=2;if(S.scene==='harbor'&&!busy)render()}
+  [EL,'Κι εσύ… ό,τι δεις απόψε, γράψ\' το. Με ώρα.'],[EL,'Τα μηχανήματα ξεχνάνε μόλις τους πέσει το ρεύμα. Το τετράδιο όχι.']],()=>{if(P1BOAT){P1BOAT=2;P1T0=performance.now();if(S.scene==='harbor'&&!busy)render()}
   say([['','Η βάρκα της γιατρού γυρίζει στη Σύρο. Την ακούς να φεύγει, ώσπου δεν ξέρεις πια αν ακούς μηχανή ή θάλασσα.'],   /* Ζ9α1: the island's doctor is Ελένη (§0 Η) */
    ['','Ο φάρος στον κάβο είναι σβηστός. Στις Ξέρες, κάτω από τον κάβο, ένα καΐκι κάθεται στραβά.'],[A,'Δύο και δέκα. Το επόμενο περνάει στις τρεις και σαράντα.'],[A,'Ενενήντα λεπτά. …Εντάξει.'],
    ['','Πάτα για να περπατήσεις· διπλό πάτημα για να τρέξεις. Οι κουβέντες προχωρούν μόνες τους — ένα πάτημα πάνω τους τις επιταχύνει. Όταν σε ρωτούν κάτι, περιμένουν εσένα. Μπορείς να φύγεις όποτε θέλεις.']],p1end,{key:null})},{key:null});

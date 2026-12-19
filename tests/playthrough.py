@@ -146,7 +146,7 @@ check_tension (ΣΤ5): the rhythm of dread (js/tension.js) — the four clock-an
 at 03:25) each fire once, only when idle (never under an overlay, a close-up, a dialogue, after the lamp or 03:40), cost no
 minute, are moved on by a click or Enter; the gutter is a dim (tdim) under reduced motion; the 03:33 whisper, the clock's .crit;
 the whispers come closer (TNS.near / gap); the captain's nod to the blind spot (S.f.noAis + a note); the second-level hint in
-«Σημειώσεις» (#nhint) once a goal has stood 14′; a second look is free, a walk costs 3′; the title states 30–45 minutes; shots
+«Σημειώσεις» (#nhint) once a goal has stood 14′; a second look is free, a walk costs 3′; the title states 60–75 minutes; shots
 tension-*.png at 390x844 and 1280x800. The story paths also assert that the beats fired. Run alone: --only tension
 check_walkaway (Ζ1, PROGRESS.md §0 Γ): dialogue that never holds the player — lines move on by themselves (a talk with no question ends
 within its computed time, no click), Aris walks while a cinematic goes on, a click/tap on the ground in the middle of a talk makes it
@@ -508,9 +508,12 @@ class Game:
         return self.page.wait_for_function(STATE_JS, timeout=STEP_TIMEOUT).json_value()
 
     def advance(self, limit=80):
-        """Click through dialogue until options, an overlay, or idle."""
+        """Click through dialogue until options, an overlay, or idle. Ζ10: the doctor's question at the dawn («Πότε κοιμήθηκες…») is
+        answered on the way («Χτες.») unless self.auto_sleep is False (the z10 suite checks that it waits)."""
         for _ in range(limit):
             s = self.state()
+            if s == "opts" and getattr(self, "auto_sleep", True) and _sleep_answer(self):
+                continue
             if s != "more":
                 return s
             # Ζ1: a click on the strip hurries the line; near its top-left corner, never on a choice that may just have appeared
@@ -5092,6 +5095,22 @@ def _k4_verdicts(pg):
     print(f"  [endings] Ζ7: {len(cases)} combinations (argos × Markos incl. the dawn / never × report × promise × late × answers/hand) → {seen}")
 
 
+ELE_SLEEP = ("Πότε κοιμήθηκες", "Ύπνος, Άρη. Πότε;")   # Ζ10: Ελένη's question at the dawn (and its ↺)
+
+
+def _sleep_asked(g):
+    return g.state() == "opts" and any(w in g.dlg_text() for w in ELE_SLEEP)
+
+
+def _sleep_answer(g, pick="«Χτες.»"):
+    """Ζ10: answer the doctor's question at the dawn if it is the one waiting (True if it was)"""
+    if not _sleep_asked(g):
+        return False
+    g.page.locator("#opts .opt", has_text=pick).click()
+    g.page.wait_for_timeout(60)
+    return True
+
+
 def _run_simple(browser, base_url, page_path, label, name, fn, ctx_opts=None):
     g = Game(browser, base_url, page_path, label, shots=True, ctx_opts=ctx_opts)
     g.path = name
@@ -6227,7 +6246,7 @@ def check_ambience(g):
     a = _amb(pg)
     if a["scene"] is not None or a["beds"]:
         raise TestFailure(f"ambience: a bed before any gesture ({a})")
-    if sorted(a["places"]) != sorted(["title", "harbor", "tower", "inside", "store", "vault", "lamp", "beach", "cave", "end"]):
+    if sorted(a["places"]) != sorted(["title", "harbor", "tower", "inside", "store", "vault", "lamp", "beach", "cave", "end", "rocks", "cafe"]):
         raise TestFailure(f"ambience: places {a['places']}")
     pg.click("#bNew")
     pg.wait_for_selector("#start", state="hidden")
@@ -6434,7 +6453,7 @@ def check_foley(g):
     the sfx bus; story moments (door, keypad) play theirs; voices freed after use; nothing while muted; ambience beds capped at 2."""
     pg = g.page
     st = pg.evaluate("() => SND.foleyStats()")
-    if st["surfaces"] != ["stone", "sand", "wood", "water", "iron"] or st["map"] != {"harbor": "stone", "tower": "stone", "beach": "sand", "inside": "wood", "cave": "water", "store": "wood", "lamp": "iron", "vault": "iron"}:
+    if st["surfaces"] != ["stone", "sand", "wood", "water", "iron"] or st["map"] != {"rocks": "stone", "harbor": "stone", "tower": "stone", "beach": "sand", "inside": "wood", "cafe": "wood", "cave": "water", "store": "wood", "lamp": "iron", "vault": "iron"}:
         raise TestFailure(f"foley: surfaces / map ({st})")
     pg.click("#bNew")
     pg.wait_for_selector("#start", state="hidden")
@@ -6492,7 +6511,7 @@ def check_foley(g):
     pg.evaluate(AUDIO_SPY_JS)
     keys = pg.evaluate("() => SND.foleyKeys")
     if sorted(keys) != sorted(["door", "rattle", "dial", "chain", "keypad", "fuse", "lantern", "paper", "book", "print", "vibrate", "photo",
-                               "pin", "louvre", "crank", "lensgo", "clunk", "stairs", "maglock", "hatch", "ladder", "rec"]):
+                               "pin", "louvre", "crank", "lensgo", "clunk", "stairs", "maglock", "hatch", "ladder", "rec", "ring"]):   # Ζ8α: the café's telephone
         raise TestFailure(f"foley: keys {keys}")
     res = pg.evaluate("""(keys) => keys.map(k => { const n0 = __spy.n; __spy.hits = []; let ok;
         try { ok = sfx(k, {x: 200}); } catch (e) { return [k, 'threw ' + e, '']; }
@@ -6890,7 +6909,8 @@ def check_music(g):
         raise TestFailure(f"music: drama level {lv}")
     print(f"    music: clock → pulse {pa['bpm']}/{pa['density']} → {pb['bpm']}/{pb['density']}, lowpass {a['tone']} → {b['tone']} Hz; late ×2; drama RMS {lv['rms']} peak {lv['peak']}")
     # 7. the lamp relit: the happy theme (the major third), ΛΥΣΙΜΟ — the pulse slows and loosens, the third as its colour
-    pg.evaluate("() => { S.f.late = 0; S.t = 180; S.f.lit = 1; SND.moment('lit'); CYC.go('4.Λ'); clock(); }")
+    # Ζ10: hold the phase — out of the lamp room 4.Λ goes down to the dawn at once (js/cycle.js k4: dawnGo when idle); busy keeps it
+    pg.evaluate("() => { S.f.late = 0; S.t = 180; S.f.lit = 1; busy = true; SND.moment('lit'); CYC.go('4.Λ'); clock(); }")
     _wait_mus(pg, "m.cur === 'happy' && m.xf >= 1", "lit → happy", 8000)
     _wait_pulse(pg, "p.density === 1 && p.color === 'third' && p.meter === '4/4'", "lit: ΛΥΣΙΜΟ, 4/4, the third", 4000)
     b1 = pg.evaluate("() => SND.pulse.state().bpm")
@@ -6900,7 +6920,7 @@ def check_music(g):
     if not -45 <= lv["rms"] <= -18 or lv["peak"] > -3 or not b2 < b1:
         raise TestFailure(f"music: happy level {lv} / the pulse does not slow ({b1} → {b2})")
     print(f"    music: lit → happy, pulse slowing {b1} → {b2}, RMS {lv['rms']} peak {lv['peak']}")
-    pg.evaluate("() => { SND.mood(null); SND.pulse.auto(); }")
+    pg.evaluate("() => { SND.mood(null); SND.pulse.auto(); }")   # Ζ10: busy is held through the end themes (4.Λ must not go down to the dawn)
     _wait_mus(pg, "m.target === 'calm'", "lit harbor → calm")
     # 8. the end themes per verdict, with their motifs (Ζ2: no stings) and the pulse's colour
     for v, mood in (("clean", "happy"), ("forgiven", "calm"), ("lost", "drama")):
@@ -6914,7 +6934,7 @@ def check_music(g):
         _wait_mus(pg, f"m.cur === '{mood}'", f"end theme {v}", 3000)
     pg.click("#end [data-close=end]")
     print("    music: end themes clean → happy (third), forgiven → calm, lost → drama (second) — motifs, no stings")
-    pg.evaluate("() => { $('#start').classList.remove('show'); $('#end').classList.remove('show'); S = fresh(); SND.scene('harbor'); }")
+    pg.evaluate("() => { $('#start').classList.remove('show'); $('#end').classList.remove('show'); busy = false; S = fresh(); CYC.reset(); SND.scene('harbor'); }")
     # 9. 30 rapid mood changes: the voices stay bounded
     mx = pg.evaluate("""() => new Promise(res => { const M = SND.moods; let i = 0, mx = 0;
       const T = setInterval(() => { SND.mood(M[(i * 3 + (i >> 2)) % 5]); mx = Math.max(mx, SND.music().live); if (++i >= 30) { clearInterval(T);
@@ -7836,6 +7856,17 @@ def _qa_text_rules(where, s, markup=False):
             bad.append(f"{where}: space before punctuation «{s[max(0, m.start() - 12):m.end() + 4]}»")
         if re.search(r"\S  +\S", s.replace("\x00", "X")):
             bad.append(f"{where}: double space in «{s[:60]}…»")
+        # Ζ10: the typography of the Greek text — quotes «…» (nested “…”), the Greek question mark «;», the ellipsis «…»
+        if re.search(r'"[' + QA_GR + r']|[' + QA_GR + r'.,;!…]"', s):
+            bad.append(f"{where}: straight quotes in Greek text (use «…», nested “…») in «{s[:60]}…»")
+        if re.search(r"[" + QA_GR + r"»]\s*\?", s):
+            bad.append(f"{where}: Latin «?» in Greek text (the Greek question mark is «;») in «{s[:60]}…»")
+        if "..." in s:
+            bad.append(f"{where}: three dots (use «…») in «{s[:60]}…»")
+    if re.search(r"[Κκ]υρα Μαρ|[Κκ]υρά Μαρ", s):
+        bad.append(f"{where}: «κυρα-Μαρία» is written with a hyphen")
+    if re.search(r"(?<![\w" + QA_GR + r"])(Αργος|Αργου|Αργο|Ελενη|Δαναη|Βλαχου|Σταθη|Σταθης|Λευτερη|Λευτερης)(?![\w" + QA_GR + r"])", s):
+        bad.append(f"{where}: a name without its accent / ΑΡΓΟΣ not in capitals in «{s[:60]}…»")
     if QA_GORE.search(s):
         bad.append(f"{where}: blood/gore word in «{s[:80]}»")
     if "κυρά-" in s.lower():
@@ -8206,7 +8237,7 @@ def check_tension(g):
     pg = g.page
     SHOTS.mkdir(exist_ok=True)
     intro = pg.inner_text("#start .sample.intro")
-    if "30–45 λεπτά" not in intro:
+    if "60–75 λεπτά" not in intro:
         raise TestFailure(f"tension: the title does not state the measured duration ({intro!r})")
     pg.click("#bNew")
     pg.wait_for_selector("#start", state="hidden")
@@ -9833,6 +9864,8 @@ def check_k4(g):
         said = []
         for _ in range(limit):
             s = g.state()
+            if _sleep_answer(g):   # Ζ10: the doctor's question at the dawn waits — answered here (the z10 suite checks the waiting)
+                continue
             if s != "more":
                 break
             t = pg.inner_text("#txt")
@@ -11830,15 +11863,24 @@ def check_eleni(g):
     if not deck["d"] or not deck["in"]:
         raise TestFailure(f"eleni: the doctor on the coastguard's deck at 05:40 ({deck})")
     pg.evaluate("() => dawnTalk()")
-    dw, _ = _w_said(g)
+    dw, end = _w_said(g)
+    if end != "opts" or not _sleep_asked(g) or pg.evaluate("() => $('#pt').dataset.who") != "ele":
+        raise TestFailure(f"eleni: the dawn — her question waits for Aris ({end}, {g.dlg_text()!r})")   # Ζ10 (μη-φραγμός 1)
+    _sleep_answer(g)
+    dw2, _ = _w_said(g)
+    dw += dw2
     need(dw, "Η Ελένη.", "Ψέματα. Αλλά ωραίο.", "Η μικρή μέτραγε τον φάρο", "Και πάρε αυτό. Τη σελίδα.")
     face(dw)
     if pg.evaluate("() => [S.f.eleRec, S.f.eleD].join()") != "1,1":
         raise TestFailure("eleni: the dawn hands over the page (S.f.eleRec) and marks her lines (S.f.eleD)")
     g.shoot("eleni-dawn")
-    pg.evaluate(DAWN_JS, {"sc": "harbor", "t": 340, "f": {"late": 1, "eleRec": 1, "eleGive": 0}})
+    pg.evaluate(DAWN_JS, {"sc": "harbor", "t": 340, "f": {"late": 1, "eleRec": 1, "eleGive": 0, "eleSl": 0, "eleAsk": 0}})
     pg.evaluate("() => dawnTalk()")
     dl, _ = _w_said(g)
+    _sleep_answer(g, "«Δεν θυμάμαι.»")
+    dl2, _ = _w_said(g)
+    dl += dl2
+    need(dl, "Αυτό τουλάχιστον είναι αλήθεια.")
     need(dl, "Θα μείνω εδώ, στο λιμάνι.")
     if any("Και πάρε αυτό" in x[1] for x in dl):
         raise TestFailure("eleni: the page is given once")
@@ -11867,6 +11909,157 @@ def check_eleni(g):
 
 def run_eleni(browser, base_url, page_path, label):
     return _run_simple(browser, base_url, page_path, label, "eleni", check_eleni)
+
+
+# --- Ζ10: the final emotion QA — the Reviewer's non-blockers of Ζ9δ2 that touch the feeling (--only z10) -------------------------
+def check_z10(g):
+    """Ζ10 (Κριτής Ζ9δ2, non-blockers 1–4): (1) Ελένη's «Πότε κοιμήθηκες τελευταία φορά;» at the dawn is a real question — it waits
+    for the player (two answers in his voice, no answer given for him, no timer, the subtitle and the clock of the dawn stand), a walk
+    away makes it vanish unanswered and Maria's next touch brings it back (↺ in her words); after a load it is asked again too;
+    (2) Π1 — the doctor's boat drifts away (its x grows, it gets smaller) by the quay and out on the water, at 1280 and at 390;
+    (3) her figure on the coastguard's deck at dawn has a rim of light and the outline of her bag; (4) Danae's photo in the café opens
+    a close-up (danaiArt), a tap on the photo hurries the line and keeps it, a tap outside closes it and the talk with it, the next
+    touch opens it again and picks the talk up; it closes with its lines. Shots z10-*.png. Run alone: --only z10"""
+    pg = g.page
+    g.path = "z10"
+    g.auto_sleep = False
+
+    def ground(x, y):
+        p = pg.evaluate(FREE_GROUND_JS, [x, y])
+        cx, cy = pg.evaluate(SVG_TO_CLIENT_JS, p)
+        pg.mouse.click(cx, cy)
+        pg.wait_for_function("() => !moving", timeout=STEP_TIMEOUT)
+
+    def drift_over(ms):
+        a = pg.evaluate("() => RND.drift('eleBoat')")
+        pg.wait_for_timeout(ms)
+        b = pg.evaluate("() => RND.drift('eleBoat')")
+        if not a or not b or b["t"] <= a["t"]:
+            raise TestFailure(f"z10: the doctor's boat is not drawn as a drifting sprite ({a}, {b})")
+        return a, b
+
+    # 2. Π1 — the boat leaves: by the quay it eases off (x grows, a little smaller), then out on the water towards Syros
+    pg.click("#bNew")
+    pg.wait_for_selector("#start", state="hidden")
+    pg.wait_for_function("() => RND.ready() && P1BOAT === 1 && RND.drift('eleBoat')", timeout=STEP_TIMEOUT)
+    a, b = drift_over(3000)
+    if not b["x"] - a["x"] > 1.2 or not b["k"] < a["k"]:
+        raise TestFailure(f"z10: Π1 — by the quay the boat eases away (x {a['x']:.1f} → {b['x']:.1f}, k {a['k']:.3f} → {b['k']:.3f})")
+    g.shoot("z10-boat-quay")
+    pg.set_viewport_size({"width": 390, "height": 844})
+    a3, b3 = drift_over(2500)
+    pg.screenshot(path=str(SHOTS / "z10-boat-390.png"))
+    pg.set_viewport_size({"width": 1280, "height": 800})
+    if not b3["x"] > a3["x"]:
+        raise TestFailure(f"z10: Π1 at 390 — the boat still drifts ({a3}, {b3})")
+    for _ in range(40):
+        if pg.evaluate("() => P1BOAT") != 1 or g.state() != "more":
+            break
+        pg.click("#dlg", position={"x": 6, "y": 6})
+    if pg.evaluate("() => P1BOAT") != 2:
+        raise TestFailure(f"z10: Π1 — the boat out on the water after her lines ({pg.evaluate('() => P1BOAT')})")
+    pg.wait_for_timeout(300)
+    c, d = drift_over(3000)
+    if not d["x"] - c["x"] > 2.5 or not d["k"] < c["k"]:
+        raise TestFailure(f"z10: Π1 — out on the water the boat keeps going and shrinks (x {c['x']:.1f} → {d['x']:.1f}, k {c['k']:.3f} → {d['k']:.3f})")
+    g.shoot("z10-boat-water")
+    g.expect("idle")
+    boat = f"quay +{b['x'] - a['x']:.1f}/3s, water +{d['x'] - c['x']:.1f}/3s (k {c['k']:.2f}→{d['k']:.2f}), 390 +{b3['x'] - a3['x']:.1f}"
+    # 1. the dawn — Ελένη's question waits for Aris
+    pg.evaluate(DAWN_JS, {"sc": "harbor", "t": 340, "f": {"danai": 1, "danaiP": "prom", "eleRec": 1, "eleD": 0, "eleSl": 0, "eleAsk": 0, "mk": "free"}})
+    pg.evaluate("() => dawnTalk()")
+    said, end = _w_said(g)
+    opts = pg.locator("#opts .opt").all_inner_texts()
+    if end != "opts" or not _sleep_asked(g) or pg.evaluate("() => $('#who').textContent") != "Ελένη" or len(opts) < 2 \
+            or set(opts) != {"«Χτες.»", "«Δεν θυμάμαι.»"}:
+        raise TestFailure(f"z10: the dawn — Ελένη asks and waits, two answers in his voice ({end}, {g.dlg_text()!r}, {opts})")
+    if said and said[-1][0] == "Άρης" or any(x[1] == "Χτες." for x in said):
+        raise TestFailure(f"z10: no answer said for him before he chooses ({said[-3:]})")
+    hold = pg.evaluate("() => { const h = window.__FAROS_HOLD; window.__FAROS_HOLD = 0; return h; }")   # the real timing: does it wait?
+    pg.wait_for_timeout(5000)
+    st = pg.evaluate("() => ({opts: document.querySelectorAll('#opts .opt').length, sl: S.f.eleSl || null, who: $('#who').textContent, t: S.t})")
+    pg.evaluate("(h) => { window.__FAROS_HOLD = h; }", hold)
+    if st["opts"] != 2 or st["sl"] or st["who"] != "Ελένη":
+        raise TestFailure(f"z10: 5″ later the question still waits — no timer, no answer given for him ({st})")
+    g.shoot("z10-ele-ask")
+    # a walk away: the question vanishes, unanswered; the next touch of Maria (the dawn's talk is hers) asks it again (↺)
+    ground(620, 470)
+    pg.wait_for_function("() => !document.querySelectorAll('#opts .opt').length", timeout=STEP_TIMEOUT)
+    st = pg.evaluate("() => ({sl: S.f.eleSl || null, pend: [...PEND.keys()], dl: JSON.parse(JSON.stringify(S.f.dl || {}))})")
+    if st["sl"] or "harbor:maria" not in st["pend"]:
+        raise TestFailure(f"z10: walking away left the question unanswered and kept for later ({st})")
+    _k1_said(g)
+    g.expect("idle")
+    g.hit("maria", expect=None)
+    r2, end = _w_said(g)
+    if end != "opts" or "Ύπνος, Άρη. Πότε;" not in g.dlg_text() or pg.evaluate("() => $('#who').textContent") != "Ελένη":
+        raise TestFailure(f"z10: ↺ — she asks it again in other words ({end}, {g.dlg_text()!r})")
+    g.choose("«Δεν θυμάμαι.»", expect=None)
+    r3, end = _w_said(g)
+    j = " ".join(x[1] for x in r3)
+    if "Αυτό τουλάχιστον είναι αλήθεια." not in j or "Η μικρή μέτραγε τον φάρο" not in j or pg.evaluate("() => S.f.eleSl") != "true":
+        raise TestFailure(f"z10: her answer to «Δεν θυμάμαι.», then the dawn goes on ({[x[1] for x in r3][:5]})")
+    # after a load: the question cut and saved, asked again on Maria's touch
+    pg.evaluate(DAWN_JS, {"sc": "harbor", "t": 340, "f": {"danai": 1, "danaiP": "try", "eleRec": 0, "eleGive": 0, "eleD": 0, "eleSl": 0, "eleAsk": 0, "dawnDone": 0, "mk": "free"}})
+    pg.evaluate("() => { dlReset(); dawnTalk(); }")
+    _, end = _w_said(g)
+    if end != "opts" or not _sleep_asked(g):
+        raise TestFailure(f"z10: the question before the load ({end})")
+    pg.evaluate("() => { dlAway(); save(); resume(JSON.parse(localStorage.getItem('faros-z'))); }")
+    pg.wait_for_timeout(400)
+    g.expect("idle")
+    g.hit("maria", expect=None)
+    _, end = _w_said(g)
+    if end != "opts" or "Ύπνος, Άρη. Πότε;" not in g.dlg_text():
+        raise TestFailure(f"z10: after a load, Maria's touch brings the question back ({end}, {g.dlg_text()!r})")
+    g.choose("«Χτες.»", expect=None)
+    r4, _ = _w_said(g)
+    j = " ".join(x[1] for x in r4)
+    if "Ψέματα. Αλλά ωραίο." not in j or "Και πάρε αυτό. Τη σελίδα." not in j or pg.evaluate("() => [S.f.eleSl, S.f.eleRec].join()") != "lie,1":
+        raise TestFailure(f"z10: «Χτες.» → «Ψέματα. Αλλά ωραίο.», and the page handed over ({[x[1] for x in r4][:5]})")
+    # 3. her figure on the coastguard's deck: a rim of the dawn and the bag's outline (not a flat green shape)
+    deck = pg.evaluate("() => { busy = false; dlReset(); idle(); S.t = 340; render(); const d = HB.dawnDeck(); return {n: d.split(PAL.lampHi).length - 1, bag: d.includes('M551 350H561L560 358H552Z\" stroke'), strap: d.includes('M536.4 336.6L554.6 350.4')}; }")
+    if deck["n"] < 5 or not deck["bag"] or not deck["strap"]:
+        raise TestFailure(f"z10: Ελένη on the deck — the rim of light, the bag's outline and strap ({deck})")
+    pg.wait_for_timeout(400)
+    p0 = pg.evaluate(SVG_TO_CLIENT_JS, [470, 296])
+    p1 = pg.evaluate(SVG_TO_CLIENT_JS, [610, 388])
+    pg.screenshot(path=str(SHOTS / "z10-deck-zoom.png"), clip={"x": p0[0], "y": p0[1], "width": p1[0] - p0[0], "height": p1[1] - p0[1]})
+    g.shoot("z10-dawn")
+    # 4. Danae's photo in the café — a close-up
+    pg.evaluate("""() => { busy = false; dlReset(); Object.assign(S.f, {danai: 1, danaiP: 'prom', cafe: 1, cafeIn: 1}); CYC.go('2.Α', {quiet: 1});
+      goto('cafe', 600, 450); render(); idle(); }""")
+    g.expect("idle")
+    g.hit("danaiPh", expect=None)
+    pg.wait_for_selector('#cu.ready[data-cu="danai"]', timeout=STEP_TIMEOUT)
+    ph = pg.evaluate("() => ({ttl: $('#cuT').textContent, dev: !!document.querySelector('#cu .cu-photo.dev'), key: DLC && DLC.key, svg: document.querySelectorAll('#cuArt svg path').length})")
+    if ph["ttl"] != "Η φωτογραφία της Δανάης" or not ph["dev"] or ph["key"] != "cafe:danaiPh" or ph["svg"] < 20:
+        raise TestFailure(f"z10: the photo's close-up ({ph})")
+    g.shoot("z10-danai-photo")
+    t0 = pg.inner_text("#txt")
+    pg.click("#cu .cu-photo")   # a tap on the photo: the line hurries, the close-up stays
+    pg.wait_for_timeout(250)
+    if not pg.evaluate("() => cuIsOpen() && cuKind() === 'danai'"):
+        raise TestFailure("z10: a tap on the photo itself keeps the close-up (it hurries the line)")
+    R = pg.evaluate("() => { const r = $('#cuArt').getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }")
+    pg.mouse.click(R[0] + R[2] * .08, R[1] + R[3] * .55)   # outside the photo: the wall
+    pg.wait_for_function("() => !cuIsOpen()", timeout=STEP_TIMEOUT)
+    _k1_said(g)
+    g.expect("idle")
+    if not pg.evaluate("() => PEND.has('cafe:danaiPh') || !!(S.f.dl && S.f.dl['cafe:danaiPh'])"):
+        raise TestFailure("z10: a tap outside closed the close-up — what was left unsaid is kept for the next touch")
+    g.hit("danaiPh", expect=None)
+    pg.wait_for_selector('#cu.ready[data-cu="danai"]', timeout=STEP_TIMEOUT)
+    back, end = _w_said(g)
+    pg.wait_for_function("() => !cuIsOpen()", timeout=STEP_TIMEOUT)
+    if end != "idle" or "Ως το πρωί. Της το υποσχέθηκα." not in " ".join(x[1] for x in back):
+        raise TestFailure(f"z10: the next touch opens it again and the talk goes on, then it closes with its lines ({end}, {[x[1] for x in back]})")
+    print(f"  [z10] Π1 boat drifts: {boat}; dawn: Ελένη's question waits 5″ (2 answers), walk away → ↺ by Maria's touch, after a load too;"
+          f" deck: rim ×{deck['n']} + bag; café: photo close-up (tap inside keeps, outside closes, back picks up)")
+
+
+def run_z10(browser, base_url, page_path, label):
+    return _run_simple(browser, base_url, page_path, label, "z10", check_z10)
 
 
 def run_pex(browser, base_url, page_path, label):
@@ -11941,7 +12134,7 @@ def main():
                       ("title", run_title), ("endings", run_endings), ("epilogue", run_epilogue), ("omens", run_omens), ("puzzles", run_puzzles), ("audio", run_audio),
                       ("ambience", run_ambience), ("foley", run_foley), ("argos", run_argos),
                       ("music", run_music), ("menu", run_menu), ("a11y", run_a11y), ("perf", run_perf), ("qa", run_qa), ("tension", run_tension),
-                      ("walkaway", run_walkaway), ("loudness", run_loudness), ("cycles", run_cycles), ("k1", run_k1), ("k2", run_k2), ("k3", run_k3), ("k4", run_k4), ("cafe", run_cafe), ("rocks", run_rocks), ("combine", run_combine), ("women", run_women), ("eleni", run_eleni)]
+                      ("walkaway", run_walkaway), ("loudness", run_loudness), ("cycles", run_cycles), ("k1", run_k1), ("k2", run_k2), ("k3", run_k3), ("k4", run_k4), ("cafe", run_cafe), ("rocks", run_rocks), ("combine", run_combine), ("women", run_women), ("eleni", run_eleni), ("z10", run_z10)]
             for cname, fn in checks:
                 if (only and cname not in only) or (cname == "nav" and args.no_nav):
                     continue
