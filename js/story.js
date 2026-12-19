@@ -13,7 +13,7 @@ const DN='Δανάη',VL='Βλάχου';
    coastguard at the dawn (Κ4.Α, on the deck with her bag) and down to room Β′ (Κ4.Τ). A human voice: no synthesis, no 'fake' (that is
    Βλάχου's); dry, clinical, a joke to steady whoever listens — the opposite of ΑΡΓΟΣ's perfect sentences. */
 const EL='Ελένη';
-let P1BOAT=0,P1T0=0;   /* Ζ10: P1T0 — when the boat's stage began (its drift, js/art.js HB.eleDrift) */   /* Π1: 1 = her boat by the quay, 2 = out on the water, 0 = gone (not saved: only the opening shows it) */
+let P1BOAT=0,P1T0=0,P1GLANCE=false;   /* Ζ9ε1: P1GLANCE — the bow lamp on her face (js/art.js HB.eleBoat, js/portrait.js), the first glance */   /* Ζ10: P1T0 — when the boat's stage began (its drift, js/art.js HB.eleDrift) */   /* Π1: 1 = her boat by the quay, 2 = out on the water, 0 = gone (not saved: only the opening shows it) */
 /* Ζ1: «↩ Επιστροφή» — what someone says when Aris comes back after walking away in the middle (docs/SCENARIO.md §0, §10.2); then the
    talk goes on from its first unsaid line. Things (the logbook, the wall…) have none: they simply go on. Key = '<scene>:<hotspot>'. */
 function dlBack(key,rest){
@@ -182,9 +182,10 @@ function mariaCoffee(){
 }
 function mariaTalk(){
  const f=S.f;
+ if(elePenMaria())return;   /* Ζ9ε1: the doctor's pen, if he never had it from her hand */
  if(!f.maria){SND.pulse.human(true,{hold:60});   /* Π2: ΑΝΘΡΩΠΙΝΟ while she speaks */
   /* Ζ9α1: the same facts, said the way she talks — short, broken by what she remembers, her «παιδί μου», «άκου» */
-  return say([[M,'Ποιος είναι; …Α. Εσύ θα \'σαι απ\' το Λιμεναρχείο.'],[A,'Ο Άρης. Ήρθα με τη βάρκα της γιατρού.'],[M,'Με τη βάρκα που πήρε τον Στάθη. Τον είδες;'],
+  return say([[M,f.eleCall?'Εσύ είσαι ο «της πόλης»; …Α. Απ\' το Λιμεναρχείο θα \'σαι.':'Ποιος είναι; …Α. Εσύ θα \'σαι απ\' το Λιμεναρχείο.'],   /* Ζ9ε1: she heard the doctor call it from the boat */[A,'Ο Άρης. Ήρθα με τη βάρκα της γιατρού.'],[M,'Με τη βάρκα που πήρε τον Στάθη. Τον είδες;'],
    [A,'Στην αποβάθρα, στη Σύρο. Τον κατέβαζαν με φορείο. Μου έπιασε το μανίκι.'],[M,'Τι σου \'πε;'],[A,'«Ο φάρος». Μόνο αυτό. Δύο φορές.'],['','Κάνει τον σταυρό της χωρίς να το σκεφτεί.'],
    [M,'Έσβησε λίγο μετά τις έντεκα. Και σε μισή ώρα… ο γδούπος.'],[M,'Από δω τον ακούσαμε, παιδί μου. Σαν πόρτα που κλείνει μέσα στη θάλασσα.'],[A,'Η «Γαλήνη».'],
    [M,'Του Λευτέρη. Δεν τον βρήκαμε ακόμα.'],[M,'Πήγαινε στη Σύρο, για τη μικρή του. Τη Δανάη. Θα της ανοίξουν την καρδούλα, Άρη. Εννιά χρονών.'],
@@ -1970,20 +1971,63 @@ function ending(v,R){
 /* Ζ1: a save made while the reckoning's question was set aside (he walked off the steps): the reckoning starts again */
 
 /* ΣΤ1: what a night leaves behind outside S — cleared before a new game and before a load in the middle of another night */
-function storyReset(){ARGT=0;P3FIG=false;P1BOAT=0;if(typeof dlReset==='function')dlReset();if(typeof TNS!=='undefined')TNS.reset();SND.mood(null);$('#stage').classList.remove('judge','dark')}
+function storyReset(){ARGT=0;P3FIG=false;P1BOAT=0;P1GLANCE=false;P1NARR=false;try{SND.elePulse(false);SND.loveSync(0)}catch(e){}if(typeof dlReset==='function')dlReset();if(typeof TNS!=='undefined')TNS.reset();SND.mood(null);$('#stage').classList.remove('judge','dark')}
 function newGame(){
  storyReset();started=true;
- cuClose(1);if(typeof bagIsOpen==='function'&&bagIsOpen())bagClose();S=fresh();CYC.reset();hx=400;hy=450;face=1;busy=false;goto('harbor',400,450);S.t=130;clock();save();   /* Ζ3: the night begins at 02:10 (§1: Π 02:10–02:13) — arriving costs no minutes */drawInv();$('#start').classList.remove('show');
+ cuClose(1);if(typeof bagIsOpen==='function'&&bagIsOpen())bagClose();S=fresh();S.f.elePenM=1;   /* Ζ9ε1: the doctor's pen is «with Maria» until Ελένη's own hand gives it (elePenMaria) */CYC.reset();hx=482;hy=418;face=1;busy=false;goto('harbor',482,418);face=1;place();   /* Ζ9ε1 (Κριτής): he lands at the quay's end, by her boat — the wrist is within reach */S.t=130;clock();save();   /* Ζ3: the night begins at 02:10 (§1: Π 02:10–02:13) — arriving costs no minutes */drawInv();$('#start').classList.remove('show');
  /* Ζ4 — Π1 (SCENARIO §3): the doctor's boat goes back to Syros; the lighthouse is dark; ninety minutes. One small line of how to play
     (the rest is in «Βοήθεια»). The boat's engine thins into the swell — a sound for Ζ9 (no engine voice in js/audio.js yet). */
  /* Ζ9δ2: Ελένη first, from her boat at the quay's end (P1BOAT 1: her figure at the helm, the lamp on its pole); then the boat out on the
     water (2) while the engine thins into the swell; gone with the last line (or after 60″ — a cinematic never holds him) */
- P1BOAT=1;P1T0=performance.now();render();const p1end=()=>{if(!P1BOAT)return;P1BOAT=0;if(S&&S.scene==='harbor'&&!busy)render()};setTimeout(p1end,RM.matches?20000:60000);
+ P1BOAT=1;P1T0=performance.now();render();
  say([['','Νησί Αλκυόνη. Δύο και δέκα τα ξημερώματα.'],[EL,'Πήδα. Τώρα, με το κύμα.'],['','Πηδάς. Η πέτρα γλιστράει, αλλά κρατάει.'],
-  [EL,'Μπράβο. Της πόλης, αλλά πηδάς.'],[A,'Ευχαριστώ, γιατρέ.'],[EL,'Ελένη. «Γιατρέ» με λένε όσοι πονάνε.'],
-  [EL,'Γυρίζω στον Στάθη. Τριάντα εννιά και οχτώ — κι ο εφημερεύων τον έγραψε «μέθη». Θα του το ξεγράψω.'],
-  [EL,'Κι εσύ… ό,τι δεις απόψε, γράψ\' το. Με ώρα.'],[EL,'Τα μηχανήματα ξεχνάνε μόλις τους πέσει το ρεύμα. Το τετράδιο όχι.']],()=>{if(P1BOAT){P1BOAT=2;P1T0=performance.now();if(S.scene==='harbor'&&!busy)render()}
-  say([['','Η βάρκα της γιατρού γυρίζει στη Σύρο. Την ακούς να φεύγει, ώσπου δεν ξέρεις πια αν ακούς μηχανή ή θάλασσα.'],   /* Ζ9α1: the island's doctor is Ελένη (§0 Η) */
-   ['','Ο φάρος στον κάβο είναι σβηστός. Στις Ξέρες, κάτω από τον κάβο, ένα καΐκι κάθεται στραβά.'],[A,'Δύο και δέκα. Το επόμενο περνάει στις τρεις και σαράντα.'],[A,'Ενενήντα λεπτά. …Εντάξει.'],
-   ['','Πάτα για να περπατήσεις· διπλό πάτημα για να τρέξεις. Οι κουβέντες προχωρούν μόνες τους — ένα πάτημα πάνω τους τις επιταχύνει. Όταν σε ρωτούν κάτι, περιμένουν εσένα. Μπορείς να φύγεις όποτε θέλεις.']],p1end,{key:null})},{key:null});
+  /* Ζ9ε1 (Κριτής): the one line of how to play comes as soon as he stands on the quay, not after the departure */
+  ['','Πάτα για να περπατήσεις· διπλό πάτημα για να τρέξεις. Οι κουβέντες προχωρούν μόνες τους — ένα πάτημα πάνω τους τις επιταχύνει. Όταν σε ρωτούν κάτι, περιμένουν εσένα. Μπορείς να φύγεις όποτε θέλεις.']],p1Ele,{key:null});
 }
+/* ---------- Ζ9ε1 — Π1 «η πρώτη ματιά» (docs/SCENARIO.md §13; PROGRESS.md §10) ----------
+   After the jump: the bow lamp swings on the swell and lights her face (P1GLANCE: a warm glow on her figure in the boat, her portrait
+   lit by the lamp); both stop in the middle of a sentence and the two rhythms stumble — Aris's next heart and her next beat are dropped
+   (SND.pulse.stumble, the same level); her two fingers on his wrist a moment too long («Εκατόν δέκα»); her pen, chewed cap («Γράψ' το.
+   Με ώρα.» — item `pen`, S.f.elePen = 'ele'); before she unties, «Μαρία! Τάισέ τον» to the café's door (S.f.eleCall) and the
+   telephone of the café (the way she will reach him in Κ2.Α). SUBTEXT: neither says what this is — Nikos's rule (§10).
+   Not a cinematic: the talk belongs to her (key 'harbor:ele', drop) — a click elsewhere makes it vanish at once (§0 Γ); the boat then
+   leaves, and the pen waits on the bollard for kyra-Maria to hand over at his next touch of her (elePenMaria, the second source). */
+function p1Ele(){if(!P1BOAT)return p1Go();
+ const away={key:'harbor:ele',drop:1,onLeave:p1Left};
+ say([[EL,'Μπράβο. Της πόλης, αλλά πηδάς.'],[A,'Ευχαριστώ, γιατρέ.'],[EL,'Ελένη. «Γιατρέ» με λένε όσοι πονάνε.']],()=>{
+  S.f.eleSeen=1;P1GLANCE=true;render();
+  try{SND.elePulse(true,{sync:0});SND.loveSync(0);SND.pulse.stumble()}catch(e){}   /* a beat lost — rhythm, never level (§0 Β) */
+  say([['','Η λάμπα της πλώρης πέφτει στο πρόσωπό της.'],[EL,'Γυρίζω στον—'],[A,'Εγώ θα—'],
+   ['','Σου πιάνει τον καρπό. Δύο δάχτυλα. Μια στιγμή παραπάνω απ\' όσο χρειάζεται.'],
+   [EL,'Εκατόν δέκα. Απ\' τη θάλασσα είναι αυτό;','race'],   /* Ζ9ε1 (Κριτής): «110» heard — one bar of his pulse races (SND.pulse.race, the same level) */
+   [A,'…Απ\' τη θάλασσα.'],[EL,'Γυρίζω στον Στάθη. Τριάντα εννιά και οχτώ.'],[EL,'Κι εσύ… ό,τι δεις απόψε—']],()=>{
+   elePenGot('ele');
+   say([['','Σου δίνει ένα στυλό. Το καπάκι του, μασημένο.'],[EL,'Γράψ\' το. Με ώρα.'],
+    [EL,'Τα μηχανήματα ξεχνάνε μόλις τους πέσει το ρεύμα. Το τετράδιο όχι.'],
+    [EL,'Μαρία! Τάισέ τον. Της πόλης είναι.'],
+    [EL,'Το κινητό εδώ πιάνει όποτε θέλει. Αν χρειαστεί, το τηλέφωνο της Μαρίας — μόνο αυτό απαντάει τέτοια ώρα.']],()=>{S.f.eleCall=1;p1Go()},away)},away)},away)}
+/* the pen in his pocket (from her hand, or from kyra-Maria's — the second source) */
+function elePenGot(from){if(S.f.elePen)return;S.f.elePen=from;delete S.f.elePenM;give('pen');try{sfx('paper',{x:hx})}catch(e){}save()}
+/* he walked away while she was talking: the talk is gone (§0 Γ); she unties, and the pen stays on the bollard for Maria */
+function p1Left(){if(!P1BOAT)return;
+ /* Ζ9ε1 (Κριτής): a click on the ground — the departure goes on while he walks; a touch of something (Maria…) — the boat leaves now, and
+    the departure's lines wait until he is free again, so nothing he walked to cuts them */
+ if(!DLC&&!arrive)return p1Go();p1Off();p1Wait(Date.now())}
+let P1NARR=false;
+function p1Wait(t0){if(P1NARR||!S||Date.now()-t0>180000)return;
+ if(S.scene==='harbor'&&!DLC&&!busy&&!moving&&!cuIsOpen()&&!(typeof bagIsOpen==='function'&&bagIsOpen()))return p1Go();setTimeout(()=>p1Wait(t0),500)}
+/* her boat leaves; the lamp no longer on her face; her pulse goes with the boat (an equal-level crossfade back into Aris's heart) */
+function p1Off(){if(!P1GLANCE&&P1BOAT!==1)return;P1GLANCE=false;if(P1BOAT===1){P1BOAT=2;P1T0=performance.now()}if(S&&S.scene==='harbor'&&!busy)render();
+ setTimeout(p1End,RM.matches?20000:50000)}   /* a cinematic never holds him: out of sight in 50″ at most */
+function p1End(){if(!P1BOAT&&!P1GLANCE)return;P1GLANCE=false;P1BOAT=0;try{SND.elePulse(false)}catch(e){}if(S&&S.scene==='harbor'&&!busy)render()}
+function p1Go(){if(P1NARR)return;P1NARR=true;p1Off();
+ say([['','Η βάρκα της γιατρού γυρίζει στη Σύρο. Την ακούς να φεύγει, ώσπου δεν ξέρεις πια αν ακούς μηχανή ή θάλασσα.'],   /* Ζ9α1: the island's doctor is Ελένη (§0 Η) */
+  ['','Ο φάρος στον κάβο είναι σβηστός. Στις Ξέρες, κάτω από τον κάβο, ένα καΐκι κάθεται στραβά.'],[A,'Δύο και δέκα. Το επόμενο περνάει στις τρεις και σαράντα.'],[A,'Ενενήντα λεπτά. …Εντάξει.']],p1End,{key:null})}
+/* Ζ9ε1 — the second source of the pen (§0 Γ): he walked off before she gave it (or the night was loaded in the middle of Π1) — at his
+   next touch of kyra-Maria (the harbour or the café; never at the dawn, where Ελένη is herself) she hands it over, then talks on */
+function elePenMaria(){
+ if(S.f.elePen||has('pen')||!S.f.elePenM||P1BOAT)return false;   /* Ζ9ε1 (Κριτής): only once her boat is out of sight — not seconds after it untied */
+ if(typeof CYC!=='undefined'&&CYC.is('4.Α','4.Τ','5.Κ'))return false;
+ elePenGot('maria');
+ say([[M,'Στάσου. Αυτό είναι δικό σου.'],['','Σου δίνει ένα στυλό. Το καπάκι του, μασημένο.'],[M,'Η γιατρός το άφησε στη δέστρα, για σένα. Είπε «με ώρα». Εσύ ξέρεις.'],
+  [A,'…Ξέρω.'],[M,'Το στυλό της. Ούτε στον γιατρό της Σύρου δεν το δανείζει, να ξέρεις.']],mariaTalk);return true}

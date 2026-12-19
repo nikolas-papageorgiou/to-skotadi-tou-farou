@@ -64,7 +64,10 @@ const rim=(d,fill,o=.32,k=1.3,extra='')=>`<path d="${d}" fill="${PAL.moon}" opac
    the live part (no moon halo/veil, the beam pale and weak, sun glints instead of moon glints, a lighter night wash). */
 const dawnLit=()=>!!(typeof CYC!=='undefined'&&S&&S.f&&S.f.dawn&&CYC.is('4.Α','4.Τ','5.Κ'));
 /* Ζ10: where Ελένη's subtitle hangs at the dawn — over her head on the coastguard's deck (HB.dawnDeck, translated −30); null elsewhere */
-const eleAnchor=()=>S&&S.scene==='harbor'&&dawnLit()&&S.t>=340&&HB.dawnDeck()?[513,322]:null;
+const eleAnchor=()=>{if(!S||S.scene!=='harbor')return null;
+ /* Ζ9ε1: at Π1, over her head in the boat (wherever its drift has taken it) */
+ if(typeof P1BOAT!=='undefined'&&P1BOAT===1){const d=HB.eleDrift(performance.now());if(d){const[dx,dy,k,ax,ay]=d;return [ax+dx+(536-ax)*k,ay+dy+(329-ay)*k]}return [536,329]}
+ return dawnLit()&&S.t>=340&&HB.dawnDeck()?[513,322]:null};
 const seaF=()=>dawnLit()?'url(#aDawnSea)':'url(#gSea)';   // Ζ8β: the sea's fill (night / dawn)
 const dawnSky=(h,mx)=>{const hy=h-31;return `<rect width="800" height="${h}" fill="url(#aDawnSky)"/><circle cx="${mx}" cy="${hy}" r="230" fill="url(#aSun)" opacity=".55"/>`
  +`<path d="M${mx-260} ${hy-58}Q${mx-120} ${hy-70} ${mx+10} ${hy-62}Q${mx+150} ${hy-54} ${mx+300} ${hy-66}" stroke="${PAL.lampHi}" stroke-width="3" fill="none" opacity=".22"/>`
@@ -250,10 +253,16 @@ const HB={
   return `<g transform="${t}"><ellipse cx="-36" cy="7" rx="3.4" ry="9" fill="${PAL.lamp}" opacity=".22"/><ellipse cx="-36" cy="4" rx="1.2" ry="4" fill="${PAL.lampHi}" opacity=".35"/>`
    +`<circle cx="-36" cy="-38" r="22" fill="url(#gGlow)" opacity=".75"/><path d="M-36 -12V-34" stroke="${PAL.ink1}" stroke-width="1.6"/>`
    +`<rect x="-39" y="-41" width="6" height="7" rx="1" fill="${PAL.lampHi}" stroke="${PAL.ink2}" stroke-width="1"/><path d="M-36 -36q-1.4 -2 0 -4q1.4 2 0 4z" fill="${PAL.lampCore}"/>`
+   /* Ζ9ε1 (Π1, the first glance — js/story.js P1GLANCE): the swell turns the boat and the bow lamp falls on her — a soft wedge of its
+      gold across the water to her, a warm glow behind her head and shoulders (the only warm thing on the quay), drawn under her */
+   +(near&&typeof P1GLANCE!=='undefined'&&P1GLANCE?`<path d="M-32 -41L13 -50L14 -23Z" fill="${PAL.lamp}" opacity=".13"/><circle cx="15" cy="-35" r="19" fill="url(#gGlow)" opacity=".9"/>`:'')
    /* her: an oilskin coat to the knee, the collar up, the hair in a low bun — at the helm, facing the quay */
    +`<path d="M9 -12L11 -31Q16 -35 21 -31L23 -12Z" fill="${PAL.ink0}"/><path d="M11 -31Q16 -35 21 -31" stroke="${PAL.lampHi}" stroke-width=".8" fill="none" opacity=".45"/>`
    +`<circle cx="16" cy="-38" r="3.8" fill="${PAL.ink0}"/><circle cx="12.6" cy="-36.6" r="2.2" fill="${PAL.ink0}"/><path d="M13.4 -40.4Q16 -42.4 19 -40.6" stroke="${PAL.stone}" stroke-width=".7" fill="none" opacity=".45"/>`
    +`<path d="M21 -27L27 -20" stroke="${PAL.ink0}" stroke-width="2.2" stroke-linecap="round"/>`
+   /* Ζ9ε1: the lamp's rim on her — brow, cheek, the collar and the coat's edge on the lamp's side */
+   +(near&&typeof P1GLANCE!=='undefined'&&P1GLANCE?`<path d="M12.4 -39.6Q13 -42.3 16.4 -42.1" stroke="${PAL.lampHi}" stroke-width="1.1" fill="none" opacity=".9"/><path d="M12.2 -37.8Q12.6 -35.4 14.6 -34.6" stroke="${PAL.lamp}" stroke-width=".9" fill="none" opacity=".8"/>`
+     +`<path d="M11.2 -30.6L9.3 -12.5" stroke="${PAL.lamp}" stroke-width=".9" opacity=".55"/><path d="M11 -31Q13 -33 15 -33.4" stroke="${PAL.lampHi}" stroke-width=".9" fill="none" opacity=".7"/>`:'')
    +`<path d="M22 -12V-22H31L34 -12Z" fill="${PAL.ink2}"/><path d="M23 -22L26 -29H31V-22" stroke="${PAL.moonDk}" stroke-width=".9" fill="none" opacity=".6"/>`
    +`<path d="M-42 -12H40Q47 -12 45 -6L39 0H-36Q-42 -4 -42 -12Z" fill="${PAL.ink1}"/><path d="M-41 -10.6H43" stroke="${PAL.lime}" stroke-width="1.6" opacity=".5"/>`
    +`<path d="M-42 -12H40Q47 -12 45 -6" stroke="${PAL.moon}" stroke-width=".8" fill="none" opacity=".45"/><text x="-26" y="-3" font-size="5.4" font-weight="700" font-family="${FONT}" fill="${PAL.paper}" opacity=".5">ΙΑΤΡΕΙΟ</text>`
@@ -2377,6 +2386,29 @@ const ITEMS={
    <g transform="rotate(-3 80 93)"><rect x="56" y="78" width="46" height="30" rx="2" fill="#d9cfb6" stroke="#0b0f10" stroke-width="1.6"/><path d="M61 86H97" stroke="#8a7a50" stroke-width="1"/>
     <text x="79" y="101" font-size="9.5" font-weight="700" letter-spacing="1" font-family="Noto Sans, DejaVu Sans, sans-serif" text-anchor="middle" fill="#6a2c10" textLength="38" lengthAdjust="spacingAndGlyphs">ΠΕΤΡΕΛΑΙΟ</text></g>
    <circle cx="60" cy="128" r="2.2" fill="#6a2c10" opacity=".7"/><circle cx="103" cy="74" r="1.6" fill="#6a2c10" opacity=".6"/><path d="M88 128q6 3 12 0" stroke="#6a2c10" stroke-width="2" fill="none" opacity=".45"/></svg>`},
+ /* Ζ9ε1 (Π1): Ελένη's pen — a plain ink-blue ballpoint, a brass clip, the end of its cap chewed flat (her, writing the times); a
+    faint warm light on it, the lamp's (§5: human light is warm) */
+ pen:{n:'Στυλό',d:'Το στυλό της γιατρού. Το καπάκι, μασημένο.',
+  ic:'<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="12" fill="#ffd37a" opacity=".1"/><g transform="rotate(-38 20 20)"><path d="M31 18.2L36.6 20L31 21.8Z" fill="#b9b5a8" stroke="#0b0f10" stroke-width="1"/><path d="M36 20h1.6" stroke="#1f2f32" stroke-width="1"/><rect x="9" y="17.6" width="22.4" height="4.8" rx="2" fill="#24384a" stroke="#0b0f10" stroke-width="1.3"/><path d="M11 18.9H30" stroke="#8fb0c4" stroke-width=".8" opacity=".55"/><rect x="3.4" y="17" width="9.6" height="6" rx="1.2" fill="#2f4458" stroke="#0b0f10" stroke-width="1.3"/><path d="M3.6 17.6l.9 1.2.8-1 .9 1.3.8-1.1M3.6 22.4l.9-1.1.9 1 .8-1.2" stroke="#0b0f10" stroke-width=".8" fill="none"/><path d="M6 16.6H14L14.6 15.4" stroke="#d8bd78" stroke-width="1.5" fill="none" stroke-linecap="round"/></g></svg>',
+  big:`<svg viewBox="0 0 160 160" aria-hidden="true"><defs>
+   <linearGradient id="nB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4d6a82"/><stop offset=".35" stop-color="#2a4054"/><stop offset="1" stop-color="#0f1a24"/></linearGradient>
+   <linearGradient id="nC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a7890"/><stop offset=".4" stop-color="#34506a"/><stop offset="1" stop-color="#132130"/></linearGradient>
+   <linearGradient id="nM" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4eee0"/><stop offset=".5" stop-color="#d8bd78"/><stop offset="1" stop-color="#7c602c"/></linearGradient>
+   <radialGradient id="nH"><stop offset="0" stop-color="#ffd37a" stop-opacity=".16"/><stop offset="1" stop-color="#ffd37a" stop-opacity="0"/></radialGradient></defs>
+   <circle cx="80" cy="80" r="72" fill="url(#nH)"/><ellipse cx="82" cy="128" rx="56" ry="5" fill="#000" opacity=".4"/>
+   <g transform="rotate(-34 80 80)">
+    <path d="M128 72L146 80L128 88Z" fill="#b9b5a8" stroke="#0b0f10" stroke-width="2"/><path d="M128 75L140 80L128 85" fill="#e9e1cf" opacity=".5"/><circle cx="146" cy="80" r="1.6" fill="#0b0f10"/>
+    <rect x="44" y="70" width="86" height="20" rx="8" fill="url(#nB)" stroke="#0b0f10" stroke-width="2.4"/>
+    <path d="M50 75H126" stroke="#a9c4d6" stroke-width="2" opacity=".45" stroke-linecap="round"/>
+    <path d="M100 71V89M104 71V89M108 71V89" stroke="#0b0f10" stroke-width="1.1" opacity=".45"/>
+    <rect x="16" y="67" width="40" height="26" rx="4" fill="url(#nC)" stroke="#0b0f10" stroke-width="2.4"/>
+    <path d="M22 72H52" stroke="#b9d0de" stroke-width="1.8" opacity=".45" stroke-linecap="round"/>
+    <path d="M16.5 68L19 72.5L21.4 68.8L23.8 73.6L26 69.4M16.5 92L19 87.6L21.6 91.2L24 86.6L26.4 90.8" stroke="#0b0f10" stroke-width="1.6" fill="none" stroke-linejoin="round"/>
+    <path d="M17 71Q20 80 17 89" stroke="#0b0f10" stroke-width="2.4" fill="none" opacity=".7"/>
+    <path d="M24 64H60Q64 64 64 60" stroke="#0b0f10" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M24 64H60Q64 64 64 60" stroke="url(#nM)" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <circle cx="25" cy="64" r="2.4" fill="#d8bd78" stroke="#0b0f10" stroke-width="1.2"/>
+   </g>
+   <path d="M26 132q8-5 15 0t15 0" stroke="#24384a" stroke-width="1.6" fill="none" opacity=".55"/><text x="66" y="137" font-size="8" font-family="DejaVu Sans Mono, monospace" fill="#8fb0c4" opacity=".55">02:10</text></svg>`},
  fuse:{n:'Ασφάλεια',d:'Καινούργια ασφάλεια για τον πίνακα του φάρου.',
   ic:'<svg viewBox="0 0 40 40"><g transform="rotate(-35 20 20)"><rect x="7.5" y="17" width="6" height="6" rx="1" fill="#b9c0c2" stroke="#0b0f10" stroke-width="1.3"/><rect x="26.5" y="17" width="6" height="6" rx="1" fill="#b9c0c2" stroke="#0b0f10" stroke-width="1.3"/><rect x="12" y="13.5" width="16" height="13" rx="2.5" fill="#e6dfcd" stroke="#0b0f10" stroke-width="1.6"/><path d="M14.5 13.5v13M25.5 13.5v13" stroke="#8d9598" stroke-width="2"/><circle cx="20" cy="20" r="2.4" fill="#b8442f" stroke="#0b0f10" stroke-width=".9"/></g></svg>',
   big:`<svg viewBox="0 0 160 160" aria-hidden="true"><defs>

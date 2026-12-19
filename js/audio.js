@@ -916,9 +916,13 @@ const SND=(()=>{
  const METER={'4/4':{n:4,d:4,beats:[0,1,2,3],two:[0,2]},'3/4':{n:3,d:4,beats:[0,1,2],two:[0,2]},'5/4':{n:5,d:4,beats:[0,1,2,3,4],two:[0,3]},
   '6/8':{n:6,d:8,beats:[0,3],two:[0,3]},'7/8':{n:7,d:8,beats:[0,2,4],two:[0,4]},'7/16':{n:7,d:16,beats:[0,2,4],two:[0,4]}};
  const PU={on:false,cur:52,eff:52,meter:'4/4',den:1,mech:false,human:false,color:null,mul:1,man:null,glide:null,next:0,k:0,bar:0,gap:0,pend:null,
-   q:[],timer:0,lastMoment:null,want:null,hits:0,ticks:0,breaks:0,cuts:0,doubles:0,stumbles:0,log:[],r:null,drone:null,lfo:null,hG:null,mG:null,cG:null,share:null};
+   q:[],timer:0,lastMoment:null,want:null,hits:0,ticks:0,breaks:0,cuts:0,doubles:0,stumbles:0,log:[],r:null,drone:null,lfo:null,hG:null,mG:null,cG:null,share:null,
+   /* Ζ9ε1 (PROGRESS.md §10, SCENARIO §13): the second rhythm — Ελένη's pulse (~72 BPM, her own heart, a softer, higher «felt» beat
+      against Aris's lub-dub) on the same channel; sync 0 = her own tempo and phase, 1 = on Aris's counts; skipA / skip = one
+      beat dropped (the «stumble» of the first glance: a missing beat at the same level — never a silence-before, never a gain) */
+   ele:{on:false,bpm:72,sync:0,next:0,hits:0,skipped:0,skip:0,until:0,stumbles:0,lastAt:0},skipA:0,skippedA:0,solo:null};
  const PSH={drone:.7,heart:.3,mech:0},PSH_M={drone:.62,heart:.26,mech:.12};
- const P_REF={drone:.34,heart:.044,mech:3e-4};   // measured headless (Ζ2): each layer alone at share 1 → the channel's REF   // calibration (unit powers, measured headless — see puCal)
+ const P_REF={drone:.34,heart:.044,mech:3e-4,ele:.027};   // measured headless (Ζ2): each layer alone at share 1 → the channel's REF   // calibration (unit powers, measured headless — see puCal)
  const P_LV=Math.pow(10,REF.pulse/20);   // the channel's RMS target, linear
  const HOLD=90;
  const clampB=b=>Math.max(30,Math.min(176,+b||52));
@@ -978,12 +982,19 @@ const SND=(()=>{
  /* the shares → layer gains (equal-level: the sum of the shares is always 1) */
  function puLevels(T,bpmE,cd,hb){const now=AC.currentTime,b=T.mech?PSH_M:PSH,hk=[0,.55,.75,1,1][Math.max(1,Math.min(4,PU.den))];
   /* one heart a bar carries less of the channel than a dense pulse (a 3 s window with no beat in it must not sound quieter) */
-  const sh={heart:PU.held?0:b.heart*hk,mech:PU.held?0:b.mech};sh.drone=1-sh.heart-sh.mech;   // Ζ4: held — the drone alone carries the channel (same level)
+  /* Ζ9ε1 (Κριτής Ζ10 μη-φραγμός 1, pulse at −1.9…−2.2 dB): a bar so long that a 3 s window can hold no heart at all (5/4 at 59, 4/4 at
+     52, density 1) gives the heart less of the channel and the drone more — the channel's RMS stays level window by window */
+  const hpsE=hb/(cd*METER[mOk(PU.meter)].n),sparse=Math.max(.35,Math.min(1,hpsE/.5));
+  const sh={heart:PU.held?0:b.heart*hk*sparse,mech:PU.held?0:b.mech};sh.drone=1-sh.heart-sh.mech;   // Ζ4: held — the drone alone carries the channel (same level)
+  /* Ζ9ε1: Ελένη's pulse takes HALF of the heart's share — the two rhythms at the same loudness, the channel's total unchanged */
+  sh.ele=PU.ele.on&&!PU.held?sh.heart*.5:0;sh.heart-=sh.ele;
+  if(PU.solo){const k=PU.solo;['heart','mech','drone','ele'].forEach(x=>{sh[x]=x===k?1:0})}   // tests / calibration only (SND.pulse._solo)
   const tgtG=(p,v)=>{if(p._t!==undefined&&Math.abs(p._t-v)<1e-4)return;p._t=v;try{p.cancelScheduledValues(now);p.setValueAtTime(p.value,now);p.linearRampToValueAtTime(v,now+.6)}catch(e){p.value=v}};
   tgtG(PU.drone.gain,r3(P_LV*Math.sqrt(sh.drone/P_REF.drone)));
   tgtG(PU.mG.gain,T.mech?1:0);PU.share=sh;
   const hps=Math.max(.15,hb/(cd*METER[mOk(PU.meter)].n)),tps=1/cd;   // hits / ticks per second
   PU.hg=P_LV*Math.sqrt(sh.heart/(P_REF.heart*hps));PU.tg=P_LV*Math.sqrt(PSH_M.mech/(P_REF.mech*tps));
+  PU.eg=P_LV*Math.sqrt((sh.ele||0)/(P_REF.ele/elePer()));   // Ζ9ε1: her beats per second = 1 / her period
   try{PU.lfo.frequency.setTargetAtTime(Math.max(.05,1/(cd*METER[mOk(PU.meter)].n)),now,.5)}catch(e){}}
  function puTick(){if(!AC||!PU.on)return;const now=AC.currentTime,T=puTarget();
   /* the tempo: an explicit glide (ΣΦΙΞΙΜΟ / ΛΥΣΙΜΟ), else a gentle approach to the target (≤ 0.8 bpm/s up, 3 bpm/s down) */
@@ -1000,9 +1011,29 @@ const SND=(()=>{
    else if(PU.gap>0){PU.gap--;if(!PU.gap&&PU.pend){PU.meter=mOk(PU.pend);PU.pend=null;PU.k=0;PU.next=t+c;continue}}
    else{const hs=hitsOf(PU.meter,PU.den),sw=PU.human&&PU.k%2===1?c*(.08+.04*PU.r()):0,room=c*(hs.length>M.n?.5:1);
     hs.forEach(h=>{if(Math.floor(h)!==PU.k)return;const ht=t+(h-PU.k)*c+(h%1?c*.5*(PU.human?.1:0):sw),dub=room>=.4&&!PU.lone?Math.min(.26,room*.45):0;
+     if(PU.skipA>0){PU.skipA--;PU.skippedA++;return}   // Ζ9ε1: the stumble — this one heart is not played (nothing else moves)
      PU.q.push({t:ht,n:heart(ht,PU.hg*(dub?1:1.25),dub,PU.k===0&&h===0&&PU.color)})});
     if(PU.mech)PU.q.push({t,n:mtick(t,PU.tg,PU.k===0)})}
-   PU.k++;if(PU.k>=M.n){PU.k=0;PU.bar++}PU.next=t+c}}
+   PU.k++;if(PU.k>=M.n){PU.k=0;PU.bar++}PU.next=t+c}
+  eleTick(now)}
+ /* Ζ9ε1: Ελένη's period — her 72 BPM pulled towards Aris's count (folded by octaves to the nearest) as the sync rises */
+ function aPer(){const per=60/PU.ele.bpm;let pa=cnt(PU.eff||52,PU.meter);let n=0;while(pa<per*.71&&n++<6)pa*=2;while(pa>per*1.42&&n++<12)pa/=2;return pa}
+ function elePer(){const E=PU.ele,per=60/E.bpm;return per+(aPer()-per)*Math.max(0,Math.min(1,E.sync))}
+ /* her beat: a soft, higher thump (a pulse under two fingers: 118→64 Hz, a short fingertip of filtered noise) and a weaker second */
+ function eleBeat(t,g){const n=[],mk=(t0,f,v)=>{const o=AC.createOscillator(),e=AC.createGain();o.frequency.setValueAtTime(f*1.85,t0);o.frequency.exponentialRampToValueAtTime(f,t0+.06);
+   e.gain.setValueAtTime(0,t0);e.gain.linearRampToValueAtTime(v,t0+.008);e.gain.setTargetAtTime(0,t0+.016,.06);o.connect(e);e.connect(PU.hG);o.start(t0);o.stop(t0+.4);n.push(o)};
+  mk(t,64,g);mk(t+.2,58,g*.5);
+  if(A_.white){const s=AC.createBufferSource(),bp=AC.createBiquadFilter(),e=AC.createGain();s.buffer=A_.white;bp.type='bandpass';bp.frequency.value=900;bp.Q.value=1.4;
+   e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(g*.22,t+.004);e.gain.setTargetAtTime(0,t+.008,.014);s.connect(bp);bp.connect(e);e.connect(PU.hG);s.start(t,(PU.ele.hits*.211)%3,.09);n.push(s)}
+  return n}
+ function eleTick(now){const E=PU.ele;if(!E.on)return;
+  if(E.until&&wall()>E.until){E.on=false;E.until=0;puLog('ele',{on:false});return}
+  if(PU.held){E.next=0;return}
+  if(!E.next||E.next<now-.25)E.next=now+.08;
+  let guard=0;while(E.next<now+.3&&guard++<8){let t=E.next;const p=elePer();
+   if(E.sync>0&&PU.next){const pa=aPer(),g=PU.next+Math.round((t-PU.next)/pa)*pa;t+=(g-t)*Math.min(1,E.sync*E.sync);if(t<now+.005)t=now+.005}
+   if(E.skip>0){E.skip--;E.skipped++}else{PU.q.push({t,n:eleBeat(t,PU.eg||0)});E.hits++;E.lastAt=t}
+   E.next=t+p}}
  function puLog(code,o){PU.log.push(Object.assign({code,at:AC?r3(AC.currentTime):0,bpm:Math.round(PU.eff),meter:PU.meter},o||{}));if(PU.log.length>60)PU.log.shift()}
  const man=(o,hold)=>{PU.man=Object.assign({},PU.man&&wall()<PU.man.until?PU.man:{},o,{until:wall()+(hold>0?hold:HOLD)})};
  const pulse={
@@ -1041,9 +1072,22 @@ const SND=(()=>{
   /* Ζ3: a change of phase keeps the tempo that is sounding (a ΔΙΠΛΑΣΙΑΣΜΟΣ becomes the new base) — no jump, before the new code */
   fold(){PU.cur=clampB(PU.eff||PU.cur);PU.glide=null;if(PU.man)PU.man.mul=1;PU.mul=1;return true},
   _cal(o){Object.assign(P_REF,o||{});return Object.assign({},P_REF)},   // tests / tuning: the layers' unit powers
+  _solo(k){PU.solo=k||null;return PU.solo},   // calibration only: the whole channel's share on one layer
+  /* Ζ9ε1: Ελένη's pulse on / off (o.hold: seconds, then off by itself); its share is taken from the heart's (same loudness) */
+  ele(on,o){o=o||{};const E=PU.ele,was=E.on;E.on=!!on;E.until=on&&o.hold>0?wall()+o.hold:0;if(on&&!was)E.next=0;
+   if(o.bpm)E.bpm=Math.max(50,Math.min(110,+o.bpm));if(o.sync!==undefined)E.sync=Math.max(0,Math.min(1,+o.sync||0));if(was!==E.on||o.hold)puLog('ele',{on:E.on});return E.on},
+  /* Ζ9ε1: how close the two rhythms are — 0 independent (her 72 BPM, her own phase), 1 synchronised (on Aris's counts) */
+  sync(level){PU.ele.sync=Math.max(0,Math.min(1,+level||0));puLog('sync',{to:PU.ele.sync});return PU.ele.sync},
+  /* Ζ9ε1 (SCENARIO §13 Π1): the two rhythms stumble — Aris's next heart and her next beat are dropped (one beat lost, at the same
+     level: nothing louder, nothing quieter around it; the drone goes on) */
+  /* Ζ9ε1 (Κριτής): «εκατόν δέκα» heard — for `bars` bars Aris's pulse runs ×1.7 at density 3 (every beat), then settles back; the
+     level is compensated by construction (gain per hit ∝ 1/√hits per second) */
+  race(bars){const b=Math.max(1,+bars||1),mm=mOk(PU.meter),sec=b*cnt((PU.eff||52)*1.7,mm)*METER[mm].n+.05;PU.races=(PU.races||0)+1;man({mul:1.7,den:3},sec);puLog('race',{bars:b});return true},
+  stumble(){PU.skipA=1;if(PU.ele.on)PU.ele.skip=1;PU.ele.stumbles++;PU.stumbles++;puLog('stumble2');return true},
   state(){const T=PU.want||puWant();return {held:!!PU.held,lone:!!PU.lone,bpm:Math.round(PU.eff),meter:PU.meter,density:PU.den,mech:PU.mech,human:PU.human,color:PU.color,running:!!(PU.on&&AC&&AC.state==='running'&&sndOn),
    mul:PU.mul,why:T.why||'',want:{bpm:Math.round(T.bpm),meter:T.meter,den:T.den},manual:!!(PU.man&&wall()<PU.man.until),gap:PU.gap,bar:PU.bar,hits:PU.hits,ticks:PU.ticks,
-   breaks:PU.breaks,cuts:PU.cuts,doubles:PU.doubles,stumbles:PU.stumbles,lastMoment:PU.lastMoment,share:PU.share,log:PU.log.slice(-12)}}
+   breaks:PU.breaks,cuts:PU.cuts,doubles:PU.doubles,stumbles:PU.stumbles,lastMoment:PU.lastMoment,share:PU.share,log:PU.log.slice(-12),
+   ele:{on:PU.ele.on,bpm:PU.ele.bpm,sync:PU.ele.sync,per:r3(PU.on?elePer():60/PU.ele.bpm),hits:PU.ele.hits,skipped:PU.ele.skipped,stumbles:PU.ele.stumbles,pend:PU.ele.skip},skippedA:PU.skippedA,pendA:PU.skipA,races:PU.races||0}}
  };
  /* the story's moments → rhythm codes (the compat shim SND.moment(name) calls these; none touches a gain) */
  const RHY={
@@ -1143,7 +1187,8 @@ const SND=(()=>{
  document.addEventListener('visibilitychange',()=>{if(document.hidden)sleep(0);else wake()});   // ΣΤ3: silent and idle in a background tab
  ['pointerup','touchend','keydown'].forEach(ev=>addEventListener(ev,()=>{if(AC&&sndOn&&AC.state!=='running')wake()},{capture:true,passive:true}));
  return {ctx:()=>AC,bus:n=>n==='master'?N.master:N.bus[n]||null,channels:CH.slice(),names:Object.assign({},NAME),route:k=>ROUTE[k]||'sfx',
-  init,set,get,mute,muted:()=>!sndOn,duck,ducked:()=>false,pulse,meter,ref:Object.assign({},REF),rider:on=>{if(on!==undefined){MT.ride=!!on;if(!MT.ride&&AC)['amb','mus'].forEach(c=>ramp(N.ride[c].gain,1,.2))}return MT.ride},meters:CHM.slice(),mood,moods:MOODS.slice(),music:musState,moment,moments:[...new Set(Object.keys(MOM).concat(Object.keys(RHY)))],scene,amb,cue,cues:Object.keys(CUES),ready,state,open,close,isOpen,
+  init,set,get,mute,muted:()=>!sndOn,duck,ducked:()=>false,pulse,meter,
+  elePulse:(on,o)=>pulse.ele(on,o),loveSync:l=>pulse.sync(l),   /* Ζ9ε1: the second rhythm (Ελένη) and how close it is to Aris's */ref:Object.assign({},REF),rider:on=>{if(on!==undefined){MT.ride=!!on;if(!MT.ride&&AC)['amb','mus'].forEach(c=>ramp(N.ride[c].gain,1,.2))}return MT.ride},meters:CHM.slice(),mood,moods:MOODS.slice(),music:musState,moment,moments:[...new Set(Object.keys(MOM).concat(Object.keys(RHY)))],scene,amb,cue,cues:Object.keys(CUES),ready,state,open,close,isOpen,
   step,surfaceAt,foley,foleyKeys:Object.keys(FOLEY),foleyStats,panOf,
   far,farStats:()=>Object.assign({},FARS),   /* Ζ8β */
   /* Ε1 */ under:()=>{if(!ready()||!A_.white)return false;const B=A_.cur,d=B&&B.under?B.under:N.ambIn;if(!d)return false;breathAt(AC.currentTime+.6,d,.045);return true},

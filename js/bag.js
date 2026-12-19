@@ -29,6 +29,12 @@ const ITX={
  pliersW:{
   d:()=>'Η πένσα, με τις λαβές τυλιγμένες στη μονωτική. Για τη «Β-1».',
   x:()=>S.f.tapeFrom==='wall'?'Τρεις στροφές γύρω από κάθε λαβή. Στη μία διαβάζεται ακόμα «ΜΑΘΑΙΝΕΙ», στην άλλη «ΑΓΓΙΖΕΤΕ». Με αυτήν τα χέρια μου δεν αγγίζουν τίποτα.':'Τρεις στροφές μονωτική γύρω από κάθε λαβή, σφιχτά. Με αυτήν τα χέρια μου δεν αγγίζουν τίποτα.'},
+ /* Ζ9ε1 (Π1, SCENARIO §13): the doctor's pen — from her hand, or from kyra-Maria's (the second source); Aris's half thoughts:
+    subtext only — never what it is (Nikos's rule, PROGRESS.md §10) */
+ pen:{
+  d:()=>S.f.elePen==='maria'?'Το στυλό της γιατρού. Το άφησε στη δέστρα, για μένα. Μου το \'δωσε η κυρα-Μαρία.':'Το στυλό της γιατρού. «Γράψ\' το. Με ώρα.»',
+  x:()=>'Φτηνό, μπλε, απ\' αυτά που χάνονται σε κάθε τσέπη. Το καπάκι μασημένο στην άκρη — όταν σκέφτεται, φαίνεται. Ζεστό ακόμα; Όχι. Η ιδέα μου.'
+   +(S.f.elePen==='maria'?' Δεν μου το \'δωσε στο χέρι. Το άφησε. Δεν είναι το ίδιο. …Ή είναι.':' Εκατόν δέκα, είπε. Απ\' τη θάλασσα. Εντάξει.')+' Με ώρα, είπε. Δύο και δέκα. Το θυμάμαι χωρίς να το γράψω.'},
  fuse:{
   d:()=>'Καινούργια ασφάλεια, για τον πίνακα του φάρου. Απ\' τον Νίκο.',
   x:()=>'Βαριά για το μέγεθός της. Ζεστή ακόμα απ\' τη χούφτα του Νίκου. Ένα χαρτάκι απ\' το καρνάγιο, δεμένο με σπάγκο. Την κρατούσε σφιχτά, σαν να ζεσταινόταν. Μου τη \'δωσε χωρίς να με κοιτάξει. «Εγώ δεν ξαναπιάνω εκείνον τον πίνακα.»'},
@@ -182,6 +188,10 @@ function combine(a,b){
  if(pairIs(a,b,'d:ele','d:board'))return {ok:1,t:['Στην πράσινη σελίδα, στις λεπτομέρειες: «ηχώ χωρίς ταυτότητα» — μετά «κύμα». Στο τετράδιο: «Η “Γαλήνη”».','Η ίδια νύχτα, γραμμένη από δυο χέρια. Το ένα έχει όνομα.']};
  if(pairIs(a,b,'d:ele','d:notes'))return {ok:1,t:['«Ό,τι δεν μετράς, δεν σε κρίνει», στον τοίχο. Κι εκείνη γράφει τα πάντα, με ώρα. Για να κριθεί.']};
  if(pairIs(a,b,'d:twice','i:photo')||pairIs(a,b,'d:twice','d:log')||pairIs(a,b,'d:twice','d:board'))return {t:'Δύο φορές 22:40. Τα \'χω ήδη βάλει δίπλα δίπλα.'};
+ /* Ζ9ε1: the doctor's pen — with her page, the same blue; with the logbook, the keeper wrote too; with anything else, a half thought */
+ if(pairIs(a,b,'i:pen','d:ele'))return {ok:1,t:['Το ίδιο μπλε. Το ίδιο βιαστικό εφτά, με την παύλα στη μέση.','Γράφει όπως μιλάει. Γρήγορα, με ώρα, χωρίς να κοιτάζει αν την ακούς.']};
+ if(pairIs(a,b,'i:pen','d:log')||pairIs(a,b,'i:pen','d:twice'))return {t:'Ο Στάθης έγραφε με μολύβι. Κι εκείνη με στυλό. Οι μηχανές δεν γράφουν. Σβήνουν.'};
+ if(a==='i:pen'||b==='i:pen'){const o=a==='i:pen'?b:a;return {t:o==='i:photo'?'Οι φωτογραφίες είναι για τη μηχανή. Το στυλό είναι για μένα. Για ό,τι δεν θα σβηστεί.':o==='i:lantern'?'Στο φως του φαναριού το καπάκι γυαλίζει εκεί που το \'χει δαγκώσει. Τίποτα. Πάμε.':'Όχι. Αυτό είναι για να γράφω. Με ώρα.'}}
  /* Ζ9γ2 (Σ2): the pliers and the tape — «Πένσα, τυλιγμένη» */
  if(pairIs(a,b,'i:pliers','i:tape'))return pliersWrap();   /* js/story.js */
  if(a==='i:pliersW'||b==='i:pliersW'){const o=a==='i:pliersW'?b:a;
@@ -300,6 +310,9 @@ function closeUp(k){
  bagX.innerHTML=it?`<div class="bx-art">${svgU(ITEMS[id].big)}${id==='bag'?`<figure class="bx-pol" data-pol="danai" role="img" aria-label="Φωτογραφία: η Δανάη, εννιά χρονών, με βραχιολάκι νοσοκομείου. «Δανάη, 9 — Σύρος, πριν το χειρουργείο»">${svgU(DANAI)}</figure>`:''}</div><h3></h3><p class="bx-t"></p><div class="row"><button class="btn g" data-ba="back">Πίσω</button></div>`
   :`<div class="bx-doc">${DOCS[id].read()}</div><div class="row"><button class="btn g" data-ba="back">Πίσω στον φάκελο</button></div>`;
  if(it){bagX.querySelector('h3').textContent=ITEMS[id].n;bagX.querySelector('.bx-t').textContent=ITX[id].x()}
+ /* Ζ9ε1 (SCENARIO §13 Κ1.Σ): turning her pen in the lamp light — her pulse for a few seconds, far from his (rhythm, never level) */
+ /* …never in Κ2.Τ–Κ3, where §13 wants her pulse silent (the machine has her only as numbers) */
+ if(it&&id==='pen'&&!(typeof CYC!=='undefined'&&CYC.is('2.Τ','3.Σ','3.Λ','3.Α'))){try{const E=SND.pulse.state().ele;if(!E.on)SND.elePulse(true,{hold:12,sync:.15})}catch(e){}}
  bagX.hidden=false;bagX.dataset.k=k;bagX.scrollTop=0;
  if(k==='d:msgs'&&typeof msgsHeard==='function')msgsHeard();   /* Ζ7 (SCENARIO Κ4.Σ1): heard again, in the last search — the wind that is not in it */
  sfx(it?'bagopen':'paper');

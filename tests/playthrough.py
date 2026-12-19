@@ -1689,6 +1689,8 @@ def check_satchel(g):
     pg.click("#bNew")
     pg.wait_for_selector("#start", state="hidden")
     g.expect("idle")
+    g.require_item("pen")   # Ζ9ε1: the doctor's pen from the prologue — set aside here, so the checks below start from an empty satchel
+    pg.evaluate("() => take('pen')")
     bb = pg.locator("#bBag").bounding_box()
     if not bb or bb["width"] < 44 or bb["height"] < 44:
         raise TestFailure(f"satchel: the #bBag button is missing or smaller than 44px: {bb}")
@@ -7184,8 +7186,9 @@ def check_menu(g):
     pg.click("#mmYes")
     pg.wait_for_selector("#start", state="hidden")
     g.expect("idle")
-    if pg.evaluate("() => [S.scene, S.inv.length, Object.keys(S.f).length]") != ["harbor", 0, 0]:
-        raise TestFailure("menu: the new game did not start clean")
+    # Ζ9ε1: the prologue's first glance gives the doctor's pen and its flags — nothing else
+    if pg.evaluate("() => [S.scene, S.inv.join(), Object.keys(S.f).sort().join()]") != ["harbor", "pen", "eleCall,elePen,eleSeen"]:
+        raise TestFailure(f"menu: the new game did not start clean ({pg.evaluate('() => [S.inv, Object.keys(S.f)]')})")
     pg.click("#bMenu")
     pg.click("#bLoad")
     pg.wait_for_selector("#slots.show")
@@ -10958,6 +10961,7 @@ def check_combine(g):
     pg.wait_for_selector("#start", state="hidden")
     g.expect("idle")
     pg.evaluate("() => { Object.assign(S.f, {maria: 1, coffee: 'later'}); }")   # Π2 is the k1 suite's; here only her lamps matter
+    pg.evaluate("() => take('pen')")   # Ζ9ε1: the doctor's pen (the love1 suite's) set aside — this suite counts the satchel's items
     g.hit("crate")
     g.require_item("lantern")
     if "δάχτυλο πετρέλαιο" not in pg.evaluate("() => ITX.lantern.x()"):
@@ -11088,6 +11092,7 @@ def check_combine_touch(g):
     pg.locator("#bNew").tap()
     pg.wait_for_selector("#start", state="hidden")
     g.expect("idle")
+    pg.evaluate("() => take('pen')")   # Ζ9ε1: the doctor's pen set aside — the full-satchel check below is measured with the lantern first
     pg.evaluate("() => { Object.assign(S.f, {maria: 1, coffee: 'no', unlocked: 1, lanDry: 1, lantern: 1}); give('lantern'); goto('inside', 300, 450); }")
     g.expect("idle")
     if not pg.evaluate("() => SC.inside.occ().some(o => o.id === 'tin') && hsList().some(h => h.id === 'barrel' && h.k === 'take')"):
@@ -12062,6 +12067,243 @@ def run_z10(browser, base_url, page_path, label):
     return _run_simple(browser, base_url, page_path, label, "z10", check_z10)
 
 
+# --- Ζ9ε1: the love story of Aris and Ελένη (PROGRESS.md §10, docs/SCENARIO.md §13) — the first glance, her pen, the second rhythm ---
+LOVE_BANNED = ("σ' αγαπώ", "σ’ αγαπώ", "σε αγαπώ", "σ' αγαπάω", "σ’ αγαπάω", "σε αγαπάω", "μ' αρέσεις", "μ’ αρέσεις", "μου αρέσεις",
+               "ερωτεύ", "αγάπη μου", "σε σκέφτομαι")
+
+
+def love_scan():
+    """Ζ9ε1 (Κριτής): the subtext rule over ALL of js/story.js (every line of the game's story) and every dialogue line («> …») of
+    SCENARIO §13 — returns the offending phrases with where they are"""
+    bad = []
+    st = (ROOT / "js" / "story.js").read_text(encoding="utf-8").lower()
+    bad += [f"js/story.js: {w}" for w in LOVE_BANNED if w in st]
+    sc = (ROOT / "docs" / "SCENARIO.md").read_text(encoding="utf-8")
+    i = sc.find("## §13.")
+    j = sc.find("\n## ", i + 5)
+    sec = sc[i:j if j > 0 else None]
+    dl = "\n".join(l for l in sec.splitlines() if l.lstrip().startswith(">") or l.lstrip().startswith("- «")).lower()
+    bad += [f"SCENARIO §13: {w}" for w in LOVE_BANNED if w in dl]
+    if i < 0 or len(dl) < 2000:
+        bad.append(f"SCENARIO §13 not found or too short ({len(dl)})")
+    return bad
+
+
+def check_love1(g):
+    """Ζ9ε1 — Π1 «η πρώτη ματιά»: the bow lamp on her face (P1GLANCE: the warm glow in the boat, her portrait lit by the lamp), the two
+    rhythms stumble (one beat of Aris's heart and one of her pulse dropped, SND.pulse.stumble) and her pulse plays beside his
+    (SND.elePulse / SND.loveSync, the same channel), «Εκατόν δέκα…», her pen (item `pen`, S.f.eleSeen, S.f.elePen = 'ele'), «Μαρία!
+    Τάισέ τον» (S.f.eleCall → Maria's first line); the pen in the satchel; her pulse leaves with the boat; the pulse channel's level the
+    same with and without her rhythm. Then the walk-away night (real timing): a click on the ground in the middle of her talk makes it
+    vanish, the boat leaves, no pen — kyra-Maria's next touch hands it over (S.f.elePen = 'maria') and her own talk goes on. Subtext:
+    no line says it. Shots love1-*.png (390x844 and 1280x800). Run alone: --only love1"""
+    pg = g.page
+    g.path = "love1"
+
+    def said_until(cond, limit=80):
+        out = []
+        for _ in range(limit):
+            if cond():
+                return out
+            st = g.state()
+            if st != "more":
+                return out
+            r = pg.evaluate("() => [$('#who').textContent, $('#txt').textContent, $('#pt').dataset.who || '', $('#pt').className]")
+            if not out or out[-1][1] != r[1]:
+                out.append(tuple(r))
+            pg.click("#dlg", position={"x": 6, "y": 6})
+        raise TestFailure(f"love1: the dialogue never reached its point ({out[-3:]})")
+
+    def subtext(lines):
+        j = " ".join(x[1] for x in lines).lower()
+        bad = [w for w in LOVE_BANNED if w in j]
+        if bad:
+            raise TestFailure(f"love1: the subtext is broken — {bad}")
+
+    def pulse_db(ms=4000):
+        v = []
+        for _ in range(ms // 250):
+            v.append(pg.evaluate("() => SND.meter().st.pulse"))
+            pg.wait_for_timeout(250)
+        v.sort()
+        return v[len(v) // 2]
+
+    scan = love_scan()
+    if scan:
+        raise TestFailure(f"love1: the subtext is broken — {scan}")
+    # 1. a new night: the opening (the hint of how to play right after the jump), then the first glance
+    pg.click("#bNew")
+    pg.wait_for_selector("#start", state="hidden")
+    pg.wait_for_function("() => RND.ready() && P1BOAT === 1", timeout=STEP_TIMEOUT)
+    if pg.evaluate("() => SND.pulse.state().ele.on || P1GLANCE || S.f.eleSeen || has('pen')"):
+        raise TestFailure("love1: nothing of the glance before it happens")
+    pre = said_until(lambda: pg.evaluate("() => P1GLANCE"))
+    if not pg.evaluate("() => P1GLANCE && S.f.eleSeen === 1"):
+        raise TestFailure(f"love1: the glance never came ({[x[1] for x in pre][-4:]})")
+    st = pg.evaluate("() => ({p: SND.pulse.state(), key: DLC && DLC.key, ctx: SND.ctx() && SND.ctx().state})")
+    if not st["p"]["ele"]["on"] or st["p"]["ele"]["stumbles"] < 1 or st["key"] != "harbor:ele":
+        raise TestFailure(f"love1: at the glance her pulse plays and the two rhythms stumble; the talk is hers ({st})")
+    glow = pg.evaluate("() => HB.eleBoat(1).includes('url(#gGlow)\" opacity=\".9\"')")
+    if not glow:
+        raise TestFailure("love1: the bow lamp's glow on her figure (HB.eleBoat at the glance)")
+    pg.wait_for_timeout(6000)   # a bar at 52 BPM is 4.6 s: the dropped heart and her dropped beat have both come by now
+    p = pg.evaluate("() => SND.pulse.state()")
+    if st["ctx"] == "running" and (p["skippedA"] < 1 or p["ele"]["skipped"] < 1 or p["ele"]["hits"] < 3 or p["pendA"] or p["ele"]["pend"]):
+        raise TestFailure(f"love1: one heart of Aris and one beat of hers dropped, then her pulse goes on (skippedA {p['skippedA']}, ele {p['ele']})")
+    if abs(p["ele"]["per"] - 60 / 72) > .02 or p["ele"]["sync"] != 0:
+        raise TestFailure(f"love1: her own tempo (~72 BPM, sync 0) at the first glance ({p['ele']})")
+    a = said_until(lambda: "Εκατόν δέκα" in pg.inner_text("#txt"))
+    pg.wait_for_timeout(300)
+    if st["ctx"] == "running" and pg.evaluate("() => SND.pulse.state().races") < 1:
+        raise TestFailure("love1: «Εκατόν δέκα» — one bar of Aris's pulse races (SND.pulse.race)")
+    if "Μπορείς να φύγεις όποτε θέλεις." not in " ".join(x[1] for x in pre[:6]):
+        raise TestFailure(f"love1: the hint of how to play right after the jump ({[x[1] for x in pre[:6]]})")
+    pt = pg.evaluate("() => [$('#pt').dataset.who, $('#pt').classList.contains('lamp')]")
+    if pt != ["ele", True]:
+        raise TestFailure(f"love1: her portrait lit by the bow lamp at «Εκατόν δέκα» ({pt})")
+    sub = pg.evaluate("""() => { const r = $('#sub').getBoundingClientRect(), m = sv.getScreenCTM(), a = eleAnchor();
+      return {on: $('#sub').classList.contains('on'), a, cx: r.left + r.width / 2, ax: a ? m.a * a[0] + m.e : null}; }""")
+    if not sub["on"] or not sub["a"]:
+        raise TestFailure(f"love1: her subtitle over her figure in the boat ({sub})")
+    g.shoot("love1-glance")
+    b = said_until(lambda: False)
+    lines = pre + a + b
+    j = " ".join(x[1] for x in lines)
+    need = ["Μπορείς να φύγεις όποτε θέλεις.", "Η λάμπα της πλώρης πέφτει στο πρόσωπό της", "Γυρίζω στον—", "Εγώ θα—", "Εκατόν δέκα. Απ' τη θάλασσα είναι αυτό;", "…Απ' τη θάλασσα.",
+            "Το καπάκι του, μασημένο.", "Γράψ' το. Με ώρα.", "Το τετράδιο όχι.", "Μαρία! Τάισέ τον. Της πόλης είναι.", "το τηλέφωνο της Μαρίας",
+            "Η βάρκα της γιατρού γυρίζει στη Σύρο", "Ενενήντα λεπτά. …Εντάξει."]
+    miss = [w for w in need if w not in j]
+    if miss:
+        raise TestFailure(f"love1: missing {miss}")
+    subtext(lines)
+    g.expect("idle")
+    g.require_item("pen")
+    f = pg.evaluate("() => ({pen: S.f.elePen, seen: S.f.eleSeen, call: S.f.eleCall, m: S.f.elePenM || 0, glance: P1GLANCE})")
+    if f != {"pen": "ele", "seen": 1, "call": 1, "m": 0, "glance": False}:
+        raise TestFailure(f"love1: the flags after Π1 ({f})")
+    # her pulse leaves with the boat (P1BOAT → 0)
+    pg.wait_for_function("() => P1BOAT === 0", timeout=60000)
+    if pg.evaluate("() => SND.pulse.state().ele.on"):
+        raise TestFailure("love1: her pulse goes with her boat")
+    # 2. the pen in the satchel: its icon, its name, Aris's half thought (no word of what it is)
+    it = pg.evaluate("() => ({n: ITEMS.pen.n, ic: ITEMS.pen.ic.includes('<svg'), big: (ITEMS.pen.big.match(/<path/g) || []).length, d: ITX.pen.d(), x: ITX.pen.x(), icon: !!document.querySelector('#inv [data-k=\"pen\"] svg')})")
+    if it["n"] != "Στυλό" or not it["ic"] or it["big"] < 8 or "Γράψ' το. Με ώρα." not in it["d"] or "μασημένο" not in it["x"] or not it["icon"]:
+        raise TestFailure(f"love1: the pen in the pocket ({it})")
+    subtext([("", it["d"]), ("", it["x"])])
+    c = pg.evaluate("() => { const r = combine('i:pen', 'i:lantern'); return [].concat(r.t).join(' '); }")
+    if not c or "καπάκι" not in c:
+        raise TestFailure(f"love1: the pen with the lantern — a half thought ({c!r})")
+    pg.evaluate("() => bagOpen('items')")
+    pg.wait_for_selector("#bag.show")
+    pg.click('#bagGrid [data-bi="pen"]')
+    pg.wait_for_timeout(200)
+    g.shoot("love1-bag")
+    pg.keyboard.press("Escape")
+    pg.wait_for_function("() => !bagIsOpen()", timeout=STEP_TIMEOUT)
+    # 3. the level: her rhythm takes half the heart's share — the channel's RMS the same with and without it (§0 Β)
+    lv = None
+    if pg.evaluate("() => SND.ctx() && SND.ctx().state === 'running'"):
+        off = pulse_db()
+        pg.evaluate("() => SND.elePulse(true, {sync: 0})")
+        pg.wait_for_timeout(3200)
+        on = pulse_db()
+        pg.evaluate("() => SND.loveSync(1)")
+        pg.wait_for_timeout(3200)
+        sync = pulse_db()
+        per = pg.evaluate("() => SND.pulse.state().ele.per")
+        pg.evaluate("() => { SND.elePulse(false); SND.loveSync(0); }")
+        lv = (off, on, sync)
+        if abs(on - off) > 1.0 or abs(sync - off) > 1.0:
+            raise TestFailure(f"love1: the pulse channel moved with the second rhythm (off {off}, on {on}, sync {sync} dBFS)")
+        if abs(per - pg.evaluate("() => { const s = SND.pulse.state(); return 60 / s.bpm * (s.meter.endsWith('/8') ? .5 : 1); }")) > .35:
+            raise TestFailure(f"love1: synchronised, her period follows Aris's count ({per})")
+    # 4. Maria heard the doctor: her first line knows «της πόλης»
+    g.hit("maria", expect=None)
+    m, end = _w_said(g)
+    if not m or not m[0][1].startswith("Εσύ είσαι ο «της πόλης»;") or end != "opts":
+        raise TestFailure(f"love1: Maria's first line after the doctor's call ({m[:2]}, {end})")
+    g.choose("Δεν προλαβαίνω", expect="idle")
+    # 5. the walk-away night (real timing): her talk vanishes at a click on the ground; no pen; Maria hands it over
+    pg.evaluate("() => { localStorage.removeItem('faros-z'); }")
+    pg.reload()
+    pg.wait_for_selector("#start.show")
+    pg.evaluate("() => { window.__FAROS_HOLD = 0; }")
+    pg.click("#bNew")
+    pg.wait_for_selector("#start", state="hidden")
+    pg.wait_for_function("() => P1GLANCE && DLC && DLC.key === 'harbor:ele'", timeout=60000)
+    pg.wait_for_timeout(600)
+    if pg.evaluate("() => has('pen')"):
+        raise TestFailure("love1 (walk away): the pen before she gives it")
+    pt = pg.evaluate(FREE_GROUND_JS, [300, 470])
+    cx, cy = pg.evaluate(SVG_TO_CLIENT_JS, pt)
+    pg.mouse.click(cx, cy)
+    pg.wait_for_timeout(150)
+    st = pg.evaluate("() => ({key: DLC && DLC.key, sub: $('#sub').classList.contains('on') && $('#subW').textContent, glance: P1GLANCE, boat: P1BOAT, pen: has('pen'), m: S.f.elePenM, pend: [...PEND.keys()], walking: !!document.querySelector('#hero.walking')})")
+    if st["key"] == "harbor:ele" or st["sub"] == "Ελένη" or st["glance"] or st["boat"] != 2 or st["pen"] or st["m"] != 1 or "harbor:ele" in st["pend"] or not st["walking"]:
+        raise TestFailure(f"love1 (walk away): her talk gone at once, Aris walks, the boat leaves, no pen, nothing kept ({st})")
+    g.shoot("love1-away")
+    pg.wait_for_function("() => !DLC && !moving && document.querySelector('#dlg').dataset.st === 'idle'", timeout=90000)
+    pg.evaluate("() => { window.__FAROS_HOLD = 1; }")
+    g.hit("maria", expect=None)
+    m, end = _w_said(g)
+    jm = " ".join(x[1] for x in m)
+    if "Η γιατρός το άφησε στη δέστρα, για σένα. Είπε «με ώρα». Εσύ ξέρεις." not in jm or "Ποιος είναι; …Α." not in jm or end != "opts":
+        raise TestFailure(f"love1 (walk away): Maria hands over the pen, then her own talk goes on ({[x[1] for x in m][:7]}, {end})")
+    subtext(m)
+    g.require_item("pen")
+    if pg.evaluate("() => [S.f.elePen, S.f.elePenM || 0, S.f.eleCall || 0].join()") != "maria,0,0":
+        raise TestFailure(f"love1 (walk away): the pen from Maria ({pg.evaluate('() => [S.f.elePen, S.f.elePenM, S.f.eleCall]')})")
+    if "κυρα-Μαρία" not in pg.evaluate("() => ITX.pen.d()"):
+        raise TestFailure("love1 (walk away): the pen's line knows where it came from")
+    g.choose("Δεν προλαβαίνω", expect="idle")
+    # a second touch: no second pen
+    g.hit("maria", expect=None)
+    _w_said(g)
+    if pg.evaluate("() => S.inv.filter(k => k === 'pen').length") != 1:
+        raise TestFailure("love1: one pen, never two")
+    # 6. Maria touched while Ελένη is still talking: the boat leaves at once, Maria talks (no pen «from the bollard» while the boat is
+    # still out), the departure's lines come once he is free; the pen at the next touch of Maria, after the boat is gone
+    pg.evaluate("() => { localStorage.removeItem('faros-z'); }")
+    pg.reload()
+    pg.wait_for_selector("#start.show")
+    pg.click("#bNew")
+    pg.wait_for_selector("#start", state="hidden")
+    said_until(lambda: pg.evaluate("() => P1GLANCE"))
+    pg.locator('#hs [data-h="maria"]').click()
+    pg.wait_for_function("() => DLC && DLC.key === 'harbor:maria'", timeout=STEP_TIMEOUT)
+    m1, end = _w_said(g)
+    j1 = " ".join(x[1] for x in m1)
+    if "δέστρα" in j1 or pg.evaluate("() => has('pen') || P1BOAT === 1 || P1NARR") or end != "opts":
+        raise TestFailure(f"love1 (Maria mid-talk): her own talk first, no pen yet, the boat out, the departure held ({[x[1] for x in m1][:3]}, {end})")
+    g.choose("Δεν προλαβαίνω", expect=None)
+    tail, _ = _w_said(g)
+    # Κριτής (Ζ9ε1 r2): the departure may start — and run to its end — inside the _w_said above (timing race); take its lines from either
+    dep = []
+    if not pg.evaluate("() => P1NARR && !DLC"):
+        pg.wait_for_function("() => P1NARR && DLC && DLC.key === null", timeout=STEP_TIMEOUT)
+        dep, _ = _w_said(g)
+    dep = tail + dep
+    if "Η βάρκα της γιατρού γυρίζει στη Σύρο" not in " ".join(x[1] for x in dep):
+        raise TestFailure(f"love1 (Maria mid-talk): the departure's lines once he is free ({[x[1] for x in dep][:3]})")
+    pg.wait_for_function("() => P1BOAT === 0", timeout=60000)
+    g.expect("idle")
+    g.hit("maria", expect=None)
+    m2, _ = _w_said(g)
+    if "Η γιατρός το άφησε στη δέστρα" not in " ".join(x[1] for x in m2) or not pg.evaluate("() => has('pen') && S.f.elePen === 'maria'"):
+        raise TestFailure(f"love1 (Maria mid-talk): the pen at the next touch, the boat gone ({[x[1] for x in m2][:4]})")
+    g.expect("idle")
+    print(f"  [love1] Π1 glance: P1GLANCE, eleSeen, her pulse on (72 BPM, sync 0), stumble: Aris {p['skippedA']} heart + her {p['ele']['skipped']} beat dropped;"
+          f" pen 'ele', eleCall → Maria's line; pulse channel off/on/sync = {lv} dBFS; walk away → no pen, boat leaves, Maria hands it over ('maria')")
+
+
+def run_love1(browser, base_url, page_path, label):
+    b2 = browser.browser_type.launch(headless=True, args=AUDIO_FLAGS)
+    try:
+        return _run_simple(b2, base_url, page_path, label, "love1", check_love1)
+    finally:
+        b2.close()
+
+
 def run_pex(browser, base_url, page_path, label):
     t0 = time.time()
     r = {"label": label, "path": "pex", "ok": False, "ending": None, "errors": []}
@@ -12134,7 +12376,7 @@ def main():
                       ("title", run_title), ("endings", run_endings), ("epilogue", run_epilogue), ("omens", run_omens), ("puzzles", run_puzzles), ("audio", run_audio),
                       ("ambience", run_ambience), ("foley", run_foley), ("argos", run_argos),
                       ("music", run_music), ("menu", run_menu), ("a11y", run_a11y), ("perf", run_perf), ("qa", run_qa), ("tension", run_tension),
-                      ("walkaway", run_walkaway), ("loudness", run_loudness), ("cycles", run_cycles), ("k1", run_k1), ("k2", run_k2), ("k3", run_k3), ("k4", run_k4), ("cafe", run_cafe), ("rocks", run_rocks), ("combine", run_combine), ("women", run_women), ("eleni", run_eleni), ("z10", run_z10)]
+                      ("walkaway", run_walkaway), ("loudness", run_loudness), ("cycles", run_cycles), ("k1", run_k1), ("k2", run_k2), ("k3", run_k3), ("k4", run_k4), ("cafe", run_cafe), ("rocks", run_rocks), ("combine", run_combine), ("women", run_women), ("eleni", run_eleni), ("z10", run_z10), ("love1", run_love1)]
             for cname, fn in checks:
                 if (only and cname not in only) or (cname == "nav" and args.no_nav):
                     continue

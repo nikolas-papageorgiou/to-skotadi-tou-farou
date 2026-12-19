@@ -4,7 +4,7 @@
    Speakers: Άρης, Κυρα-Μαρία, Νίκος, Λευτέρης, Δανάη, Βλάχου (faces with expressions: neutral, fear, grief, hard, relief);
    Ζ9δ1: Δανάη (9, a hospital bed in Syros: fringe and two short plaits, a star clip, the gown and the hospital bracelet) and
    κυρία Βλάχου (the harbour master, fifties: short grey hair, navy uniform with a shoulder board, reading glasses on a cord);
-   Ζ9δ2: Ελένη, the island's doctor (late forties: dark hair pulled back into a low bun with one grey streak and a loose strand,
+   Ζ9δ2: Ελένη, the island's doctor (Ζ9ε1: about thirty-eight: dark hair pulled back into a low bun with one grey streak and a loose strand,
    reading glasses pushed up into the hair, an oilskin coat with its collar up over a jumper, a stethoscope round the neck);
    a line whose 4th slot is 'fake' is ΑΡΓΟΣ wearing her voice — a phone and a waveform, as every synthetic voice (never her face);
    ΑΡΓΟΣ: no face — a cheap grey box with its red eye (green phosphor in «σύμβουλος», dim after «kill»);
@@ -64,11 +64,11 @@ const PT=(()=>{
    ['Ο «Άγιος Νικόλαος» μπήκε','relief'],['Δεν ήξερα τι','relief'],['Εγώ;','fear'],['Στις δύο και κάτι','hard'],['Κι εγώ «παιδί μου»','anger'],['Και «συμβάντα μηδέν»','hard'],
    ['Όχι. Και θέλω','anger'],['Λοιπόν. Η αναφορά','hard'],['Τρία χρόνια μηδέν','grief'],['Μην το σκέφτεσαι','relief']],
   /* Ζ9δ2: Eleni — dry, clinical, a joke to steady whoever is listening; warm underneath (relief), hard only at the machine's «correction» */
-  ele:[['Πήδα. Τώρα','hard'],['Μπράβο. Της πόλης','relief'],['Ελένη. «Γιατρέ»','relief'],['Γυρίζω στον Στάθη','hard'],['Κι εσύ… ό,τι','neutral'],['Τα μηχανήματα ξεχνάνε','hard'],
+  ele:[['Πήδα. Τώρα','hard'],['Μπράβο. Της πόλης','relief'],['Ελένη. «Γιατρέ»','relief'],['Γυρίζω στον Στάθη','hard'],['Κι εσύ… ό,τι','neutral'],['Γυρίζω στον—','neutral'],['Εκατόν δέκα','neutral'],['Γράψ\' το. Με ώρα','relief'],['Μαρία! Τάισέ','relief'],['Το κινητό εδώ','neutral'],['Τα μηχανήματα ξεχνάνε','hard'],
    ['Μην τρομάζεις','relief'],['Ξύπνησε. Ενενήντα','relief'],['Ζητάει εσένα','relief'],['Ξύπνησε, Λευτέρη','relief'],['Άρη. Η Ελένη','neutral'],['Μόλις έδεσα','hard'],
    ['Ήθελε να «διορθώσω»','anger'],['Ότι γράφω με στυλό','hard'],['Σου στέλνω τη σελίδα','neutral'],['Και κοιμήσου λίγο','relief'],['Λευτέρη. Κάτσε','hard'],['Εσύ. Πότε','neutral'],
    ['Ψέματα. Αλλά','relief'],['Αυτό τουλάχιστον','relief'],['Κάτσε. Πριν σε κάτσει','relief'],['Η μικρή μέτραγε','relief'],['Ο «Άγιος Νικόλαος»… Θα','grief'],['Και πάρε αυτό','neutral'],['Τον μετρούσε','grief'],['Μέτρημα δεν είναι','hard'],['«Εντός ορίων»','anger']],
-  aris:[['Όχι. Όχι','fear'],['Έχω φωτογραφίες','hard'],['Τα έσβησε','hard'],['Σιγά μην','hard'],['Ένας άνθρωπος κόντεψε','grief'],['Στάθη','fear'],
+  aris:[['Όχι. Όχι','fear'],['…Απ\' τη θάλασσα','neutral'],['Εγώ θα—','neutral'],['Έχω φωτογραφίες','hard'],['Τα έσβησε','hard'],['Σιγά μην','hard'],['Ένας άνθρωπος κόντεψε','grief'],['Στάθη','fear'],
    ['Λευτέρης… Ποιος','fear'],['Ήρεμα.','neutral'],['Δεν σε κρατάω','hard'],['Εδώ ζει','hard'],['Δεν τον έκανε απλώς','hard'],['Πονούσε','grief'],['…Μπροστά μου','grief']]
  };
  const HEUR=[
@@ -104,7 +104,9 @@ const PT=(()=>{
  function face(u,L,x,ch){
   const g=XG[x]||XG.neutral,o=[];
   const rx=ch.rx||16.5,ry=ch.ry||21,cx=40,cy=ch.cy||46;
-  const head=`M${cx-rx} ${cy-2}Q${cx-rx} ${cy-ry} ${cx+1} ${cy-ry}Q${cx+rx+1} ${cy-ry+1} ${cx+rx+1} ${cy-3}L${cx+rx+3.2} ${cy+4}L${cx+rx+.6} ${cy+6.5}Q${cx+rx-1} ${cy+ry-1} ${cx+4} ${cy+ry}Q${cx-rx+3} ${cy+ry-2} ${cx-rx} ${cy-2}Z`;
+  const head=ch.soft   /* Ζ9ε1 (Κριτής): a softer jaw and chin — no hard angle under the cheekbone */
+   ?`M${cx-rx} ${cy-2}Q${cx-rx} ${cy-ry} ${cx+1} ${cy-ry}Q${cx+rx+1} ${cy-ry+1} ${cx+rx+1} ${cy-3}Q${cx+rx+2.6} ${cy+3} ${cx+rx+.4} ${cy+6.5}Q${cx+rx-2} ${cy+ry-2} ${cx+4} ${cy+ry}Q${cx-rx+4} ${cy+ry-3} ${cx-rx} ${cy-2}Z`
+   :`M${cx-rx} ${cy-2}Q${cx-rx} ${cy-ry} ${cx+1} ${cy-ry}Q${cx+rx+1} ${cy-ry+1} ${cx+rx+1} ${cy-3}L${cx+rx+3.2} ${cy+4}L${cx+rx+.6} ${cy+6.5}Q${cx+rx-1} ${cy+ry-1} ${cx+4} ${cy+ry}Q${cx-rx+3} ${cy+ry-2} ${cx-rx} ${cy-2}Z`;
   o.push(`<defs><linearGradient id="l${u}" x1="1" y1=".2" x2="0" y2=".5"><stop offset="0" stop-color="${L.c}" stop-opacity="${L.k}"/><stop offset=".5" stop-color="${L.c}" stop-opacity="${L.k*.45}"/><stop offset=".8" stop-color="${L.c}" stop-opacity="0"/></linearGradient>`
    +`<clipPath id="c${u}"><path d="${head}"/></clipPath></defs>`);
   if(ch.back)o.push(ch.back);
@@ -119,7 +121,7 @@ const PT=(()=>{
   o.push(eye(ex1,3.4,1),eye(ex2,2.5,0));   // a speck of light only in the lit eye (fear = wider eyes + open mouth)
   if(g.eo<.4)o.push(`<path d="M${ex1-3.4} ${ey}Q${ex1} ${ey+1.6} ${ex1+3.4} ${ey}M${ex2-2.4} ${ey}Q${ex2} ${ey+1.2} ${ex2+2.4} ${ey}" stroke="${P.ink0}" stroke-width="1" fill="none"/>`);
   // brows
-  const by=ey-5.2;o.push(`<path d="M${ex1-4} ${by+g.bi}L${ex1+4.2} ${by+g.bo}M${ex2-3.4} ${by+g.bo*.8}L${ex2+3} ${by+g.bi*.9}" stroke="${ch.brow||P.ink0}" stroke-width="1.7" stroke-linecap="round"/>`);
+  const by=ey-5.2;o.push(`<path d="M${ex1-4} ${by+g.bi}L${ex1+4.2} ${by+g.bo}M${ex2-3.4} ${by+g.bo*.8}L${ex2+3} ${by+g.bi*.9}" stroke="${ch.brow||P.ink0}" stroke-width="${ch.browW||1.7}" stroke-linecap="round"/>`);
   // nose: the lit ridge and its shadow
   o.push(`<path d="M${cx+2.4} ${ey+1}Q${cx+4.6} ${cy+6} ${cx+6.6} ${cy+9}L${cx+3.2} ${cy+10.4}" stroke="${P.ink0}" stroke-width="1" fill="none" opacity=".8"/><path d="M${cx+3.4} ${ey+1.4}Q${cx+5.4} ${cy+5.6} ${cx+7.2} ${cy+8.4}" stroke="${L.c}" stroke-width=".8" fill="none" opacity="${L.k*.7}"/>`);
   // mouth
@@ -184,18 +186,28 @@ const PT=(()=>{
    front:`<path d="M23 40Q24 22 42 22Q58 23 58 38Q54 30 46 29Q38 34 30 30Q26 34 25 44Z" fill="${skinOf(P.stone,P.stoneDk,.45)}"/><path d="M27 31Q38 24 54 29" stroke="${P.moon}" stroke-width=".7" fill="none" opacity=".45"/>`
     +`<path d="M57 40q2 5 0 10" stroke="${skinOf(P.stone,P.stoneDk,.45)}" stroke-width="2.4" fill="none"/>`,
    lines:(cx,cy,ey,my)=>`<path d="M${cx+4} ${ey+8}Q${cx+1} ${my-4} ${cx-3} ${my-1}M${cx+12} ${ey+8}Q${cx+14} ${my-4} ${cx+11} ${my}M${cx+1} ${ey-8}l1 3M${cx+4} ${ey-8.5}l-.4 3" stroke="${P.ink0}" stroke-width=".65" opacity=".5" fill="none"/>`}),
-  /* Ζ9δ2 Eleni, the island's doctor, late forties: dark hair pulled back into a low bun (one grey streak, a strand loose at the temple —
-     the night), reading glasses pushed up into her hair, an oilskin coat with the collar up, a jumper under it, the stethoscope still
-     round her neck; tired lines under the eyes and the mouth that smiles on one side */
-  ele:()=>{const H=skinOf(P.ink3,P.bronzeDeep,.45);return {skin:skinOf(SKIN,P.sand,.18),rx:15,ry:20,cy:47,brow:P.ink1,
+  /* Ζ9δ2 Eleni, the island's doctor, about thirty-eight (Ζ9ε1, PROGRESS.md §10): warm dark-brown hair with volume, swept back into a low bun behind the nape
+     (one early grey streak, a strand loose at the temple — the night), reading glasses pushed up into her hair, an oilskin coat with the
+     collar up, a jumper under it, the stethoscope still round her neck, a small gold stud; a softer jaw, fine brows, a lash at the lit
+     eye, the lower lip a touch of colour; one faint tired line, no more */
+  ele:()=>{const H=skinOf(skinOf(P.bronzeDeep,P.rust,.25),P.ink2,.3),HL=skinOf(P.bronzeDk,P.bronzeDeep,.25);return {skin:skinOf(SKIN,P.sand,.22),rx:14.6,ry:19.4,cy:47,brow:P.ink1,browW:1.2,soft:1,
    back:`<path d="M8 96Q10 76 26 70L40 78L54 70Q70 76 72 96Z" fill="${skinOf(P.patinaDk,P.ink2,.55)}"/><path d="M34 72L40 82L46 72Z" fill="${skinOf(P.oxbloodDk,P.ink2,.45)}"/>`
     +`<path d="M24 71L29 61L40 78L33 85Z" fill="${skinOf(P.patinaDk,P.ink3,.35)}"/><path d="M56 71L51 61L40 78L47 85Z" fill="${skinOf(P.patinaDk,P.ink3,.2)}"/><path d="M56 71L51 61" stroke="${P.moonDk}" stroke-width=".7" opacity=".45"/>`
     +`<path d="M31 75Q27 87 34 90Q38 92 40 93M49 75Q53 87 46 90Q42 92 40 93" stroke="${P.stoneDk}" stroke-width="1.5" fill="none"/><circle cx="40" cy="93" r="2.6" fill="${P.stone}" opacity=".85"/><path d="M49 76Q52 84 48 89" stroke="${P.moon}" stroke-width=".5" fill="none" opacity=".5"/>`
-    +`<path d="M23 48Q19 22 40 20Q61 21 58 44L56 38Q48 31 40 33Q31 31 26 40Z" fill="${H}"/><ellipse cx="21.5" cy="45" rx="6.6" ry="6.2" fill="${H}"/><path d="M17 42q4.6-3 9 0" stroke="${P.stoneDk}" stroke-width=".6" fill="none" opacity=".5"/>`,
-   front:`<path d="M24 38Q24 21 42 21Q58 22 58 36Q52 28 44 28Q36 27 30 31Q26 34 25 42Z" fill="${H}"/><path d="M29 26Q40 20.6 53 25" stroke="${P.stone}" stroke-width="1.3" fill="none" opacity=".6"/>`
-    +`<path d="M56.4 33q3 6.4 .8 13.6" stroke="${H}" stroke-width="1.3" fill="none"/><path d="M27 29Q38 22 54 27" stroke="${P.moonDk}" stroke-width=".6" fill="none" opacity=".35"/>`
-    +`<ellipse cx="46" cy="25" rx="4.6" ry="2.5" fill="${P.ink2}" fill-opacity=".4" stroke="${P.gold}" stroke-width=".9" opacity=".85"/><ellipse cx="35.6" cy="25.2" rx="3.6" ry="2.3" fill="${P.ink2}" fill-opacity=".4" stroke="${P.gold}" stroke-width=".9" opacity=".7"/><path d="M39.2 25.2H41.4M50.6 25Q54 26 56 29" stroke="${P.gold}" stroke-width=".8" fill="none" opacity=".8"/>`,
-   lines:(cx,cy,ey,my)=>`<path d="M${cx+5} ${ey+4.2}q3 1.4 6.2 0M${cx-9.4} ${ey+3.8}q2 1 4 0M${cx+10.4} ${my-2.6}q1.6 2 .4 4.2M${cx-1} ${ey-9.4}l-.6 2.6" stroke="${P.ink0}" stroke-width=".6" opacity=".5" fill="none"/>`}},
+    /* Ζ9ε1 (Κριτής): the hair is a warm dark brown that parts from the skin and the night — a full crown, the mass swept back to a low
+       bun BEHIND THE NAPE (bottom left, never where an ear would be), the hair falling to the jaw on the lit side, a loose strand */
+    +`<path d="M20 60Q13 34 27 22Q40 13 54 19Q64 25 62 41Q61 50 57.5 55L56.5 41Q51 31 40.5 31Q31 31 27 42L25.5 62Z" fill="${H}"/>`
+    +`<ellipse cx="18.5" cy="62" rx="8" ry="7" fill="${H}"/><path d="M12 60Q18 55.5 25 60M12.6 64.5Q18.5 60 24.6 65" stroke="${HL}" stroke-width=".8" fill="none" opacity=".75"/>`
+    +`<path d="M21 50Q19 30 32 23M24 56Q22 38 30 28" stroke="${HL}" stroke-width=".9" fill="none" opacity=".6"/><path d="M59.5 33Q62 44 58 53" stroke="${HL}" stroke-width=".9" fill="none" opacity=".55"/>`,
+   front:`<path d="M24.5 45Q22 24 41 20.4Q58 20 59.6 36Q55 27.5 47.5 26.6Q44.5 31.5 36 31.4Q28.5 33 26.5 45Z" fill="${H}"/>`
+    +`<path d="M28 33Q33 25 46.5 24M47.5 26.6Q52 25 57.5 31M30 37Q34 30 41 29" stroke="${HL}" stroke-width="1" fill="none" opacity=".8"/>`
+    +`<path d="M33 27.6Q40 22.8 50 23.4" stroke="${P.stone}" stroke-width=".9" fill="none" opacity=".45"/>`
+    +`<path d="M55.4 30Q61 39.5 57 48.5Q55.6 52.5 58 56" stroke="${H}" stroke-width="1.7" fill="none" stroke-linecap="round"/><path d="M56.2 31Q60.6 39.5 57.2 47.6" stroke="${HL}" stroke-width=".6" fill="none" opacity=".8"/>`
+    +`<ellipse cx="45" cy="22.6" rx="3.6" ry="1.8" fill="${P.ink2}" fill-opacity=".4" stroke="${P.gold}" stroke-width=".8" opacity=".7"/><ellipse cx="37.4" cy="23" rx="2.8" ry="1.6" fill="${P.ink2}" fill-opacity=".4" stroke="${P.gold}" stroke-width=".8" opacity=".55"/><path d="M40.2 23H42" stroke="${P.gold}" stroke-width=".7" opacity=".7"/>`
+    +`<circle cx="26.6" cy="56" r="1" fill="${P.gold}" opacity=".85"/>`,
+   lines:(cx,cy,ey,my)=>`<path d="M${cx+11.4} ${ey-.8}l2 -1.5M${cx+11.8} ${ey+.2}l1.8 -.6" stroke="${P.ink0}" stroke-width=".8" stroke-linecap="round"/>`
+    +`<path d="M${cx-1.5} ${my+1.9}Q${cx+2.5} ${my+3.6} ${cx+6.5} ${my+1.9}" stroke="${P.oxblood}" stroke-width="1.1" fill="none" opacity=".45" stroke-linecap="round"/>`
+    +`<path d="M${cx+5.4} ${ey+4.4}q2.6 1 5 0" stroke="${P.ink0}" stroke-width=".5" opacity=".3" fill="none"/>`}},
   lef:()=>({skin:skinOf(SKIN,P.ink2,.3),rx:16,ry:20,cy:46,
    back:`<path d="M6 96Q10 74 40 70Q70 74 74 96Z" fill="${skinOf(P.sea1,P.sea2,.4)}"/><path d="M12 60Q10 22 40 18Q70 22 68 60Q64 82 40 82Q16 82 12 60Z" fill="${skinOf(P.sea1,P.ink3,.45)}"/>`,
    front:`<path d="M24 30Q34 22 50 24Q58 28 58 36Q48 28 36 30Q30 32 26 38Z" fill="${skinOf(P.ink3,P.stoneDk,.35)}"/>`,
@@ -242,9 +254,11 @@ const PT=(()=>{
  function show(who,text,e){
   let k=WHO[who];if(!k||!el){hide();return}
   if(e==='phone'||e==='fake')k='marcos';   /* Ζ9δ1: 'fake' — ΑΡΓΟΣ in the harbour master's voice (js/audio.js speaks it as her, sliding to metal) */   /* Ζ6: a voice on the phone that claims a name (Κ3.Τ «Νίκος») — a phone and a waveform, never his face */
-  const x=k==='marcos'?'voice':expr(k,text||'',e),u='pt'+(++uid),L=light();
+  /* Ζ9ε1 (Π1, the first glance): while the bow lamp is on her face, her portrait — and his, facing her — is lit by its warm gold */
+  const glance=typeof P1GLANCE!=='undefined'&&P1GLANCE&&(k==='ele'||k==='aris');
+  const x=k==='marcos'?'voice':expr(k,text||'',e),u='pt'+(++uid),L=glance?{c:P.lamp,k:.9,warm:1}:light();
   el.innerHTML=k==='argos'?argos(x,L,u):k==='marcos'?marcos(L,u):k==='self'?self(x,L,u):human(k,x,L,u);
-  el.className=`pt on p-${k} x-${x}`+(k==='argos'&&typeof argosHidden==='function'&&argosHidden()?' hid':'');   // Ζ4: cycle 1, ΑΡΓΟΣ hiding — amber, not red
+  el.className=`pt on p-${k} x-${x}`+(glance?' lamp':'')+(k==='argos'&&typeof argosHidden==='function'&&argosHidden()?' hid':'');   // Ζ4: cycle 1, ΑΡΓΟΣ hiding — amber, not red
   el.dataset.who=k;el.dataset.x=x;   /* Ζ6: this used to sit inside the comment above (the old «p-mark» failure of --only vault) */
   if(el.parentNode)el.parentNode.classList.add('has-pt');
  }

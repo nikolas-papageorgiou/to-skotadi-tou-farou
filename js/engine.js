@@ -435,7 +435,7 @@ function dlRun(f){const d=()=>{const g=window[f.fn];if(typeof g!=='function')ret
 function sayStep(){const c=DLC;if(!c||c.kind!=='say')return;
  if(c.i>=c.lines.length)return sayEnd(c);
  c.cur=c.i;const[w,t,cue,e]=c.lines[c.i++];c.ms=c.left=c.fast?Math.min(1300,lineMs(t)):lineMs(t);
- show(w,t,e);cuLine(w,t,cue);glCue(w,cue);voCue(w,t,cue,e);if(cue==='ring')sfx('ring',{x:676});next=sayStep}   /* Ζ8α: 'ring' — the café's telephone rings as the line shows */   // Γ4β: an optional 4th slot = the portrait's expression
+ show(w,t,e);cuLine(w,t,cue);glCue(w,cue);voCue(w,t,cue,e);if(cue==='ring')sfx('ring',{x:676});if(cue==='race')try{SND.pulse.race(1)}catch(e){}next=sayStep}   /* Ζ9ε1: 'race' — one bar of Aris's pulse hurries (Π1, «Εκατόν δέκα»), the same level */   /* Ζ8α: 'ring' — the café's telephone rings as the line shows */   // Γ4β: an optional 4th slot = the portrait's expression
 function sayEnd(c){DLC=null;next=null;busy=false;if(c.key){PEND.delete(c.key);if(S.f.dl&&S.f.dl[c.key])dlMark(c.key,null)}
  idle();save();CHAIN=c.key||null;try{c.done&&c.done()}finally{CHAIN=undefined}}
 /* ask(who, question, choices, pre, o) — waits for the player; o: {key, topics ([ΘΕΜΑΤΑ]: just goes if he walks away), re (↺ lines
@@ -471,7 +471,9 @@ function dlAway(){const c=DLC;if(!c)return;
        were, without running the story function again (which may already have moved on: flags set before the talk) */
     const f=dlFin(c.done);dlMark(c.key,f===undefined?null:{lines:rest.map(l=>l.slice(0,4)),fin:f,cu:c.cu||null,said})}}}
  else if(!c.o.topics){PEND.set(c.key,{kind:'ask',w:c.w,t:c.t,list:c.list,o:c.o,cu:c.cu});dlMark(c.key,c.o.redo?{q:c.o.redo}:null)}
- const cu=cuIsOpen()&&c.cu&&cuKind()===c.cu&&!CU.act();idle();if(cu)cuClose()}
+ const cu=cuIsOpen()&&c.cu&&cuKind()===c.cu&&!CU.act();idle();if(cu)cuClose();
+ /* Ζ9ε1: o.onLeave — what the world does once he has walked off (Π1: her boat unties and leaves); after this click has been handled */
+ const lf=c.o&&c.o.onLeave;if(typeof lf==='function')setTimeout(()=>{try{lf()}catch(e){console.warn('onLeave',e)}},0)}
 /* the next touch of the same thing: what was left unsaid (after ↩), or the question again (after ↺) */
 function dlResume(key){
  const p=PEND.get(key);
