@@ -322,7 +322,7 @@ function hit(id){
  DEFER=null;
  flash(h.n);if(typeof TNS==='undefined'||TNS.costs(h))tick(h.k==='exit'&&typeof CYC!=='undefined'&&CYC.is('4.Σ')?.5:1);   /* Ζ7 (Κριτής): in the last search a way out is half a minute (he runs) */if(lateCheck())return;   /* ΣΤ5: a second look at the same thing is free (TNS.costs, js/tension.js) */
  const act=()=>{CTX=key;try{   /* Ζ1: whatever this touch says belongs to this thing (its key) */
-  if(S.sel){const it=S.sel;S.sel=null;drawInv();const fn=h.use&&h.use[it];fn?fn():say([[A,'Δεν βλέπω πώς θα βοηθούσε αυτό εδώ.']],null,{drop:1})}
+  if(S.sel){const it=S.sel;S.sel=null;drawInv();const fn=h.use&&h.use[it];fn?fn():it==='pen'&&typeof penUse==='function'?penUse(null):say([[A,'Δεν βλέπω πώς θα βοηθούσε αυτό εδώ.']],null,{drop:1})}   /* Ζ9ε2 (Κ1.Σ): her pen anywhere else — the one half line */
   else if(!dlResume(key))h.go();   /* Ζ1: a talk left in the middle is picked up where it stopped */
  }finally{CTX=null}};
  if(h.at)walkTo(h.at[0],h.at[1],()=>{const c=h.r[0]+h.r[2]/2;face=c<hx?-1:1;place();act()});else act();
@@ -330,7 +330,7 @@ function hit(id){
 function goto(sc,x,y){const from=S&&S.scene,dr=k=>k==='inside'||k==='store';if((from==='tower'&&dr(sc))||(dr(from)&&sc==='tower')||(from==='harbor'&&sc==='cafe')||(from==='cafe'&&sc==='harbor'))sfx('door',{x:hx}); /* Ζ8α: and the café's */ /* Δ3: the lighthouse door, where he stood (Ε1: and the store's) */
  else if((from==='inside'&&sc==='lamp')||(from==='lamp'&&sc==='inside'))sfx('stairs',{x:hx});   /* Ε2: the iron spiral stair */
  else if(from==='vault'||sc==='vault')sfx('ladder',{x:hx});   /* Ε4: the steel ladder under the store's hatch */
- tick(typeof CYC!=='undefined'&&CYC.is('4.Σ')?0:from==='lamp'||sc==='lamp'?1:3);   /* Ζ7: in the last search Aris runs — a way between places (and the stair) costs only its touch's minute (the cliff's bait costs four) */if(CHAIN)CHAIN=null;CTX=null;S.scene=sc;   /* Ζ1: a talk that changes place no longer belongs to the thing that started it */SND.scene(sc);   /* Ε2: the stair to the lamp room is a minute; ΣΤ5: a walk between places is three, not four (difficulty balance) */hx=x;hy=y;moving=false;arrive=null;way=[];gHero.classList.remove('walking');face=x>400?-1:1;render();save()}
+ tick(typeof CYC!=='undefined'&&CYC.is('4.Σ')?0:from==='lamp'||sc==='lamp'?1:3);   /* Ζ7: in the last search Aris runs — a way between places (and the stair) costs only its touch's minute (the cliff's bait costs four) */if(CHAIN)CHAIN=null;CTX=null;S.scene=sc;   /* Ζ1: a talk that changes place no longer belongs to the thing that started it */SND.scene(sc);   /* Ε2: the stair to the lamp room is a minute; ΣΤ5: a walk between places is three, not four (difficulty balance) */hx=x;hy=y;moving=false;arrive=null;way=[];gHero.classList.remove('walking');face=x>400?-1:1;render();save();if(typeof CYC!=='undefined'&&CYC.moved)CYC.moved()}   /* Ζ9ε2: the VHF after Κ3.Τ (js/cycle.js moved) */
 
 /* dialogue */
 /* Γ5 (Γ5α2 note 5): #dlg[data-who] names who speaks as a key — argos | conscience | nar | person | idle — for the glitch
@@ -390,7 +390,7 @@ function subShow(w,t,q){
  Object.assign(SUB,{on:true,w,ph:!!(DLC&&DLC.o&&DLC.o.phone),dirty:true});subE.classList.add('on');subPlace()}
 function subHide(){SUB.on=false;subE.classList.remove('on','tail');twStop()}
 /* Ζ4 (Ζ3 leftover ε): a voice from far away («Κυρα-Μαρία (από μακριά)») is not a bubble over Aris: it hangs at the top, in italics */
-const farV=w=>!!w&&/\(από μακριά\)$/.test(w);
+const farV=w=>!!w&&/\((από μακριά|ασύρματος)\)$/.test(w);   /* Ζ9ε2: and a voice on the VHF (js/story.js eleRadio) */
 const heroTop=()=>[hx,hy-132*(typeof RND!=='undefined'&&RND.heroScale?RND.heroScale():1)];
 function subPlace(){if(!SUB.on)return;const R=stage.getBoundingClientRect();if(!R.width)return;
  if(SUB.dirty||SUB.rw!==R.width){SUB.dirty=false;SUB.rw=R.width;SUB.bw=subE.offsetWidth;SUB.bh=subE.offsetHeight}
@@ -435,7 +435,7 @@ function dlRun(f){const d=()=>{const g=window[f.fn];if(typeof g!=='function')ret
 function sayStep(){const c=DLC;if(!c||c.kind!=='say')return;
  if(c.i>=c.lines.length)return sayEnd(c);
  c.cur=c.i;const[w,t,cue,e]=c.lines[c.i++];c.ms=c.left=c.fast?Math.min(1300,lineMs(t)):lineMs(t);
- show(w,t,e);cuLine(w,t,cue);glCue(w,cue);voCue(w,t,cue,e);if(cue==='ring')sfx('ring',{x:676});if(cue==='race')try{SND.pulse.race(1)}catch(e){}next=sayStep}   /* Ζ9ε1: 'race' — one bar of Aris's pulse hurries (Π1, «Εκατόν δέκα»), the same level */   /* Ζ8α: 'ring' — the café's telephone rings as the line shows */   // Γ4β: an optional 4th slot = the portrait's expression
+ show(w,t,e);cuLine(w,t,cue);glCue(w,cue);voCue(w,t,cue,e);if(cue==='ring')sfx('ring',{x:676});if(cue==='race')try{SND.pulse.race(1)}catch(e){}if(typeof loveCue==='function')loveCue(cue,w);next=sayStep}   /* Ζ9ε2: the love story's rhythm cues (js/story.js loveCue) */   /* Ζ9ε1: 'race' — one bar of Aris's pulse hurries (Π1, «Εκατόν δέκα»), the same level */   /* Ζ8α: 'ring' — the café's telephone rings as the line shows */   // Γ4β: an optional 4th slot = the portrait's expression
 function sayEnd(c){DLC=null;next=null;busy=false;if(c.key){PEND.delete(c.key);if(S.f.dl&&S.f.dl[c.key])dlMark(c.key,null)}
  idle();save();CHAIN=c.key||null;try{c.done&&c.done()}finally{CHAIN=undefined}}
 /* ask(who, question, choices, pre, o) — waits for the player; o: {key, topics ([ΘΕΜΑΤΑ]: just goes if he walks away), re (↺ lines
@@ -453,7 +453,7 @@ function ask(w,t,list,pre,o){
    b.onclick=ev=>{ev.stopPropagation();if(DLC===c)dlPick(c,x)};opts.append(b)});
   dlgView();if(typeof kbOpts==='function')kbOpts()};
  if(o.redo)go.fin={fn:o.redo,re:1};   /* a cut before the question: after a load the question is asked again (with its ↺) */
- pre&&pre.length?say(pre,go,{key,phone:o.phone}):go();
+ pre&&pre.length?say(pre,go,{key,phone:o.phone,onLeave:o.onLeave}):go();   /* Ζ9ε2: what the world does if he walks off during the lines before it */
 }
 function dlPick(c,x){DLC=null;next=null;busy=false;RE_Q=null;
  if(c.key){PEND.delete(c.key);dlMark(c.key,null)}if(S.f.dl&&c.o.redo&&S.f.dl._q===c.o.redo)dlMark('_q',null);

@@ -198,6 +198,7 @@ const CYC=(()=>{
   S.cyc={id,t0:S.t,rt:0,bt:0};
   if(r.jump){S.t=id==='3.Τ'?Math.max(S.t,r.jump):r.jump;S.cyc.t0=S.t}   // 3.Τ → max(S.t, 03:20); 4.Α → 05:30 (the dawn)
   if(r.beam!==undefined)S.f.beam=r.beam;
+  if(id==='4.Σ')k4sc=S.scene;   /* Ζ9ε2: where Κ3.Τ left him — the VHF wakes at the first change of scene from here */
   LOG.push({from,to:id,t:S.t,at:Math.round(performance.now())});if(LOG.length>60)LOG.shift();
   if(!o.quiet)enterRhythm(r);
   paint();if(typeof clock==='function')clock();
@@ -269,9 +270,11 @@ const CYC=(()=>{
     question, he follows (asked again at the stair); 4.Λ ends when Aris comes down (or ~2′); the dawn's twist once its talk is done;
     in 4.Τ the cell where he goes, or the dock book; in 5.Κ the report at the café's door and the conscience on the cape's steps — or,
     standing still ~20″ anywhere, where he is (at once in tests with no breath) */
- let still5=0,dq=0,dr=0;
+ let still5=0,dq=0,dr=0,k4sc=null;
  function k4(dt){const c=st(),f=S.f,noQ=!(typeof RE_Q!=='undefined'&&RE_Q);
   if(c.id==='4.Σ'){
+   /* Ζ9ε2 (SCENARIO §13 Κ3.Τ → Κ4.Σ): the VHF on his belt wakes at the first change of scene after Κ3.Τ — a cinematic; in a close-up, when it closes */
+   if(f.k3out&&!f.eleRadio&&!f.lit&&typeof eleRadio==='function'){if(k4sc===null)k4sc=S.scene;else if(S.scene!==k4sc&&ready()&&noQ)return eleRadio()}   /* deferred: a close-up, a talk */
    if(f.nFound&&!f.prom&&!f.nFollow&&S.scene!=='beach'){f.nFollow=1;if(typeof render==='function'&&!busy)render()}
    if(S.scene==='beach'&&!f.nRock&&!f.lit&&ready()&&noQ&&typeof nikosRock==='function')return nikosRock();
    return}
@@ -291,6 +294,10 @@ const CYC=(()=>{
    still5+=dt;const now=breathS()===0||still5>=20;
    if(!f.rep&&!f.repAsked&&(S.scene==='harbor'||now)){still5=0;return report()}
    if(f.rep&&!f.reckon&&(S.scene==='tower'||now)){still5=0;return reckoning()}}}
+ /* Ζ9ε2: a change of scene (js/engine.js goto) — the VHF at once, once the handler that moved him has finished (a talk it starts wins;
+    then the frame above waits for him to be free) */
+ function moved(){if(!has()||!is('4.Σ'))return;const f=S.f;if(f.eleRadio||!f.k3out||f.lit||k4sc===null||S.scene===k4sc||typeof eleRadio!=='function')return;
+  queueMicrotask(()=>{if(is('4.Σ')&&!S.f.eleRadio&&ready()&&!(typeof RE_Q!=='undefined'&&RE_Q))eleRadio()})}
  /* the report's choice made: the conscience at once if he already sits on the cape's steps (or in tests with no breath) */
  function reckonNow(){if(!has())return true;return breathS()===0||S.scene==='tower'||!S.f.k4end}
  /* Ζ8α — the breath of cycle 1 in the café (js/story.js cafeCall, cafeArrive…; scene `cafe`): arriving in the harbour under the turning
@@ -321,6 +328,7 @@ const CYC=(()=>{
   if(c.rt<cap)return;
   if(DLC&&DLC.kind==='ask')return;   // the exception
   if(DLC&&DLC.kind==='say'&&!DLC.key)return;   // a cinematic line: let it end
+  if(c.id==='2.Α'&&DLC&&typeof ELECALL!=='undefined'&&ELECALL)return;   /* Ζ9ε2 — Κ2.Α: her part of the call (a minute) ends first; walked away from, it does not hold */
   if(DLC)dlAway();
   if(cuIsOpen()&&!(typeof CU!=='undefined'&&CU.act&&CU.act()))cuClose(1);
   if(typeof bagIsOpen==='function'&&bagIsOpen())bagClose();
@@ -409,7 +417,7 @@ const CYC=(()=>{
      the conscience come back by themselves in 5.Κ (k4) */
   else if(c.id==='4.Λ'&&S.scene!=='lamp'&&typeof dawnGo==='function')setTimeout(()=>{if(is('4.Λ')&&!busy)dawnGo()},0);
   else if(c.id==='4.Α'&&!S.f.dawnT&&typeof dawnArrive==='function')setTimeout(()=>{if(is('4.Α')&&!busy)dawnArrive()},0);
-  if(S.f.k4end&&!S.f.rep)S.f.repAsked=0;if(S.f.rep&&!S.f.verdict)S.f.reckon=0;still5=0;dq=0;dr=0;
+  if(S.f.k4end&&!S.f.rep)S.f.repAsked=0;if(S.f.rep&&!S.f.verdict)S.f.reckon=0;still5=0;dq=0;dr=0;k4sc=null;
   /* Ζ6: decided about Markos but the twist not come yet (a save in the decision's lines): up the ladder, the twist */
   if(st().id==='3.Α'&&S.f.mk&&!S.f.k3out&&!S.f.lit)setTimeout(()=>{if(!is('3.Α')||busy||S.f.k3out)return;if(S.scene==='vault'&&typeof vaultLeave==='function')vaultLeave();else if(typeof k3Twist==='function')k3Twist()},0);
   k2sc=null;k2t=0;
@@ -417,7 +425,7 @@ const CYC=(()=>{
   if(st().id==='2.Τ'&&!S.f.vitals)setTimeout(()=>{if(!is('2.Τ')||S.f.vitals||busy)return;if(!S.f.stCall&&typeof stCall==='function')stCall();else if(S.scene!=='cafe'&&typeof reveal==='function')reveal()},0);   /* Ζ8α: in the café the screen waits for the door (k2) */
   if(typeof SND!=='undefined'&&SND.pulse)try{SND.pulse.auto()}catch(e){}
   paint()}
- function reset(){S.cyc={id:'0.Π',t0:S.t,rt:0,bt:0};k1wave=false;stillC=0;stillM=0;still5=0;dq=0;dr=0;k2sc=null;k2t=0;try{RND.hold(false)}catch(e){}lastF=0;LOG.length=0;enterRhythm(P['0.Π']);paint()}
+ function reset(){S.cyc={id:'0.Π',t0:S.t,rt:0,bt:0};k1wave=false;stillC=0;stillM=0;still5=0;dq=0;dr=0;k4sc=null;k2sc=null;k2t=0;try{RND.hold(false)}catch(e){}lastF=0;LOG.length=0;enterRhythm(P['0.Π']);paint()}
  function state(){if(!has())return null;const c=st(),r=row();
   return {id:c.id,c:+c.id[0],ph:c.id.slice(2),t0:c.t0,rt:Math.round(c.rt*10)/10,rate:rate(),rain:Math.round(rain()*1000)/1000,light:light(),beam:!!S.f.beam,
    whispers:wh(),deadline:dlOn(),breath:!!r.breath,breathS:breathS(),cap:capS(),goal:goal(),want:want(),progT:Math.round(progT()*100)/100,log:LOG.slice()}}
@@ -429,6 +437,6 @@ const CYC=(()=>{
  window.__FAROS_CYC=()=>state();
  /* Ζ5: a phase's entry rhythm at a moment inside it (Κ2.Τ: the ΔΙΠΛΑΣΙΑΣΜΟΣ at «Ξεκουράσου») */
  function rhythm(id){if(P[id])enterRhythm(P[id])}
- return {go,reach,is,breath,rate,clampT,deadline,rain,light,want,goal,gap,wh,frame,resume,reset,state,hook,twist,settle,paint,progT,progRt,progB,rhythm,reckonNow,
+ return {go,reach,is,breath,moved,rate,clampT,deadline,rain,light,want,goal,gap,wh,frame,resume,reset,state,hook,twist,settle,paint,progT,progRt,progB,rhythm,reckonNow,
   waveNow,id:()=>has()?st().id:null,P,ORDER,BREATH,CAP};
 })();

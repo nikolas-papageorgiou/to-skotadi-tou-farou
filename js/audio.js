@@ -1027,7 +1027,7 @@ const SND=(()=>{
    e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(g*.22,t+.004);e.gain.setTargetAtTime(0,t+.008,.014);s.connect(bp);bp.connect(e);e.connect(PU.hG);s.start(t,(PU.ele.hits*.211)%3,.09);n.push(s)}
   return n}
  function eleTick(now){const E=PU.ele;if(!E.on)return;
-  if(E.until&&wall()>E.until){E.on=false;E.until=0;puLog('ele',{on:false});return}
+  if(E.until&&wall()>E.until){E.on=false;E.until=0;E.sync=0;puLog('ele',{on:false});return}   /* Ζ9ε2 (Κριτής Ζ9ε1, μη-φραγμός 4): closed, she is her own rhythm again */
   if(PU.held){E.next=0;return}
   if(!E.next||E.next<now-.25)E.next=now+.08;
   let guard=0;while(E.next<now+.3&&guard++<8){let t=E.next;const p=elePer();
@@ -1074,7 +1074,7 @@ const SND=(()=>{
   _cal(o){Object.assign(P_REF,o||{});return Object.assign({},P_REF)},   // tests / tuning: the layers' unit powers
   _solo(k){PU.solo=k||null;return PU.solo},   // calibration only: the whole channel's share on one layer
   /* Ζ9ε1: Ελένη's pulse on / off (o.hold: seconds, then off by itself); its share is taken from the heart's (same loudness) */
-  ele(on,o){o=o||{};const E=PU.ele,was=E.on;E.on=!!on;E.until=on&&o.hold>0?wall()+o.hold:0;if(on&&!was)E.next=0;
+  ele(on,o){o=o||{};const E=PU.ele,was=E.on;E.on=!!on;E.until=on&&o.hold>0?wall()+o.hold:0;if(on&&!was)E.next=0;if(!on)E.sync=0;   /* Ζ9ε2 (μη-φραγμός 4 of Ζ9ε1): loveSync never keeps an old value once her pulse has closed */
    if(o.bpm)E.bpm=Math.max(50,Math.min(110,+o.bpm));if(o.sync!==undefined)E.sync=Math.max(0,Math.min(1,+o.sync||0));if(was!==E.on||o.hold)puLog('ele',{on:E.on});return E.on},
   /* Ζ9ε1: how close the two rhythms are — 0 independent (her 72 BPM, her own phase), 1 synchronised (on Aris's counts) */
   sync(level){PU.ele.sync=Math.max(0,Math.min(1,+level||0));puLog('sync',{to:PU.ele.sync});return PU.ele.sync},
@@ -1237,6 +1237,8 @@ function sfx(k,o){if(SND.foleyKeys.includes(k))return SND.foley(k,o);
  if(k==='crtoff'){tone(t,7800,.4,.006,'sine');tone(t,420,.5,.05,'sine',0,false,90);burst(t,.12,{type:'bandpass',f:2000,q:.8,g:.15,shape:'hit'})}
  if(k==='tick'){burst(t,.015,{type:'highpass',f:4000,q:.7,g:.05,shape:'hit'})}
  if(k==='shutter'){burst(t,.025,{type:'highpass',f:3000,q:.7,g:.2,shape:'hit'});burst(t+.06,.03,{type:'highpass',f:2400,q:.7,g:.16,shape:'hit'})}
+ /* Ζ9ε2 — vhf: the handheld radio's static (Κ3.Τ → Κ4.Σ) — a squelch tick, then a narrow crackle; the channel's own level, never a burst over it */
+ if(k==='vhf'){burst(t,.018,{type:'highpass',f:2600,q:.7,g:.05,shape:'hit'});burst(t+.03,.55,{type:'bandpass',f:2300,f2:1700,q:1.4,g:.07,shape:'rustle'})}
  /* grit: salt and stone dust under a fingertip */
  if(k==='grit'){[0,.11,.2,.34,.43].forEach((d,i)=>burst(t+d,.08+Math.random()*.06,{type:'bandpass',f:1800+i*400,q:2,g:.07,shape:'rustle'}))}
 }catch(e){}finally{SND_OUT=prev}}

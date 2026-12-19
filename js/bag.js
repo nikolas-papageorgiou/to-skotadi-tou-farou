@@ -312,7 +312,7 @@ function closeUp(k){
  if(it){bagX.querySelector('h3').textContent=ITEMS[id].n;bagX.querySelector('.bx-t').textContent=ITX[id].x()}
  /* Ζ9ε1 (SCENARIO §13 Κ1.Σ): turning her pen in the lamp light — her pulse for a few seconds, far from his (rhythm, never level) */
  /* …never in Κ2.Τ–Κ3, where §13 wants her pulse silent (the machine has her only as numbers) */
- if(it&&id==='pen'&&!(typeof CYC!=='undefined'&&CYC.is('2.Τ','3.Σ','3.Λ','3.Α'))){try{const E=SND.pulse.state().ele;if(!E.on)SND.elePulse(true,{hold:12,sync:.15})}catch(e){}}
+ if(it&&id==='pen'){if(typeof elePenPulse==='function')elePenPulse();else if(!(typeof CYC!=='undefined'&&CYC.is('2.Τ','3.Σ','3.Λ','3.Α'))){try{const E=SND.pulse.state().ele;if(!E.on)SND.elePulse(true,{hold:12,sync:.15})}catch(e){}}}   /* Ζ9ε2: the one guard (js/story.js eleMuted) */
  bagX.hidden=false;bagX.dataset.k=k;bagX.scrollTop=0;
  if(k==='d:msgs'&&typeof msgsHeard==='function')msgsHeard();   /* Ζ7 (SCENARIO Κ4.Σ1): heard again, in the last search — the wind that is not in it */
  sfx(it?'bagopen':'paper');
